@@ -468,20 +468,9 @@ class _FakeReadline:
     def __init__(self, lines=()):
         self.lines = list(lines)
         self.auto = True
-        self.length = None
-        self.read_from = None
-        self.written_to = None
 
     def set_auto_history(self, enabled):
         self.auto = enabled
-
-    def set_history_length(self, length):
-        self.length = length
-
-    def read_history_file(self, path):
-        self.read_from = path
-        with open(path) as f:
-            self.lines += f.read().splitlines()
 
     def add_history(self, line):
         self.lines.append(line)
@@ -498,22 +487,6 @@ class _FakeReadline:
     def remove_history_item(self, index):
         del self.lines[index]
 
-    def write_history_file(self, path):
-        self.written_to = path
-        with open(path, 'w') as f:
-            f.writelines(line + '\n' for line in self.lines)
-
-    def append_history_file(self, count, path):
-        """As readline does: append the last ``count`` lines, then cut the file to the length."""
-        self.written_to = path
-        with open(path, 'a') as f:
-            f.writelines(line + '\n' for line in self.lines[-count:])
-        if self.length is not None and self.length >= 0:
-            with open(path) as f:
-                kept = f.read().splitlines()[-self.length :] if self.length else []
-            with open(path, 'w') as f:
-                f.writelines(line + '\n' for line in kept)
-
 
 class HistoryTest(PicardTestCase):
     def setUp(self):
@@ -522,8 +495,55 @@ class HistoryTest(PicardTestCase):
         self.readline = _FakeReadline()
         self.history = History(self.readline, self.path, length=50)
 
-    def test_the_file_is_read_and_the_lines_are_added_by_the_history(self):
-        self.assertEqual((self.path, False, 50), (self.readline.read_from, self.readline.auto, self.readline.length))
+    def test_the_lines_are_added_by_the_history(self):
+        self.assertFalse(self.readline.auto)
+
+    def test_the_lines_of_the_file_are_loaded(self):
+        with open(self.path, 'wb') as f:
+            f.write(b'old\nolder\n')
+        self.assertEqual(['old', 'older'], History(_FakeReadline(), self.path).lines())
+
+    def test_lines_that_end_with_crlf_are_loaded(self):
+        with open(self.path, 'wb') as f:
+            f.write(b'old\r\nolder\r\n')
+        self.assertEqual(['old', 'older'], History(_FakeReadline(), self.path).lines())
+
+    def test_only_the_last_lines_are_loaded(self):
+        with open(self.path, 'wb') as f:
+            f.write(b'a\nb\nc\n')
+        for length, lines in ((2, ['b', 'c']), (0, []), (-1, ['a', 'b', 'c'])):
+            with self.subTest(length=length):
+                self.assertEqual(lines, History(_FakeReadline(), self.path, length).lines())
+
+    def test_a_file_written_by_libedit_is_loaded(self):
+        # libedit starts the file with a header and escapes spaces and backslashes (octal).
+        with open(self.path, 'wb') as f:
+            f.write(b'_HiStOrY_V2_\nhelp\\040selectors\na\\134b\ncaf\\303\\251\n')
+        self.assertEqual(['help selectors', 'a\\b', 'caf\u00e9'], History(_FakeReadline(), self.path).lines())
+
+    def test_a_file_written_by_libedit_is_saved_in_the_plain_format(self):
+        with open(self.path, 'wb') as f:
+            f.write(b'_HiStOrY_V2_\nhelp\\040selectors\n')
+        history = History(_FakeReadline(), self.path)
+        history.remember('ls')
+        history.save()
+        self.assertEqual(['help selectors', 'ls'], self._file_lines())
+
+    def test_a_line_with_a_backslash_or_a_unicode_separator_is_kept_as_it_is(self):
+        lines = ['echo a\\040b', 'echo \u2028 \x0b x']
+        for line in lines:
+            self.history.remember(line)
+        self.history.save()
+        self.assertEqual(lines, History(_FakeReadline(), self.path).lines())
+
+    def test_bytes_that_are_not_utf8_are_written_back_unchanged(self):
+        with open(self.path, 'wb') as f:
+            f.write(b'echo caf\xe9\n')
+        history = History(_FakeReadline(), self.path)
+        history.remember('ls')
+        history.save()
+        with open(self.path, 'rb') as f:
+            self.assertEqual(b'echo caf\xe9\nls\n', f.read())
 
     def test_the_lines_kept(self):
         for line in ('ls', 'ls', '', '   ', ' login secret', 'tree', 'ls'):
@@ -538,13 +558,13 @@ class HistoryTest(PicardTestCase):
         self.assertEqual(['login'], self.readline.lines)
 
     def _file_lines(self):
-        with open(self.path) as f:
-            return f.read().splitlines()
+        with open(self.path, encoding='utf-8', newline='\n') as f:
+            return f.read().split('\n')[:-1]
 
     def test_consoles_at_the_same_time_keep_the_lines_of_each_other(self):
         # Both start from the same file; as with histappend, each adds its own lines when it ends.
-        with open(self.path, 'w') as f:
-            f.write('old\n')
+        with open(self.path, 'wb') as f:
+            f.write(b'old\n')
         first = History(_FakeReadline(), self.path, length=50)
         second = History(_FakeReadline(), self.path, length=50)
         first.remember('ls')
@@ -560,24 +580,32 @@ class HistoryTest(PicardTestCase):
         history.save()
         self.assertEqual(['b', 'c'], self._file_lines())
 
+    def test_the_lines_of_the_file_are_cut_with_those_of_the_session(self):
+        with open(self.path, 'wb') as f:
+            f.write(b'a\nb\n')
+        history = History(_FakeReadline(), self.path, length=3)
+        for line in ('c', 'd'):
+            history.remember(line)
+        history.save()
+        self.assertEqual(['b', 'c', 'd'], self._file_lines())
+
+    def test_a_failed_write_keeps_the_file_as_it_was(self):
+        with open(self.path, 'wb') as f:
+            f.write(b'old\n')
+        self.history.remember('ls')
+        with patch('picard.cli.shell.atomic_write', side_effect=OSError('disk full')):
+            with self.assertLogs(log.main_logger, level='WARNING'):
+                self.history.save()
+        self.assertEqual(['old'], self._file_lines())
+
     def test_a_session_with_no_line_kept_leaves_the_file_alone(self):
         self.history.save()
-        self.assertIsNone(self.readline.written_to)
         self.assertFalse(os.path.exists(self.path))
 
     def test_saving_twice_does_not_add_the_lines_twice(self):
         self.history.remember('ls')
         self.history.save()
         self.history.save()
-        self.assertEqual(['ls'], self._file_lines())
-
-    def test_without_append_the_whole_history_is_written(self):
-        readline = _FakeReadline()
-        # As some builds of libedit, which have no append.
-        readline.append_history_file = None
-        history = History(readline, self.path)
-        history.remember('ls')
-        history.save()
         self.assertEqual(['ls'], self._file_lines())
 
     def test_the_lines_are_listed_oldest_first(self):
@@ -614,7 +642,6 @@ class HistoryTest(PicardTestCase):
     def test_save_writes_a_file_for_the_user_only(self):
         self.history.remember('ls')
         self.history.save()
-        self.assertEqual(self.path, self.readline.written_to)
         if not IS_WIN:
             self.assertEqual(0o600, os.stat(self.path).st_mode & 0o777)
 
@@ -627,7 +654,8 @@ class HistoryTest(PicardTestCase):
             history.save()
 
     def test_a_file_that_cannot_be_read_is_logged_not_raised(self):
-        self.readline.read_history_file = MagicMock(side_effect=PermissionError('denied'))
+        # A folder cannot be read as a file.
+        os.mkdir(self.path)
         with self.assertLogs(log.main_logger, level='WARNING'):
             History(self.readline, self.path)
 
@@ -671,6 +699,12 @@ class ShellHistoryCommandTest(PicardTestCase):
             [('1', 'file add a.flac'), ('2', 'cluster'), ('3', 'cluster lookup')],
             [(item.handle, item.data['line']) for item in result.items],
         )
+
+    def test_a_line_with_a_byte_that_is_not_utf8_can_be_printed(self):
+        self.session.history.remember(b'echo caf\xe9'.decode('utf-8', 'surrogateescape'))
+        line = self._run('shell history 1').items[0].data['line']
+        self.assertEqual('echo caf\ufffd', line)
+        line.encode('utf-8')  # does not raise
 
     def test_only_the_last_ones(self):
         self.assertEqual(['2', '3'], [item.handle for item in self._run('shell history 2').items])

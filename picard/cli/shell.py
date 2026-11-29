@@ -56,6 +56,7 @@ from picard.cli.subcommand import Subcommand
 from picard.const.appdirs import shell_history_file
 from picard.const.sys import IS_WIN
 from picard.notification import set_notifier_sink
+from picard.util import atomic_write
 
 
 # Locks the history file while several consoles add their lines to it; not on Windows.
@@ -81,8 +82,43 @@ _CONSOLE_HELP = (
 # The most lines the history keeps, unless PICARD_SHELL_HISTORY_SIZE says otherwise.
 _HISTORY_SIZE = 1000
 
+# The first line of a history file written by libedit, which also escapes the spaces
+# and the backslashes of the lines as \NNN (octal). GNU readline writes neither.
+_LIBEDIT_HEADER = b'_HiStOrY_V2_'
+_OCTAL_ESCAPE = re.compile(rb'\\([0-7]{3})')
+
 # Characters that make a line more than a single command for the shell (cd a && ls).
 _SHELL_SYNTAX = frozenset('&|;<>`(')
+
+
+def _read_history_lines(path: str) -> list[str]:
+    """The lines of the history file, the oldest first; none if there is no file.
+
+    The file is plain text, one line per entry, whatever readline library Python
+    uses: the history file formats of GNU readline and libedit are not compatible.
+    A file that libedit wrote, by an earlier version, is read as well. A byte that
+    is not UTF-8 is kept as it is (surrogateescape), so that it is written back unchanged.
+    """
+    try:
+        with open(path, 'rb') as f:
+            data = f.read()
+    except FileNotFoundError:
+        return []
+    first, _, rest = data.partition(b'\n')
+    if first == _LIBEDIT_HEADER:
+        data = _OCTAL_ESCAPE.sub(lambda match: bytes([int(match[1], 8)]), rest)
+    lines = data.decode('utf-8', errors='surrogateescape').split('\n')
+    if lines[-1] == '':  # after the last newline
+        lines.pop()
+    # A file written in text mode on Windows (by an editor, by a test) ends its lines with \r\n.
+    return [line.removesuffix('\r') for line in lines]
+
+
+def _last_lines(lines: list[str], length: int) -> list[str]:
+    """The last ``length`` of ``lines``: all of them for a negative length, none for 0."""
+    if length < 0:
+        return lines
+    return lines[-length:] if length else []
 
 
 def _holds_secret(line: str) -> bool:
@@ -103,24 +139,28 @@ class History:
     with its histappend option, each one appends the lines of its session to the
     file when it ends, rather than writing the whole history it read, so that the
     lines of the others are not lost. ``readline`` is the readline module, given
-    so that the history can be tested without a terminal.
+    so that the history can be tested without a terminal; it holds the lines in
+    memory, the file is read and written here.
     """
 
     def __init__(self, readline, path: str, length: int = _HISTORY_SIZE):
         self._readline = readline
         self._path = path
+        self._length = length
         self._last: str | None = None
         # The lines of this session, the ones to append to the file.
         self._added = 0
         # The lines are added here, not by input(), to choose which ones are kept.
         readline.set_auto_history(False)
-        readline.set_history_length(length)
+        self._load()
+
+    def _load(self) -> None:
+        """Add the last lines of the file to the history of readline."""
         try:
-            readline.read_history_file(path)
-        except FileNotFoundError:
-            pass
+            for line in _last_lines(_read_history_lines(self._path), self._length):
+                self._readline.add_history(line)
         except OSError as e:
-            log.warning("Could not read the history of the shell from %s: %s", path, e)
+            log.warning("Could not read the history of the shell from %s: %s", self._path, e)
 
     def remember(self, line: str) -> None:
         """Keep ``line`` in the history, unless it is empty, starts with a space, is the last one again, or holds a secret."""
@@ -147,49 +187,49 @@ class History:
                 self._readline.remove_history_item(index)
         self._last = None
         self._added = 0
-        try:
-            with _locked(self._path, create=False) as fd:
-                os.ftruncate(fd, 0)
-        except FileNotFoundError:
-            pass
-        except OSError as e:
-            log.warning("Could not clear the history of the shell in %s: %s", self._path, e)
+        if os.path.exists(self._path):
+            self._store([])
 
     def save(self) -> None:
         """Add the lines of this session to the file, readable by the user only (it can hold paths and addresses).
 
         The file is then cut to the length of the history, the oldest lines first.
-        Without a way to append (some builds of libedit), it is written whole, and
-        the last console to end wins, as in bash without histappend.
         """
         if not self._added:
             return
+        if self._store(self.lines()[-self._added :], keep_file=True):
+            self._added = 0
+
+    def _store(self, new_lines: list[str], keep_file: bool = False) -> bool:
+        """Write the file: with ``keep_file`` the lines it has, then ``new_lines``, cut to the length; else only ``new_lines``.
+
+        Under the lock, so that the lines of the consoles that end at the same time are not lost.
+        Give whether it worked: if not, the reason is logged, and the file is as it was.
+        """
         try:
             os.makedirs(os.path.dirname(self._path), exist_ok=True)
-            with _locked(self._path, create=True):
-                append = getattr(self._readline, 'append_history_file', None)
-                if append is not None:
-                    append(self._added, self._path)
-                else:
-                    self._readline.write_history_file(self._path)
-            os.chmod(self._path, 0o600)
-            self._added = 0
+            with _locked(self._path):
+                lines = (_read_history_lines(self._path) if keep_file else []) + new_lines
+                data = ''.join(line + '\n' for line in _last_lines(lines, self._length))
+                atomic_write(self._path, data.encode('utf-8', errors='surrogateescape'))
         except OSError as e:
-            log.warning("Could not save the history of the shell to %s: %s", self._path, e)
+            log.warning("Could not write the history of the shell to %s: %s", self._path, e)
+            return False
+        return True
 
 
 @contextmanager
-def _locked(path: str, create: bool):
-    """Open the history file, readable by the user only if it is made, and lock it; give its descriptor.
+def _locked(path: str):
+    """Lock the history file, by a file of its own as the history file is replaced when it is written.
 
     The lock keeps out the consoles that add their lines (or clear them) at the
     same time: it is advisory, they all take it. Not on Windows, without fcntl.
     """
-    fd = os.open(path, os.O_WRONLY | os.O_APPEND | (os.O_CREAT if create else 0), 0o600)
+    fd = os.open(path + '.lock', os.O_WRONLY | os.O_CREAT | getattr(os, 'O_BINARY', 0), 0o600)
     try:
         if fcntl is not None:
             fcntl.flock(fd, fcntl.LOCK_EX)
-        yield fd
+        yield
     finally:
         os.close(fd)  # and with it the lock
 
