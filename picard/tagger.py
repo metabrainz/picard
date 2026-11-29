@@ -133,7 +133,7 @@ from picard.i18n import (
 from picard.i18n.qt import Translators
 from picard.isrcsubmit import ISRCSubmitManager
 from picard.options import init_options
-from picard.plugin3.validator import INTERFACE_QT_GUI
+from picard.plugin3.validator import Interface
 
 
 try:
@@ -243,7 +243,7 @@ class Tagger(WorkspaceHost, QtWidgets.QApplication):
     _qt_translators_updated = QtCore.pyqtSignal()
 
     # The interface plugins are loaded for (see picard.plugin3.interfaces)
-    interface = INTERFACE_QT_GUI
+    interface = Interface.QT_GUI
 
     __instance: 'Tagger'
 

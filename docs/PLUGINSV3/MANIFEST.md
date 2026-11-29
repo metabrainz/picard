@@ -415,7 +415,8 @@ Vollständige deutsche Beschreibung hier...
   its GUI, whatever it declares. So a plugin that must not run in the GUI (`["headless"]` alone), or
   that uses `api.interface`, declares `api = ["3.1"]`: an older Picard does not load it. A plugin
   supporting `"qt-gui"` without using `api.interface` can keep supporting API 3.0, e.g.
-  `api = ["3.0", "3.1"]`
+  `api = ["3.0", "3.1"]`, together with `interfaces = ["qt-gui", "headless"]`: API 3.0 Picard ignores
+  `interfaces` and loads the plugin in its GUI, a newer one also loads it in the shell
 
 ### `categories`
 - Optional

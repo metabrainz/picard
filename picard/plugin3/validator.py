@@ -25,6 +25,7 @@ requiring the full Picard codebase.
 
 from collections import Counter
 from collections.abc import Callable
+from enum import Enum
 import math
 import re
 import uuid
@@ -41,12 +42,24 @@ except ImportError:
 # Required MANIFEST.toml fields
 REQUIRED_MANIFEST_FIELDS = ['uuid', 'name', 'description', 'api']
 
+
 # Interfaces (frontends) a plugin can declare support for in MANIFEST.toml.
 # A plugin that does not declare any is assumed to work in the Qt GUI only.
-INTERFACE_QT_GUI = 'qt-gui'
-INTERFACE_HEADLESS = 'headless'
-INTERFACES = [INTERFACE_QT_GUI, INTERFACE_HEADLESS]
-DEFAULT_INTERFACES = [INTERFACE_QT_GUI]
+class Interface(str, Enum):
+    """An interface (frontend) Picard runs as, and a plugin can support.
+
+    Members are strings: they compare equal to their MANIFEST.toml identifier.
+    """
+
+    QT_GUI = 'qt-gui'
+    HEADLESS = 'headless'
+
+    def __str__(self):
+        return self.value
+
+
+INTERFACES = list(Interface)
+DEFAULT_INTERFACES = [Interface.QT_GUI]
 # The plugin API version introducing the interfaces: an older Picard ignores them, and
 # loads every plugin in its GUI
 INTERFACES_API_VERSION = '3.1'
@@ -391,7 +404,7 @@ def check_manifest_warnings(manifest_data):
         # a malformed one is an error.
         api = manifest_data.get('api')
         declared = interfaces and all(isinstance(i, str) for i in interfaces)
-        if declared and INTERFACE_QT_GUI not in interfaces and isinstance(api, list):
+        if declared and Interface.QT_GUI not in interfaces and isinstance(api, list):
             minimum = _api_version_key(INTERFACES_API_VERSION)
             older = []
             for version in api:
@@ -400,7 +413,7 @@ def check_manifest_warnings(manifest_data):
                     older.append(repr(version))
             if older:
                 warnings.append(
-                    f"A plugin not supporting '{INTERFACE_QT_GUI}' should only declare API versions from "
+                    f"A plugin not supporting '{Interface.QT_GUI}' should only declare API versions from "
                     f"{INTERFACES_API_VERSION} (here: {', '.join(older)}): an older Picard ignores 'interfaces' "
                     "and would load it in its GUI"
                 )

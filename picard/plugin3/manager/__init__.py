@@ -84,6 +84,7 @@ from picard.plugin3.plugin_metadata import (
 from picard.plugin3.ref_item import RefItem
 from picard.plugin3.registry import PluginRegistry
 from picard.plugin3.validation import PluginValidation
+from picard.plugin3.validator import Interface
 
 
 class PluginManager(QObject):
@@ -150,7 +151,7 @@ class PluginManager(QObject):
         return self._plugins
 
     @property
-    def interface(self) -> str | None:
+    def interface(self) -> Interface | None:
         """The interface Picard is running as, None if there is no running interface.
 
         There is none without an application object (e.g. ``picard-cli plugins``,

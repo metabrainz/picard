@@ -151,14 +151,19 @@ def enable(api):
 *Added in API 3.1*: a plugin using it declares `api = ["3.1"]` in its `MANIFEST.toml`,
 an older Picard does not have it.
 
-The interface Picard is running as: `'qt-gui'` in the Qt GUI, `'headless'` in the
-shell (the value is `None` only if the application does not declare an interface).
+The interface Picard is running as: `Interface.QT_GUI` (`'qt-gui'`) in the Qt GUI,
+`Interface.HEADLESS` (`'headless'`) in the shell (the value is `None` only if the application
+does not declare an interface). `Interface` is a string enum importable from
+`picard.plugin3.api`, its members compare equal to the identifiers used in `MANIFEST.toml`.
 It is one of the interfaces a plugin can declare in its `MANIFEST.toml`
 (see the `interfaces` field in [MANIFEST.md](MANIFEST.md)).
 
 ```python
+from picard.plugin3.api import Interface
+
+
 def enable(api):
-    if api.interface == 'qt-gui':
+    if api.interface == Interface.QT_GUI:
         # Only the Qt GUI has a main window
         api.tagger.window.statusBar().showMessage('Plugin enabled')
 ```

@@ -18,9 +18,11 @@
 
 """The interface (frontend) Picard is running as."""
 
+from picard.plugin3.validator import Interface
 
-def get_interface(app) -> str | None:
-    """Return the interface identifier of the application object.
+
+def get_interface(app) -> Interface | None:
+    """Return the interface of the application object.
 
     The application object (``Tagger``, ``HeadlessTagger``) declares it in its
     ``interface`` attribute. Returns ``None`` when there is no running
@@ -28,6 +30,7 @@ def get_interface(app) -> str | None:
     manages plugins but never loads them), or no usable declaration.
     """
     interface = getattr(app, 'interface', None)
-    if isinstance(interface, str) and interface:
-        return interface
-    return None
+    try:
+        return Interface(interface)
+    except ValueError:
+        return None

@@ -121,7 +121,7 @@ from picard.plugin3.i18n import (
 )
 from picard.plugin3.interfaces import get_interface
 from picard.plugin3.manifest import PluginManifest
-from picard.plugin3.validator import INTERFACE_QT_GUI
+from picard.plugin3.validator import Interface
 from picard.services import services
 from picard.track import Track
 from picard.util.display_title_base import HasDisplayTitle
@@ -553,15 +553,17 @@ class PluginApi:
         return self._tagger
 
     @property
-    def interface(self) -> str | None:
+    def interface(self) -> Interface | None:
         """The interface Picard is running as.
 
-        ``'qt-gui'`` in the Qt GUI, ``'headless'`` in the shell. It is only
+        ``Interface.QT_GUI`` in the Qt GUI, ``Interface.HEADLESS`` in the shell. It is only
         ``None`` if the application does not declare an interface.
 
         Example:
+            from picard.plugin3.api import Interface
+
             def enable(api):
-                if api.interface == 'qt-gui':
+                if api.interface == Interface.QT_GUI:
                     api.tagger.window.statusBar().showMessage('Plugin enabled')
         """
         return get_interface(self._tagger)
@@ -569,7 +571,7 @@ class PluginApi:
     @property
     def _has_gui(self) -> bool:
         """Whether the running interface has a GUI (also the case if there is no running interface)."""
-        return self.interface in {None, INTERFACE_QT_GUI}
+        return self.interface in {None, Interface.QT_GUI}
 
     @property
     def web_service(self) -> WebService:

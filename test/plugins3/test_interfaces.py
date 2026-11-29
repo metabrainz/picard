@@ -24,34 +24,35 @@ from picard.cli.headless import HeadlessTagger
 from picard.plugin3.interfaces import get_interface
 from picard.plugin3.validator import (
     DEFAULT_INTERFACES,
-    INTERFACE_HEADLESS,
-    INTERFACE_QT_GUI,
     INTERFACES,
+    Interface,
 )
 from picard.tagger import Tagger
 
 
 class TestInterfaceConstants(PicardTestCase):
     def test_identifiers(self):
-        self.assertEqual(INTERFACE_QT_GUI, 'qt-gui')
-        self.assertEqual(INTERFACE_HEADLESS, 'headless')
+        self.assertEqual(Interface.QT_GUI, 'qt-gui')
+        self.assertEqual(Interface.HEADLESS, 'headless')
+        self.assertEqual(str(Interface.QT_GUI), 'qt-gui')
+        self.assertEqual(f'{Interface.HEADLESS}', 'headless')
 
     def test_lists(self):
-        self.assertEqual(INTERFACES, [INTERFACE_QT_GUI, INTERFACE_HEADLESS])
-        self.assertEqual(DEFAULT_INTERFACES, [INTERFACE_QT_GUI])
+        self.assertEqual(INTERFACES, [Interface.QT_GUI, Interface.HEADLESS])
+        self.assertEqual(DEFAULT_INTERFACES, [Interface.QT_GUI])
 
 
 class TestApplicationInterface(PicardTestCase):
     def test_gui_application(self):
-        self.assertEqual(Tagger.interface, INTERFACE_QT_GUI)
+        self.assertEqual(Tagger.interface, Interface.QT_GUI)
 
     def test_headless_application(self):
-        self.assertEqual(HeadlessTagger.interface, INTERFACE_HEADLESS)
+        self.assertEqual(HeadlessTagger.interface, Interface.HEADLESS)
 
 
 class TestGetInterface(PicardTestCase):
     def test_application_with_interface(self):
-        self.assertEqual(get_interface(Mock(interface='headless')), 'headless')
+        self.assertEqual(get_interface(Mock(interface='headless')), Interface.HEADLESS)
 
     def test_no_application(self):
         self.assertIsNone(get_interface(None))
@@ -64,3 +65,6 @@ class TestGetInterface(PicardTestCase):
         self.assertIsNone(get_interface(Mock()))
         self.assertIsNone(get_interface(Mock(interface=None)))
         self.assertIsNone(get_interface(Mock(interface='')))
+
+    def test_unknown_interface(self):
+        self.assertIsNone(get_interface(Mock(interface='web')))
