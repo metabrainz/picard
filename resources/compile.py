@@ -48,6 +48,7 @@ def find_rcc():
         '/usr/lib/qt6/libexec',
         '/opt/homebrew/share/qt/libexec',  # macOS via homebrew
         '/system/lib/Qt6',  # Haiku
+        '/system/lib/x86/Qt6',  # Haiku x86
     ):
         rcc_path = which(rcc, path=path)
         if rcc_path:
