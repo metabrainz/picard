@@ -58,7 +58,7 @@ def _read_until(fd, text, timeout=30):
 # The input hook of PyQt is the same everywhere, but how readline behaves on a
 # pseudo-terminal is not: with the libedit of macOS the prompt never shows up and
 # the test waits until CI cancels the job. Linux is enough to catch a regression.
-@unittest.skipUnless(IS_LINUX, "needs a pseudo-terminal and GNU readline")
+@unittest.skipUnless(IS_LINUX, "needs a pseudo-terminal, tested on Linux only")
 class ShellTerminalTest(PicardTestCase):
     @staticmethod
     def _environment(tmp):
@@ -113,6 +113,22 @@ class ShellTerminalTest(PicardTestCase):
             # Up twice: quit, then help selectors, which runs again.
             output = self._run(tmp, [b'\x1b[A\x1b[A\r'])
         self.assertIn(b'A selector names the objects a command acts on', output)
+
+    def test_a_history_file_of_either_format_is_recalled(self):
+        # libedit writes a header and escapes the spaces; GNU readline writes the lines as they are.
+        # Whichever readline library this Python uses, the shell reads both.
+        for name, content in (
+            ('libedit', b'_HiStOrY_V2_\nhelp\\040selectors\n'),
+            ('plain', b'help selectors\n'),
+        ):
+            with self.subTest(format=name), tempfile.TemporaryDirectory() as tmp:
+                with open(os.path.join(tmp, 'shell_history'), 'wb') as f:
+                    f.write(content)
+                output = self._run(tmp, [b'\x1b[A\r'])
+                self.assertIn(b'A selector names the objects a command acts on', output)
+                # The file is then in the plain format.
+                with open(os.path.join(tmp, 'shell_history'), 'rb') as f:
+                    self.assertEqual(b'help selectors\nhelp selectors\nquit\n', f.read())
 
     def test_two_shells_at_the_same_time_keep_the_lines_of_each_other(self):
         with tempfile.TemporaryDirectory() as tmp:

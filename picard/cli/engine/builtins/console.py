@@ -163,7 +163,8 @@ def _cmd_shell_history(session: EngineSession, args: dict[str, Any]) -> EngineRe
     if what == 'clear':
         history.clear()
         return EngineResult(message="the history is cleared")
-    lines = history.lines()
+    # A byte of the file that is not UTF-8 is kept in the lines, but cannot be printed.
+    lines = [line.encode('utf-8', 'surrogateescape').decode('utf-8', 'replace') for line in history.lines()]
     numbered = list(enumerate(lines, 1))
     if what is not None:
         if not what.isdigit():

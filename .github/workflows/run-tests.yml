@@ -67,6 +67,30 @@ jobs:
         name: coverage-${{ runner.os }}-${{ steps.setup-python.outputs.python-version }}
         path: htmlcov/
 
+  # The Python of actions/setup-python uses GNU readline, the ones of uv (python-build-standalone) and
+  # macOS use libedit, which has another history file format. Run the tests of the console with it.
+  test-libedit:
+    runs-on: ubuntu-latest
+    env:
+      UV_FROZEN: 1
+      UV_PYTHON: '3.12'
+      UV_PYTHON_PREFERENCE: only-managed
+    steps:
+    - uses: actions/checkout@v7
+    - name: Install uv
+      uses: astral-sh/setup-uv@v10.3.3
+    - name: Install dependencies (Linux)
+      run: |
+        sudo apt-get update
+        sudo apt-get install gettext libegl1
+    - name: Install dependencies
+      run: uv sync --group build --group dev
+    - name: Check that Python uses libedit
+      run: uv run python -c "import readline; assert 'libedit' in readline.__doc__, readline.__doc__"
+    - name: Test the console with pytest
+      timeout-minutes: 10
+      run: uv run pytest --verbose test/cli
+
   test-requirements:
     runs-on: ${{ matrix.os }}
     strategy:
