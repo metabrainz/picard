@@ -59,6 +59,32 @@ class PluginValidationManager:
 
         return False, None
 
+    def _rollback_or_remove(self, plugin, old_commit):
+        """Roll the plugin back to old_commit; remove it if that fails.
+
+        A plugin left at a commit that was refused must not stay on disk, so a
+        failed rollback removes it instead.
+
+        Returns:
+            The rollback exception if the rollback failed, otherwise None.
+        """
+        try:
+            self.manager._rollback_plugin_to_commit(plugin, old_commit)
+            log.info('Successfully rolled back plugin %s to previous version', plugin.plugin_id)
+            return None
+        except Exception as rollback_error:
+            log.error('Failed to rollback plugin %s: %s', plugin.plugin_id, rollback_error)
+            try:
+                log.warning('Removing broken plugin %s after failed rollback', plugin.plugin_id)
+                if plugin in self.manager._plugins:
+                    self.manager._plugins.remove(plugin)
+                self.manager._safe_remove_directory(
+                    plugin.local_path, f"broken plugin directory for {plugin.plugin_id}"
+                )
+            except Exception as cleanup_error:
+                log.error('Failed to cleanup broken plugin %s: %s', plugin.plugin_id, cleanup_error)
+            return rollback_error
+
     def _validate_manifest_or_rollback(self, plugin, old_commit):
         """Validate plugin manifest after git operations, rollback on failure.
 
@@ -74,24 +100,10 @@ class PluginValidationManager:
         except Exception as e:
             # Rollback to previous commit on manifest validation failure
             log.error('Plugin operation failed due to invalid manifest: %s', e)
-            try:
-                self.manager._rollback_plugin_to_commit(plugin, old_commit)
-                log.info('Successfully rolled back plugin %s to previous version', plugin.plugin_id)
-            except Exception as rollback_error:
-                log.error('Failed to rollback plugin %s: %s', plugin.plugin_id, rollback_error)
-                # If rollback fails, remove the broken plugin to prevent it from disappearing
-                try:
-                    log.warning('Removing broken plugin %s after failed rollback', plugin.plugin_id)
-                    if plugin in self.manager._plugins:
-                        self.manager._plugins.remove(plugin)
-                    self.manager._safe_remove_directory(
-                        plugin.local_path, f"broken plugin directory for {plugin.plugin_id}"
-                    )
-                except Exception as cleanup_error:
-                    log.error('Failed to cleanup broken plugin %s: %s', plugin.plugin_id, cleanup_error)
+            rollback_error = self._rollback_or_remove(plugin, old_commit)
+            if rollback_error:
                 # Raise rollback error instead of original error since rollback failed
-                raise rollback_error
-
+                raise rollback_error from e
             # Re-raise the original manifest error
             raise
 

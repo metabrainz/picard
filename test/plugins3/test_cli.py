@@ -59,6 +59,7 @@ from picard.plugin3.manager import (
     PluginCommitPinnedError,
     PluginManager,
     PluginMetadata,
+    PluginSignatureError,
 )
 from picard.plugin3.manager.update import UpdateResult
 from picard.plugin3.output import PluginCliOutput
@@ -844,6 +845,67 @@ class TestPluginCLICommands(PicardTestCase):
 
         self.assertEqual(result, ExitCode.ERROR)
         self.assertIn('Failed to install', stderr.getvalue())
+
+
+class TestPluginCLISignatureErrors(PicardTestCase):
+    def _cli(self, manager, **extra):
+        args = MockCliArgs()
+        args.yes = True
+        args.reinstall = False
+        args.force_blacklisted = True
+        args.trust_community = True
+        args.ref = None
+        for key, value in extra.items():
+            setattr(args, key, value)
+        return _make_cli(manager, args)
+
+    def _install_manager(self, reason):
+        manager = MockPluginManager()
+        manager.install_plugin.side_effect = PluginSignatureError('https://example.com/plugin.git', reason)
+        self._configure_registry(manager)
+        return manager
+
+    @staticmethod
+    def _configure_registry(manager):
+        manager._registry = Mock()
+        manager._registry.resolve_redirect.return_value = None
+        manager._registry.find_plugin.return_value = None
+        manager._registry.get_trust_level.return_value = 'community'
+        manager._find_plugin_by_url = Mock(return_value=None)
+
+    def test_install_unverifiable_suggests_override(self):
+        cli, stderr = self._cli(self._install_manager('unverifiable'))
+        self.assertEqual(cli._cmd_install(['https://example.com/plugin.git']), ExitCode.ERROR)
+        self.assertIn('--allow-unverified', stderr.getvalue() + cli._out.stdout.getvalue())
+
+    def test_install_no_match_offers_no_override(self):
+        cli, stderr = self._cli(self._install_manager('no_match'))
+        self.assertEqual(cli._cmd_install(['https://example.com/plugin.git']), ExitCode.ERROR)
+        self.assertNotIn('--allow-unverified', stderr.getvalue() + cli._out.stdout.getvalue())
+
+    def test_install_passes_allow_unverified(self):
+        manager = MockPluginManager()
+        manager.install_plugin.return_value = 'plugin'
+        self._configure_registry(manager)
+        cli, _stderr = self._cli(manager, allow_unverified=True)
+        cli._cmd_install(['https://example.com/plugin.git'])
+        self.assertTrue(manager.install_plugin.call_args.kwargs['allow_unverified'])
+
+    def test_update_signature_error(self):
+        manager = MockPluginManager()
+        manager.update_plugin.side_effect = PluginSignatureError('https://example.com/plugin.git', 'no_match')
+        cli, stderr = self._cli(manager)
+        cli._find_plugin_or_error = Mock(return_value=(Mock(plugin_id='p'), None))
+        self.assertEqual(cli._cmd_update(['p']), ExitCode.ERROR)
+        self.assertIn('installed version was kept', stderr.getvalue())
+
+    def test_switch_ref_signature_error(self):
+        manager = MockPluginManager()
+        manager.switch_ref.side_effect = PluginSignatureError('https://example.com/plugin.git', 'unsigned')
+        cli, stderr = self._cli(manager)
+        cli._find_plugin_or_error = Mock(return_value=(Mock(plugin_id='p'), None))
+        self.assertEqual(cli._cmd_switch_ref('p', 'v2'), ExitCode.ERROR)
+        self.assertIn('previous ref was kept', stderr.getvalue())
 
 
 class TestPluginCLIValidate(PicardTestCase):

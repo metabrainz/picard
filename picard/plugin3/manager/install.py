@@ -23,6 +23,7 @@ import shutil
 import tempfile
 
 from picard import log
+from picard.git.factory import git_backend
 from picard.git.ops import GitOperations
 from picard.git.utils import (
     get_local_path,
@@ -37,6 +38,7 @@ from picard.plugin3.manager.errors import (
     PluginBlacklistedError,
     PluginDirtyError,
     PluginInterfaceIncompatibleError,
+    PluginSignatureError,
     PluginUUIDConflictError,
 )
 from picard.plugin3.plugin import (
@@ -49,6 +51,10 @@ from picard.plugin3.plugin_metadata import (
     REF_TYPE_LOCAL,
     REF_TYPE_LOCAL_DEV,
     PluginMetadata,
+)
+from picard.plugin3.signature import (
+    VerifyResult,
+    verify as verify_signature,
 )
 from picard.plugin3.validation import PluginValidation
 
@@ -87,6 +93,7 @@ class PluginInstaller:
         discard_changes=False,
         enable_after_install=False,
         no_git=False,
+        allow_unverified=False,
     ):
         """Install a plugin from a git URL or local directory."""
         # Check if url is a local directory (git or plain)
@@ -108,11 +115,18 @@ class PluginInstaller:
         # Install from local directory or remote URL
         if local_path:
             return self._install_from_local_directory(
-                local_path, reinstall, force_blacklisted, ref, discard_changes, enable_after_install, no_git=no_git
+                local_path,
+                reinstall,
+                force_blacklisted,
+                ref,
+                discard_changes,
+                enable_after_install,
+                no_git=no_git,
+                allow_unverified=allow_unverified,
             )
 
         return self._install_from_remote_url(
-            url, ref, reinstall, force_blacklisted, discard_changes, enable_after_install
+            url, ref, reinstall, force_blacklisted, discard_changes, enable_after_install, allow_unverified
         )
 
     def _resolve_redirect(self, url):
@@ -169,6 +183,93 @@ class PluginInstaller:
             else:
                 self.manager._safe_remove_directory(temp_path, "temp directory after sync failure")
                 raise
+
+    def _find_registry_plugin(self, source_url, plugin_uuid):
+        """Return the registry entry governing the signature policy, or None.
+
+        The entry is looked up by the URL being fetched first, and only then by
+        the manifest UUID. The manifest comes from the repository being
+        verified, so its UUID must not be able to select another plugin's
+        registry entry (and thereby another plugin's, possibly empty, policy).
+        """
+        registry = getattr(self.manager, '_registry', None)
+        if registry is None:
+            return None
+
+        try:
+            return registry.find_plugin(url=source_url) or registry.find_plugin(uuid=plugin_uuid)
+        except Exception as e:
+            # Fail open, like the trust-level and blacklist checks, but say so:
+            # a plugin requiring a signature is installed unchecked here.
+            log.warning("Signature check skipped for %s: registry lookup failed: %s", source_url, e)
+            return None
+
+    def _verify_signature(self, repo_path, commit_id, source_url, plugin_uuid, allow_unverified=False, tag=None):
+        """Verify the commit's (or tag's) signature against the registry's keys.
+
+        Looks up the registry entry for this plugin (by URL, falling back to
+        UUID). If it lists ``signing_keys``, the tag the commit was resolved from
+        (or else the commit) is verified against them. Behaviour follows the
+        signature policy:
+
+        - No registry keys: nothing to verify, returns silently.
+        - Keys present, verification succeeds: returns silently.
+        - Keys present, verification fails and ``require_signature`` is false:
+          logs a warning and allows the install.
+        - Keys present, verification fails and ``require_signature`` is true:
+          raises PluginSignatureError. The 'unverifiable' case (verifier tool
+          missing) can be bypassed with ``allow_unverified``; 'no_match',
+          'unsigned' and 'unsupported' can never be overridden.
+
+        Args:
+            repo_path: Path to the repository holding the commit.
+            commit_id: Resolved commit the plugin will be installed at.
+            source_url: Install URL (used for registry lookup / messages).
+            plugin_uuid: Plugin UUID from the manifest (fallback registry key).
+            allow_unverified: If True, permit installation when a required
+                signature is merely unverifiable (not when it is wrong/missing).
+            tag: Name of the tag the commit was resolved from, if any.
+        """
+        registry_plugin = self._find_registry_plugin(source_url, plugin_uuid)
+
+        # No registry entry or no trusted keys: unchanged behaviour.
+        if registry_plugin is None or not registry_plugin.signing_keys:
+            return
+
+        allowed_keys = registry_plugin.signing_keys
+        required = registry_plugin.require_signature
+
+        # A tag is checked in preference to its commit; git falls back to the
+        # commit's own signature when the tag is not signed.
+        try:
+            with git_backend().create_repository(repo_path.absolute()) as repo:
+                extracted = repo.get_signature(tag or commit_id)
+        except Exception as e:
+            log.warning("Signature check: could not read signature: %s", e)
+            extracted = None
+
+        signature, payload = extracted if extracted else (None, None)
+        result = verify_signature(signature, payload, allowed_keys)
+
+        if result == VerifyResult.VERIFIED:
+            log.info("Plugin signature verified for %s", source_url)
+            return
+
+        if not required:
+            log.warning(
+                "Plugin signature not verified for %s (%s); installing anyway (signature not required)",
+                source_url,
+                result.value,
+            )
+            return
+
+        # require_signature is set: a verification failure blocks the install,
+        # except the 'unverifiable' case may be bypassed with an explicit opt-in.
+        if result == VerifyResult.UNVERIFIABLE and allow_unverified:
+            log.warning("Plugin signature for %s could not be verified; installing with explicit override", source_url)
+            return
+
+        raise PluginSignatureError(source_url, result.value)
 
     def _finalize_installation(self, temp_path, final_path, plugin_name, manifest, source, commit_id, source_url):
         """Complete plugin installation after validation."""
@@ -298,6 +399,7 @@ class PluginInstaller:
         enable_after_install,
         is_local=False,
         no_git=False,
+        allow_unverified=False,
     ):
         """Common installation logic for both remote and local sources."""
         # Preserve original ref if reinstalling and no ref specified
@@ -346,6 +448,17 @@ class PluginInstaller:
                 self._check_blacklist(source_url, ref, local_path, manifest.uuid)
             self._check_uuid_conflict(manifest, str(source_url), reinstall)
 
+            # Verify the signature of the resolved commit against registry keys
+            # before anything is moved into place or loaded.
+            self._verify_signature(
+                temp_path,
+                commit_id,
+                str(source_url),
+                manifest.uuid,
+                allow_unverified=allow_unverified,
+                tag=source.resolved_ref if source.resolved_ref_type == 'tag' else None,
+            )
+
             final_path = self.manager._primary_plugin_dir / plugin_name
 
             # Handle existing installation
@@ -365,10 +478,19 @@ class PluginInstaller:
                 self.manager._safe_remove_directory(temp_path, "temp directory after installation failure")
             raise
 
-    def _install_from_remote_url(self, url, ref, reinstall, force_blacklisted, discard_changes, enable_after_install):
+    def _install_from_remote_url(
+        self, url, ref, reinstall, force_blacklisted, discard_changes, enable_after_install, allow_unverified=False
+    ):
         """Install a plugin from a remote git URL."""
         return self._install_common(
-            url, ref, reinstall, force_blacklisted, discard_changes, enable_after_install, is_local=False
+            url,
+            ref,
+            reinstall,
+            force_blacklisted,
+            discard_changes,
+            enable_after_install,
+            is_local=False,
+            allow_unverified=allow_unverified,
         )
 
     def _install_from_local_directory(
@@ -380,6 +502,7 @@ class PluginInstaller:
         discard_changes=False,
         enable_after_install=False,
         no_git=False,
+        allow_unverified=False,
     ):
         """Install a plugin from a local directory."""
         return self._install_common(
@@ -391,6 +514,7 @@ class PluginInstaller:
             enable_after_install,
             is_local=True,
             no_git=no_git,
+            allow_unverified=allow_unverified,
         )
 
     def _handle_existing_plugin_reinstall(self, final_path, plugin_name, discard_changes):
