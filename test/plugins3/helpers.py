@@ -18,7 +18,10 @@
 # along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
-from io import StringIO
+from io import (
+    BytesIO,
+    StringIO,
+)
 from pathlib import Path
 from unittest.mock import Mock
 
@@ -40,7 +43,10 @@ from picard.plugin3.plugin import (
 )
 from picard.plugin3.registry import PluginRegistry
 from picard.plugin3.validation import PluginValidation
-from picard.plugin3.validator import generate_uuid
+from picard.plugin3.validator import (
+    DEFAULT_INTERFACES,
+    generate_uuid,
+)
 
 import pytest
 
@@ -117,6 +123,20 @@ class MockPluginTagger(Mock):
             self.register_cleanup = Mock()
 
 
+def make_manifest(interfaces=None, name='test-plugin') -> PluginManifest:
+    """Create a valid PluginManifest, declaring `interfaces` if given (None: not declared)."""
+    lines = [
+        f'uuid = "{generate_uuid()}"',
+        f'name = "{name}"',
+        'description = "Test plugin"',
+        'api = ["3.0"]',
+    ]
+    if interfaces is not None:
+        interfaces_str = ', '.join(f'"{i}"' for i in interfaces)
+        lines.append(f'interfaces = [{interfaces_str}]')
+    return PluginManifest(name, BytesIO('\n'.join(lines).encode()))
+
+
 def load_plugin_manifest(plugin_name: str) -> PluginManifest:
     """Load a plugin manifest from test data."""
     manifest_path = get_test_data_path('testplugins3', plugin_name, 'MANIFEST.toml')
@@ -170,6 +190,7 @@ class MockCliArgs(Mock):
             'reinstall': False,
             'force_blacklisted': False,
             'category': None,
+            'interface': None,
             'trust': None,
             'locale': 'en',
             'with_translations': False,
@@ -223,6 +244,7 @@ class MockPlugin(Plugin):
             self.manifest.uuid = uuid
             self.manifest.version = version
             self.manifest.name = Mock(return_value=display_name)
+            self.manifest.interfaces = tuple(DEFAULT_INTERFACES)
 
         # Set uuid shortcut property
         self.uuid = uuid

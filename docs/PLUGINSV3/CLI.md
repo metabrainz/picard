@@ -247,6 +247,7 @@ Installed plugins:
     UUID: 891a96e7-0e29-41d4-a716-446655440000
     Registry ID: listenbrainz
     State: LOADED
+    Interfaces: qt-gui, headless
     Version: 2.1.0 (main @a1b2c3d)
     Source: https://github.com/metabrainz/picard-plugins
     Path: ~/.local/share/MusicBrainz/Picard/plugins3/listenbrainz
@@ -256,6 +257,7 @@ Installed plugins:
     UUID: f4e5d6c7-8a9b-4c5d-6e7f-8a9b0c1d2e3f
     Registry ID: discogs
     State: LOADED
+    Interfaces: qt-gui
     Version: 1.5.0 (dev @f4e5d6c)
     Source: https://github.com/metabrainz/picard-plugins
     Path: ~/.local/share/MusicBrainz/Picard/plugins3/discogs
@@ -978,7 +980,16 @@ Plugin Information:
   Authors: John Doe
   Description: A great plugin for Picard
   API versions: 3.0
+  Interfaces: qt-gui, headless
   License: GPL-2.0-or-later
+```
+
+A valid manifest can still get warnings (printed after the information, on the error output),
+for example when `interfaces` is not declared, or contains an unknown or a duplicate value, or when a
+plugin not supporting `qt-gui` declares an API version older than 3.1 (an older Picard would load it in its GUI):
+
+```text
+⚠ Field 'interfaces' is missing, the plugin is assumed to support only qt-gui. Declare the supported interfaces explicitly (known interfaces: qt-gui, headless)
 ```
 
 **Error output:**
@@ -1032,6 +1043,11 @@ name = "My Plugin Name"
 version = "1.0.0"
 description = "Short one-line description (1-200 characters)"
 api = ["3.0"]
+
+# Interfaces the plugin works with, one or more of: "qt-gui", "headless"
+# Add "headless" only if the plugin works without the GUI (no Qt widgets, no UI-only features).
+# A plugin without "qt-gui" needs api = ["3.1"]: an older Picard would load it in its GUI.
+interfaces = ["qt-gui"]
 
 # Optional fields (recommended)
 # authors = ["Your Name"]
@@ -1091,7 +1107,7 @@ repository.
 
 **Generated files:**
 
-- `MANIFEST.toml` — Plugin metadata with a generated UUID
+- `MANIFEST.toml` — Plugin metadata with a generated UUID (and `interfaces = ["qt-gui"]`)
 - `__init__.py` — Plugin code with `enable()`/`disable()` stubs
 - `README.md` — Basic readme with plugin name
 - `.gitignore` — Python-specific ignore rules
@@ -1118,8 +1134,12 @@ appear in order:
 5. Short description
 6. Categories — comma-separated numbers for multiple (e.g. `1,3`)
 7. License — defaults to last used value or GPL-2.0-or-later
-8. Initialize git repository? — yes/no (default: yes)
-9. Create initial git commit? — yes/no (default: yes) — only if "Initialize git repository?" is yes.
+8. Interfaces — the interfaces the plugin works with (`qt-gui`, `headless`), comma-separated numbers for
+   multiple (e.g. `1,2`), written as `interfaces` in the MANIFEST. Defaults to the ones given with
+   `--interface`, else `qt-gui`
+9. Include translation support (i18n)? — yes/no (default: no)
+10. Initialize git repository? — yes/no (default: yes)
+11. Create initial git commit? — yes/no (default: yes) — only if "Initialize git repository?" is yes.
 
 Author name, email, and license are persisted across runs.
 
@@ -1130,7 +1150,8 @@ Author name, email, and license are persisted across runs.
 | `--target-dir NAME` | Override project directory name (relative to `--parent-dir`, default: `picard-plugin-<slug>`) |
 | `--parent-dir DIR` | Parent directory where the project is created (default: current directory) |
 | `--author NAME` | Author name for MANIFEST.toml |
-| `--category CATEGORY` | Plugin category (metadata, coverart, ui, etc.) |
+| `--category CATEGORY` | Plugin category (metadata, coverart, ui, etc.). Several can be given, comma-separated or repeating the option. An unknown category is an error |
+| `--interface INTERFACE` | Interfaces the plugin works with (`qt-gui`, `headless`; default: `qt-gui`). Several can be given, comma-separated or repeating the option. An unknown interface is an error. In interactive mode, the default answer. A plugin without `qt-gui` gets `api = ["3.1"]`, so that an older Picard does not load it in its GUI |
 | `--with-translations` | Include translation support (locale files and examples) |
 | `--no-git` | Skip initialization of the git repository (works in both interactive and non-interactive modes) |
 | `--no-commit` | Skip initial git commit (works in both interactive and non-interactive modes) |
@@ -1146,6 +1167,12 @@ picard-cli plugins init "My Cool Plugin"
 
 # Non-interactive with all options
 picard-cli plugins init "My Cool Plugin" --author "Jane Doe" --category metadata
+
+# Several categories
+picard-cli plugins init "My Cool Plugin" --category metadata,scripting
+
+# A plugin that also works without the GUI (picard-cli shell)
+picard-cli plugins init "My Cool Plugin" --interface qt-gui,headless
 
 # Create in a specific parent directory
 picard-cli plugins init "My Cool Plugin" --parent-dir ~/dev

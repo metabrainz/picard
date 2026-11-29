@@ -25,6 +25,7 @@ requiring the full Picard codebase.
 
 from collections import Counter
 from collections.abc import Callable
+from enum import Enum
 import math
 import re
 import uuid
@@ -40,6 +41,28 @@ except ImportError:
 
 # Required MANIFEST.toml fields
 REQUIRED_MANIFEST_FIELDS = ['uuid', 'name', 'description', 'api']
+
+
+# Interfaces (frontends) a plugin can declare support for in MANIFEST.toml.
+# A plugin that does not declare any is assumed to work in the Qt GUI only.
+class Interface(str, Enum):
+    """An interface (frontend) Picard runs as, and a plugin can support.
+
+    Members are strings: they compare equal to their MANIFEST.toml identifier.
+    """
+
+    QT_GUI = 'qt-gui'
+    HEADLESS = 'headless'
+
+    def __str__(self):
+        return self.value
+
+
+INTERFACES = list(Interface)
+DEFAULT_INTERFACES = [Interface.QT_GUI]
+# The plugin API version introducing the interfaces: an older Picard ignores them, and
+# loads every plugin in its GUI
+INTERFACES_API_VERSION = '3.1'
 
 # String length constraints for MANIFEST.toml fields
 MAX_NAME_LENGTH = 100
@@ -302,6 +325,12 @@ def validate_manifest_dict(manifest_data):
     _validate_array_field(manifest_data, 'maintainers', errors, 'maintainer')
     _validate_array_field(manifest_data, 'categories', errors, 'category')
 
+    def check_interface(item, errs):
+        if not isinstance(item, str) or not item.strip():
+            errs.append(f"Invalid interface: {item}")
+
+    _validate_array_field(manifest_data, 'interfaces', errors, 'interface', check_items=check_interface)
+
     # Empty i18n sections
     for section in ['name_i18n', 'description_i18n', 'long_description_i18n']:
         if section in manifest_data:
@@ -326,3 +355,67 @@ def validate_manifest_dict(manifest_data):
                     _validate_markdown(text, f'long_description_i18n.{locale}', errors)
 
     return errors
+
+
+def _api_version_key(version):
+    """Return (major, minor) of an API version string, None if it is not one."""
+    match = re.match(r'^(\d+)\.(\d+)$', version.strip()) if isinstance(version, str) else None
+    return (int(match.group(1)), int(match.group(2))) if match else None
+
+
+def check_manifest_warnings(manifest_data):
+    """Check manifest dictionary for problems that do not make it invalid.
+
+    Malformed values are not reported here, `validate_manifest_dict` reports
+    them as errors.
+
+    Args:
+        manifest_data: Parsed TOML data as dict
+
+    Returns:
+        list: Warnings (empty if there is nothing to report)
+    """
+    warnings = []
+
+    if 'interfaces' not in manifest_data:
+        warnings.append(
+            "Field 'interfaces' is missing, the plugin is assumed to support only "
+            f"{', '.join(DEFAULT_INTERFACES)}. Declare the supported interfaces explicitly "
+            f"(known interfaces: {', '.join(INTERFACES)})"
+        )
+        return warnings
+
+    interfaces = manifest_data['interfaces']
+    if isinstance(interfaces, list):
+        seen = set()
+        for interface in interfaces:
+            if not isinstance(interface, str):
+                continue
+            if interface in seen:
+                warnings.append(f"Duplicate interface '{interface}' in 'interfaces'")
+            elif interface not in INTERFACES:
+                warnings.append(
+                    f"Unknown interface '{interface}' in 'interfaces' (known interfaces: {', '.join(INTERFACES)})"
+                )
+            seen.add(interface)
+
+        # A Picard not supporting the interfaces ignores them: it would load the plugin in its
+        # GUI, if it supports one of the declared API versions. Only for a valid declaration,
+        # a malformed one is an error.
+        api = manifest_data.get('api')
+        declared = interfaces and all(isinstance(i, str) for i in interfaces)
+        if declared and Interface.QT_GUI not in interfaces and isinstance(api, list):
+            minimum = _api_version_key(INTERFACES_API_VERSION)
+            older = []
+            for version in api:
+                key = _api_version_key(version)
+                if key is not None and key < minimum:
+                    older.append(repr(version))
+            if older:
+                warnings.append(
+                    f"A plugin not supporting '{Interface.QT_GUI}' should only declare API versions from "
+                    f"{INTERFACES_API_VERSION} (here: {', '.join(older)}): an older Picard ignores 'interfaces' "
+                    "and would load it in its GUI"
+                )
+
+    return warnings

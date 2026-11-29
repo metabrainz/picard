@@ -138,6 +138,8 @@ The plugin GUI provides a user-friendly interface for discovering, installing, a
 - Git ref (commit hash, tag, or branch@commit)
 - Enabled/disabled checkbox
 - Update indicator if available
+- Plugins not supporting the Qt GUI (see `interfaces` in [MANIFEST.md](MANIFEST.md)) are dimmed,
+  with the reason as tooltip. They are not loaded and cannot be enabled
 - Sorted by: enabled first, then alphabetically
 
 **Actions:**
@@ -161,6 +163,7 @@ The plugin GUI provides a user-friendly interface for discovering, installing, a
 - Long description (if available)
 - Git ref (current and available)
 - Authors
+- Interfaces the plugin supports (with "not loaded" if it does not support the Qt GUI)
 - Trust level
 - Category
 - License

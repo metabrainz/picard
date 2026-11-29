@@ -25,7 +25,6 @@ import tempfile
 import unittest
 from unittest.mock import (
     Mock,
-    PropertyMock,
     patch,
 )
 
@@ -44,6 +43,7 @@ from test.plugins3.helpers import (
     create_test_plugin_dir,
     get_backend_repo,
     load_plugin_manifest,
+    make_manifest,
     run_cli,
     skip_if_no_git_backend,
 )
@@ -126,9 +126,8 @@ class TestPluginCLI(PicardTestCase):
 
     def test_list_plugins_with_plugins(self):
         """Test listing plugins with details."""
-        test_uuid = generate_uuid()
         manifest = load_plugin_manifest('example')
-        type(manifest).uuid = PropertyMock(return_value=test_uuid)
+        test_uuid = manifest.uuid
 
         mock_plugin = MockPlugin(name='test-plugin', uuid=test_uuid, manifest=manifest)
         manager = MockPluginManager(plugins=[mock_plugin], _enabled_plugins={test_uuid})
@@ -612,9 +611,8 @@ class TestPluginCLI(PicardTestCase):
 
     def test_update_commit_pinned_plugin(self):
         """Test update command shows warning for commit-pinned plugins."""
-        test_uuid = generate_uuid()
         manifest = load_plugin_manifest('example')
-        type(manifest).uuid = PropertyMock(return_value=test_uuid)
+        test_uuid = manifest.uuid
 
         mock_plugin = MockPlugin(name='test-plugin', uuid=test_uuid, manifest=manifest)
         manager = MockPluginManager(plugins=[mock_plugin])
@@ -948,6 +946,100 @@ class TestPluginCLIValidate(PicardTestCase):
             self.assertIn('Min Python version: 3.9', output_text)
 
 
+class TestPluginCLIInterfaces(PicardTestCase):
+    """The interfaces declared in MANIFEST.toml are shown by info and validate, validate also warns."""
+
+    def _info(self, interfaces):
+        plugin = MockPlugin(manifest=make_manifest(interfaces))
+        manager = MockPluginManager(plugins=[plugin])
+        manager.find_plugin = Mock(return_value=plugin)
+        manager._get_plugin_metadata = Mock(return_value=None)
+        return run_cli(manager, verb='info', plugin='test-plugin')
+
+    def test_list_shows_interfaces(self):
+        plugins = [
+            MockPlugin('both', manifest=make_manifest(['qt-gui', 'headless'], name='both')),
+            MockPlugin('default', manifest=make_manifest(name='default')),
+        ]
+        manager = MockPluginManager(plugins=plugins)
+        manager._get_plugin_metadata = Mock(return_value=None)
+        exit_code, stdout, _stderr = run_cli(manager, verb='list')
+        self.assertEqual(exit_code, ExitCode.SUCCESS)
+        self.assertIn('Interfaces: qt-gui, headless', stdout)
+        self.assertIn('Interfaces: qt-gui\n', stdout)
+
+    def test_info_shows_declared_interfaces(self):
+        exit_code, stdout, _stderr = self._info(['qt-gui', 'headless'])
+        self.assertEqual(exit_code, ExitCode.SUCCESS)
+        self.assertIn('Interfaces: qt-gui, headless', stdout)
+
+    def test_info_shows_default_interfaces(self):
+        exit_code, stdout, _stderr = self._info(None)
+        self.assertEqual(exit_code, ExitCode.SUCCESS)
+        self.assertIn('Interfaces: qt-gui', stdout)
+
+    def _validate(self, **fields):
+        skip_if_no_git_backend()
+        manager = create_mock_manager_with_manifest_validation()
+        with tempfile.TemporaryDirectory() as tmpdir:
+            plugin_dir = create_test_plugin_dir(
+                tmpdir, 'test-plugin', create_test_manifest_content(**fields), add_git=True
+            )
+            stdout = StringIO()
+            stderr = StringIO()
+            output = PluginCliOutput(stdout=stdout, stderr=stderr, color=False)
+            result = PluginCLI(manager, MockCliArgs(), output=output)._cmd_validate(str(plugin_dir))
+        return result, stdout.getvalue(), stderr.getvalue()
+
+    def test_validate_declared_interfaces(self):
+        result, stdout, stderr = self._validate(interfaces=['qt-gui', 'headless'])
+        self.assertEqual(result, ExitCode.SUCCESS)
+        self.assertIn('Interfaces: qt-gui, headless', stdout)
+        self.assertNotIn('⚠', stderr)
+
+    def test_validate_warns_when_interfaces_are_not_declared(self):
+        result, stdout, stderr = self._validate()
+        self.assertEqual(result, ExitCode.SUCCESS)
+        self.assertIn('Interfaces: qt-gui', stdout)
+        self.assertIn("⚠ Field 'interfaces' is missing", stderr)
+
+    def test_validate_warns_about_unknown_interface(self):
+        result, _stdout, stderr = self._validate(interfaces=['qt-gui', 'web'])
+        self.assertEqual(result, ExitCode.SUCCESS)
+        self.assertIn("⚠ Unknown interface 'web'", stderr)
+
+    def test_validate_git_url_shows_interfaces_and_warnings(self):
+        """The git URL branch of validate (a clone) reports the same as the local one."""
+        skip_if_no_git_backend()
+        with tempfile.TemporaryDirectory() as tmpdir:
+            plugin_dir = create_test_plugin_dir(
+                tmpdir, 'test-plugin', create_test_manifest_content(interfaces=['qt-gui', 'web']), add_git=True
+            )
+
+            # As for a remote repository: the source is cloned (here copied, a local
+            # path cannot be cloned shallowly), not read in place
+            def clone(target, **kwargs):
+                shutil.copytree(plugin_dir, target)
+
+            with (
+                patch('picard.plugin3.cli.get_local_repository_path', return_value=None),
+                patch('picard.plugin3.cli.PluginSourceGit') as source,
+            ):
+                source.return_value.sync.side_effect = clone
+                exit_code, stdout, stderr = run_cli(
+                    create_mock_manager_with_manifest_validation(), verb='validate', source='https://example.com/p.git'
+                )
+        self.assertEqual(exit_code, ExitCode.SUCCESS, stderr)
+        self.assertIn('Cloning', stdout)
+        self.assertIn('Interfaces: qt-gui, web', stdout)
+        self.assertIn("⚠ Unknown interface 'web'", stderr)
+
+    def test_validate_fails_on_malformed_interfaces(self):
+        result, _stdout, stderr = self._validate(interfaces=[])
+        self.assertEqual(result, ExitCode.ERROR)
+        self.assertIn("Field 'interfaces' must contain at least one interface", stderr)
+
+
 class TestPluginCLIManifest(PicardTestCase):
     def test_show_manifest_template(self):
         """Test _show_manifest with no argument shows template."""
@@ -1227,11 +1319,68 @@ class TestPluginCLIInit(PicardTestCase):
         """--init --category sets categories in MANIFEST."""
         target = self.tmpdir / 'test-plugin'
         exit_code, stdout, stderr = run_cli(
-            MockPluginManager(), verb='init', name='Test', target_dir=str(target), category='metadata'
+            MockPluginManager(), verb='init', name='Test', target_dir=str(target), category=['metadata']
         )
         self.assertEqual(ExitCode.SUCCESS, exit_code)
         manifest = (target / 'MANIFEST.toml').read_text(encoding='utf-8')
         self.assertIn('categories = ["metadata"]', manifest)
+
+    @subtest_cases(
+        "category,expected",
+        {
+            'comma-separated': (['metadata,ui'], '["metadata", "ui"]'),
+            'repeated': (['metadata', 'ui'], '["metadata", "ui"]'),
+            'both': (['ui,coverart', 'metadata'], '["metadata", "coverart", "ui"]'),
+            'duplicates and spaces': ([' ui , ui', 'ui'], '["ui"]'),
+        },
+    )
+    def test_init_with_several_categories(self, category, expected):
+        """Several categories, in the order of CATEGORIES."""
+        target = Path(self.mktmpdir()) / 'test-plugin'
+        exit_code, _stdout, stderr = run_cli(
+            MockPluginManager(), verb='init', name='Test', target_dir=str(target), category=category
+        )
+        self.assertEqual(ExitCode.SUCCESS, exit_code, stderr)
+        manifest = (target / 'MANIFEST.toml').read_text(encoding='utf-8')
+        self.assertIn(f'categories = {expected}\n', manifest)
+
+    @subtest_cases(
+        "interface,expected",
+        {
+            'not given': (None, '["qt-gui"]'),
+            'headless only': (['headless'], '["headless"]'),
+            'comma-separated': (['qt-gui,headless'], '["qt-gui", "headless"]'),
+            'repeated, any order': (['headless', 'qt-gui'], '["qt-gui", "headless"]'),
+        },
+    )
+    def test_init_with_interfaces(self, interface, expected):
+        target = Path(self.mktmpdir()) / 'test-plugin'
+        exit_code, _stdout, stderr = run_cli(
+            MockPluginManager(), verb='init', name='Test', target_dir=str(target), interface=interface
+        )
+        self.assertEqual(ExitCode.SUCCESS, exit_code, stderr)
+        manifest = (target / 'MANIFEST.toml').read_text(encoding='utf-8')
+        self.assertIn(f'interfaces = {expected}\n', manifest)
+
+    def test_init_with_unknown_interface(self):
+        target = self.tmpdir / 'test-plugin'
+        exit_code, _stdout, stderr = run_cli(
+            MockPluginManager(), verb='init', name='Test', target_dir=str(target), interface=['qt-gui,web']
+        )
+        self.assertEqual(ExitCode.ERROR, exit_code)
+        self.assertIn('Unknown interface: web (known interfaces: qt-gui, headless)', stderr)
+        self.assertFalse(target.exists())
+
+    def test_init_with_unknown_category(self):
+        """A typo is an error, nothing is created."""
+        target = self.tmpdir / 'test-plugin'
+        exit_code, _stdout, stderr = run_cli(
+            MockPluginManager(), verb='init', name='Test', target_dir=str(target), category=['metadata,metdata']
+        )
+        self.assertEqual(ExitCode.ERROR, exit_code)
+        self.assertIn("Unknown category: metdata", stderr)
+        self.assertIn('metadata, coverart', stderr)
+        self.assertFalse(target.exists())
 
     def test_init_default_directory_name(self):
         """--init without --target-dir uses picard-plugin-<slug> in cwd."""
@@ -1404,6 +1553,7 @@ class TestPluginCLIInitInteractive(PicardTestCase):
         description='',
         category='',
         license='',
+        interfaces='',
         with_i18n='n',
         git_initialization='y',
         git_commit='y',
@@ -1416,7 +1566,7 @@ class TestPluginCLIInitInteractive(PicardTestCase):
         inputs = [name, target_path, author]
         if author:
             inputs.append(email)
-        inputs.extend([description, category, license, with_i18n, git_initialization, git_commit])
+        inputs.extend([description, category, license, interfaces, with_i18n, git_initialization, git_commit])
         return inputs
 
     def test_interactive_full(self):
@@ -1437,6 +1587,45 @@ class TestPluginCLIInitInteractive(PicardTestCase):
         self.assertIn('authors = ["Alice"]', manifest)
         self.assertIn('description = "A test plugin"', manifest)
         self.assertIn('categories = ["metadata"]', manifest)
+
+    def _interactive_interfaces(self, answer, interface=None):
+        """Run the interactive init answering `answer` to the interfaces question, return the manifest."""
+        # Each case has its own directory: it must not exist yet
+        target = Path(self.mktmpdir()) / 'my-plugin'
+        inputs = self._init_inputs(name='My Plugin', interfaces=answer)
+        with patch('builtins.input', side_effect=inputs):
+            exit_code, _stdout, stderr = run_cli(
+                MockPluginManager(), verb='init', target_dir=str(target), interface=interface
+            )
+        self.assertEqual(ExitCode.SUCCESS, exit_code, stderr)
+        return (target / 'MANIFEST.toml').read_text(encoding='utf-8')
+
+    @subtest_cases(
+        "answer,expected",
+        {
+            'default is the GUI': ('', '["qt-gui"]'),
+            'GUI': ('1', '["qt-gui"]'),
+            'headless only': ('2', '["headless"]'),
+            'both': ('1,2', '["qt-gui", "headless"]'),
+            'both, spaces': (' 1 , 2 ', '["qt-gui", "headless"]'),
+            'both, any order': ('2,1', '["qt-gui", "headless"]'),
+            'duplicates': ('2,2', '["headless"]'),
+            'invalid gives the default': ('x', '["qt-gui"]'),
+            'out of range gives the default': ('0,9', '["qt-gui"]'),
+            'valid ones are kept': ('2,9', '["headless"]'),
+        },
+    )
+    def test_interactive_interfaces(self, answer, expected):
+        manifest = self._interactive_interfaces(answer)
+        self.assertIn(f'interfaces = {expected}\n', manifest)
+
+    def test_interactive_interfaces_option_is_the_default(self):
+        manifest = self._interactive_interfaces('', interface=['headless'])
+        self.assertIn('interfaces = ["headless"]\n', manifest)
+
+    def test_interactive_interfaces_answer_wins_over_the_option(self):
+        manifest = self._interactive_interfaces('1', interface=['headless'])
+        self.assertIn('interfaces = ["qt-gui"]\n', manifest)
 
     def test_interactive_minimal(self):
         """Interactive mode with only name provided."""

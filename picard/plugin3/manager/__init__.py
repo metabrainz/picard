@@ -36,6 +36,7 @@ from picard.debug_opts import DebugOpt
 
 
 if TYPE_CHECKING:
+    from picard.cli.headless import HeadlessTagger
     from picard.tagger import Tagger
 
 from picard.config import get_config
@@ -44,12 +45,14 @@ from picard.git.backend import GitRefType
 from picard.git.factory import git_backend
 from picard.git.ops import GitOperations
 from picard.git.utils import is_local_path
+from picard.plugin3.interfaces import get_interface
 from picard.plugin3.manager.clean import PluginCleanupManager
 from picard.plugin3.manager.errors import (  # noqa: F401
     PluginAlreadyInstalledError,
     PluginBlacklistedError,
     PluginCommitPinnedError,
     PluginDirtyError,
+    PluginInterfaceIncompatibleError,
     PluginManagerError,
     PluginManifestError,
     PluginManifestInvalidError,
@@ -81,6 +84,7 @@ from picard.plugin3.plugin_metadata import (
 from picard.plugin3.ref_item import RefItem
 from picard.plugin3.registry import PluginRegistry
 from picard.plugin3.validation import PluginValidation
+from picard.plugin3.validator import Interface
 
 
 class PluginManager(QObject):
@@ -96,11 +100,11 @@ class PluginManager(QObject):
     refresh_updates_available = pyqtSignal()
     plugin_update_checks_complete = pyqtSignal(dict)
 
-    def __init__(self, tagger: 'Tagger | None' = None) -> None:
+    def __init__(self, tagger: 'Tagger | HeadlessTagger | None' = None) -> None:
         # Tests pass in a mock object and not an actual Tagger instance,
         # hence check type before passing it to QObject.
         super().__init__(parent=tagger if isinstance(tagger, QObject) else None)
-        self._tagger: Tagger | None = tagger
+        self._tagger: Tagger | HeadlessTagger | None = tagger
         self._plugins: list[Plugin] = []  # Instance variable, not class variable
         self._enabled_plugins: set[str] = set()
         self._failed_plugins: list[tuple[Path, str, str]] = []  # List of (path, name, error_message) tuples
@@ -145,6 +149,20 @@ class PluginManager(QObject):
     @property
     def plugins(self):
         return self._plugins
+
+    @property
+    def interface(self) -> Interface | None:
+        """The interface Picard is running as, None if there is no running interface.
+
+        There is none without an application object (e.g. ``picard-cli plugins``,
+        which manages plugins but never loads them).
+        """
+        return get_interface(self._tagger)
+
+    def is_plugin_compatible(self, plugin: Plugin) -> bool:
+        """Whether the plugin supports the running interface (always True without one)."""
+        interface = self.interface
+        return interface is None or plugin.supports_interface(interface)
 
     @property
     def registry(self):

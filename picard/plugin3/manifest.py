@@ -29,6 +29,11 @@ from picard.plugin3.constants import (
     DEFAULT_SOURCE_LOCALE,
 )
 from picard.plugin3.validator import (
+    DEFAULT_INTERFACES,
+    INTERFACES,
+    INTERFACES_API_VERSION,
+    Interface,
+    check_manifest_warnings,
     generate_uuid,
     validate_manifest_dict,
 )
@@ -167,6 +172,26 @@ class PluginManifest:
         """Get source locale for translations, defaults to 'en'."""
         return self._data.get('source_locale', DEFAULT_SOURCE_LOCALE)
 
+    @property
+    def interfaces(self) -> tuple[str, ...]:
+        """Get the interfaces the plugin supports.
+
+        Defaults to ``DEFAULT_INTERFACES`` when not declared (or when the
+        declaration is malformed, which ``validate()`` reports).
+        """
+        interfaces = self._data.get('interfaces')
+        if isinstance(interfaces, list) and interfaces and all(isinstance(i, str) for i in interfaces):
+            return tuple(interfaces)
+        return tuple(DEFAULT_INTERFACES)
+
+    def warnings(self) -> list:
+        """Check the manifest for problems that do not make it invalid.
+
+        Returns:
+            List of warning messages. Empty if there is nothing to report.
+        """
+        return check_manifest_warnings(self._data)
+
     def validate(self) -> list:
         """Validate manifest and return list of errors.
 
@@ -201,6 +226,8 @@ def generate_manifest_template():
     """
     generated_uuid = generate_uuid()
     categories_str = ', '.join(f'"{c}"' for c in CATEGORIES)
+    interfaces_str = ', '.join(f'"{i}"' for i in INTERFACES)
+    default_interfaces_str = ', '.join(f'"{i}"' for i in DEFAULT_INTERFACES)
 
     return f'''# MANIFEST.toml Template
 # See https://picard-docs.musicbrainz.org/en/extending/plugins.html
@@ -210,6 +237,11 @@ uuid = "{generated_uuid}"  # Generated UUID - keep this value
 name = "My Plugin Name"
 description = "Short one-line description (1-200 characters)"
 api = ["3.0"]
+
+# Interfaces the plugin works with, one or more of: {interfaces_str}
+# Add "headless" only if the plugin works without the GUI (no Qt widgets, no UI-only features).
+# A plugin without "{Interface.QT_GUI}" needs api = ["{INTERFACES_API_VERSION}"]: an older Picard would load it in its GUI.
+interfaces = [{default_interfaces_str}]
 
 # Optional fields
 # authors = ["Your Name"]

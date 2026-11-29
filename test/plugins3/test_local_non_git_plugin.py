@@ -32,9 +32,11 @@ from test.plugins3.helpers import (
 
 from picard.config import get_config
 from picard.plugin3.manager import (
+    PluginInterfaceIncompatibleError,
     PluginManager,
     PluginManifestNotFoundError,
 )
+from picard.plugin3.plugin import PluginState
 from picard.plugin3.validator import generate_uuid
 
 
@@ -58,6 +60,27 @@ def _create_manager(plugins_dir):
 
 class TestLocalNonGitPlugin(PicardTestCase):
     """Tests for non-git local plugin lifecycle."""
+
+    def test_install_plugin_not_supporting_the_interface(self):
+        """The plugin is installed, but not enabled, when it does not support the running interface."""
+        with tempfile.TemporaryDirectory() as tmp_dir, tempfile.TemporaryDirectory() as plugins_dir:
+            uuid = generate_uuid()
+            plugin_dir, plugin_name = _create_plugin_dir(tmp_dir, uuid)
+            manifest = plugin_dir / 'MANIFEST.toml'
+            manifest.write_text(
+                create_test_manifest_content(name='Test LNG Plugin', uuid=uuid, interfaces=['headless'])
+            )
+            manager = PluginManager(MockPluginTagger(interface='qt-gui'))
+            manager._primary_plugin_dir = Path(plugins_dir)
+            manager._plugin_dirs.append(manager._primary_plugin_dir)
+
+            plugin_id = manager.install_plugin(str(plugin_dir), enable_after_install=True)
+
+            self.assertEqual(plugin_id, plugin_name)
+            plugin = manager.plugin_id_to_plugin(plugin_id)
+            self.assertIsNotNone(plugin)
+            self.assertNotIn(plugin.uuid, manager._enabled_plugins)
+            self.assertTrue(plugin_dir.exists())
 
     def test_install_and_metadata(self):
         """Install a local non-git plugin and verify metadata."""
@@ -135,6 +158,32 @@ class TestLocalNonGitPlugin(PicardTestCase):
             self.assertEqual(result.old_commit, '')
             self.assertEqual(result.new_commit, '')
             self.assertEqual(plugin.manifest.name(), 'Updated Name')
+
+    def test_reload_dropping_the_interface_keeps_the_plugin_enabled(self):
+        """The enabled flag is shared by all the interfaces: losing support for one does not clear it."""
+        with tempfile.TemporaryDirectory() as tmp_dir, tempfile.TemporaryDirectory() as plugins_dir:
+            uuid = generate_uuid()
+            plugin_dir, _plugin_name = _create_plugin_dir(tmp_dir, uuid)
+            manifest = plugin_dir / 'MANIFEST.toml'
+            manifest.write_text(create_test_manifest_content(uuid=uuid, interfaces=['qt-gui', 'headless']))
+            manager = PluginManager(MockPluginTagger(interface='headless'))
+            manager._primary_plugin_dir = Path(plugins_dir)
+            manager._plugin_dirs.append(manager._primary_plugin_dir)
+            plugin = manager.plugin_id_to_plugin(manager.install_plugin(str(plugin_dir), enable_after_install=True))
+            self.assertIn(uuid, manager._enabled_plugins)
+            reenable_failed = []
+            manager.plugin_reenable_failed.connect(lambda plugin, error: reenable_failed.append(error))
+
+            # The new version no longer supports the headless interface
+            manifest.write_text(create_test_manifest_content(uuid=uuid, interfaces=['qt-gui']))
+            manager.update_plugin(plugin)
+
+            self.assertNotEqual(plugin.state, PluginState.ENABLED)
+            self.assertIn(uuid, manager._enabled_plugins)
+            self.assertIn(uuid, get_config().setting['plugins3_enabled_plugins'])
+            # Reported, so the user knows why it is not loaded any more
+            self.assertEqual(len(reenable_failed), 1)
+            self.assertIsInstance(reenable_failed[0], PluginInterfaceIncompatibleError)
 
     def test_stale_path_cleanup(self):
         """Local plugin with missing path is auto-removed on startup."""

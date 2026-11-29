@@ -146,6 +146,37 @@ def enable(api):
 
 ---
 
+### `interface`
+
+*Added in API 3.1*: a plugin using it declares `api = ["3.1"]` in its `MANIFEST.toml`,
+an older Picard does not have it.
+
+The interface Picard is running as: `Interface.QT_GUI` (`'qt-gui'`) in the Qt GUI,
+`Interface.HEADLESS` (`'headless'`) in the shell (the value is `None` only if the application
+does not declare an interface). `Interface` is a string enum importable from
+`picard.plugin3.api`, its members compare equal to the identifiers used in `MANIFEST.toml`.
+It is one of the interfaces a plugin can declare in its `MANIFEST.toml`
+(see the `interfaces` field in [MANIFEST.md](MANIFEST.md)).
+
+```python
+from picard.plugin3.api import Interface
+
+
+def enable(api):
+    if api.interface == Interface.QT_GUI:
+        # Only the Qt GUI has a main window
+        api.tagger.window.statusBar().showMessage('Plugin enabled')
+```
+
+The registrations that only make sense in a GUI are ignored (and logged at debug level)
+when the interface has no GUI, so a plugin supporting both `'qt-gui'` and `'headless'`
+can call them unconditionally:
+`register_album_action`, `register_cluster_action`, `register_clusterlist_action`,
+`register_track_action`, `register_file_action`, `register_tools_menu_action`,
+`register_metadata_tag_action` and `register_options_page`.
+
+---
+
 ### `api_version: str`
 
 Newest plugin API version supported by this Picard.

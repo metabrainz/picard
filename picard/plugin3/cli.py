@@ -90,8 +90,36 @@ from picard.plugin3.registry import (
     RegistryFetchError,
     RegistryParseError,
 )
-from picard.plugin3.validator import MAX_NAME_LENGTH
+from picard.plugin3.validator import (
+    DEFAULT_INTERFACES,
+    INTERFACES,
+    MAX_NAME_LENGTH,
+)
 from picard.util.filenaming import replace_extension
+
+
+def _select_named(values, choices):
+    """Return the choices named by option values, in the order of the choices, and the unknown names.
+
+    Each value may be a comma-separated list, as the option may also be given
+    several times.
+    """
+    names = [name.strip() for value in values or () for name in value.split(',') if name.strip()]
+    unknown = [name for name in dict.fromkeys(names) if name not in choices]
+    return [choice for choice in choices if choice in names], unknown
+
+
+def _select_numbered(text, choices):
+    """Return the choices selected by a string of comma-separated numbers (1 is the first choice).
+
+    What is not a number of a choice is ignored.
+    """
+    selected = set()
+    for part in text.split(','):
+        part = part.strip()
+        if part.isdigit() and 1 <= int(part) <= len(choices):
+            selected.add(choices[int(part) - 1])
+    return selected
 
 
 def get_display_locale(args):
@@ -457,6 +485,7 @@ class PluginCLI(BaseCLI):
 
                     # State
                     self._out.info(f'  State: {plugin.state.value}')
+                    self._out.info(f'  Interfaces: {", ".join(plugin.manifest.interfaces)}')
 
                     # Version with git info
                     metadata = self._manager._get_plugin_metadata(plugin.uuid) if plugin.uuid else None
@@ -579,6 +608,8 @@ class PluginCLI(BaseCLI):
 
         api_versions = plugin.manifest._data.get('api', [])
         self._out.print(f'API Versions: {", ".join(api_versions)}')
+
+        self._out.print(f'Interfaces: {", ".join(plugin.manifest.interfaces)}')
 
         if plugin.manifest.license:
             self._out.print(f'License: {plugin.manifest.license}')
@@ -1398,6 +1429,11 @@ class PluginCLI(BaseCLI):
 
         return result, None
 
+    def _show_manifest_warnings(self, manifest):
+        """Show the problems of a valid manifest that are not errors."""
+        for warning in manifest.warnings():
+            self._out.warning(warning)
+
     def _cmd_validate(self, url, ref=None):
         """Validate a plugin from git URL or local directory."""
 
@@ -1455,6 +1491,8 @@ class PluginCLI(BaseCLI):
                 api_versions = manifest._data.get('api', [])
                 self._out.info(f'  API versions: {", ".join(api_versions)}')
 
+                self._out.info(f'  Interfaces: {", ".join(manifest.interfaces)}')
+
                 # Show license fields if present
                 if manifest.license:
                     self._out.info(f'  License: {manifest.license}')
@@ -1478,6 +1516,7 @@ class PluginCLI(BaseCLI):
                 if min_python:
                     self._out.info(f'  Min Python version: {min_python}')
 
+                self._show_manifest_warnings(manifest)
                 return ExitCode.SUCCESS
 
             except PluginManifestNotFoundError:
@@ -1568,6 +1607,8 @@ class PluginCLI(BaseCLI):
             api_versions = manifest._data.get('api', [])
             self._out.info(f'  API versions: {", ".join(api_versions)}')
 
+            self._out.info(f'  Interfaces: {", ".join(manifest.interfaces)}')
+
             # Show license fields if present
             if manifest.license:
                 self._out.info(f'  License: {manifest.license}')
@@ -1588,6 +1629,7 @@ class PluginCLI(BaseCLI):
             if min_python:
                 self._out.info(f'  Min Python version: {min_python}')
 
+            self._show_manifest_warnings(manifest)
             return ExitCode.SUCCESS
 
         except Exception as e:
@@ -1813,13 +1855,20 @@ class PluginCLI(BaseCLI):
 
     def _cmd_init(self, name):
         """Create a new plugin project directory."""
+        # Checked first, not to ask questions in vain
+        interfaces, unknown = _select_named(getattr(self._args, 'interface', None), INTERFACES)
+        if unknown:
+            self._out.error(f'Unknown interface: {", ".join(unknown)} (known interfaces: {", ".join(INTERFACES)})')
+            return ExitCode.ERROR
+        interfaces = interfaces or list(DEFAULT_INTERFACES)
+
         if not name:
             if self._args.yes:
                 self._out.error(f'Plugin name is required in non-interactive mode ({self._out.d_option("--yes")})')
                 return ExitCode.ERROR
-            return self._cmd_init_interactive()
+            return self._cmd_init_interactive(default_interfaces=interfaces)
 
-        return self.create_plugin_project(PluginProjectConfig(name=name))
+        return self.create_plugin_project(PluginProjectConfig(name=name, interfaces=interfaces))
 
     def _cmd_compile_ui(self, ui_file, force):
         """Compile the UI for a plugin."""
@@ -1844,8 +1893,12 @@ class PluginCLI(BaseCLI):
 
         return ExitCode.SUCCESS
 
-    def _cmd_init_interactive(self):
-        """Run interactive plugin project creation."""
+    def _cmd_init_interactive(self, default_interfaces):
+        """Run interactive plugin project creation.
+
+        Args:
+            default_interfaces: The interfaces the plugin works with if the answer gives none
+        """
         self._out.print(self._out.bold('Create a new Picard plugin project'))
         self._out.nl()
 
@@ -1902,17 +1955,7 @@ class PluginCLI(BaseCLI):
         for i, cat in enumerate(VALID_CATEGORIES, 1):
             self._out.info(f'{self._out.d_number(i)}. {cat}')
         cat_input = input(f'{self._out.bold("Category numbers")} (comma-separated, optional): ').strip()
-        categories = None
-        if cat_input:
-            cats = set()
-            for part in cat_input.split(','):
-                part = part.strip()
-                if part.isdigit():
-                    idx = int(part) - 1
-                    if 0 <= idx < len(VALID_CATEGORIES):
-                        cats.add(VALID_CATEGORIES[idx])
-            if cats:
-                categories = sorted(cats)
+        categories = sorted(_select_numbered(cat_input, VALID_CATEGORIES)) or None
 
         # License (optional, show choices)
         default_license = saved.get('license', '') or 'GPL-2.0-or-later'
@@ -1940,6 +1983,17 @@ class PluginCLI(BaseCLI):
             'author_email': author_email,
             'license': license_id,
         }
+
+        # Interfaces (comma-separated numbers for multiple), the default if none is valid
+        self._out.print(f'{self._out.bold("Interfaces")} (the ones the plugin works with):')
+        for i, interface in enumerate(INTERFACES, 1):
+            self._out.info(f'{self._out.d_number(i)}. {interface}')
+        interfaces_input = input(
+            f'{self._out.bold("Interface numbers")} (comma-separated) [{self._out.dim(", ".join(default_interfaces))}]: '
+        ).strip()
+        selected_interfaces = _select_numbered(interfaces_input, INTERFACES)
+        # In the order of INTERFACES
+        interfaces = [i for i in INTERFACES if i in selected_interfaces] or default_interfaces
 
         with_i18n = getattr(self._args, 'with_translations', False) or self._out.yesno(
             'Include translation support (i18n)?', default='N'
@@ -1969,6 +2023,7 @@ class PluginCLI(BaseCLI):
                 categories=categories or [],
                 license_id=license_id,
                 license_url=license_url,
+                interfaces=interfaces,
                 with_i18n=with_i18n,
                 source_locale=source_locale,
             ),
@@ -2011,9 +2066,12 @@ class PluginCLI(BaseCLI):
             project.authors = [parsed_name]
             if parsed_email and not author_email:
                 author_email = parsed_email
-        category = getattr(self._args, 'category', None)
-        if category and not project.categories:
-            project.categories = [category]
+        categories, unknown = _select_named(getattr(self._args, 'category', None), VALID_CATEGORIES)
+        if unknown:
+            self._out.error(f'Unknown category: {", ".join(unknown)} (known categories: {", ".join(VALID_CATEGORIES)})')
+            return ExitCode.ERROR
+        if categories and not project.categories:
+            project.categories = categories
 
         # Check --with-translations flag
         if not project.with_i18n:
