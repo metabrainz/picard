@@ -254,6 +254,36 @@ def test_override_deletion_round_trip(session_exporter, mock_tagger, cfg_options
     assert item.metadata['title'] == ('Edited title' if edit_title else 'Original title')
 
 
+@pytest.mark.parametrize('level', ['album', 'track'])
+@pytest.mark.parametrize('tag', ['length', '~internal'])
+def test_session_exporter_export_excluded_tag_deletion_ignored(
+    session_exporter: SessionExporter, cfg_options, level: str, tag: str
+) -> None:
+    """Deleting an excluded or internal tag must not be exported as an override."""
+    track = Mock(id='track-1', metadata=Metadata(), scripted_metadata=Metadata())
+    album = Mock(spec=Album)
+    album.id = 'album-1'
+    album.metadata = Metadata()
+    album.orig_metadata = Metadata()
+    album.tracks = [track]
+
+    item, original = (album, album.orig_metadata) if level == 'album' else (track, track.scripted_metadata)
+    original[tag] = 'value'
+    item.metadata.copy(original)
+    del item.metadata[tag]
+    assert tag in item.metadata.deleted_tags
+
+    tagger_mock = Mock()
+    tagger_mock.iter_all_files.return_value = []
+    tagger_mock.albums = {album.id: album}
+
+    data = session_exporter.export_session(tagger_mock)
+
+    assert data['album_overrides'] == {}
+    assert data['album_track_overrides'] == {}
+    assert data['unmatched_albums'] == [album.id]
+
+
 def test_session_exporter_export_unmatched_albums(session_exporter: SessionExporter, cfg_options) -> None:
     """Test exporting unmatched albums."""
 
