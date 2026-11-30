@@ -124,8 +124,13 @@ def id3text(text, encoding):
     return text
 
 
-def id3_rating_user_email(config):
-    return id3text(config.setting['rating_user_email'], Id3Encoding.LATIN1)
+def id3_rating_user_email(config, tags):
+    email = id3text(config.setting['rating_user_email'], Id3Encoding.LATIN1)
+    if not config.setting['enable_ratings']:
+        emails = {frame.email for frame in tags.values() if frame.FrameID == 'POPM'}
+        if email not in emails and '' in emails:
+            return ''
+    return email
 
 
 def _remove_people_with_role(tags, frames, role):
@@ -371,7 +376,7 @@ class ID3File(File):
             'filename': filename,
             'file_length': file.info.length,
             'itunes_compatible': config.setting['itunes_compatible_grouping'],
-            'rating_user_email': id3_rating_user_email(config),
+            'rating_user_email': id3_rating_user_email(config, tags),
         }
 
     def _upgrade_23_frames(self, tags):
@@ -550,6 +555,7 @@ class ID3File(File):
 
         tags = self._get_tags(filename)
         config = get_config()
+        rating_user_email = id3_rating_user_email(config, tags)
         self._initialize_tags_for_saving(tags, config)
 
         encoding = Id3Encoding.from_config(config.setting['id3v2_encoding'])
@@ -561,7 +567,7 @@ class ID3File(File):
             'encoding': encoding,
             'people_frames': people_frames,
             'itunes_compatible': itunes_compatible,
-            'rating_user_email': id3_rating_user_email(config),
+            'rating_user_email': rating_user_email,
             'write_id3v23': config.setting['write_id3v23'],
         }
 

@@ -57,6 +57,7 @@ def patched_get_config(monkeypatch: pytest.MonkeyPatch) -> None:
             'save_images_to_tags': False,
             'embed_only_one_front_image': False,
             'remove_images_from_tags': False,
+            'enable_ratings': False,
             'rating_user_email': '',
         }
     )

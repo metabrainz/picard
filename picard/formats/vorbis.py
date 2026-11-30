@@ -157,12 +157,19 @@ class VCommentFile(File):
     )
     __rtranslate = MappingProxyType({v: k for k, v in __translate.items()})
 
+    def _rating_user_email(self, tags):
+        config = get_config()
+        rating_user_email = sanitize_key(config.setting['rating_user_email'])
+        if not config.setting['enable_ratings'] and 'rating' in tags and f'rating:{rating_user_email}' not in tags:
+            return ''
+        return rating_user_email
+
     def _load(self, filename):
         assert self._File, f"_File not defined for {self.__class__.__name__}"
         log.debug("Loading file %r", filename)
-        config = get_config()
         file = self._File(filename)
         file.tags = file.tags or {}
+        rating_user_email = self._rating_user_email(file.tags)
         metadata = Metadata()
         for origname, values in file.tags.items():
             for value in values:
@@ -192,7 +199,7 @@ class VCommentFile(File):
                         name, email = name.split(':', 1)
                     except ValueError:
                         email = ''
-                    if email != sanitize_key(config.setting['rating_user_email']):
+                    if email != rating_user_email:
                         continue
                     name = '~rating'
                     try:
@@ -288,6 +295,7 @@ class VCommentFile(File):
         if file.tags is None:
             file.add_tags()
         assert file.tags is not None
+        rating_user_email = self._rating_user_email(file.tags)
         remove_images = metadata.images.should_remove_images_from_tags(previous_images=self.orig_metadata.images)
         if config.setting['clear_existing_tags']:
             preserve_tags = ['waveformatextensible_channel_mask']
@@ -317,9 +325,8 @@ class VCommentFile(File):
         for name, value in metadata.items():
             if name == '~rating':
                 # Save rating according to http://code.google.com/p/quodlibet/wiki/Specs_VorbisComments
-                user_email = sanitize_key(config.setting['rating_user_email'])
-                if user_email:
-                    name = 'rating:%s' % user_email
+                if rating_user_email:
+                    name = 'rating:%s' % rating_user_email
                 else:
                     name = 'rating'
                 value = str(float(value) / (RATING_STEPS - 1))
@@ -380,7 +387,7 @@ class VCommentFile(File):
 
         file.tags.update(tags)
 
-        self._remove_deleted_tags(metadata, file.tags)
+        self._remove_deleted_tags(metadata, file.tags, rating_user_email)
 
         kwargs = {}
         if is_flac:
@@ -394,10 +401,10 @@ class VCommentFile(File):
         except TypeError:
             file.save()
 
-    def _remove_deleted_tags(self, metadata, tags):
+    def _remove_deleted_tags(self, metadata, tags, rating_user_email):
         """Remove the tags from the file that were deleted in the UI"""
         for tag in metadata.deleted_tags:
-            real_name = self._get_tag_name(tag)
+            real_name = self._get_tag_name(tag, rating_user_email)
             if is_valid_key(real_name) and real_name in tags:
                 if real_name in {'performer', 'comment'}:
                     parts = tag.split(':', 1)
@@ -416,11 +423,10 @@ class VCommentFile(File):
                         del tags[tag]
                     del tags[real_name]
 
-    def _get_tag_name(self, name):
+    def _get_tag_name(self, name, rating_user_email):
         if name == '~rating':
-            config = get_config()
-            if config.setting['rating_user_email']:
-                return 'rating:%s' % config.setting['rating_user_email']
+            if rating_user_email:
+                return 'rating:%s' % rating_user_email
             else:
                 return 'rating'
         elif name.startswith("~"):

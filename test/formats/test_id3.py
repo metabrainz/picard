@@ -59,6 +59,8 @@ from .coverart import CommonCoverArtTests
 # prevent unittest to run tests in those classes
 class CommonId3Tests:
     class Id3TestCase(CommonTests.TagFormatsTestCase):
+        supports_ratings: bool
+
         def setup_tags(self):
             # Note: in ID3v23, the original date can only be stored as a year.
             super().setup_tags()
@@ -667,6 +669,109 @@ class CommonId3Tests:
             del metadata['website']
             loaded_metadata = save_and_load_metadata(self.format_registry, self.filename, metadata)
             self.assertNotIn('website', loaded_metadata)
+
+        @skipUnlessTestfile
+        @subtest_cases('matching,selected,expected', [(False, '', '5'), (True, 'user@example.com', '3')])
+        def test_preserve_rating_when_ratings_disabled(self, matching, selected, expected):
+            if not self.supports_ratings:
+                self.skipTest('Ratings not supported')
+            filename = self.copy_of_original_testfile()
+            self.set_config_values(
+                {
+                    'enable_ratings': False,
+                    'rating_user_email': 'user@example.com',
+                    'clear_existing_tags': True,
+                    'preserved_tags': ['~rating'],
+                }
+            )
+            tags = mutagen.id3.ID3Tags()
+            tags.add(mutagen.id3.POPM(email='', rating=255))
+            if matching:
+                tags.add(mutagen.id3.POPM(email='user@example.com', rating=153))
+            save_raw(filename, tags)
+            file = self.format_registry.open(filename)
+            assert file is not None
+            file._copy_loaded_metadata(file._load(filename))
+            self.assertEqual(expected, file.metadata['~rating'])
+            file.copy_metadata(Metadata({'title': 'Matched title'}))
+            file._save(filename, file.metadata)
+            frames = load_raw(filename).tags.getall('POPM')
+            self.assertEqual([(selected, int(expected) * 51)], [(frame.email, frame.rating) for frame in frames])
+
+        @skipUnlessTestfile
+        def test_empty_email_rating_not_selected_when_ratings_enabled(self):
+            if not self.supports_ratings:
+                self.skipTest('Ratings not supported')
+            self.set_config_values({'enable_ratings': True, 'rating_user_email': 'user@example.com'})
+            tags = mutagen.id3.ID3Tags()
+            tags.add(mutagen.id3.POPM(email='', rating=255))
+            save_raw(self.filename, tags)
+            self.assertNotIn('~rating', load_metadata(self.format_registry, self.filename))
+
+        @skipUnlessTestfile
+        def test_clear_tags_removes_unpreserved_rating(self):
+            if not self.supports_ratings:
+                self.skipTest('Ratings not supported')
+            self.set_config_values(
+                {
+                    'enable_ratings': False,
+                    'rating_user_email': 'user@example.com',
+                    'clear_existing_tags': True,
+                }
+            )
+            tags = mutagen.id3.ID3Tags()
+            tags.add(mutagen.id3.POPM(email='user@example.com', rating=153))
+            save_raw(self.filename, tags)
+            save_metadata(self.format_registry, self.filename, Metadata({'title': 'Matched title'}))
+            self.assertEqual([], load_raw(self.filename).tags.getall('POPM'))
+
+        @skipUnlessTestfile
+        @subtest_cases('matching,remaining', [(False, 'other@example.com'), (True, '')])
+        def test_delete_selected_rating_when_ratings_disabled(self, matching, remaining):
+            if not self.supports_ratings:
+                self.skipTest('Ratings not supported')
+            filename = self.copy_of_original_testfile()
+            self.set_config_values({'enable_ratings': False, 'rating_user_email': 'user@example.com'})
+            tags = mutagen.id3.ID3Tags()
+            tags.add(mutagen.id3.POPM(email='', rating=255))
+            tags.add(mutagen.id3.POPM(email='user@example.com' if matching else 'other@example.com', rating=153))
+            save_raw(filename, tags)
+            metadata = Metadata()
+            del metadata['~rating']
+            save_metadata(self.format_registry, filename, metadata)
+            self.assertEqual([remaining], [frame.email for frame in load_raw(filename).tags.getall('POPM')])
+
+        @skipUnlessTestfile
+        @subtest_cases(
+            'enabled,preserved,clear,expected',
+            [
+                (False, True, True, []),
+                (False, False, True, []),
+                (True, True, True, []),
+                (False, True, False, [('other@example.com', 153), ('third@example.com', 204)]),
+            ],
+        )
+        def test_clear_unmatched_ratings(self, enabled, preserved, clear, expected):
+            if not self.supports_ratings:
+                self.skipTest('Ratings not supported')
+            filename = self.copy_of_original_testfile()
+            self.set_config_values(
+                {
+                    'enable_ratings': enabled,
+                    'rating_user_email': 'user@example.com',
+                    'clear_existing_tags': clear,
+                    'preserved_tags': ['~rating'] if preserved else [],
+                }
+            )
+            tags = mutagen.id3.ID3Tags()
+            tags.add(mutagen.id3.POPM(email='other@example.com', rating=153))
+            tags.add(mutagen.id3.POPM(email='third@example.com', rating=204))
+            save_raw(filename, tags)
+            self.assertNotIn('~rating', load_metadata(self.format_registry, filename))
+            metadata = Metadata({'title': 'Matched title'})
+            save_metadata(self.format_registry, filename, metadata)
+            frames = load_raw(filename).tags.getall('POPM')
+            self.assertEqual(expected, sorted((frame.email, frame.rating) for frame in frames))
 
         @skipUnlessTestfile
         def test_rating_email_non_latin1(self):

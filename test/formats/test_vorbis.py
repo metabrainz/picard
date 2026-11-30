@@ -84,6 +84,76 @@ class CommonVorbisTests:
             metadata = load_metadata(self.format_registry, filename)
             self.assertEqual(metadata["~rating"], "THERATING")
 
+        @skipUnlessTestfile
+        @subtest_cases('email', ['', 'users@musicbrainz.org'])
+        def test_preserve_bare_rating_when_ratings_disabled(self, email):
+            filename = self.copy_of_original_testfile()
+            self.set_config_values(
+                {
+                    'enable_ratings': False,
+                    'rating_user_email': email,
+                    'clear_existing_tags': True,
+                    'preserved_tags': ['~rating'],
+                }
+            )
+            save_raw(filename, {'rating': '1', 'artist': 'Old artist'})
+            file = self.format_registry.open(filename)
+            assert file is not None
+            file._copy_loaded_metadata(file._load(filename))
+            self.assertEqual('5', file.metadata['~rating'])
+            file.copy_metadata(Metadata({'title': 'Matched title'}))
+            file._save(filename, file.metadata)
+
+            tags = load_raw(filename)
+            self.assertEqual([1.0], [float(value) for value in tags['rating']])
+            self.assertEqual(['Matched title'], tags['title'])
+            self.assertNotIn('artist', tags)
+
+        @skipUnlessTestfile
+        @subtest_cases(
+            'enabled,email,selected,other,expected',
+            [
+                (False, 'user@example.com', 'rating:user@example.com', 'rating', '3'),
+                (True, 'user@example.com', 'rating:user@example.com', 'rating', '3'),
+                (False, 'other@example.com', 'rating', 'rating:user@example.com', '5'),
+            ],
+        )
+        def test_rating_selection_when_bare_and_qualified(self, enabled, email, selected, other, expected):
+            filename = self.copy_of_original_testfile()
+            self.set_config_values(
+                {
+                    'enable_ratings': enabled,
+                    'rating_user_email': email,
+                    'clear_existing_tags': True,
+                }
+            )
+            save_raw(filename, {'rating': '1', 'rating:user@example.com': '0.6'})
+            metadata = load_metadata(self.format_registry, filename)
+            self.assertEqual(expected, metadata['~rating'])
+            save_metadata(self.format_registry, filename, metadata)
+            tags = load_raw(filename)
+            self.assertEqual([float(expected) / 5], [float(value) for value in tags[selected]])
+            self.assertNotIn(other, tags)
+
+        @skipUnlessTestfile
+        @subtest_cases(
+            'email,selected,other',
+            [
+                ('user@example.com', 'rating:user@example.com', 'rating'),
+                ('other@example.com', 'rating', 'rating:user@example.com'),
+            ],
+        )
+        def test_delete_selected_rating_when_ratings_disabled(self, email, selected, other):
+            filename = self.copy_of_original_testfile()
+            self.set_config_values({'enable_ratings': False, 'rating_user_email': email})
+            save_raw(filename, {'rating': '1', 'rating:user@example.com': '0.6'})
+            metadata = Metadata()
+            del metadata['~rating']
+            save_metadata(self.format_registry, filename, metadata)
+            tags = load_raw(filename)
+            self.assertNotIn(selected, tags)
+            self.assertIn(other, tags)
+
         def test_supports_tags(self):
             supports_tag = self.format.supports_tag
             for key in VALID_KEYS + list(TAGS.keys()):
