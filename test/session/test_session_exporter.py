@@ -152,6 +152,29 @@ def test_file_tag_deletion_round_trip(session_exporter, tmp_path, edit_title, mo
     assert file.state == File.State.CHANGED
 
 
+@pytest.mark.parametrize('edit_title', [False, True])
+@pytest.mark.parametrize('tag', ['length', '~internal'])
+def test_file_excluded_tag_deletion_ignored(session_exporter, tmp_path, tag, edit_title, monkeypatch):
+    """Deleting an excluded or internal tag on a file must not be exported."""
+    monkeypatch.setattr(File, 'tagger', Mock(), raising=False)
+    file = File(str(tmp_path / 'song.mp3'))
+    file.orig_metadata.update({'title': 'Song', tag: 'value'})
+    file.metadata.copy(file.orig_metadata)
+    file.state = File.State.NORMAL
+    del file.metadata[tag]
+    if edit_title:
+        file.metadata['title'] = 'Edited title'
+    file.update()
+    assert tag in file.metadata.deleted_tags
+
+    item = session_exporter._export_file_item(file)
+
+    if edit_title:
+        assert item['metadata'] == {'tags': {'title': ['Edited title']}}
+    else:
+        assert 'metadata' not in item
+
+
 def test_session_exporter_export_ui_state(session_exporter: SessionExporter, cfg_options) -> None:
     """Test exporting UI expansion state."""
 
