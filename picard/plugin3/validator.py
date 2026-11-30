@@ -413,9 +413,9 @@ def check_manifest_warnings(manifest_data):
                     older.append(repr(version))
             if older:
                 warnings.append(
-                    f"A plugin not supporting '{Interface.QT_GUI}' should only declare API versions from "
-                    f"{INTERFACES_API_VERSION} (here: {', '.join(older)}): an older Picard ignores 'interfaces' "
-                    "and would load it in its GUI"
+                    f"A plugin not supporting '{Interface.QT_GUI}' should only declare API versions "
+                    f"{INTERFACES_API_VERSION} or later (found: {', '.join(older)}): "
+                    "a Picard older than that ignores 'interfaces' and would load it in its GUI"
                 )
 
     return warnings
