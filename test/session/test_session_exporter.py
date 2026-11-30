@@ -431,6 +431,8 @@ def test_session_exporter_export_metadata_overrides_excludes_length(
     album_mock.orig_metadata = Metadata()
     album_mock.metadata['length'] = "300000"
     album_mock.orig_metadata['length'] = "250000"
+    album_mock.metadata['albumartist'] = "New Artist"
+    album_mock.orig_metadata['albumartist'] = "Old Artist"
     album_mock.tracks = []
 
     tagger_mock = Mock()
@@ -439,8 +441,8 @@ def test_session_exporter_export_metadata_overrides_excludes_length(
 
     data = session_exporter.export_session(tagger_mock)
 
-    # Length should not be in overrides
-    assert "album-123" not in data['album_overrides'] or "length" not in data['album_overrides']['album-123']
+    # Only the real edit is exported, length is excluded
+    assert data['album_overrides'] == {'album-123': {'albumartist': ["New Artist"]}}
 
 
 def test_session_exporter_export_metadata_overrides_excludes_internal_tags(
