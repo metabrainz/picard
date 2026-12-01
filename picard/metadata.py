@@ -79,6 +79,8 @@ class Metadata(MutableMapping[str, str | list[str] | None]):
         ('totaldiscs', 4),
     )
 
+    _LENGTH_WEIGHT = 8
+
     multi_valued_joiner = MULTI_VALUED_JOINER
 
     def __init__(
@@ -155,7 +157,7 @@ class Metadata(MutableMapping[str, str | list[str] | None]):
         )
         if self_length and other_length and '~length' not in ignored:
             score = length_score(self_length, other_length)
-            parts.append((score, 8))
+            parts.append((score, self._LENGTH_WEIGHT))
 
         return linear_combination_of_weights(parts)
 
@@ -188,6 +190,8 @@ class Metadata(MutableMapping[str, str | list[str] | None]):
           and the MB recording length almost always differ by sub-second
           rounding. Scoring it made two tracks with the *same* single edit show
           different saturation. Skipping it is the actual fix for PICARD-3527.
+          A length difference above the configured tolerance is applied by
+          :meth:`File.update` as a multiplier instead (PICARD-3603).
         * Tags *outside* the weighted set are considered too, so a genuine
           conflict on an auxiliary field (e.g. a differing ``albumartist``)
           still registers at ``_CHANGE_DEFAULT_WEIGHT``.

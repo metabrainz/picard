@@ -25,6 +25,7 @@ from collections import namedtuple
 from test.picardtestcase import (
     PicardTestCase,
     load_test_json,
+    subtest_cases,
 )
 
 from picard.acoustid.json_helpers import (
@@ -566,8 +567,25 @@ class ScoreHelpersTest(PicardTestCase):
         super().setUp()
         self.patch_tagger_instance('picard.item')
 
-    def test_length_score(self):
-        results = (
+    @subtest_cases(
+        "a,b,min_length_diff,expected",
+        [
+            (20000, 20000, 2000, 1.0),
+            (20000, 22000, 2000, 1.0),
+            (20000, 22000, 3000, 1.0),
+            (20000, 32000, 2000, 0.666666666667),
+            (32000, 20000, 2000, 0.666666666667),
+            (20000, 52000, 2000, 0.0),
+            (20000, 520000, 2000, 0.0),
+            (None, 20000, 2000, 0.0),
+        ],
+    )
+    def test_length_score_min_length_diff(self, a, b, min_length_diff, expected):
+        self.assertAlmostEqual(expected, length_score(a, b, min_length_diff))
+
+    @subtest_cases(
+        "a,b,expected",
+        [
             (20000, 0, 0.333333333333),
             (20000, 10000, 0.666666666667),
             (20000, 20000, 1.0),
@@ -577,14 +595,15 @@ class ScoreHelpersTest(PicardTestCase):
             (20000, None, 0.0),
             (None, 2000, 0.0),
             (None, None, 0.0),
+        ],
+    )
+    def test_length_score(self, a, b, expected):
+        actual = length_score(a, b)
+        self.assertAlmostEqual(
+            expected,
+            actual,
+            msg="a={a}, b={b}".format(a=a, b=b),
         )
-        for a, b, expected in results:
-            actual = length_score(a, b)
-            self.assertAlmostEqual(
-                expected,
-                actual,
-                msg="a={a}, b={b}".format(a=a, b=b),
-            )
 
     def test_date_score(self):
         self.assertEqual(0.25, _date_score({}, Metadata()))

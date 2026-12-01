@@ -941,7 +941,18 @@ class FileItem(TreeItem):
         elif isinstance(file.parent_item, Track):
             if file.state == File.State.NORMAL:
                 icon = FileItem.icon_saved
-                tooltip = _("Track saved")
+                if file.similarity < 1.0:
+                    # Nothing to write, but the match is doubtful (PICARD-3603).
+                    # The row background shows the match level.
+                    match = _(FileItem.match_icons_info[similarity_to_level(file.similarity)])
+                    if file.length_mismatch:
+                        tooltip = _("%(match)s: track saved, but the file length differs from MusicBrainz") % {
+                            'match': match,
+                        }
+                    else:
+                        tooltip = _("%(match)s: track saved") % {'match': match}
+                else:
+                    tooltip = _("Track saved")
             elif file.state == File.State.PENDING:
                 level = similarity_to_level(file.similarity)
                 icon = match_pending_icons[level]

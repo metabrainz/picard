@@ -371,6 +371,21 @@ class CommonTests:
             m2.length = 300
             self.assertAlmostEqual(m1.compare(m2), 0.998)
 
+        def test_compare_equal_length_counts_as_match(self):
+            # Equal lengths must still contribute a perfect length score, so a
+            # candidate with matching length scores higher than one that is
+            # off by a small amount.
+            m1 = Metadata()
+            m1["title"] = "title1"
+            m1.length = 200000
+            equal = Metadata()
+            equal["title"] = "titel1"
+            equal.length = 200000
+            off_by_a_bit = Metadata()
+            off_by_a_bit["title"] = "titel1"
+            off_by_a_bit.length = 201000
+            self.assertGreater(m1.compare(equal), m1.compare(off_by_a_bit))
+
         def test_compare_tracknumber_difference(self):
             m1 = Metadata()
             m1["tracknumber"] = "1"

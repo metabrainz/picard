@@ -89,10 +89,12 @@ from picard.i18n import (
 )
 from picard.item import MetadataItem
 from picard.matching import (
+    LENGTH_CHANGE_PENALTY_FLOOR,
     SimMatchTrack,
     _format_sim_breakdown,
     compare_to_track,
     find_best_match_with_margin,
+    length_score,
 )
 from picard.metadata import Metadata
 from picard.notification import notifier
@@ -277,6 +279,9 @@ class File(MetadataItem):
         self.error_type: File.ErrorType = File.ErrorType.UNKNOWN
 
         self.similarity = 1.0
+        # True if the file length differs from the track length by more than
+        # the configured tolerance (set by update()).
+        self.length_mismatch = False
         self.parent_item = None
 
         self._lookup_task = None
@@ -1021,7 +1026,9 @@ class File(MetadataItem):
         return True
 
     def is_saved(self) -> bool:
-        return self.similarity == 1.0 and self.state == File.State.NORMAL
+        # Only the state matters: a NORMAL file can have a similarity below 1.0
+        # (e.g. a track length mismatch) although nothing needs to be written.
+        return self.state == File.State.NORMAL
 
     def _tags_to_update(self, ignored_tags):
         for name in set(self.metadata) | set(self.orig_metadata):
@@ -1038,6 +1045,20 @@ class File(MetadataItem):
             config = get_config()
             clear_existing_tags = config.setting['clear_existing_tags']
             ignored_tags = set(config.setting['compare_ignore_tags'])
+            min_length_diff_ms = config.setting['ignore_track_duration_difference_under'] * 1000
+
+            # A length mismatch above the tolerance lowers the confidence in the
+            # match, also if no tag will change (e.g. swapped audio in files with
+            # otherwise correct tags, PICARD-3603). It is applied as a multiplier:
+            # a weighted part would dilute the penalty of other changed tags,
+            # and its effect would depend on the number of tags.
+            length_factor = 1.0
+            orig_length = self.orig_metadata.length
+            new_length = self.metadata.length
+            if orig_length and new_length and '~length' not in ignored_tags:
+                length_score_value = length_score(orig_length, new_length, min_length_diff_ms)
+                length_factor = LENGTH_CHANGE_PENALTY_FLOOR + (1.0 - LENGTH_CHANGE_PENALTY_FLOOR) * length_score_value
+            self.length_mismatch = length_factor < 1.0
 
             for name in self._tags_to_update(ignored_tags):
                 new_values = self.format_specific_metadata(self.metadata, name, config.setting)
@@ -1045,12 +1066,12 @@ class File(MetadataItem):
                     continue
                 orig_values = self.orig_metadata.getall(name)
                 if orig_values != new_values:
-                    self.similarity = self.orig_metadata.compare_changes(self.metadata, ignored_tags)
+                    self.similarity = self.orig_metadata.compare_changes(self.metadata, ignored_tags) * length_factor
                     if self.state == File.State.NORMAL:
                         self.state = File.State.CHANGED
                     break
             else:
-                self.similarity = 1.0
+                self.similarity = length_factor
                 if self.state in {File.State.CHANGED, File.State.NORMAL}:
                     if self.metadata.images and self.orig_metadata.images != self._expected_embedded_images():
                         self.state = File.State.CHANGED

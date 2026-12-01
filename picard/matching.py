@@ -88,6 +88,12 @@ LENGTH_DISCRIMINATOR_START_MS = 60000
 LENGTH_DISCRIMINATOR_FULL_MS = 600000
 LENGTH_DISCRIMINATOR_FLOOR = 0.3
 
+# Lowest multiplier the match indicator (File.update) applies for a track length
+# difference above the configured tolerance. The multiplier is scaled from
+# length_score() between this floor (excess of LENGTH_SCORE_THRESHOLD_MS or
+# more) and 1.0 (within tolerance).
+LENGTH_CHANGE_PENALTY_FLOOR = 0.85
+
 _DATE_MATCH_FACTORS = {
     'exact': 1.00,
     'year': 0.95,
@@ -697,15 +703,19 @@ def find_best_match_with_margin(
     return MatchResult(similarity=best.similarity, result=best, reason=None)
 
 
-def length_score(a: int | None, b: int | None) -> float:
+def length_score(a: int | None, b: int | None, min_length_diff: int = 0) -> float:
     """Compare two track lengths and calculate a similarity score.
     The similarity is based on the absolute difference between the lengths,
     with a threshold of LENGTH_SCORE_THRESHOLD_MS. The score will degrade linearly
     up to a difference of LENGTH_SCORE_THRESHOLD_MS.
+
+    A difference up to ``min_length_diff`` scores 1.0, only the excess over it
+    is used for the linear degradation.
     """
     if a is None or b is None:
         return 0.0
-    return 1.0 - min(abs(a - b), LENGTH_SCORE_THRESHOLD_MS) / float(LENGTH_SCORE_THRESHOLD_MS)
+    diff = max(abs(a - b) - min_length_diff, 0)
+    return 1.0 - min(diff, LENGTH_SCORE_THRESHOLD_MS) / float(LENGTH_SCORE_THRESHOLD_MS)
 
 
 def length_mismatch_penalty(a: int | None, b: int | None) -> float:
