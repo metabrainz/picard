@@ -697,20 +697,19 @@ def find_best_match_with_margin(
     return MatchResult(similarity=best.similarity, result=best, reason=None)
 
 
-def length_differs(l1: int, l2: int, min_length_diff: int = 0) -> bool:
-    """Returns True, if ```l1``` and ```l2``` are both not 0 and their difference is more than ```min_length_diff```."""
-    return bool(l1 and l2 and abs(l1 - l2) > min_length_diff)
-
-
-def length_score(a: int | None, b: int | None) -> float:
+def length_score(a: int | None, b: int | None, min_length_diff: int = 0) -> float:
     """Compare two track lengths and calculate a similarity score.
     The similarity is based on the absolute difference between the lengths,
     with a threshold of LENGTH_SCORE_THRESHOLD_MS. The score will degrade linearly
     up to a difference of LENGTH_SCORE_THRESHOLD_MS.
+
+    A difference up to ``min_length_diff`` scores 1.0, only the excess over it
+    is used for the linear degradation.
     """
     if a is None or b is None:
         return 0.0
-    return 1.0 - min(abs(a - b), LENGTH_SCORE_THRESHOLD_MS) / float(LENGTH_SCORE_THRESHOLD_MS)
+    diff = max(abs(a - b) - min_length_diff, 0)
+    return 1.0 - min(diff, LENGTH_SCORE_THRESHOLD_MS) / float(LENGTH_SCORE_THRESHOLD_MS)
 
 
 def length_mismatch_penalty(a: int | None, b: int | None) -> float:

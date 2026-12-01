@@ -54,7 +54,6 @@ from picard.matching import (
     compare_to_track,
     find_best_match,
     find_best_match_with_margin,
-    length_differs,
     length_mismatch_penalty,
     length_score,
     sort_by_similarity,
@@ -569,24 +568,20 @@ class ScoreHelpersTest(PicardTestCase):
         self.patch_tagger_instance('picard.item')
 
     @subtest_cases(
-        "l1,l2,min_length_diff,expected",
+        "a,b,min_length_diff,expected",
         [
-            (20000, 20000, 0, False),
-            (20000, 20001, 0, True),
-            (20000, 22000, 2000, False),
-            (20000, 22000, 1999, True),
-            (0, 20000, 0, False),
-            (None, 20000, 0, False),
-            (20000, 0, 0, False),
-            (20000, None, 0, False),
-            (0, 0, 0, False),
+            (20000, 20000, 2000, 1.0),
+            (20000, 22000, 2000, 1.0),
+            (20000, 22000, 3000, 1.0),
+            (20000, 32000, 2000, 0.666666666667),
+            (32000, 20000, 2000, 0.666666666667),
+            (20000, 52000, 2000, 0.0),
+            (20000, 520000, 2000, 0.0),
+            (None, 20000, 2000, 0.0),
         ],
     )
-    def test_length_differs(self, l1, l2, min_length_diff, expected):
-        result = length_differs(l1, l2, min_length_diff=min_length_diff)
-        self.assertEqual(
-            expected, result, msg=f"{l1} and {l2} expected length_differs={expected} (threshold {min_length_diff})"
-        )
+    def test_length_score_min_length_diff(self, a, b, min_length_diff, expected):
+        self.assertAlmostEqual(expected, length_score(a, b, min_length_diff))
 
     @subtest_cases(
         "a,b,expected",
