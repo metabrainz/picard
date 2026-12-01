@@ -25,6 +25,7 @@ from collections import namedtuple
 from test.picardtestcase import (
     PicardTestCase,
     load_test_json,
+    subtest_cases,
 )
 
 from picard.acoustid.json_helpers import (
@@ -53,6 +54,7 @@ from picard.matching import (
     compare_to_track,
     find_best_match,
     find_best_match_with_margin,
+    length_differs,
     length_mismatch_penalty,
     length_score,
     sort_by_similarity,
@@ -566,8 +568,29 @@ class ScoreHelpersTest(PicardTestCase):
         super().setUp()
         self.patch_tagger_instance('picard.item')
 
-    def test_length_score(self):
-        results = (
+    @subtest_cases(
+        "l1,l2,min_length_diff,expected",
+        [
+            (20000, 20000, 0, False),
+            (20000, 20001, 0, True),
+            (20000, 22000, 2000, False),
+            (20000, 22000, 1999, True),
+            (0, 20000, 0, False),
+            (None, 20000, 0, False),
+            (20000, 0, 0, False),
+            (20000, None, 0, False),
+            (0, 0, 0, False),
+        ],
+    )
+    def test_length_differs(self, l1, l2, min_length_diff, expected):
+        result = length_differs(l1, l2, min_length_diff=min_length_diff)
+        self.assertEqual(
+            expected, result, msg=f"{l1} and {l2} expected length_differs={expected} (threshold {min_length_diff})"
+        )
+
+    @subtest_cases(
+        "a,b,expected",
+        [
             (20000, 0, 0.333333333333),
             (20000, 10000, 0.666666666667),
             (20000, 20000, 1.0),
@@ -577,14 +600,15 @@ class ScoreHelpersTest(PicardTestCase):
             (20000, None, 0.0),
             (None, 2000, 0.0),
             (None, None, 0.0),
+        ],
+    )
+    def test_length_score(self, a, b, expected):
+        actual = length_score(a, b)
+        self.assertAlmostEqual(
+            expected,
+            actual,
+            msg="a={a}, b={b}".format(a=a, b=b),
         )
-        for a, b, expected in results:
-            actual = length_score(a, b)
-            self.assertAlmostEqual(
-                expected,
-                actual,
-                msg="a={a}, b={b}".format(a=a, b=b),
-            )
 
     def test_date_score(self):
         self.assertEqual(0.25, _date_score({}, Metadata()))

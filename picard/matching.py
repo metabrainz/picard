@@ -697,6 +697,11 @@ def find_best_match_with_margin(
     return MatchResult(similarity=best.similarity, result=best, reason=None)
 
 
+def length_differs(l1: int, l2: int, min_length_diff: int = 0) -> bool:
+    """Returns True, if ```l1``` and ```l2``` are both not 0 and their difference is more than ```min_length_diff```."""
+    return bool(l1 and l2 and abs(l1 - l2) > min_length_diff)
+
+
 def length_score(a: int | None, b: int | None) -> float:
     """Compare two track lengths and calculate a similarity score.
     The similarity is based on the absolute difference between the lengths,

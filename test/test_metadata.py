@@ -469,7 +469,7 @@ class CommonTests:
             # All three tracks changed by the same single field -> one score.
             self.assertEqual(len(scores), 1)
 
-        def test_compare_changes_only_scores_changed_tags(self):
+        def test_compare_changes_ignores_small_length_difference(self):
             # A tiny length rounding difference on an otherwise unchanged field
             # must not drag the differ score below 1.0 when nothing else changed.
             m1 = Metadata()
@@ -477,8 +477,19 @@ class CommonTests:
             m1.length = 360000
             m2 = Metadata()
             m2["title"] = "title1"
-            m2.length = 360200
-            self.assertEqual(m1.compare_changes(m2), 1.0)
+            m2.length = 363000
+            self.assertEqual(m1.compare_changes(m2, min_length_diff_ms=3000), 1.0)
+
+        def test_compare_changes_considers_length_difference_above_threshold(self):
+            # A tiny length rounding difference on an otherwise unchanged field
+            # must not drag the differ score below 1.0 when nothing else changed.
+            m1 = Metadata()
+            m1["title"] = "title1"
+            m1.length = 360000
+            m2 = Metadata()
+            m2["title"] = "title1"
+            m2.length = 363200
+            self.assertLess(m1.compare_changes(m2, min_length_diff_ms=3000), 1.0)
 
         def test_compare_changes_reflects_real_difference(self):
             m1 = Metadata()
