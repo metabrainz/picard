@@ -41,7 +41,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: MusicBrainz\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-11-26 15:15+0100\n"
+"POT-Creation-Date: 2026-12-01 18:43+0100\n"
 "PO-Revision-Date: 2026-10-09 05:31+0000\n"
 "Last-Translator: Philipp Wolfer <ph.wolfer@gmail.com>\n"
 "Language-Team: French <https://translations.metabrainz.org/projects/picard/3/"
@@ -78,31 +78,31 @@ msgstr "[chargement des informations de l’album]"
 msgid "[could not load album %s]"
 msgstr "[impossible de charger l’album %s]"
 
-#: picard/cluster.py:405
+#: picard/cluster.py:406
 #, python-format
 msgid "Best match for cluster %(album)s is ambiguous"
 msgstr "La meilleure correspondance pour la grappe %(album)s est ambiguë"
 
-#: picard/cluster.py:407
+#: picard/cluster.py:408
 #, python-format
 msgid "Cluster %(album)s identified!"
 msgstr "La grappe %(album)s a été identifiée !"
 
-#: picard/cluster.py:410
+#: picard/cluster.py:411
 #, python-format
 msgid "No matching releases for cluster %(album)s"
 msgstr "Aucune parution ne correspond à la grappe %(album)s"
 
-#: picard/cluster.py:501
+#: picard/cluster.py:508
 #, python-format
 msgid "Looking up the metadata for cluster %(album)s…"
 msgstr "Recherche des métadonnées pour la grappe %(album)s…"
 
-#: picard/cluster.py:607
+#: picard/cluster.py:623
 msgid "Unclustered Files"
 msgstr "Fichiers hors grappe"
 
-#: picard/cluster.py:646
+#: picard/cluster.py:664
 msgid "Clusters"
 msgstr "Grappes"
 
@@ -171,7 +171,7 @@ msgstr "Fusionner"
 #: picard/config_upgrade_hooks.py:202
 #: picard/ui/forms/ui_options_interface_toolbar.py:86
 #: picard/ui/metadatabox/__init__.py:671
-#: picard/ui/options/interface_toolbar.py:113 picard/ui/options/profiles.py:159
+#: picard/ui/options/interface_toolbar.py:113 picard/ui/options/profiles.py:164
 #: picard/ui/widgets/preferencelistwidget.py:91
 msgid "Remove"
 msgstr "Retirer"
@@ -233,7 +233,7 @@ msgstr ""
 "détection des mises à jour"
 
 #: picard/debug_opts.py:178 picard/plugin3/categories.py:31
-#: picard/ui/options/cover.py:58 picard/ui/setupwizard.py:364
+#: picard/ui/options/cover.py:58 picard/ui/setupwizard.py:365
 msgid "Cover Art"
 msgstr "Illustrations"
 
@@ -312,15 +312,15 @@ msgstr "Intégration au navigateur"
 msgid "Log browser integration HTTP requests"
 msgstr "Journaliser les requêtes HTTP de l’intégration au navigateur"
 
-#: picard/file.py:339
+#: picard/file.py:344
 msgid "Cannot save file: the file no longer exists."
 msgstr "Impossible d’enregistrer le fichier : le fichier n’existe plus."
 
-#: picard/file.py:343
+#: picard/file.py:348
 msgid "Cannot save file: permission denied."
 msgstr "Impossible d’enregistrer le fichier : permission refusée."
 
-#: picard/file.py:348
+#: picard/file.py:353
 msgid ""
 "The file failed to parse, either the file is damaged or has an unsupported "
 "file format."
@@ -328,23 +328,23 @@ msgstr ""
 "L'interprétation du fichier a échouée, soit parce que le fichier est "
 "endommagé, soit parce que le format de fichier n'est pas supporté."
 
-#: picard/file.py:1242 picard/file.py:1260
+#: picard/file.py:1269 picard/file.py:1287
 #, python-format
 msgid "No matching tracks for file \"%(filename)s\""
 msgstr "Aucune piste correspondante pour le fichier « %(filename)s »"
 
-#: picard/file.py:1245
+#: picard/file.py:1272
 #, python-format
 msgid "Best match for file \"%(filename)s\" is ambiguous"
 msgstr ""
 "La meilleure correspondance pour le fichier « %(filename)s » est ambiguë"
 
-#: picard/file.py:1247
+#: picard/file.py:1274
 #, python-format
 msgid "File \"%(filename)s\" identified!"
 msgstr "Le fichier « %(filename)s » a été identifié !"
 
-#: picard/file.py:1342
+#: picard/file.py:1369
 #, python-format
 msgid "Looking up the metadata for file %(filename)s …"
 msgstr "Recherche des métadonnées pour le fichier « %(filename)s »…"
@@ -393,11 +393,11 @@ msgstr[0] "%i image non présente dans toutes les pistes"
 msgstr[1] "%i images différentes parmi les pistes"
 msgstr[2] "%i images différentes parmi les pistes"
 
-#: picard/log.py:93 picard/ui/dialogs/installplugin.py:681
-#: picard/ui/options/renaming.py:116 picard/ui/scripteditor/__init__.py:569
-#: picard/ui/scripteditor/__init__.py:572
-#: picard/ui/scripteditor/__init__.py:881
-#: picard/ui/scripteditor/__init__.py:1110
+#: picard/log.py:93 picard/ui/dialogs/installplugin.py:686
+#: picard/ui/options/renaming.py:116 picard/ui/scripteditor/__init__.py:563
+#: picard/ui/scripteditor/__init__.py:566
+#: picard/ui/scripteditor/__init__.py:875
+#: picard/ui/scripteditor/__init__.py:1104
 msgid "Error"
 msgstr "Erreur"
 
@@ -405,7 +405,7 @@ msgstr "Erreur"
 msgid "Warning"
 msgstr "Attention"
 
-#: picard/log.py:95 picard/ui/dialogs/installplugin.py:495
+#: picard/log.py:95 picard/ui/dialogs/installplugin.py:497
 #: picard/ui/infodialog/__init__.py:45 picard/ui/infodialog/dialog.py:160
 #: picard/ui/options/interface_toolbar.py:109
 msgid "Info"
@@ -432,470 +432,466 @@ msgstr "Erreur de requête inattendue (code HTTP %s)à"
 msgid "Plugins to exclude from updates"
 msgstr "Greffons à exclure des mises à jour"
 
-#: picard/options.py:183
+#: picard/options.py:184
 msgid "Save APEv2 tags to AAC"
 msgstr "Enregistrer les balises APEv2 dans AAC"
 
-#: picard/options.py:184
+#: picard/options.py:185
 msgid "Save APEv2 tags to AC3"
 msgstr "Enregistrer les balises APEv2 dans AC3"
 
-#: picard/options.py:187
+#: picard/options.py:188
 msgid "Active file naming script"
 msgstr "Script de nommage de fichier actif"
 
-#: picard/options.py:189
+#: picard/options.py:190
 msgid "Allow selecting multiple directories"
 msgstr "Autoriser la sélection de plusieurs répertoires"
 
-#: picard/options.py:195 picard/ui/forms/ui_options_metadata.py:200
+#: picard/options.py:196 picard/ui/forms/ui_options_metadata.py:200
 msgid "Always standardize multi-valued artist tags"
 msgstr "Toujours normaliser les balises d’artistes à valeurs multiples"
 
-#: picard/options.py:198 picard/ui/forms/ui_options_lookup.py:86
+#: picard/options.py:199 picard/ui/forms/ui_options_lookup.py:86
 msgid "Automatically scan all new files"
 msgstr "Analyser automatiquement tous les nouveaux fichiers"
 
-#: picard/options.py:199
+#: picard/options.py:200
 msgid "Use album artist genres"
 msgstr "Utiliser les genres de l'artiste de l'album"
 
-#: picard/options.py:200 picard/ui/forms/ui_options_renaming_compat.py:95
+#: picard/options.py:201 picard/ui/forms/ui_options_renaming_compat.py:95
 msgid "Replace non-ASCII characters"
 msgstr "Remplacer les caractères non-ASCII"
 
-#: picard/options.py:205
+#: picard/options.py:206
 msgid "Configuration backup directory"
 msgstr "Répertoire de sauvegarde de la configuration"
 
-#: picard/options.py:209
+#: picard/options.py:210
 msgid "Browser integration"
 msgstr "Intégration au navigateur"
 
-#: picard/options.py:210 picard/ui/forms/ui_options_network.py:187
+#: picard/options.py:211 picard/ui/forms/ui_options_network.py:187
 msgid "Listen only on localhost"
 msgstr "Écouter seulement sur localhost"
 
-#: picard/options.py:215
+#: picard/options.py:216
 msgid "Default listening port"
 msgstr "Port d’écoute par défaut"
 
-#: picard/options.py:219
+#: picard/options.py:220
 msgid "Use builtin search (not browser)"
 msgstr "Utiliser la recherche intégrée (pas le navigateur)"
 
-#: picard/options.py:220
+#: picard/options.py:221
 msgid "Cover art providers"
 msgstr "Fournisseurs d’illustrations"
 
-#: picard/options.py:221 picard/ui/forms/ui_provider_options_caa.py:82
+#: picard/options.py:222 picard/ui/forms/ui_provider_options_caa.py:82
 msgid "Download only approved images"
 msgstr "Ne télécharger que des images approuvées"
 
-#: picard/options.py:222
+#: picard/options.py:223
 msgid "Cover art image size"
 msgstr "Taille des images d’illustration"
 
-#: picard/options.py:224
+#: picard/options.py:225
 msgid "Cover art image types"
 msgstr "Types d’images d’illustration"
 
-#: picard/options.py:230
+#: picard/options.py:231
 msgid "Cover art image types to omit"
 msgstr "Types d’images d’illustration à omettre"
 
-#: picard/options.py:233
+#: picard/options.py:234
 msgid "Restrict cover art image types"
 msgstr "Restreindre les types d’images d’illustration"
 
-#: picard/options.py:234
+#: picard/options.py:235
 msgid "CD lookup device"
 msgstr "Lecteur pour la consultation de CD"
 
-#: picard/options.py:235 picard/ui/setupwizard.py:492
+#: picard/options.py:236 picard/ui/setupwizard.py:493
 msgid "Check for plugin updates"
 msgstr "Vérifier les mises à jour des greffons"
 
-#: picard/options.py:236 picard/ui/setupwizard.py:484
+#: picard/options.py:237 picard/ui/setupwizard.py:485
 msgid "Check for program updates"
 msgstr "Vérifier les mises à jour du programme"
 
-#: picard/options.py:237 picard/ui/setupwizard.py:500
+#: picard/options.py:238 picard/ui/setupwizard.py:501
 msgid "Check for documentation updates"
 msgstr "Vérifier les mises à jour de la documentation"
 
-#: picard/options.py:238 picard/ui/forms/ui_options_tags.py:96
+#: picard/options.py:239 picard/ui/forms/ui_options_tags.py:96
 msgid "Clear existing tags"
 msgstr "Effacer les balises existantes"
 
-#: picard/options.py:239 picard/ui/forms/ui_options_lookup.py:87
+#: picard/options.py:240 picard/ui/forms/ui_options_lookup.py:87
 msgid "Automatically cluster all new files"
 msgstr "Regrouper automatiquement les nouveaux fichiers"
 
-#: picard/options.py:240
+#: picard/options.py:241
 msgid "Tags to ignore for comparison"
 msgstr "Balises à ignorer lors des comparaisons"
 
-#: picard/options.py:241
+#: picard/options.py:242
 msgid "Completeness ignore: Data tracks"
 msgstr "Vérification de complétude ignore : pistes de données"
 
-#: picard/options.py:243
+#: picard/options.py:244
 msgid "Completeness ignore: Pregap tracks"
 msgstr "Vérification de complétude ignore : pistes prégap"
 
-#: picard/options.py:246
+#: picard/options.py:247
 msgid "Completeness ignore: Silent tracks"
 msgstr "Vérification de complétude ignore : pistes de silence"
 
-#: picard/options.py:249
+#: picard/options.py:250
 msgid "Completeness ignore: Video tracks"
 msgstr "Vérification de complétude ignore : pistes vidéo"
 
-#: picard/options.py:251 picard/ui/setupwizard.py:561
+#: picard/options.py:252 picard/ui/setupwizard.py:562
 msgid "Convert Unicode punctuation to ASCII"
 msgstr "Convertir la ponctuation Unicode en ASCII"
 
-#: picard/options.py:252
+#: picard/options.py:253
 msgid "Convert file image format"
 msgstr "Convertir le format des images des fichiers"
 
-#: picard/options.py:257
+#: picard/options.py:258
 msgid "New file image format"
 msgstr "Nouveau format des images des fichiers"
 
-#: picard/options.py:260
+#: picard/options.py:261
 msgid "Allow enlarging file images"
 msgstr "Autoriser l’agrandissement des images des fichiers"
 
-#: picard/options.py:261
+#: picard/options.py:262
 msgid "Allow resizing file images"
 msgstr "Autoriser le redimensionnement des images des fichiers"
 
-#: picard/options.py:263
+#: picard/options.py:264
 msgid "File image resize mode"
 msgstr "Mode de redimensionnement des images des fichiers"
 
-#: picard/options.py:269
+#: picard/options.py:270
 msgid "Resized file image height"
 msgstr "Hauteur des images redimensionnées des fichiers"
 
-#: picard/options.py:277
+#: picard/options.py:278
 msgid "Resized file image width"
 msgstr "Largeur des images redimensionnées des fichiers"
 
-#: picard/options.py:282
+#: picard/options.py:283
 msgid "File name for images"
 msgstr "Nom de fichier pour les images"
 
-#: picard/options.py:288
+#: picard/options.py:289
 msgid "Format conversion quality"
 msgstr "Qualité de la conversion de format"
 
-#: picard/options.py:296
+#: picard/options.py:297
 msgid "Minimum image height"
 msgstr "Hauteur minimale de l’image"
 
-#: picard/options.py:304
+#: picard/options.py:305
 msgid "Minimum image width"
 msgstr "Largeur minimale de l’image"
 
-#: picard/options.py:308
+#: picard/options.py:309
 msgid "Convert tag image format"
 msgstr "Convertir le format des images des balises"
 
-#: picard/options.py:313
+#: picard/options.py:314
 msgid "New tag image format"
 msgstr "Nouveau format des images des balises"
 
-#: picard/options.py:316
+#: picard/options.py:317
 msgid "Allow enlarging tag images"
 msgstr "Autoriser l’agrandissement des images des balises"
 
-#: picard/options.py:317
+#: picard/options.py:318
 msgid "Allow resizing tag images"
 msgstr "Autoriser le redimensionnement des images des balises"
 
-#: picard/options.py:319
+#: picard/options.py:320
 msgid "Tag image resize mode"
 msgstr "Mode de redimensionnement des images des balises"
 
-#: picard/options.py:325
+#: picard/options.py:326
 msgid "Resized tag image height"
 msgstr "Hauteur des images redimensionnées des balises"
 
-#: picard/options.py:333
+#: picard/options.py:334
 msgid "Resized tag image width"
 msgstr "Largeur des images redimensionnées des balises"
 
-#: picard/options.py:338 picard/ui/forms/ui_options_renaming.py:140
+#: picard/options.py:339 picard/ui/forms/ui_options_renaming.py:140
 msgid "Delete empty directories"
 msgstr "Supprimer les répertoires vides"
 
-#: picard/options.py:343
+#: picard/options.py:344
 msgid "Don't sanitize dates for these formats"
 msgstr "Ne pas normaliser les dates pour ces formats"
 
-#: picard/options.py:346
+#: picard/options.py:347
 msgid "Discouraged release types"
 msgstr "Types de parution déconseillés"
 
-#: picard/options.py:348
+#: picard/options.py:349
 msgid "Never replace images of selected types"
 msgstr "Ne jamais remplacer les images des types sélectionnés"
 
-#: picard/options.py:354
+#: picard/options.py:355
 msgid "Never replace images of these types"
 msgstr "Ne jamais remplacer les images de ces types"
 
-#: picard/options.py:361
+#: picard/options.py:362
 msgid "Never replace images with smaller ones"
 msgstr "Ne jamais remplacer les images par de plus petites"
 
-#: picard/options.py:364 picard/ui/forms/ui_options_cover.py:128
+#: picard/options.py:365 picard/ui/forms/ui_options_cover.py:128
 msgid "Embed only a single front image"
 msgstr "Intégrer seulement une image de type devant"
 
-#: picard/options.py:365
+#: picard/options.py:366
 msgid "Enable track ratings"
 msgstr "Activer l’évaluation des pistes"
 
-#: picard/options.py:366
+#: picard/options.py:367
 msgid "Save tags to files"
 msgstr "Écrire les balises dans les fichiers"
 
-#: picard/options.py:367 picard/ui/profile_tagger_scripts_dialog.py:87
+#: picard/options.py:368 picard/ui/profile_tagger_scripts_dialog.py:87
 msgid "Enable tagger scripts"
 msgstr "Activer les scripts de balisage"
 
-#: picard/options.py:368
+#: picard/options.py:369
 msgid "Enable managing user collections"
 msgstr "Activer la gestion des collections de l’utilisateur"
 
-#: picard/options.py:374
+#: picard/options.py:375
 msgid "Adjust horizontal position in file browser"
 msgstr "Ajuster la position horizontale dans le navigateur de fichiers"
 
-#: picard/options.py:377
+#: picard/options.py:378
 msgid "Discard small images"
 msgstr "Ignorer les petites images"
 
-#: picard/options.py:378
+#: picard/options.py:379
 msgid "Use AcoustID fingerprinting"
 msgstr "Utiliser la prise d’empreinte AcoustID"
 
-#: picard/options.py:379
+#: picard/options.py:380
 msgid "Fix missing seekpoints in FLAC"
 msgstr "Corriger les points de recherche manquants dans les FLAC"
 
-#: picard/options.py:380 picard/ui/forms/ui_options_genres.py:122
+#: picard/options.py:381 picard/ui/forms/ui_options_genres.py:122
 msgid "Use folksonomy tags as genre"
 msgstr "Utiliser les balises de folksonomie comme genre"
 
-#: picard/options.py:386
+#: picard/options.py:387
 msgid "Genres to include or exclude"
 msgstr "Genres à inclure ou exclure"
 
-#: picard/options.py:389
+#: picard/options.py:390
 msgid "Guess track number and title"
 msgstr "Deviner le numéro et le titre de la piste"
 
-#: picard/options.py:390
+#: picard/options.py:391
 msgid "ID3v2.3 join character"
 msgstr "Caractère de jointure pour ID3v2.3"
 
-#: picard/options.py:391
+#: picard/options.py:392
 #: picard/ui/forms/ui_options_tags_compatibility_id3.py:125
 msgid "ID3v2 text encoding"
 msgstr "Jeu de caractères ID3v2"
 
-#: picard/options.py:396 picard/ui/forms/ui_options_fingerprinting.py:109
+#: picard/options.py:397 picard/ui/forms/ui_options_fingerprinting.py:109
 msgid "Ignore existing AcoustID fingerprints"
 msgstr "Ignorer les empreintes AcoustID existantes"
 
-#: picard/options.py:399 picard/ui/forms/ui_options_lookup.py:88
+#: picard/options.py:400 picard/ui/forms/ui_options_lookup.py:88
 msgid "Ignore MBIDs when loading new files"
 msgstr "Ignorer les MBID au chargement de nouveaux fichiers"
 
-#: picard/options.py:400 picard/ui/forms/ui_options_advanced.py:53
+#: picard/options.py:401 picard/ui/forms/ui_options_advanced.py:53
 msgid "Ignore hidden files"
 msgstr "Ignorer les fichiers cachés"
 
-#: picard/options.py:401
+#: picard/options.py:402
 msgid "Ignore file paths (regular expression)"
 msgstr "Ignorer les chemins de fichier (expression régulière)"
 
-#: picard/options.py:406
+#: picard/options.py:407
 msgid "Allowed track difference (seconds)"
 msgstr "Différence de piste autorisée (secondes)"
 
-#: picard/options.py:414
+#: picard/options.py:415
 msgid "Primary image type as the file name"
 msgstr "Type d’image primaire comme nom de fichier"
 
-#: picard/options.py:421
+#: picard/options.py:422
 msgid "Colors to use for light theme"
 msgstr "Couleurs à utiliser pour le thème clair"
 
-#: picard/options.py:427
+#: picard/options.py:428
 msgid "Colors to use for dark theme"
 msgstr "Couleurs à utiliser pour le thème sombre"
 
-#: picard/options.py:430
+#: picard/options.py:431
 msgid "iTunes compatible grouping / work"
 msgstr "Regroupement / œuvre compatible iTunes"
 
-#: picard/options.py:432
+#: picard/options.py:433
 msgid "Join multiple genres with"
 msgstr "Joindre plusieurs genres avec"
 
-#: picard/options.py:433
+#: picard/options.py:434
 msgid "Tagger scripts"
 msgstr "Scripts de balisage"
 
-#: picard/options.py:435
+#: picard/options.py:436
 msgid "Enable ListenBrainz listen submissions"
 msgstr "Activer la soumission des écoutes à ListenBrainz"
 
-#: picard/options.py:441
+#: picard/options.py:442
 msgid "Submit only tagged files to ListenBrainz"
 msgstr "Ne soumettre que les fichiers balisés à ListenBrainz"
 
-#: picard/options.py:444 picard/ui/forms/ui_options_player.py:64
+#: picard/options.py:445 picard/ui/forms/ui_options_player.py:64
 msgid "ListenBrainz user token"
 msgstr "Jeton utilisateur ListenBrainz"
 
-#: picard/options.py:447
+#: picard/options.py:448
 msgid "Local cover art regex"
 msgstr "Expression régulière pour les illustrations locales"
 
-#: picard/options.py:449
+#: picard/options.py:450
 msgid "Log verbosity level"
 msgstr "Niveau de verbosité du journal"
 
-#: picard/options.py:450
+#: picard/options.py:451
 msgid "Minimum margin"
 msgstr "Marge minimale"
 
-#: picard/options.py:451
+#: picard/options.py:452
 msgid "Minimum similarity"
 msgstr "Ressemblance minimale"
 
-#: picard/options.py:452
+#: picard/options.py:453
 msgid "Maximum number of genres"
 msgstr "Nombre maximal de genres"
 
-#: picard/options.py:453
+#: picard/options.py:454
 msgid "Tags to show at the top"
 msgstr "Balises à montrer au sommet"
 
-#: picard/options.py:454
+#: picard/options.py:455
 msgid "Minimal genre usage"
 msgstr "Usage minimal des genres"
 
-#: picard/options.py:455
+#: picard/options.py:456
 msgid "Move additional files"
 msgstr "Déplacer les fichiers supplémentaires"
 
-#: picard/options.py:457
+#: picard/options.py:458
 msgid "Additional file patterns"
 msgstr "Schémas des fichiers additionnels"
 
-#: picard/options.py:459
+#: picard/options.py:460
 msgid "Move files"
 msgstr "Déplacer les fichiers"
 
-#: picard/options.py:461
+#: picard/options.py:462
 msgid "Destination directory"
 msgstr "Dossier de destination"
 
-#: picard/options.py:463 picard/ui/forms/ui_options_renaming.py:141
+#: picard/options.py:464 picard/ui/forms/ui_options_renaming.py:141
 msgid "Overwrite existing files"
 msgstr "Écraser les fichiers existants"
 
-#: picard/options.py:464
+#: picard/options.py:465
 msgid "Standalone recordings name"
 msgstr "Nom des enregistrements isolés"
 
-#: picard/options.py:469
+#: picard/options.py:470
 msgid "Network cache size (bytes)"
 msgstr "Taille du cache réseau (octets)"
 
-#: picard/options.py:476
+#: picard/options.py:477
 msgid "Request timeout (seconds)"
 msgstr "Délai d’expiration des requêtes (secondes)"
 
-#: picard/options.py:480
+#: picard/options.py:481
 msgid "Use only my genres"
 msgstr "Seulement utiliser mes genres"
 
-#: picard/options.py:481
+#: picard/options.py:482
 msgid "Enable \"now playing\" notifications"
 msgstr "Activer les notifications « en cours de lecture »"
 
-#: picard/options.py:483
+#: picard/options.py:484
 msgid "Plugins execution order"
 msgstr "Ordre d’exécution des greffons"
 
-#: picard/options.py:485 picard/ui/forms/ui_options_metadata.py:203
+#: picard/options.py:486 picard/ui/forms/ui_options_metadata.py:203
 msgid "Prefer sort names in Latin script"
 msgstr ""
 
-#: picard/options.py:486
+#: picard/options.py:487
 msgid "Preferred release countries"
 msgstr "Pays préféré des parutions"
 
-#: picard/options.py:487
+#: picard/options.py:488
 msgid "Preferred medium formats"
 msgstr "Formats de support préférés"
 
-#: picard/options.py:488
+#: picard/options.py:489
 msgid "Preferred release types"
 msgstr "Type de parution préféré"
 
-#: picard/options.py:489
+#: picard/options.py:490
 msgid "Keep embedded images"
 msgstr "Conserver les images intégrées"
 
-#: picard/options.py:490
+#: picard/options.py:491
 msgid "Preserve timestamps"
 msgstr "Préserver les horodatages"
 
-#: picard/options.py:491
+#: picard/options.py:492
 msgid "Preserved tags list"
 msgstr "Liste des balises préservées"
 
-#: picard/options.py:492
+#: picard/options.py:493
 msgid "Proxy password"
 msgstr "Mot de passe proxy"
 
-#: picard/options.py:493
+#: picard/options.py:494
 msgid "Proxy server address"
 msgstr "Adresse du serveur proxy"
 
-#: picard/options.py:498
+#: picard/options.py:499
 msgid "Proxy server port"
 msgstr "Port du serveur proxy"
 
-#: picard/options.py:503
+#: picard/options.py:504
 msgid "Type of proxy server"
 msgstr "Type de serveur mandataire"
 
-#: picard/options.py:504
+#: picard/options.py:505
 msgid "Proxy username"
 msgstr "Nom d'utilisateur proxy"
 
-#: picard/options.py:509
+#: picard/options.py:510
 msgid "Maximum MusicBrainz query items"
 msgstr "Nombre maximal d’éléments par requête MusicBrainz"
 
-#: picard/options.py:516
+#: picard/options.py:517
 msgid "Quick Menu options"
 msgstr "Options du menu rapide"
-
-#: picard/options.py:517
-msgid "Confirm quit if unsaved changes"
-msgstr "Confirmer la sortie en cas de changements non enregistrés"
 
 #: picard/options.py:519
 msgid "Email for saving ratings"
@@ -1034,7 +1030,7 @@ msgstr "Afficher le type MIME des illustrations"
 msgid "Show cover art type"
 msgstr "Afficher le type d’illustration"
 
-#: picard/options.py:613 picard/ui/forms/ui_options_interface.py:112
+#: picard/options.py:613 picard/ui/forms/ui_options_interface.py:108
 msgid "Show icons in menus"
 msgstr "Montrer les icônes dans les menus"
 
@@ -1054,7 +1050,7 @@ msgstr "Utiliser les crédits de voix normalisés"
 msgid "Begin browsing in a specific directory"
 msgstr "Commencer la navigation dans un dossier spécifique"
 
-#: picard/options.py:628 picard/ui/forms/ui_options_interface.py:120
+#: picard/options.py:628 picard/ui/forms/ui_options_interface.py:115
 msgid "Directory to begin browsing"
 msgstr "Dossier où commencer la navigation"
 
@@ -1066,7 +1062,7 @@ msgstr "Envoyer des évaluations à MusicBrainz"
 msgid "Layout of the tool bar"
 msgstr "Disposition de la barre d'outils"
 
-#: picard/options.py:640 picard/ui/forms/ui_options_interface.py:111
+#: picard/options.py:640 picard/ui/forms/ui_options_interface.py:107
 msgid "Show text labels under icons"
 msgstr "Afficher les étiquettes de texte en dessous des icônes"
 
@@ -1177,18 +1173,18 @@ msgid "Unknown Plugin"
 msgstr "Greffon inconnu"
 
 #: picard/plugin.py:133 picard/ui/cdlookup.py:65
-#: picard/ui/itemviews/columns.py:204 picard/ui/mainwindow/__init__.py:1281
+#: picard/ui/itemviews/columns.py:204 picard/ui/mainwindow/__init__.py:1275
 msgid "Album"
 msgstr "Album"
 
 #: picard/plugin.py:135 picard/ui/cdlookup.py:229
-#: picard/ui/isrcsubmitdialog.py:50 picard/ui/mainwindow/__init__.py:1283
+#: picard/ui/isrcsubmitdialog.py:50 picard/ui/mainwindow/__init__.py:1277
 msgid "Track"
 msgstr "Piste"
 
 #: picard/coverart/utils.py:47 picard/plugin.py:137
 #: picard/ui/dialogs/plugininfo.py:240 picard/ui/dialogs/plugininfo.py:250
-#: picard/ui/options/profiles.py:757 picard/ui/widgets/pluginlistwidget.py:323
+#: picard/ui/options/profiles.py:763 picard/ui/widgets/pluginlistwidget.py:337
 msgid "Unknown"
 msgstr "Inconnu"
 
@@ -1263,25 +1259,25 @@ msgstr[0] "(manquant d’un %d élément)"
 msgstr[1] "(manquant de %d éléments)"
 msgstr[2] "(manquant de %d éléments)"
 
-#: picard/tagger.py:488
+#: picard/tagger.py:492
 msgid "Git backend not available"
 msgstr "Moteur Git indisponible"
 
-#: picard/tagger.py:490
+#: picard/tagger.py:494
 msgid "Disabled by command line parameter"
 msgstr "Désactivé par un paramètre de ligne de commande"
 
-#: picard/tagger.py:711
+#: picard/tagger.py:715
 msgid "No free port to receive the authorization from the browser"
 msgstr ""
 
-#: picard/tagger.py:764 picard/ui/mainwindow/__init__.py:1635
-#: picard/ui/mainwindow/__init__.py:1661
+#: picard/tagger.py:768 picard/ui/mainwindow/__init__.py:1631
+#: picard/ui/mainwindow/__init__.py:1657
 msgid "Failed to load session"
 msgstr "Échec de chargement de session"
 
-#: picard/tagger.py:765 picard/ui/mainwindow/__init__.py:1636
-#: picard/ui/mainwindow/__init__.py:1662
+#: picard/tagger.py:769 picard/ui/mainwindow/__init__.py:1632
+#: picard/ui/mainwindow/__init__.py:1658
 #, python-format
 msgid ""
 "Could not load session from \"%(path)s\":\n"
@@ -1292,7 +1288,7 @@ msgstr ""
 "\n"
 "%(error)s"
 
-#: picard/tagger.py:808
+#: picard/tagger.py:812
 #, python-brace-format
 msgid ""
 "The following plugins have been blacklisted and disabled:\n"
@@ -1309,15 +1305,15 @@ msgstr ""
 "Ces greffons peuvent contenir des vulnérabilités de sécurité ou du code "
 "malveillant. Ils ont été automatiquement désactivés pour votre protection."
 
-#: picard/tagger.py:813
+#: picard/tagger.py:817
 msgid "Blacklisted Plugins Detected"
 msgstr "Greffons sur liste noire détectés"
 
-#: picard/tagger.py:820
+#: picard/tagger.py:824
 msgid "Plugin Initialization Failed"
 msgstr "Échec de l’initialisation du greffon"
 
-#: picard/tagger.py:821
+#: picard/tagger.py:825
 #, python-brace-format
 msgid ""
 "The following plugins failed to load and have been disabled:\n"
@@ -1328,11 +1324,11 @@ msgstr ""
 "\n"
 "{plugin_list}"
 
-#: picard/tagger.py:939
+#: picard/tagger.py:943
 msgid "CD Lookup Error"
 msgstr "Erreur lors de la recherche du CD"
 
-#: picard/tagger.py:939
+#: picard/tagger.py:943
 #, python-format
 msgid ""
 "Error while reading CD:\n"
@@ -1343,33 +1339,33 @@ msgstr ""
 "\n"
 "%s"
 
-#: picard/tagger.py:959
+#: picard/tagger.py:963
 msgid "All supported log files"
 msgstr "Tous les fichiers log supportés"
 
-#: picard/tagger.py:960
+#: picard/tagger.py:964
 msgid "EAC / XLD / Whipper / fre:ac log files"
 msgstr "Fichiers log EAC / XLD / Whipper / fre:ac"
 
-#: picard/tagger.py:961
+#: picard/tagger.py:965
 msgid "dBpoweramp log files"
 msgstr "Fichiers log dBpoweramp"
 
-#: picard/tagger.py:962
+#: picard/tagger.py:966
 msgid "SCSI TOC file"
 msgstr "Fichier TOC SCSI"
 
-#: picard/script/serializer.py:384 picard/tagger.py:963
-#: picard/ui/coverartbox/__init__.py:524 picard/ui/mainwindow/__init__.py:1370
-#: picard/ui/options/maintenance.py:212 picard/ui/options/scripting.py:139
+#: picard/script/serializer.py:391 picard/tagger.py:967
+#: picard/ui/coverartbox/__init__.py:524 picard/ui/mainwindow/__init__.py:1363
+#: picard/ui/options/maintenance.py:212 picard/ui/options/scripting.py:133
 msgid "All files"
 msgstr "Tous les fichiers"
 
-#: picard/tagger.py:982
+#: picard/tagger.py:986
 msgid "Lookup Error"
 msgstr "Erreur de recherche"
 
-#: picard/tagger.py:988
+#: picard/tagger.py:992
 msgid "Looking up disc from tags…"
 msgstr "Recherche du disque depuis les balises…"
 
@@ -1387,17 +1383,17 @@ msgstr "[chargement des informations d’enregistrement]"
 msgid "[could not load recording %s]"
 msgstr "[impossible de charger l’enregistrement %s]"
 
-#: picard/workspace.py:638
+#: picard/workspace.py:642
 #, python-format
 msgid "Removing album %(id)s: %(artist)s - %(album)s"
 msgstr "Suppression de l’album %(id)s : %(artist)s - %(album)s"
 
-#: picard/workspace.py:669
+#: picard/workspace.py:673
 #, python-format
 msgid "Failed moving \"%(filename)s\" to trash"
 msgstr "Échec de la mise à la corbeille de « %(filename)s »"
 
-#: picard/workspace.py:675
+#: picard/workspace.py:679
 #, python-format
 msgid "Moved %(count)i files to trash"
 msgstr "%(count)i fichiers mis à la corbeille"
@@ -1587,6 +1583,11 @@ msgstr ""
 "Cette demande d’authentification n’est plus valide. Veuillez réessayer de "
 "vous connecter."
 
+#: picard/cli/doc_topics.py:74 picard/ui/widgets/scriptdocumentation.py:142
+#, python-brace-format
+msgid "Plugin: {plugin_name}"
+msgstr "Greffon : {plugin_name}"
+
 #: picard/coverart/__init__.py:242
 #, python-format
 msgid ""
@@ -1683,7 +1684,7 @@ msgstr "Échec d'interprétation du log « %s »"
 msgid "APEv2 (Monkey's Audio, WavPack)"
 msgstr "APEv2 (Monkey’s Audio, WavPack)"
 
-#: picard/formats/id3.py:144
+#: picard/formats/id3.py:151
 msgid "ID3 (MP3, AIFF)"
 msgstr "ID3 (MP3, AIFF)"
 
@@ -1704,7 +1705,7 @@ msgstr "Métadonnées"
 msgid "Other"
 msgstr "Autre"
 
-#: picard/plugin3/categories.py:35 picard/ui/options/scripting.py:104
+#: picard/plugin3/categories.py:35 picard/ui/options/scripting.py:103
 msgid "Scripting"
 msgstr "Scripts"
 
@@ -1875,11 +1876,17 @@ msgid ""
 msgstr ""
 
 #: picard/script/functions.py:92
-msgid "$if(if,then[,else])"
+#, fuzzy
+#| msgid "$if(if,then[,else])"
+msgid "$if(condition,then[,else])"
 msgstr "$if(si,alors[,sinon])"
 
 #: picard/script/functions.py:93
-msgid "If `if` is not empty, it returns `then`, otherwise it returns `else`."
+#, fuzzy
+#| msgid ""
+#| "If `if` is not empty, it returns `then`, otherwise it returns `else`."
+msgid ""
+"If `condition` is not empty, it returns `then`, otherwise it returns `else`."
 msgstr "Si `si` n’est pas vide, retourne `alors`, sinon retourne `sinon`."
 
 #: picard/script/functions.py:105
@@ -3905,113 +3912,113 @@ msgstr ""
 "\n"
 "_Depuis Picard 2.9_"
 
-#: picard/script/serializer.py:217
+#: picard/script/serializer.py:227
 #, python-format
 msgid "Error exporting file \"%(filename)s\": %(error)s."
 msgstr "Erreur lors de l'exportation du fichier « %(filename)s » : %(error)s."
 
-#: picard/script/serializer.py:226
+#: picard/script/serializer.py:234
 msgid "Export Script File"
 msgstr "Fichier d'export pour le script"
 
-#: picard/script/serializer.py:254
+#: picard/script/serializer.py:263
 msgid "Export Script"
 msgstr "Exporter le script"
 
-#: picard/script/serializer.py:255
+#: picard/script/serializer.py:264
 #, python-format
 msgid "Script successfully exported to %s"
 msgstr "Script exporté avec succès vers %s"
 
-#: picard/script/serializer.py:265
+#: picard/script/serializer.py:274
 #, python-format
 msgid "Error importing \"%(filename)s\": %(error)s"
 msgstr "Erreur lors de l'importation de « %(filename)s » : %(error)s"
 
-#: picard/script/serializer.py:266
+#: picard/script/serializer.py:275
 #, python-format
 msgid "Error decoding \"%(filename)s\": %(error)s"
 msgstr "Erreur lors du décodage de « %(filename)s » : %(error)s"
 
-#: picard/script/serializer.py:268
+#: picard/script/serializer.py:277
 msgid "Import Script File"
 msgstr "Importation d'un fichier de script"
 
-#: picard/script/serializer.py:292
+#: picard/script/serializer.py:299
 msgid "The file was empty"
 msgstr "Le fichier était vide"
 
-#: picard/script/serializer.py:303
+#: picard/script/serializer.py:310
 #, python-format
 msgid "Imported from %s"
 msgstr "Importé de %s"
 
-#: picard/script/serializer.py:321
+#: picard/script/serializer.py:328
 msgid "Argument is not a dictionary"
 msgstr "L'argument n'est pas un dictionnaire"
 
-#: picard/script/serializer.py:323 picard/script/serializer.py:366
+#: picard/script/serializer.py:330 picard/script/serializer.py:373
 msgid "Invalid script package"
 msgstr "Package de script invalide"
 
-#: picard/script/serializer.py:333
+#: picard/script/serializer.py:340
 #, python-format
 msgid "%s (Copy)"
 msgstr "%s (Copie)"
 
-#: picard/script/serializer.py:364
+#: picard/script/serializer.py:371
 msgid "File content not a dictionary"
 msgstr "Le contenu du fichier n'est pas un dictionnaire"
 
-#: picard/script/serializer.py:374 picard/ui/options/scripting.py:215
+#: picard/script/serializer.py:381 picard/ui/options/scripting.py:208
 msgid "Unnamed Script"
 msgstr "Script sans nom"
 
-#: picard/script/serializer.py:385 picard/ui/options/scripting.py:140
+#: picard/script/serializer.py:392 picard/ui/options/scripting.py:134
 msgid "Picard script files"
 msgstr "Fichiers de script Picard"
 
-#: picard/script/serializer.py:386
+#: picard/script/serializer.py:393
 msgid "Picard script package"
 msgstr "Package de script Picard"
 
-#: picard/session/session_loader.py:105
+#: picard/session/session_loader.py:109
 #, python-brace-format
 msgid "Preloading albums from cache ({albums})…"
 msgstr "Préchargement des albums depuis le cache ({albums})…"
 
-#: picard/session/session_loader.py:108
+#: picard/session/session_loader.py:112
 #, python-brace-format
 msgid "Loading files and albums ({files} files)…"
 msgstr "Chargement des fichiers et des albums ({files} fichiers)…"
 
-#: picard/session/session_loader.py:113
+#: picard/session/session_loader.py:117
 #, python-brace-format
 msgid "Waiting on network ({requests} requests)…"
 msgstr "En attente du réseau ({requests} requêtes)…"
 
-#: picard/session/session_loader.py:114
+#: picard/session/session_loader.py:118
 msgid "Finalizing…"
 msgstr "Finalisation…"
 
-#: picard/session/session_loader.py:117
+#: picard/session/session_loader.py:121
 msgid "Reading session…"
 msgstr "Lecture de la session…"
 
-#: picard/session/session_loader.py:118
+#: picard/session/session_loader.py:122
 msgid "Applying overrides…"
 msgstr "Application des remplacements…"
 
-#: picard/session/session_loader.py:122
+#: picard/session/session_loader.py:126
 msgid "Session restored"
 msgstr "Session restaurée"
 
-#: picard/tags/docs.py:77
+#: picard/tags/docs.py:125
 #, python-brace-format
 msgid "<p><em>%{name}%</em> [{tagdesc}]</p>{content}"
 msgstr "<p><em>%{name}%</em> [{tagdesc}]</p>{content}"
 
-#: picard/tags/docs.py:78
+#: picard/tags/docs.py:126
 #, python-brace-format
 msgid "<p><em>%{name}%</em></p>{content}"
 msgstr "<p><em>%{name}%</em></p>{content}"
@@ -4033,47 +4040,47 @@ msgstr "Liens"
 msgid "See Also"
 msgstr "Voir aussi"
 
-#: picard/tags/tagvar.py:90 picard/ui/widgets/pluginlistwidget.py:173
+#: picard/tags/tagvar.py:90 picard/ui/widgets/pluginlistwidget.py:174
 msgid "Plugin"
 msgstr "Greffon"
 
-#: picard/tags/tagvar.py:93
+#: picard/tags/tagvar.py:96
 msgid "No description available."
 msgstr "Aucune description disponible."
 
-#: picard/tags/tagvar.py:96
+#: picard/tags/tagvar.py:99
 msgid "multi-value variable"
 msgstr "variable à valeurs multiples"
 
-#: picard/tags/tagvar.py:97
+#: picard/tags/tagvar.py:100
 msgid "read-only"
 msgstr "lecture seule"
 
-#: picard/tags/tagvar.py:98
+#: picard/tags/tagvar.py:101
 msgid "preserved"
 msgstr "préservée"
 
-#: picard/tags/tagvar.py:99
+#: picard/tags/tagvar.py:102
 msgid "not for use in scripts"
 msgstr "à ne pas utiliser dans les scripts"
 
-#: picard/tags/tagvar.py:100
+#: picard/tags/tagvar.py:103
 msgid "calculated"
 msgstr "calculée"
 
-#: picard/tags/tagvar.py:101
+#: picard/tags/tagvar.py:104
 msgid "info from audio file"
 msgstr "information issue du fichier audio"
 
-#: picard/tags/tagvar.py:102
+#: picard/tags/tagvar.py:105
 msgid "not provided from MusicBrainz data"
 msgstr "non fourni par les données MusicBrainz"
 
-#: picard/tags/tagvar.py:103
+#: picard/tags/tagvar.py:106
 msgid "not populated by stock Picard"
 msgstr "non renseignée par Picard de base"
 
-#: picard/tags/tagvar.py:358
+#: picard/tags/tagvar.py:365
 #, python-brace-format
 msgid "<p><strong>{title}:</strong> {values}.</p>"
 msgstr "<p><strong>{title} :</strong> {values}.</p>"
@@ -4253,7 +4260,7 @@ msgid "Restore &Defaults"
 msgstr "Restaurer par &défaut"
 
 #: picard/ui/cdlookup.py:66 picard/ui/itemviews/columns.py:199
-#: picard/ui/mainwindow/__init__.py:1282 picard/ui/searchdialog/album.py:160
+#: picard/ui/mainwindow/__init__.py:1276 picard/ui/searchdialog/album.py:160
 #: picard/ui/searchdialog/track.py:76
 msgid "Artist"
 msgstr "Artiste"
@@ -4350,7 +4357,6 @@ msgid "Profile highlight background"
 msgstr "Arrière-plan de surbrillance de profil"
 
 #: picard/ui/colors.py:56 picard/ui/colors.py:57
-#: picard/ui/forms/ui_options_attached_profiles.py:68
 msgid "Profiles"
 msgstr "Profils"
 
@@ -4364,7 +4370,7 @@ msgstr "Balise ajoutée"
 
 #: picard/ui/colors.py:58 picard/ui/colors.py:59 picard/ui/colors.py:60
 #: picard/ui/options/tags.py:51 picard/ui/widgets/refselector.py:61
-#: picard/ui/widgets/scriptdocumentation.py:281
+#: picard/ui/widgets/scriptdocumentation.py:257
 msgid "Tags"
 msgstr "Balises"
 
@@ -4426,7 +4432,7 @@ msgstr "Éléments de fichier"
 msgid "Image Items"
 msgstr "Éléments d’image"
 
-#: picard/ui/columns.py:57 picard/ui/forms/ui_options_interface.py:115
+#: picard/ui/columns.py:57 picard/ui/forms/ui_options_interface.py:111
 msgid "Miscellaneous"
 msgstr "Divers"
 
@@ -4555,7 +4561,7 @@ msgstr "Affichage com&pact"
 msgid "Help"
 msgstr "Aide"
 
-#: picard/ui/logview.py:400 picard/ui/logview.py:569
+#: picard/ui/logview.py:400 picard/ui/logview.py:570
 msgid "Verbosity"
 msgstr "Verbosité"
 
@@ -4580,7 +4586,7 @@ msgstr "Filtrer"
 msgid "Save As…"
 msgstr "Enregistrer sous…"
 
-#: picard/ui/logview.py:506 picard/ui/logview.py:514
+#: picard/ui/logview.py:506 picard/ui/logview.py:515
 msgid "Save Log View to File"
 msgstr "Enregistrer la vue du journal dans un fichier"
 
@@ -4588,28 +4594,28 @@ msgstr "Enregistrer la vue du journal dans un fichier"
 msgid "Text files (*.txt);;All files (*)"
 msgstr "Fichiers texte (*.txt);;Tous les fichiers (*)"
 
-#: picard/ui/logview.py:515
+#: picard/ui/logview.py:516
 msgid "File already exists, do you really want to save to this file?"
 msgstr "Le fichier existe déjà, êtes-vous certain de vouloir l’écraser ?"
 
-#: picard/ui/logview.py:527
+#: picard/ui/logview.py:528
 msgid "Failed to save Log View to file"
 msgstr "Échec de l’enregistrement de la vue du journal dans le fichier"
 
-#: picard/ui/logview.py:528
+#: picard/ui/logview.py:529
 #, python-format
 msgid "Something prevented data to be written to \"%s\"."
 msgstr "Quelque chose a empêché l’écriture des données dans « %s »."
 
-#: picard/ui/logview.py:538
+#: picard/ui/logview.py:539
 msgid "Clear Log"
 msgstr "Effacer le journal"
 
-#: picard/ui/logview.py:539
+#: picard/ui/logview.py:540
 msgid "Are you sure you want to clear the log?"
 msgstr "Êtes-vous certain de vouloir effacer le journal ?"
 
-#: picard/ui/logview.py:576
+#: picard/ui/logview.py:577
 msgid "Activity History"
 msgstr "Historique d’activité"
 
@@ -4693,6 +4699,34 @@ msgstr ""
 msgid "Import without enabling"
 msgstr "Importer sans activer"
 
+#: picard/ui/itemviews/custom_columns/user_dialog_service.py:56
+#: picard/ui/quitconfirmationdialog.py:37
+msgid "Unsaved Changes"
+msgstr "Modifications non enregistrées"
+
+#: picard/ui/quitconfirmationdialog.py:42
+msgid "Are you sure you want to quit Picard?"
+msgstr "Ếtes-vous sûr de vouloir quitter Picard ?"
+
+#: picard/ui/quitconfirmationdialog.py:50
+#, python-format
+msgid "There is %d unsaved file. Closing Picard will lose all unsaved changes."
+msgid_plural ""
+"There are %d unsaved files. Closing Picard will lose all unsaved changes."
+msgstr[0] ""
+"Il y a %d fichier non sauvé. Si vous fermez Picard, vous perdrez les "
+"modifications non sauvées."
+msgstr[1] ""
+"Il y a %d fichiers non sauvés. Si vous fermez Picard, vous perdrez les "
+"modifications non sauvées."
+msgstr[2] ""
+"Il y a %d fichiers non sauvés. Si vous fermez Picard, vous perdrez les "
+"modifications non sauvées."
+
+#: picard/ui/quitconfirmationdialog.py:56
+msgid "&Quit Picard"
+msgstr "&Quitter Picard"
+
 #: picard/ui/ratingwidget.py:98
 #, python-format
 msgid ""
@@ -4764,11 +4798,11 @@ msgstr ""
 msgid "Script error in \"%(script)s\": %(message)s"
 msgstr "Erreur de script dans « %(script)s » : %(message)s"
 
-#: picard/ui/setupwizard.py:236
+#: picard/ui/setupwizard.py:237
 msgid "Welcome to MusicBrainz Picard"
 msgstr "Bienvenue dans MusicBrainz Picard"
 
-#: picard/ui/setupwizard.py:256
+#: picard/ui/setupwizard.py:257
 msgid ""
 "<p>Picard helps you tag and organize your music collection using the "
 "MusicBrainz database.</p><p>This wizard will help you configure a few "
@@ -4780,28 +4814,28 @@ msgstr ""
 "configurer quelques réglages importants avant de commencer. Vous pourrez "
 "toujours les modifier plus tard dans la fenêtre des Options.</p>"
 
-#: picard/ui/setupwizard.py:268
+#: picard/ui/setupwizard.py:269
 msgid "Read the documentation"
 msgstr "Lire la documentation"
 
-#: picard/ui/setupwizard.py:284
+#: picard/ui/setupwizard.py:285
 msgid "File Organization"
 msgstr "Organisation des fichiers"
 
-#: picard/ui/setupwizard.py:285
+#: picard/ui/setupwizard.py:286
 msgid ""
 "Choose whether Picard should rename and move your files when saving tags."
 msgstr ""
 "Choisissez si Picard doit renommer et déplacer vos fichiers lors de "
 "l’enregistrement des balises."
 
-#: picard/ui/setupwizard.py:291
+#: picard/ui/setupwizard.py:292
 msgid "Rename files based on tags (e.g. \"Artist - Title.mp3\")"
 msgstr ""
 "Renommer les fichiers d’après les balises (par exemple « Artiste - "
 "Titre.mp3 »)"
 
-#: picard/ui/setupwizard.py:292
+#: picard/ui/setupwizard.py:293
 msgid ""
 "When you save tagged files, their filenames will be updated based on the new "
 "tags."
@@ -4809,12 +4843,12 @@ msgstr ""
 "Lorsque vous enregistrez des fichiers balisés, leurs noms de fichier seront "
 "mis à jour d’après les nouvelles balises."
 
-#: picard/ui/setupwizard.py:297
+#: picard/ui/setupwizard.py:298
 msgid "Move files to a folder structure based on tags"
 msgstr ""
 "Déplacer les fichiers dans une arborescence de dossiers basée sur les balises"
 
-#: picard/ui/setupwizard.py:298
+#: picard/ui/setupwizard.py:299
 msgid ""
 "Saved files will be organized into subfolders (e.g. Artist/Album/) inside "
 "the folder you choose below."
@@ -4823,7 +4857,7 @@ msgstr ""
 "exemple Artiste/Album/) à l’intérieur du dossier que vous choisissez ci-"
 "dessous."
 
-#: picard/ui/setupwizard.py:318
+#: picard/ui/setupwizard.py:319
 msgid ""
 "You can change these later from the Options menu or under Options → Options "
 "→ File Naming."
@@ -4831,11 +4865,11 @@ msgstr ""
 "Vous pourrez modifier ces réglages plus tard depuis le menu Options ou dans "
 "Options → Options → Nommage de fichiers."
 
-#: picard/ui/setupwizard.py:339
+#: picard/ui/setupwizard.py:340
 msgid "Destination folder required"
 msgstr "Dossier de destination requis"
 
-#: picard/ui/setupwizard.py:340
+#: picard/ui/setupwizard.py:341
 msgid ""
 "Please choose a destination folder for your music files, or uncheck the move "
 "files option."
@@ -4843,19 +4877,19 @@ msgstr ""
 "Veuillez choisir un dossier de destination pour vos fichiers musicaux, ou "
 "décochez l’option de déplacement des fichiers."
 
-#: picard/ui/setupwizard.py:352
+#: picard/ui/setupwizard.py:353
 msgid "Select destination directory"
 msgstr "Sélectionner le répertoire de destination"
 
-#: picard/ui/setupwizard.py:365
+#: picard/ui/setupwizard.py:366
 msgid "Choose how Picard should handle album cover art."
 msgstr "Choisissez comment Picard doit gérer les illustrations d’album."
 
-#: picard/ui/setupwizard.py:371
+#: picard/ui/setupwizard.py:372
 msgid "Embed cover art into audio files"
 msgstr "Intégrer les illustrations dans les fichiers audio"
 
-#: picard/ui/setupwizard.py:372
+#: picard/ui/setupwizard.py:373
 msgid ""
 "The cover image will be stored inside the audio file itself, so it shows up "
 "in any music player."
@@ -4863,11 +4897,11 @@ msgstr ""
 "L’image de couverture sera stockée à l’intérieur du fichier audio lui-même, "
 "afin qu’elle apparaisse dans n’importe quel lecteur de musique."
 
-#: picard/ui/setupwizard.py:377
+#: picard/ui/setupwizard.py:378
 msgid "Save cover art as separate image files"
 msgstr "Enregistrer les illustrations dans des fichiers image séparés"
 
-#: picard/ui/setupwizard.py:378
+#: picard/ui/setupwizard.py:379
 msgid ""
 "A cover image file (e.g. cover.jpg) will be saved alongside your audio files "
 "in the same folder."
@@ -4875,11 +4909,11 @@ msgstr ""
 "Un fichier d’image de couverture (par exemple cover.jpg) sera enregistré à "
 "côté de vos fichiers audio dans le même dossier."
 
-#: picard/ui/setupwizard.py:383
+#: picard/ui/setupwizard.py:384
 msgid "Prefer release group cover art"
 msgstr "Préférer les illustrations du groupe de parution"
 
-#: picard/ui/setupwizard.py:385
+#: picard/ui/setupwizard.py:386
 msgid ""
 "Use the album's main cover art instead of edition-specific artwork. This "
 "usually provides higher quality images but may not match your exact release."
@@ -4888,21 +4922,21 @@ msgstr ""
 "spécifique à l’édition. Cela fournit généralement des images de meilleure "
 "qualité, mais peut ne pas correspondre exactement à votre parution."
 
-#: picard/ui/setupwizard.py:392
+#: picard/ui/setupwizard.py:393
 msgid "You can change these later under Options → Options → Cover Art."
 msgstr ""
 "Vous pourrez modifier ces réglages plus tard dans Options → Options → "
 "Illustrations."
 
-#: picard/ui/setupwizard.py:471
+#: picard/ui/setupwizard.py:472
 msgid "Updates"
 msgstr "Mises à jour"
 
-#: picard/ui/setupwizard.py:472
+#: picard/ui/setupwizard.py:473
 msgid "Choose how Picard should check for updates."
 msgstr "Choisissez comment Picard doit vérifier les mises à jour."
 
-#: picard/ui/setupwizard.py:485
+#: picard/ui/setupwizard.py:486
 msgid ""
 "Check for a new program version online and show an update dialog if "
 "available."
@@ -4910,14 +4944,14 @@ msgstr ""
 "Vérifier en ligne s’il existe une nouvelle version du programme et afficher "
 "une fenêtre de mise à jour le cas échéant."
 
-#: picard/ui/setupwizard.py:493
+#: picard/ui/setupwizard.py:494
 msgid ""
 "Check for plugin updates online and show a notification in the status bar."
 msgstr ""
 "Vérifier en ligne les mises à jour des greffons et afficher une notification "
 "dans la barre d’état."
 
-#: picard/ui/setupwizard.py:501
+#: picard/ui/setupwizard.py:502
 msgid ""
 "Check for available documentation translations, so the online help can be "
 "shown in your language."
@@ -4925,29 +4959,29 @@ msgstr ""
 "Vérifier les traductions de la documentation disponibles, afin que l’aide en "
 "ligne puisse être affichée dans votre langue."
 
-#: picard/ui/setupwizard.py:506
+#: picard/ui/setupwizard.py:507
 msgid "You can change these later under Options → General → Startup."
 msgstr ""
 "Vous pourrez modifier ces réglages plus tard dans Options → Général → "
 "Démarrage."
 
-#: picard/ui/setupwizard.py:540
+#: picard/ui/setupwizard.py:541
 msgid "Additional Metadata"
 msgstr "Métadonnées supplémentaires"
 
-#: picard/ui/setupwizard.py:541
+#: picard/ui/setupwizard.py:542
 msgid "Choose whether Picard should fetch extra details about each track."
 msgstr ""
 "Choisissez si Picard doit récupérer des détails supplémentaires sur chaque "
 "piste."
 
-#: picard/ui/setupwizard.py:547
+#: picard/ui/setupwizard.py:548
 msgid "Fetch detailed track relationships (performers, composers, and more)"
 msgstr ""
 "Récupérer les relations détaillées des pistes (interprètes, compositeurs, et "
 "plus)"
 
-#: picard/ui/setupwizard.py:549
+#: picard/ui/setupwizard.py:550
 msgid ""
 "For every track, Picard will also download extra credits such as the "
 "musicians who performed on it, the composer and lyricist, and related works. "
@@ -4968,7 +5002,7 @@ msgstr ""
 "souhaitez les balises les plus complètes et que le temps de chargement "
 "supplémentaire ne vous dérange pas."
 
-#: picard/ui/setupwizard.py:563
+#: picard/ui/setupwizard.py:564
 msgid ""
 "Replace typographic Unicode punctuation with plain ASCII equivalents in tags "
 "— mainly curly apostrophes (’) become straight single quotes ('). Curly "
@@ -4986,13 +5020,13 @@ msgstr ""
 "Utile si votre lecteur ou votre système de fichiers ne gère pas bien ces "
 "caractères."
 
-#: picard/ui/setupwizard.py:574
+#: picard/ui/setupwizard.py:575
 msgid "You can change this later under Options → Options → Metadata."
 msgstr ""
 "Vous pourrez modifier ce réglage plus tard dans Options → Options → "
 "Métadonnées."
 
-#: picard/ui/setupwizard.py:600
+#: picard/ui/setupwizard.py:601
 msgid "Picard Setup"
 msgstr "Configuration de Picard"
 
@@ -5120,53 +5154,53 @@ msgstr "Ne plus afficher les astuces"
 msgid "Got it"
 msgstr "J’ai compris"
 
-#: picard/ui/util.py:92
+#: picard/ui/util.py:99
 msgid "Make It So!"
 msgstr "Faites ainsi !"
 
-#: picard/ui/util.py:132
+#: picard/ui/util.py:239
 #, python-format
 msgid "%s - %s"
 msgstr "%s - %s"
 
-#: picard/ui/util.py:158
+#: picard/ui/util.py:283
 msgid "Select a file or a directory"
 msgstr "Sélectionner un fichier ou un répertoire"
 
-#: picard/ui/util.py:171
+#: picard/ui/util.py:307
 msgid "Select a target file"
 msgstr "Sélectionner un fichier cible"
 
-#: picard/ui/util.py:191
+#: picard/ui/util.py:332
 msgid "Select a file"
 msgstr "Sélectionner un fichier"
 
-#: picard/ui/util.py:211
+#: picard/ui/util.py:357
 msgid "Select one or more files"
 msgstr "Sélectionner un ou plusieurs fichiers"
 
-#: picard/ui/util.py:229
+#: picard/ui/util.py:380
 msgid "Select a directory"
 msgstr "Sélectionner un répertoire"
 
-#: picard/ui/util.py:247
+#: picard/ui/util.py:406
 msgid "Select one or more directories"
 msgstr "Sélectionner un ou plusieurs répertoires"
 
-#: picard/ui/util.py:377
+#: picard/ui/util.py:539
 msgid "You have to restart Picard for the changes to take effect."
 msgstr ""
 "Vous devez redémarrer Picard pour que les modifications prennent effet."
 
-#: picard/ui/util.py:378
+#: picard/ui/util.py:540
 msgid "Changes only applied on restart"
 msgstr "Modifications appliquées uniquement au redémarrage"
 
-#: picard/ui/util.py:393
+#: picard/ui/util.py:555
 msgid "Load Session"
 msgstr "Charger une session"
 
-#: picard/ui/util.py:394
+#: picard/ui/util.py:556
 #, python-format
 msgid "The session file \"%(path)s\" was not found."
 msgstr "Le fichier de session « %(path)s » est introuvable."
@@ -5318,93 +5352,93 @@ msgstr ""
 "Ce greffon n’est pas dans le registre officiel. Installer des greffons non "
 "enregistrés peut présenter des risques de sécurité."
 
-#: picard/ui/dialogs/installplugin.py:96
+#: picard/ui/dialogs/installplugin.py:98
 msgid "Install Plugin"
 msgstr "Installer le greffon"
 
-#: picard/ui/dialogs/installplugin.py:132 picard/ui/options/plugins.py:136
+#: picard/ui/dialogs/installplugin.py:134 picard/ui/options/plugins.py:136
 msgid "Search plugins…"
 msgstr "Rechercher des greffons…"
 
-#: picard/ui/dialogs/installplugin.py:137
-#: picard/ui/dialogs/installplugin.py:366
+#: picard/ui/dialogs/installplugin.py:139
+#: picard/ui/dialogs/installplugin.py:368
 msgid "All Categories"
 msgstr "Toutes les catégories"
 
-#: picard/ui/dialogs/installplugin.py:146
+#: picard/ui/dialogs/installplugin.py:148
 msgid "Trust"
 msgstr "Confiance"
 
-#: picard/ui/dialogs/installplugin.py:146 picard/ui/searchdialog/album.py:158
+#: picard/ui/dialogs/installplugin.py:148 picard/ui/searchdialog/album.py:158
 #: picard/ui/searchdialog/artist.py:45 picard/ui/searchdialog/track.py:66
 msgid "Name"
 msgstr "Nom"
 
-#: picard/ui/dialogs/installplugin.py:146
+#: picard/ui/dialogs/installplugin.py:148
 msgid "Categories"
 msgstr "Catégories"
 
-#: picard/ui/dialogs/installplugin.py:163
+#: picard/ui/dialogs/installplugin.py:165
 msgid "Double-click a plugin for detailed information."
 msgstr ""
 "Double-cliquez sur un greffon pour obtenir des informations détaillées."
 
-#: picard/ui/dialogs/installplugin.py:166
+#: picard/ui/dialogs/installplugin.py:168
 msgid "Registry"
 msgstr "Registre"
 
-#: picard/ui/dialogs/installplugin.py:172
+#: picard/ui/dialogs/installplugin.py:174
 msgid "Install from URL"
 msgstr "Installer depuis une URL"
 
-#: picard/ui/dialogs/installplugin.py:176
+#: picard/ui/dialogs/installplugin.py:178
 msgid "https://github.com/user/plugin"
 msgstr "https://github.com/utilisateur/greffon"
 
-#: picard/ui/dialogs/installplugin.py:177
+#: picard/ui/dialogs/installplugin.py:179
 msgid "Git URL:"
 msgstr "URL Git :"
 
-#: picard/ui/dialogs/installplugin.py:180
-#: picard/ui/dialogs/installplugin.py:211
+#: picard/ui/dialogs/installplugin.py:182
+#: picard/ui/dialogs/installplugin.py:213
 msgid "main"
 msgstr "main"
 
-#: picard/ui/dialogs/installplugin.py:181
-#: picard/ui/dialogs/installplugin.py:212
+#: picard/ui/dialogs/installplugin.py:183
+#: picard/ui/dialogs/installplugin.py:214
 msgid "Ref/Tag:"
 msgstr "Référence/Étiquette :"
 
-#: picard/ui/dialogs/installplugin.py:185
+#: picard/ui/dialogs/installplugin.py:187
 msgid "URL"
 msgstr "URL"
 
-#: picard/ui/dialogs/installplugin.py:191
+#: picard/ui/dialogs/installplugin.py:193
 msgid "Install from Local Directory"
 msgstr "Installer depuis un répertoire local"
 
-#: picard/ui/dialogs/installplugin.py:197
+#: picard/ui/dialogs/installplugin.py:199
 msgid "/path/to/plugin/directory"
 msgstr "/chemin/vers/le/répertoire/du/greffon"
 
-#: picard/ui/dialogs/installplugin.py:203
-#: picard/ui/dialogs/installplugin.py:204
+#: picard/ui/dialogs/installplugin.py:205
+#: picard/ui/dialogs/installplugin.py:206
 #: picard/ui/forms/ui_options_advanced_sessions.py:115
-#: picard/ui/forms/ui_options_interface.py:121
+#: picard/ui/forms/ui_options_interface.py:116
 #: picard/ui/forms/ui_options_maintenance.py:149
 #: picard/ui/forms/ui_options_renaming.py:138
 msgid "Select directory"
 msgstr "Sélectionner le répertoire"
 
-#: picard/ui/dialogs/installplugin.py:208
+#: picard/ui/dialogs/installplugin.py:210
 msgid "Directory:"
 msgstr "Répertoire :"
 
-#: picard/ui/dialogs/installplugin.py:214
+#: picard/ui/dialogs/installplugin.py:216
 msgid "Load in-place (ignore git)"
 msgstr "Charger sur place (ignorer git)"
 
-#: picard/ui/dialogs/installplugin.py:217
+#: picard/ui/dialogs/installplugin.py:219
 msgid ""
 "If checked, the plugin will be loaded directly from disk without git "
 "features (no updates, no ref switching). Useful for active development."
@@ -5413,24 +5447,24 @@ msgstr ""
 "disque sans les fonctionnalités git (pas de mises à jour, pas de changement "
 "de référence). Utile pour le développement actif."
 
-#: picard/ui/dialogs/installplugin.py:227 picard/ui/dialogs/plugininfo.py:238
+#: picard/ui/dialogs/installplugin.py:229 picard/ui/dialogs/plugininfo.py:238
 msgid "Local"
 msgstr "Local"
 
-#: picard/ui/dialogs/installplugin.py:248
+#: picard/ui/dialogs/installplugin.py:250
 msgid "Install…"
 msgstr "Installer…"
 
-#: picard/ui/dialogs/installplugin.py:312
-#: picard/ui/dialogs/installplugin.py:609
+#: picard/ui/dialogs/installplugin.py:314
+#: picard/ui/dialogs/installplugin.py:614
 msgid "The selected path is not a directory."
 msgstr "Le chemin sélectionné n’est pas un répertoire."
 
-#: picard/ui/dialogs/installplugin.py:318
+#: picard/ui/dialogs/installplugin.py:320
 msgid "The directory does not contain a MANIFEST.toml file."
 msgstr "Le répertoire ne contient pas de fichier MANIFEST.toml."
 
-#: picard/ui/dialogs/installplugin.py:330
+#: picard/ui/dialogs/installplugin.py:332
 msgid ""
 "This plugin is not managed by git. It will be installed as a local non-git "
 "plugin without version management or updates."
@@ -5438,7 +5472,7 @@ msgstr ""
 "Ce greffon n’est pas géré par git. Il sera installé comme un greffon local "
 "non-git, sans gestion des versions ni mises à jour."
 
-#: picard/ui/dialogs/installplugin.py:344
+#: picard/ui/dialogs/installplugin.py:346
 msgid ""
 "Git features (updates, refs) will be disabled. The plugin will be loaded "
 "directly from this directory."
@@ -5446,35 +5480,35 @@ msgstr ""
 "Les fonctionnalités git (mises à jour, références) seront désactivées. Le "
 "greffon sera chargé directement depuis ce répertoire."
 
-#: picard/ui/dialogs/installplugin.py:400
+#: picard/ui/dialogs/installplugin.py:402
 msgid "Official plugin - reviewed by Picard team"
 msgstr "Greffon officiel - vérifié par l’équipe Picard"
 
-#: picard/ui/dialogs/installplugin.py:401
+#: picard/ui/dialogs/installplugin.py:403
 msgid "Trusted plugin - from known developers"
 msgstr "Greffon de confiance - de développeurs connus"
 
-#: picard/ui/dialogs/installplugin.py:402
+#: picard/ui/dialogs/installplugin.py:404
 msgid "Community plugin - not reviewed"
 msgstr "Greffon communautaire - non vérifié"
 
-#: picard/ui/dialogs/installplugin.py:403
+#: picard/ui/dialogs/installplugin.py:405
 msgid "Unregistered plugin - not in official registry"
 msgstr "Greffon non enregistré - absent du registre officiel"
 
-#: picard/ui/dialogs/installplugin.py:448
+#: picard/ui/dialogs/installplugin.py:450
 msgid "Double-click to view detailed plugin information"
 msgstr "Double-cliquez pour afficher les informations détaillées du greffon"
 
-#: picard/ui/dialogs/installplugin.py:515
+#: picard/ui/dialogs/installplugin.py:518
 msgid "Select Plugin Directory"
 msgstr "Sélectionner le répertoire du greffon"
 
-#: picard/ui/dialogs/installplugin.py:535
+#: picard/ui/dialogs/installplugin.py:540
 msgid "Plugin not found in registry"
 msgstr "Greffon introuvable dans le registre"
 
-#: picard/ui/dialogs/installplugin.py:546
+#: picard/ui/dialogs/installplugin.py:551
 msgid ""
 "Warning: This is a community plugin. Community plugins are not reviewed by "
 "the Picard team. Only install plugins from sources you trust."
@@ -5483,7 +5517,7 @@ msgstr ""
 "communautaires ne sont pas vérifiés par l’équipe Picard. N’installez que des "
 "greffons provenant de sources de confiance."
 
-#: picard/ui/dialogs/installplugin.py:555
+#: picard/ui/dialogs/installplugin.py:560
 msgid ""
 "Warning: This plugin is not in the official registry. Installing "
 "unregistered plugins may pose security risks. Only install plugins from "
@@ -5493,31 +5527,31 @@ msgstr ""
 "des greffons non enregistrés peut présenter des risques de sécurité. "
 "N’installez que des greffons provenant de sources de confiance."
 
-#: picard/ui/dialogs/installplugin.py:603
+#: picard/ui/dialogs/installplugin.py:608
 msgid "No Directory Selected"
 msgstr "Aucun répertoire sélectionné"
 
-#: picard/ui/dialogs/installplugin.py:603
+#: picard/ui/dialogs/installplugin.py:608
 msgid "Please select a local plugin directory."
 msgstr "Veuillez sélectionner un répertoire de greffon local."
 
-#: picard/ui/dialogs/installplugin.py:609
+#: picard/ui/dialogs/installplugin.py:614
 msgid "Invalid Directory"
 msgstr "Répertoire invalide"
 
-#: picard/ui/dialogs/installplugin.py:617
+#: picard/ui/dialogs/installplugin.py:622
 msgid "Invalid Plugin Directory"
 msgstr "Répertoire de greffon invalide"
 
-#: picard/ui/dialogs/installplugin.py:618
+#: picard/ui/dialogs/installplugin.py:623
 msgid "The selected directory does not contain a MANIFEST.toml file."
 msgstr "Le répertoire sélectionné ne contient pas de fichier MANIFEST.toml."
 
-#: picard/ui/dialogs/installplugin.py:629
+#: picard/ui/dialogs/installplugin.py:634
 msgid "Plugin Not Managed by Git"
 msgstr "Greffon non géré par Git"
 
-#: picard/ui/dialogs/installplugin.py:631
+#: picard/ui/dialogs/installplugin.py:636
 msgid ""
 "This plugin is not managed by git.\n"
 "\n"
@@ -5535,33 +5569,45 @@ msgstr ""
 "\n"
 "Voulez-vous continuer ?"
 
-#: picard/ui/dialogs/installplugin.py:681
+#: picard/ui/dialogs/installplugin.py:686
 msgid "Plugin has no repository URL"
 msgstr "Le greffon n’a pas d’URL de dépôt"
 
-#: picard/ui/dialogs/installplugin.py:752
+#: picard/ui/dialogs/installplugin.py:764
 msgid "Plugin installed successfully"
 msgstr "Greffon installé avec succès"
 
-#: picard/ui/dialogs/installplugin.py:757
+#: picard/ui/dialogs/installplugin.py:769
+#, fuzzy
+#| msgid "Plugin Not Managed by Git"
+msgid "Plugin Not Enabled"
+msgstr "Greffon non géré par Git"
+
+#: picard/ui/dialogs/installplugin.py:769
+#, fuzzy
+#| msgid "The plugin \"%(plugin)s\" could not be downloaded."
+msgid "The plugin was installed, but not enabled."
+msgstr "Le greffon « %(plugin)s » n’a pu être téléchargé."
+
+#: picard/ui/dialogs/installplugin.py:774
 msgid "Installation failed"
 msgstr "Échec de l’installation"
 
-#: picard/ui/dialogs/installplugin.py:758 picard/ui/options/plugins.py:553
-#: picard/ui/widgets/plugindetailswidget.py:243
-#: picard/ui/widgets/plugindetailswidget.py:406
-#: picard/ui/widgets/pluginlistwidget.py:753
-#: picard/ui/widgets/pluginlistwidget.py:785
-#: picard/ui/widgets/pluginlistwidget.py:871
-#: picard/ui/widgets/pluginlistwidget.py:904
+#: picard/ui/dialogs/installplugin.py:775 picard/ui/options/plugins.py:553
+#: picard/ui/widgets/plugindetailswidget.py:253
+#: picard/ui/widgets/plugindetailswidget.py:425
+#: picard/ui/widgets/pluginlistwidget.py:767
+#: picard/ui/widgets/pluginlistwidget.py:799
+#: picard/ui/widgets/pluginlistwidget.py:885
+#: picard/ui/widgets/pluginlistwidget.py:918
 msgid "Unknown error"
 msgstr "Erreur inconnue"
 
-#: picard/ui/dialogs/installplugin.py:761
+#: picard/ui/dialogs/installplugin.py:778
 msgid "Installation Failed"
 msgstr "Échec de l’installation"
 
-#: picard/ui/dialogs/installplugin.py:762
+#: picard/ui/dialogs/installplugin.py:779
 msgid "Failed to install the plugin."
 msgstr "Échec de l’installation du greffon."
 
@@ -5701,8 +5747,8 @@ msgid "Maintainers:"
 msgstr "Mainteneurs :"
 
 #: picard/ui/dialogs/plugininfo.py:109
-#: picard/ui/widgets/plugindetailswidget.py:109
-#: picard/ui/widgets/plugindetailswidget.py:188
+#: picard/ui/widgets/plugindetailswidget.py:114
+#: picard/ui/widgets/plugindetailswidget.py:198
 msgid "Repository:"
 msgstr "Dépôt :"
 
@@ -5724,7 +5770,7 @@ msgid "Report Bugs To:"
 msgstr "Signaler les bogues à :"
 
 #: picard/ui/dialogs/plugininfo.py:114
-#: picard/ui/widgets/plugindetailswidget.py:185
+#: picard/ui/widgets/plugindetailswidget.py:195
 msgid "Path:"
 msgstr "Chemin :"
 
@@ -5776,7 +5822,7 @@ msgstr ""
 msgid "About Picard"
 msgstr "À propos de Picard"
 
-#: picard/ui/forms/ui_aboutdialog.py:244 picard/ui/mainwindow/__init__.py:319
+#: picard/ui/forms/ui_aboutdialog.py:244 picard/ui/mainwindow/__init__.py:331
 msgid "MusicBrainz Picard"
 msgstr "MusicBrainz Picard"
 
@@ -6044,9 +6090,16 @@ msgid "Load last saved session on startup"
 msgstr "Charger la dernière session enregistrée au démarrage"
 
 #: picard/ui/forms/ui_options_attached_profiles.py:67
-#: picard/ui/options/dialog.py:551
-msgid "Profiles Attached to Options"
+#, fuzzy
+#| msgid "Profiles Attached to Options"
+msgid "Enabled Profiles Attached to Options"
 msgstr "Profils associés aux options"
+
+#: picard/ui/forms/ui_options_attached_profiles.py:68
+#, fuzzy
+#| msgid "Enabled providers:"
+msgid "Enabled Profiles"
+msgstr "Fournisseurs activés :"
 
 #: picard/ui/forms/ui_options_attached_profiles.py:69
 msgid "Options in this section"
@@ -6344,35 +6397,29 @@ msgid "Genres or folksonomy tags to include or exclude, one per line:"
 msgstr ""
 "Genres ou étiquettes folksonomiques à inclure ou exclure, un par ligne :"
 
-#: picard/ui/forms/ui_options_interface.py:110
+#: picard/ui/forms/ui_options_interface.py:106
 msgid "Appearance"
 msgstr "Apparence"
 
-#: picard/ui/forms/ui_options_interface.py:113
+#: picard/ui/forms/ui_options_interface.py:109
 msgid "User interface language:"
 msgstr "Langue de l’interface utilisateur :"
 
-#: picard/ui/forms/ui_options_interface.py:114
+#: picard/ui/forms/ui_options_interface.py:110
 msgid "User interface color theme:"
 msgstr "Thème de couleurs de l’interface utilisateur :"
 
-#: picard/ui/forms/ui_options_interface.py:116
+#: picard/ui/forms/ui_options_interface.py:112
 msgid "Allow selection of multiple directories"
 msgstr "Autoriser la sélection de plusieurs répertoires"
 
-#: picard/ui/forms/ui_options_interface.py:117
-msgid "Show a quit confirmation dialog for unsaved changes"
-msgstr ""
-"Afficher une fenêtre de confirmation de sortie pour les changements non "
-"enregistrés"
-
-#: picard/ui/forms/ui_options_interface.py:118
+#: picard/ui/forms/ui_options_interface.py:113
 msgid "Adjust horizontal position in file browser automatically"
 msgstr ""
 "Ajuster la position horizontale dans le navigateur de fichiers "
 "automatiquement"
 
-#: picard/ui/forms/ui_options_interface.py:119
+#: picard/ui/forms/ui_options_interface.py:114
 msgid "Begin browsing in the following directory:"
 msgstr "Commencer la navigation dans le répertoire suivant :"
 
@@ -6608,7 +6655,7 @@ msgstr "Enregistrements isolés :"
 #: picard/ui/forms/ui_options_metadata.py:221
 #: picard/ui/forms/ui_options_metadata.py:222
 #: picard/ui/itemviews/custom_columns/shared.py:310
-#: picard/ui/options/interface.py:87 picard/ui/widgets/refselector.py:54
+#: picard/ui/options/interface.py:86 picard/ui/widgets/refselector.py:54
 msgid "Default"
 msgstr "Valeur par défaut"
 
@@ -6815,11 +6862,11 @@ msgstr "Enlever le script de balisage sélectionné"
 msgid "Delete"
 msgstr "Supprimer"
 
-#: picard/ui/forms/ui_options_script.py:134 picard/ui/options/profiles.py:176
+#: picard/ui/forms/ui_options_script.py:134 picard/ui/options/profiles.py:181
 msgid "Import"
 msgstr "Importer"
 
-#: picard/ui/forms/ui_options_script.py:135 picard/ui/options/profiles.py:166
+#: picard/ui/forms/ui_options_script.py:135 picard/ui/options/profiles.py:171
 msgid "Export"
 msgstr "Exporter"
 
@@ -7029,7 +7076,7 @@ msgid "Windows-1252"
 msgstr "Windows-1252"
 
 #: picard/ui/forms/ui_passworddialog.py:67
-#: picard/ui/mainwindow/__init__.py:2126
+#: picard/ui/mainwindow/__init__.py:2124
 msgid "Authentication Required"
 msgstr "Authentification exigée"
 
@@ -7291,99 +7338,99 @@ msgstr "Illustration existante"
 msgid "Existing cover art already embedded into tags"
 msgstr "Illustration existante déjà intégrée dans les balises"
 
-#: picard/ui/itemviews/__init__.py:348
+#: picard/ui/itemviews/__init__.py:388
 msgid "Bad match"
 msgstr "Mauvaise correspondance"
 
-#: picard/ui/itemviews/__init__.py:349
+#: picard/ui/itemviews/__init__.py:389
 msgid "Poor match"
 msgstr "Maigre correspondance"
 
-#: picard/ui/itemviews/__init__.py:350
+#: picard/ui/itemviews/__init__.py:390
 msgid "Ok match"
 msgstr "Correspondance Ok"
 
-#: picard/ui/itemviews/__init__.py:351
+#: picard/ui/itemviews/__init__.py:391
 msgid "Good match"
 msgstr "Bonne correspondance"
 
-#: picard/ui/itemviews/__init__.py:352
+#: picard/ui/itemviews/__init__.py:392
 msgid "Great match"
 msgstr "Grande correspondance"
 
-#: picard/ui/itemviews/__init__.py:353
+#: picard/ui/itemviews/__init__.py:393
 msgid "Excellent match"
 msgstr "Excellente correspondance"
 
-#: picard/ui/itemviews/__init__.py:429
+#: picard/ui/itemviews/__init__.py:471
 #: picard/ui/itemviews/custom_columns/shared.py:154
 msgid "File view"
 msgstr "Affichage des fichiers"
 
-#: picard/ui/itemviews/__init__.py:430
+#: picard/ui/itemviews/__init__.py:472
 msgid "Contains unmatched files and clusters"
 msgstr "Contient des fichiers et grappes sans concordance"
 
-#: picard/ui/itemviews/__init__.py:461
+#: picard/ui/itemviews/__init__.py:503
 #: picard/ui/itemviews/custom_columns/shared.py:155
 msgid "Album view"
 msgstr "Affichage des albums"
 
-#: picard/ui/itemviews/__init__.py:462
+#: picard/ui/itemviews/__init__.py:504
 msgid "Contains albums and matched files"
 msgstr "Contient des albums et fichiers concordants"
 
-#: picard/ui/itemviews/__init__.py:716
+#: picard/ui/itemviews/__init__.py:758
 msgid "Processing error(s): See the Errors tab in the Album Info dialog"
 msgstr ""
 "Erreur(s) de traitement : Voir l’onglet Erreurs dans le dialogue Infos sur "
 "l’Album"
 
-#: picard/ui/itemviews/__init__.py:726
+#: picard/ui/itemviews/__init__.py:768
 msgid "Album modified and complete"
 msgstr "Album modifié et complet"
 
-#: picard/ui/itemviews/__init__.py:729
+#: picard/ui/itemviews/__init__.py:771
 msgid "Album unchanged and complete"
 msgstr "Album non modifié et complet"
 
-#: picard/ui/itemviews/__init__.py:732
+#: picard/ui/itemviews/__init__.py:774
 msgid "Album modified"
 msgstr "Album modifié"
 
-#: picard/ui/itemviews/__init__.py:735
+#: picard/ui/itemviews/__init__.py:777
 msgid "Album unchanged"
 msgstr "Album non modifié"
 
-#: picard/ui/itemviews/__init__.py:739
+#: picard/ui/itemviews/__init__.py:781
 #, fuzzy
 #| msgid "Album modified"
 msgid "Album is modified"
 msgstr "Album modifié"
 
-#: picard/ui/itemviews/__init__.py:739
+#: picard/ui/itemviews/__init__.py:781
 #, fuzzy
 #| msgid "Album unchanged"
 msgid "Album is unchanged"
 msgstr "Album non modifié"
 
-#: picard/ui/itemviews/__init__.py:742
+#: picard/ui/itemviews/__init__.py:784
 #, fuzzy
 #| msgid "Album modified and complete"
 msgid "Album is complete"
 msgstr "Album modifié et complet"
 
-#: picard/ui/itemviews/__init__.py:742
+#: picard/ui/itemviews/__init__.py:784
 #, fuzzy
 #| msgid "Album modified and complete"
 msgid "Album is incomplete"
 msgstr "Album modifié et complet"
 
-#: picard/ui/itemviews/__init__.py:784
+#: picard/ui/itemviews/__init__.py:826
 msgid "There are no files matched to this track"
 msgstr "Aucun fichier ne correspond à cette piste"
 
-#: picard/ui/itemviews/__init__.py:786
+#: picard/ui/itemviews/__init__.py:828
 #, python-format
 msgid "%i matched file"
 msgid_plural "%i matched files"
@@ -7391,43 +7438,54 @@ msgstr[0] "%i fichier concordant"
 msgstr[1] "%i fichiers concordants"
 msgstr[2] "%i fichiers concordants"
 
-#: picard/ui/itemviews/__init__.py:820
+#: picard/ui/itemviews/__init__.py:863
 msgid "Processing error(s): See the Errors tab in the Track Info dialog"
 msgstr ""
 "Erreur(s) de traitement : Voir l’onglet Erreurs dans le dialogue Infos sur "
 "la Piste"
 
-#: picard/ui/itemviews/__init__.py:891
+#: picard/ui/itemviews/__init__.py:934
 msgid "File not found"
 msgstr "Fichier introuvable"
 
-#: picard/ui/itemviews/__init__.py:894
+#: picard/ui/itemviews/__init__.py:937
 msgid "File permission error"
 msgstr "Erreur de permission de fichier"
 
-#: picard/ui/itemviews/__init__.py:897
+#: picard/ui/itemviews/__init__.py:940
 msgid "Processing error(s): See the Errors tab in the File Info dialog"
 msgstr ""
 "Erreur(s) de traitement : Voir l’onglet Erreurs dans le dialogue Infos sur "
 "le Fichier"
 
-#: picard/ui/itemviews/__init__.py:901
+#: picard/ui/itemviews/__init__.py:949
+#, python-format
+msgid "%(match)s: track saved, but the file length differs from MusicBrainz"
+msgstr ""
+
+#: picard/ui/itemviews/__init__.py:953
+#, fuzzy, python-format
+#| msgid "Track saved"
+msgid "%(match)s: track saved"
+msgstr "Piste enregistrée"
+
+#: picard/ui/itemviews/__init__.py:955
 msgid "Track saved"
 msgstr "Piste enregistrée"
 
-#: picard/ui/itemviews/__init__.py:905 picard/ui/itemviews/__init__.py:912
+#: picard/ui/itemviews/__init__.py:959 picard/ui/itemviews/__init__.py:966
 msgid "Pending"
 msgstr "En attente"
 
-#: picard/ui/itemviews/__init__.py:923
+#: picard/ui/itemviews/__init__.py:977
 msgid "Fingerprint has already been submitted"
 msgstr "L’empreinte a déjà été soumise"
 
-#: picard/ui/itemviews/__init__.py:926
+#: picard/ui/itemviews/__init__.py:980
 msgid "Unsubmitted fingerprint"
 msgstr "Empreinte non soumise"
 
-#: picard/ui/itemviews/__init__.py:930
+#: picard/ui/itemviews/__init__.py:984
 msgid ""
 "No fingerprint was calculated for this file, use \"Scan\" or \"Generate "
 "AcoustID Fingerprints\" to calculate the fingerprint."
@@ -7609,7 +7667,7 @@ msgid "Manage Custom Columns"
 msgstr "Gérer les colonnes personnalisées"
 
 #: picard/ui/itemviews/custom_columns/manager_dialog.py:121
-#: picard/ui/options/profiles.py:145
+#: picard/ui/options/profiles.py:150
 msgid "New"
 msgstr "Nouveau"
 
@@ -7747,11 +7805,6 @@ msgstr "Valeurs vides en dernier"
 #: picard/ui/itemviews/custom_columns/shared.py:339
 msgid "Empty/whitespace values sort last."
 msgstr "Les valeurs vides ou constituées d’espaces sont triées en dernier."
-
-#: picard/ui/itemviews/custom_columns/user_dialog_service.py:56
-#: picard/ui/mainwindow/__init__.py:567
-msgid "Unsaved Changes"
-msgstr "Modifications non enregistrées"
 
 #: picard/ui/itemviews/custom_columns/user_dialog_service.py:74
 msgid "Confirm Discard"
@@ -7915,74 +7968,51 @@ msgstr "La colonne ne sera visible dans aucun affichage"
 msgid "Unknown views in add_to: %s"
 msgstr "Affichages inconnus dans add_to : %s"
 
-#: picard/ui/mainwindow/__init__.py:210
+#: picard/ui/mainwindow/__init__.py:222
 msgid "&Advanced search"
 msgstr "Recherche &avancée"
 
-#: picard/ui/mainwindow/__init__.py:211
+#: picard/ui/mainwindow/__init__.py:223
 msgid "&Builtin search"
 msgstr "Recherche inté&grée"
 
-#: picard/ui/mainwindow/__init__.py:568
-msgid "Are you sure you want to quit Picard?"
-msgstr "Ếtes-vous sûr de vouloir quitter Picard ?"
-
-#: picard/ui/mainwindow/__init__.py:571
-#, python-format
-msgid "There is %d unsaved file. Closing Picard will lose all unsaved changes."
-msgid_plural ""
-"There are %d unsaved files. Closing Picard will lose all unsaved changes."
-msgstr[0] ""
-"Il y a %d fichier non sauvé. Si vous fermez Picard, vous perdrez les "
-"modifications non sauvées."
-msgstr[1] ""
-"Il y a %d fichiers non sauvés. Si vous fermez Picard, vous perdrez les "
-"modifications non sauvées."
-msgstr[2] ""
-"Il y a %d fichiers non sauvés. Si vous fermez Picard, vous perdrez les "
-"modifications non sauvées."
-
-#: picard/ui/mainwindow/__init__.py:580
-msgid "&Quit Picard"
-msgstr "&Quitter Picard"
-
-#: picard/ui/mainwindow/__init__.py:613
+#: picard/ui/mainwindow/__init__.py:607
 msgid "Close Session"
 msgstr "Fermer la session"
 
-#: picard/ui/mainwindow/__init__.py:614
+#: picard/ui/mainwindow/__init__.py:608
 msgid "Do you want to save the current session before continuing?"
 msgstr "Voulez-vous enregistrer la session actuelle avant de continuer ?"
 
-#: picard/ui/mainwindow/__init__.py:615
+#: picard/ui/mainwindow/__init__.py:609
 msgid ""
 "Closing the session will clear all files, clusters and albums from the view."
 msgstr ""
 "La fermeture de la session effacera tous les fichiers, grappes et albums de "
 "l’affichage."
 
-#: picard/ui/mainwindow/__init__.py:617 picard/ui/mainwindow/actions.py:596
+#: picard/ui/mainwindow/__init__.py:611 picard/ui/mainwindow/actions.py:596
 msgid "&Save Session"
 msgstr "Enregi&strer la session"
 
-#: picard/ui/mainwindow/__init__.py:618
+#: picard/ui/mainwindow/__init__.py:612
 msgid "Do&n't Save"
 msgstr "Ne pas e&nregistrer"
 
-#: picard/ui/mainwindow/__init__.py:647 picard/ui/mainwindow/__init__.py:1598
+#: picard/ui/mainwindow/__init__.py:641 picard/ui/mainwindow/__init__.py:1594
 #, python-format
 msgid "Session saved to \"%(path)s\""
 msgstr "Session enregistrée dans « %(path)s »"
 
-#: picard/ui/mainwindow/__init__.py:650 picard/ui/mainwindow/__init__.py:1595
+#: picard/ui/mainwindow/__init__.py:644 picard/ui/mainwindow/__init__.py:1591
 msgid "Failed to save session"
 msgstr "Échec de l’enregistrement de la session"
 
-#: picard/ui/mainwindow/__init__.py:687
+#: picard/ui/mainwindow/__init__.py:681
 msgid "Ready"
 msgstr "Prêt"
 
-#: picard/ui/mainwindow/__init__.py:696
+#: picard/ui/mainwindow/__init__.py:690
 msgid ""
 "Picard listens on this port to integrate with your browser. When you "
 "\"Search\" or \"Open in Browser\" from Picard, clicking the \"Tagger\" "
@@ -7993,7 +8023,7 @@ msgstr ""
 "navigateur », cliquer sur le bouton « Baliseur » de la page Web chargera la "
 "parution dans Picard."
 
-#: picard/ui/mainwindow/__init__.py:714
+#: picard/ui/mainwindow/__init__.py:708
 msgid ""
 "There are updates available for installed plugins. Click to open the plugin "
 "manager."
@@ -8001,20 +8031,20 @@ msgstr ""
 "Des mises à jour sont disponibles pour les greffons installés. Cliquez pour "
 "ouvrir le gestionnaire de greffons."
 
-#: picard/ui/mainwindow/__init__.py:743
+#: picard/ui/mainwindow/__init__.py:737
 #, python-format
 msgid "Listening on port %(port)d"
 msgstr "Écoute sur le port %(port)d"
 
-#: picard/ui/mainwindow/__init__.py:753
+#: picard/ui/mainwindow/__init__.py:747
 msgid "Stopped by user"
 msgstr "Arrêté par l’utilisateur"
 
-#: picard/ui/mainwindow/__init__.py:818
+#: picard/ui/mainwindow/__init__.py:812
 msgid "AcoustID submission not configured"
 msgstr "L’envoi d’AcoustID n’est pas configuré"
 
-#: picard/ui/mainwindow/__init__.py:819
+#: picard/ui/mainwindow/__init__.py:813
 msgid ""
 "You need to configure your AcoustID API key before you can submit "
 "fingerprints."
@@ -8022,98 +8052,98 @@ msgstr ""
 "Vous devez configurer votre clef d’API AcoustID avant de pouvoir envoyer des "
 "empreintes."
 
-#: picard/ui/mainwindow/__init__.py:821
+#: picard/ui/mainwindow/__init__.py:815
 msgid "Open AcoustID options"
 msgstr "Ouvrir les options AcoustID"
 
-#: picard/ui/mainwindow/__init__.py:870
+#: picard/ui/mainwindow/__init__.py:864
 msgid "Lookup by…"
 msgstr "Rechercher par…"
 
-#: picard/ui/mainwindow/__init__.py:878 picard/ui/mainwindow/actions.py:407
+#: picard/ui/mainwindow/__init__.py:872 picard/ui/mainwindow/actions.py:407
 msgid "Lookup &CD…"
 msgstr "Rechercher le &CD…"
 
-#: picard/ui/mainwindow/__init__.py:887
+#: picard/ui/mainwindow/__init__.py:881
 msgid "Recent Sessions"
 msgstr "Sessions récentes"
 
-#: picard/ui/mainwindow/__init__.py:924
+#: picard/ui/mainwindow/__init__.py:918
 msgid "Recent sessions cleared"
 msgstr "Sessions récentes effacées"
 
-#: picard/ui/mainwindow/__init__.py:943
+#: picard/ui/mainwindow/__init__.py:937
 msgid "Empty"
 msgstr "Vide"
 
-#: picard/ui/mainwindow/__init__.py:959 picard/ui/mainwindow/actions.py:620
+#: picard/ui/mainwindow/__init__.py:953 picard/ui/mainwindow/actions.py:620
 msgid "Clear Recent Sessions"
 msgstr "Effacer les sessions récentes"
 
-#: picard/ui/mainwindow/__init__.py:1063 picard/ui/scripteditor/__init__.py:244
+#: picard/ui/mainwindow/__init__.py:1057 picard/ui/scripteditor/__init__.py:238
 msgid "&File"
 msgstr "&Fichier"
 
-#: picard/ui/mainwindow/__init__.py:1087
+#: picard/ui/mainwindow/__init__.py:1081
 msgid "&Edit"
 msgstr "&Éditer"
 
-#: picard/ui/mainwindow/__init__.py:1096 picard/ui/scripteditor/__init__.py:310
+#: picard/ui/mainwindow/__init__.py:1090 picard/ui/scripteditor/__init__.py:304
 msgid "&View"
 msgstr "&Afficher"
 
-#: picard/ui/mainwindow/__init__.py:1107
+#: picard/ui/mainwindow/__init__.py:1101
 msgid "File naming &scripts"
 msgstr "&Scripts de nommage de fichier"
 
-#: picard/ui/mainwindow/__init__.py:1114
+#: picard/ui/mainwindow/__init__.py:1108
 msgid "&Profiles"
 msgstr "&Profils"
 
-#: picard/ui/mainwindow/__init__.py:1118
+#: picard/ui/mainwindow/__init__.py:1112
 msgid "&Quick settings"
 msgstr "&Réglages rapides"
 
-#: picard/ui/mainwindow/__init__.py:1121
+#: picard/ui/mainwindow/__init__.py:1115
 msgid "&Options"
 msgstr "&Options"
 
-#: picard/ui/mainwindow/__init__.py:1133
+#: picard/ui/mainwindow/__init__.py:1127
 msgid "&Tools"
 msgstr "Ou&tils"
 
-#: picard/ui/mainwindow/__init__.py:1148
+#: picard/ui/mainwindow/__init__.py:1142
 msgid "&Plugin Tools"
 msgstr "Outils de &greffons"
 
-#: picard/ui/mainwindow/__init__.py:1155 picard/ui/scripteditor/__init__.py:331
+#: picard/ui/mainwindow/__init__.py:1149 picard/ui/scripteditor/__init__.py:325
 msgid "&Help"
 msgstr "&Aide"
 
-#: picard/ui/mainwindow/__init__.py:1223
+#: picard/ui/mainwindow/__init__.py:1217
 msgid "Actions"
 msgstr "Actions"
 
-#: picard/ui/mainwindow/__init__.py:1270 picard/ui/mainwindow/actions.py:399
+#: picard/ui/mainwindow/__init__.py:1264 picard/ui/mainwindow/actions.py:399
 #: picard/ui/searchdialog/__init__.py:62
 msgid "Search"
 msgstr "Rechercher"
 
-#: picard/ui/mainwindow/__init__.py:1369
+#: picard/ui/mainwindow/__init__.py:1362
 msgid "All supported formats"
 msgstr "Tous les formats pris en charge"
 
-#: picard/ui/mainwindow/__init__.py:1407
+#: picard/ui/mainwindow/__init__.py:1403
 #, python-format
 msgid "Adding multiple directories from \"%(directory)s\" …"
 msgstr "Ajout de plusieurs répertoires à partir de « %(directory)s »…"
 
-#: picard/ui/mainwindow/__init__.py:1412
+#: picard/ui/mainwindow/__init__.py:1408
 #, python-format
 msgid "Adding directory: \"%(directory)s\" …"
 msgstr "Ajout du répertoire : « %(directory)s »…"
 
-#: picard/ui/mainwindow/__init__.py:1495
+#: picard/ui/mainwindow/__init__.py:1491
 #, python-brace-format
 msgid "Move \"{filename}\" to trash?"
 msgid_plural "Move {count} files to trash?"
@@ -8121,30 +8151,30 @@ msgstr[0] "Mettre « {filename} » à la corbeille ?"
 msgstr[1] "Mettre {count} fichiers à la corbeille ?"
 msgstr[2] "Mettre {count} fichiers à la corbeille ?"
 
-#: picard/ui/mainwindow/__init__.py:1501 picard/ui/mainwindow/actions.py:198
+#: picard/ui/mainwindow/__init__.py:1497 picard/ui/mainwindow/actions.py:198
 msgid "Move files to trash"
 msgstr "Mettre les fichiers à la corbeille"
 
-#: picard/ui/mainwindow/__init__.py:1587 picard/ui/mainwindow/__init__.py:1619
+#: picard/ui/mainwindow/__init__.py:1583 picard/ui/mainwindow/__init__.py:1615
 #, python-format
 msgid "MusicBrainz Picard Session (%s);;All files (*)"
 msgstr "Session MusicBrainz Picard (%s);;Tous les fichiers (*)"
 
-#: picard/ui/mainwindow/__init__.py:1625 picard/ui/mainwindow/__init__.py:1650
+#: picard/ui/mainwindow/__init__.py:1621 picard/ui/mainwindow/__init__.py:1646
 #, python-format
 msgid "Loading session from \"%(path)s\" …"
 msgstr "Chargement de la session depuis « %(path)s »…"
 
-#: picard/ui/mainwindow/__init__.py:1641 picard/ui/mainwindow/__init__.py:1668
+#: picard/ui/mainwindow/__init__.py:1637 picard/ui/mainwindow/__init__.py:1664
 #, python-format
 msgid "Session loaded from \"%(path)s\""
 msgstr "Session chargée depuis « %(path)s »"
 
-#: picard/ui/mainwindow/__init__.py:1744
+#: picard/ui/mainwindow/__init__.py:1740
 msgid "Configuration Required"
 msgstr "Configuration requise"
 
-#: picard/ui/mainwindow/__init__.py:1745
+#: picard/ui/mainwindow/__init__.py:1741
 msgid ""
 "Audio fingerprinting is not yet configured. Would you like to configure it "
 "now?"
@@ -8152,11 +8182,11 @@ msgstr ""
 "La prise d’empreinte audio-acoustique n’a pas été configurée. Voulez-vous la "
 "configurer maintenant ?"
 
-#: picard/ui/mainwindow/__init__.py:1877
+#: picard/ui/mainwindow/__init__.py:1873
 msgid "Browser integration not enabled"
 msgstr "Intégration de navigateur désactivée"
 
-#: picard/ui/mainwindow/__init__.py:1879
+#: picard/ui/mainwindow/__init__.py:1875
 msgid ""
 "Submitting releases to MusicBrainz requires the browser integration to be "
 "enabled. Do you want to enable the browser integration now?"
@@ -8165,91 +8195,91 @@ msgstr ""
 "navigateur soit activée. Voulez-vous activer l'intégration de navigateur "
 "maintenant ?"
 
-#: picard/ui/mainwindow/__init__.py:1992
+#: picard/ui/mainwindow/__init__.py:1990
 #, python-format
 msgid "%(filename)s (error: %(error)s)"
 msgstr "%(filename)s (erreur : %(error)s)"
 
-#: picard/ui/mainwindow/__init__.py:1998
+#: picard/ui/mainwindow/__init__.py:1996
 #, python-format
 msgid "%(filename)s"
 msgstr "%(filename)s"
 
-#: picard/ui/mainwindow/__init__.py:2007
+#: picard/ui/mainwindow/__init__.py:2005
 #, python-format
 msgid "%(filename)s (%(similarity)d%%) (error: %(error)s)"
 msgstr "%(filename)s (%(similarity)d%%) (erreur : %(error)s)"
 
-#: picard/ui/mainwindow/__init__.py:2014
+#: picard/ui/mainwindow/__init__.py:2012
 #, python-format
 msgid "%(filename)s (%(similarity)d%%)"
 msgstr "%(filename)s (%(similarity)d%%)"
 
-#: picard/ui/mainwindow/__init__.py:2110
+#: picard/ui/mainwindow/__init__.py:2108
 msgid "personal ratings"
 msgstr "évaluations personnelles"
 
-#: picard/ui/mainwindow/__init__.py:2112
+#: picard/ui/mainwindow/__init__.py:2110
 msgid "collections"
 msgstr "collections"
 
-#: picard/ui/mainwindow/__init__.py:2114
+#: picard/ui/mainwindow/__init__.py:2112
 msgid "personal genres/tags"
 msgstr "genres/balises personnels"
 
-#: picard/ui/mainwindow/__init__.py:2118
+#: picard/ui/mainwindow/__init__.py:2116
 msgid "Your current settings require logging in to MusicBrainz to access:"
 msgstr ""
 "Vos réglages actuels nécessitent une connexion à MusicBrainz pour accéder à :"
 
-#: picard/ui/mainwindow/__init__.py:2122
+#: picard/ui/mainwindow/__init__.py:2120
 msgid "A feature you are using requires logging in to MusicBrainz."
 msgstr ""
 "Une fonctionnalité que vous utilisez nécessite une connexion à MusicBrainz."
 
-#: picard/ui/mainwindow/__init__.py:2123
+#: picard/ui/mainwindow/__init__.py:2121
 msgid "Would you like to log in now?"
 msgstr "Voulez-vous vous connecter maintenant ?"
 
-#: picard/ui/mainwindow/__init__.py:2133
+#: picard/ui/mainwindow/__init__.py:2131
 msgid "Waiting for MusicBrainz authentication…"
 msgstr "En attente de l’authentification MusicBrainz…"
 
-#: picard/ui/mainwindow/__init__.py:2139
+#: picard/ui/mainwindow/__init__.py:2137
 msgid "MusicBrainz authentication declined"
 msgstr "Authentification MusicBrainz refusée"
 
-#: picard/ui/mainwindow/__init__.py:2147
+#: picard/ui/mainwindow/__init__.py:2145
 msgid "Successfully authenticated with MusicBrainz"
 msgstr "Authentification auprès de MusicBrainz réussie"
 
-#: picard/ui/mainwindow/__init__.py:2153
+#: picard/ui/mainwindow/__init__.py:2151
 #, python-format
 msgid "MusicBrainz authentication failed: %(error)s"
 msgstr "Échec de l’authentification MusicBrainz : %(error)s"
 
-#: picard/ui/mainwindow/__init__.py:2160
+#: picard/ui/mainwindow/__init__.py:2158
 msgid "Authentication failed"
 msgstr "L'authentification a échouée"
 
-#: picard/ui/mainwindow/__init__.py:2161 picard/ui/options/general.py:131
+#: picard/ui/mainwindow/__init__.py:2159 picard/ui/options/general.py:131
 #, python-format
 msgid "Login failed: %s"
 msgstr "Échec de connexion : %s"
 
-#: picard/ui/mainwindow/__init__.py:2408
+#: picard/ui/mainwindow/__init__.py:2406
 msgid "No profiles configured"
 msgstr "Aucun profil configuré"
 
-#: picard/ui/mainwindow/__init__.py:2414
+#: picard/ui/mainwindow/__init__.py:2412
 msgid "Configure profiles…"
 msgstr "Configurer les profils…"
 
-#: picard/ui/mainwindow/__init__.py:2483
+#: picard/ui/mainwindow/__init__.py:2481
 msgid "No quick settings configured"
 msgstr "Aucun réglage rapide configuré"
 
-#: picard/ui/mainwindow/__init__.py:2489
+#: picard/ui/mainwindow/__init__.py:2487
 msgid "Configure quick settings…"
 msgstr "Configurer les réglages rapides…"
 
@@ -8273,7 +8303,7 @@ msgstr "&Couper"
 msgid "&Paste"
 msgstr "C&oller"
 
-#: picard/ui/mainwindow/actions.py:117 picard/ui/scripteditor/__init__.py:334
+#: picard/ui/mainwindow/actions.py:117 picard/ui/scripteditor/__init__.py:328
 msgid "&Help…"
 msgstr "&Aide…"
 
@@ -8648,7 +8678,7 @@ msgstr "Voir l’&historique et l’activité"
 msgid "Ctrl+Shift+H"
 msgstr "Ctrl+Shift+H"
 
-#: picard/ui/mainwindow/actions.py:534 picard/ui/scripteditor/__init__.py:325
+#: picard/ui/mainwindow/actions.py:534 picard/ui/scripteditor/__init__.py:319
 msgid "Ctrl+H"
 msgstr "Ctrl+H"
 
@@ -8874,6 +8904,10 @@ msgstr "Profils associés"
 msgid "Show which profiles are attached to the options on this page"
 msgstr "Montre quels profils sont associés aux options sur cette page"
 
+#: picard/ui/options/dialog.py:551
+msgid "Profiles Attached to Options"
+msgstr "Profils associés aux options"
+
 #: picard/ui/options/dialog.py:552
 msgid ""
 "The options on this page are not currently available to be managed using "
@@ -8927,8 +8961,9 @@ msgid "Are you sure?"
 msgstr "Êtes-vous sûr ?"
 
 #: picard/ui/options/dialog.py:1067
-#, python-format
-msgid "Profiles Attached to Options in %s Section"
+#, fuzzy, python-format
+#| msgid "Profiles Attached to Options in %s Section"
+msgid "Enabled Profiles and Options in %s Section"
 msgstr "Profils associés aux options de la section %s"
 
 #: picard/ui/options/dialog.py:1097
@@ -9093,40 +9128,40 @@ msgstr "la balise sera ignorée"
 msgid "User Interface"
 msgstr "Interface utilisateur"
 
-#: picard/ui/options/interface.py:88
+#: picard/ui/options/interface.py:87
 msgid "The default color scheme based on the operating system display settings"
 msgstr ""
 "Thème de couleurs par défaut basé sur les réglages d’affichage du système"
 
-#: picard/ui/options/interface.py:91
+#: picard/ui/options/interface.py:90
 msgid "Dark"
 msgstr "Sombre"
 
-#: picard/ui/options/interface.py:92
+#: picard/ui/options/interface.py:91
 msgid "A dark display theme"
 msgstr "Un thème d’affichage sombre"
 
-#: picard/ui/options/interface.py:95
+#: picard/ui/options/interface.py:94
 msgid "Light"
 msgstr "Clair"
 
-#: picard/ui/options/interface.py:96
+#: picard/ui/options/interface.py:95
 msgid "A light display theme"
 msgstr "Un thème d’affichage clair"
 
-#: picard/ui/options/interface.py:119
+#: picard/ui/options/interface.py:118
 msgid "System default"
 msgstr "Valeur par défaut du système"
 
-#: picard/ui/options/interface.py:183
+#: picard/ui/options/interface.py:180
 msgid "You have changed the interface language."
 msgstr "Vous avez changé la langue de l’interface."
 
-#: picard/ui/options/interface.py:207
+#: picard/ui/options/interface.py:204
 msgid "Option Setting Warning"
 msgstr "Avertissement de réglage d’option"
 
-#: picard/ui/options/interface.py:209
+#: picard/ui/options/interface.py:206
 msgid ""
 "When enabling the multiple directories option setting Picard will no longer "
 "use the system file picker for selecting directories. This may result in "
@@ -9152,33 +9187,35 @@ msgstr "Rétablir la couleur par défaut"
 msgid "Cover Art Box"
 msgstr "Boîte d’illustrations"
 
-#: picard/ui/options/interface_hints.py:81
-msgid "Hints"
-msgstr ""
+#: picard/ui/options/interface_hints.py:82
+#, fuzzy
+#| msgid "File Save Warning"
+msgid "Hints and Warnings"
+msgstr "Alerte Enregistrement de fichier"
 
-#: picard/ui/options/interface_hints.py:91
+#: picard/ui/options/interface_hints.py:92
 msgid "Show the following"
 msgstr ""
 
-#: picard/ui/options/interface_hints.py:96
+#: picard/ui/options/interface_hints.py:97
 msgid ""
 "Messages hidden with their \"Do not show this message again\" checkbox, the "
 "tutorial tips and the setup wizard. Check an item to show it."
 msgstr ""
 
-#: picard/ui/options/interface_hints.py:110
+#: picard/ui/options/interface_hints.py:111
 msgid "Tutorial tips"
 msgstr ""
 
-#: picard/ui/options/interface_hints.py:113
+#: picard/ui/options/interface_hints.py:114
 msgid "Check to start the tutorial again from the beginning."
 msgstr ""
 
-#: picard/ui/options/interface_hints.py:116
+#: picard/ui/options/interface_hints.py:117
 msgid "Show the setup wizard at startup"
 msgstr ""
 
-#: picard/ui/options/interface_hints.py:119
+#: picard/ui/options/interface_hints.py:120
 msgid "Cancelling or finishing the setup wizard turns this off."
 msgstr ""
 
@@ -9594,114 +9631,114 @@ msgid "Updating {name}…"
 msgstr "Mise à jour de {name}…"
 
 #: picard/ui/options/plugins.py:556
-#: picard/ui/widgets/plugindetailswidget.py:407
+#: picard/ui/widgets/plugindetailswidget.py:426
 msgid "Update Failed"
 msgstr "Échec de la mise à jour"
 
-#: picard/ui/options/plugins.py:557 picard/ui/widgets/pluginlistwidget.py:739
+#: picard/ui/options/plugins.py:557 picard/ui/widgets/pluginlistwidget.py:753
 msgid "Failed to update the plugin."
 msgstr "Échec de la mise à jour du greffon."
 
-#: picard/ui/options/profiles.py:95
+#: picard/ui/options/profiles.py:100
 msgid "Option Profiles"
 msgstr "Profils d'options"
 
-#: picard/ui/options/profiles.py:146
+#: picard/ui/options/profiles.py:151
 msgid "Create a new profile"
 msgstr "Créer un nouveau profil"
 
-#: picard/ui/options/profiles.py:152 picard/ui/scripteditor/__init__.py:957
+#: picard/ui/options/profiles.py:157 picard/ui/scripteditor/__init__.py:951
 msgid "Copy"
 msgstr "Copier"
 
-#: picard/ui/options/profiles.py:153
+#: picard/ui/options/profiles.py:158
 msgid "Copy to a new profile"
 msgstr "Copier vers un nouveau profil"
 
-#: picard/ui/options/profiles.py:160
+#: picard/ui/options/profiles.py:165
 msgid "Remove the profile"
 msgstr "Supprimer le profil"
 
-#: picard/ui/options/profiles.py:167
+#: picard/ui/options/profiles.py:172
 msgid "Export the profile to a file"
 msgstr "Exporter le profil vers un fichier"
 
-#: picard/ui/options/profiles.py:171
+#: picard/ui/options/profiles.py:176
 msgid "Export unavailable, tomlkit is not installed"
 msgstr "Exportation indisponible, tomlkit n’est pas installé"
 
-#: picard/ui/options/profiles.py:177
+#: picard/ui/options/profiles.py:182
 msgid "Import a profile from a file or clipboard"
 msgstr "Importer un profil depuis un fichier ou le presse-papiers"
 
-#: picard/ui/options/profiles.py:179
+#: picard/ui/options/profiles.py:184
 msgid "From file…"
 msgstr "Depuis un fichier…"
 
-#: picard/ui/options/profiles.py:180
+#: picard/ui/options/profiles.py:185
 msgid "From clipboard"
 msgstr "Depuis le presse-papiers"
 
-#: picard/ui/options/profiles.py:267
+#: picard/ui/options/profiles.py:272
 msgid "Settings to include in profile"
 msgstr "Réglages à inclure dans le profil"
 
-#: picard/ui/options/profiles.py:337
+#: picard/ui/options/profiles.py:342
 msgid "Unknown script"
 msgstr "Système d’écriture inconnu"
 
-#: picard/ui/options/profiles.py:342
+#: picard/ui/options/profiles.py:347
 msgid "No enabled scripts"
 msgstr "Aucun script activé"
 
-#: picard/ui/options/profiles.py:343
+#: picard/ui/options/profiles.py:348
 msgid "Enabled scripts:"
 msgstr "Scripts activés :"
 
-#: picard/ui/options/profiles.py:348
+#: picard/ui/options/profiles.py:353
 msgid "No enabled providers"
 msgstr "Aucun fournisseur activé"
 
-#: picard/ui/options/profiles.py:349
+#: picard/ui/options/profiles.py:354
 msgid "Enabled providers:"
 msgstr "Fournisseurs activés :"
 
-#: picard/ui/options/profiles.py:353
+#: picard/ui/options/profiles.py:358
 msgid "No mode selected"
 msgstr "Aucun mode sélectionné"
 
-#: picard/ui/options/profiles.py:357
+#: picard/ui/options/profiles.py:362
 msgid "Invalid mode selected"
 msgstr "Mode sélectionné invalide"
 
-#: picard/ui/options/profiles.py:361
+#: picard/ui/options/profiles.py:366
 msgid "No format selected"
 msgstr "Aucun format sélectionné"
 
-#: picard/ui/options/profiles.py:365
+#: picard/ui/options/profiles.py:370
 msgid "Invalid format selected"
 msgstr "Format sélectionné invalide"
 
-#: picard/ui/options/profiles.py:371
+#: picard/ui/options/profiles.py:376
 msgid "None"
 msgstr "Aucun"
 
-#: picard/ui/options/profiles.py:387
+#: picard/ui/options/profiles.py:392
 #, python-format
 msgid "List of %i items"
 msgstr "Liste de %i éléments"
 
-#: picard/ui/options/profiles.py:388
+#: picard/ui/options/profiles.py:393
 msgid "Unknown value format"
 msgstr "Format de donnée inconnu"
 
-#: picard/ui/options/profiles.py:464
+#: picard/ui/options/profiles.py:469
 #, fuzzy
 #| msgid "Remove tagger script"
 msgid "Remove Tagger Scripts"
 msgstr "Supprimer le script de balisage"
 
-#: picard/ui/options/profiles.py:466
+#: picard/ui/options/profiles.py:471
 #, python-format
 msgid ""
 "Removing \"Tagger scripts\" from this profile will delete the following "
@@ -9712,7 +9749,7 @@ msgid ""
 "Do you want to continue?"
 msgstr ""
 
-#: picard/ui/options/profiles.py:482
+#: picard/ui/options/profiles.py:487
 #, python-format
 msgid "… and %d more script"
 msgid_plural "… and %d more scripts"
@@ -9720,109 +9757,109 @@ msgstr[0] ""
 msgstr[1] ""
 msgstr[2] ""
 
-#: picard/ui/options/profiles.py:523
+#: picard/ui/options/profiles.py:528
 msgid "Invalid Title"
 msgstr "Titre invalide"
 
-#: picard/ui/options/profiles.py:524
+#: picard/ui/options/profiles.py:529
 msgid "The profile title cannot be blank."
 msgstr "Le titre du profil ne peut être vide."
 
-#: picard/ui/options/profiles.py:621
+#: picard/ui/options/profiles.py:626
 msgid "Copy to Clipboard"
 msgstr "Copier dans le presse-papiers"
 
-#: picard/ui/options/profiles.py:622
+#: picard/ui/options/profiles.py:627
 #, python-format
 msgid "Profile '%s' copied to clipboard."
 msgstr "Le profil « %s » a été copié dans le presse-papiers."
 
-#: picard/ui/options/profiles.py:640
+#: picard/ui/options/profiles.py:645
 msgid "Share (exclude sensitive data)"
 msgstr "Partager (exclure les données sensibles)"
 
-#: picard/ui/options/profiles.py:640
+#: picard/ui/options/profiles.py:645
 msgid "Backup (include everything)"
 msgstr "Sauvegarde (tout inclure)"
 
-#: picard/ui/options/profiles.py:643 picard/ui/options/profiles.py:657
+#: picard/ui/options/profiles.py:648 picard/ui/options/profiles.py:662
 msgid "Export Profile"
 msgstr "Exporter le profil"
 
-#: picard/ui/options/profiles.py:644
+#: picard/ui/options/profiles.py:649
 msgid "Export mode:"
 msgstr "Mode d’exportation :"
 
-#: picard/ui/options/profiles.py:659 picard/ui/options/profiles.py:735
-#: picard/ui/options/profiles.py:890
+#: picard/ui/options/profiles.py:664 picard/ui/options/profiles.py:740
+#: picard/ui/options/profiles.py:895
 msgid "TOML files"
 msgstr "Fichiers TOML"
 
-#: picard/ui/options/profiles.py:675
+#: picard/ui/options/profiles.py:681
 msgid "Export Error"
 msgstr "Erreur d’exportation"
 
-#: picard/ui/options/profiles.py:675
+#: picard/ui/options/profiles.py:681
 #, python-format
 msgid "Failed to write file: %s"
 msgstr "Échec de l’écriture du fichier : %s"
 
-#: picard/ui/options/profiles.py:678
+#: picard/ui/options/profiles.py:684
 msgid "Export Complete"
 msgstr "Exportation terminée"
 
-#: picard/ui/options/profiles.py:678
+#: picard/ui/options/profiles.py:684
 #, python-format
 msgid "Profile exported to: %s"
 msgstr "Profil exporté vers : %s"
 
-#: picard/ui/options/profiles.py:686 picard/ui/options/profiles.py:699
-#: picard/ui/options/profiles.py:707
+#: picard/ui/options/profiles.py:692 picard/ui/options/profiles.py:705
+#: picard/ui/options/profiles.py:713
 msgid "Import from Clipboard"
 msgstr "Importer depuis le presse-papiers"
 
-#: picard/ui/options/profiles.py:687
+#: picard/ui/options/profiles.py:693
 msgid "The clipboard is empty."
 msgstr "Le presse-papiers est vide."
 
-#: picard/ui/options/profiles.py:700
+#: picard/ui/options/profiles.py:706
 msgid "The clipboard does not contain a valid Picard profile."
 msgstr "Le presse-papiers ne contient pas de profil Picard valide."
 
-#: picard/ui/options/profiles.py:708 picard/ui/options/profiles.py:793
+#: picard/ui/options/profiles.py:714 picard/ui/options/profiles.py:799
 msgid "Enable this profile after import?"
 msgstr "Activer ce profil après l’importation ?"
 
-#: picard/ui/options/profiles.py:733 picard/ui/options/profiles.py:792
+#: picard/ui/options/profiles.py:739 picard/ui/options/profiles.py:798
 msgid "Import Profile"
 msgstr "Importer un profil"
 
-#: picard/ui/options/profiles.py:744 picard/ui/options/profiles.py:832
-#: picard/ui/options/profiles.py:899
+#: picard/ui/options/profiles.py:750 picard/ui/options/profiles.py:838
+#: picard/ui/options/profiles.py:905
 msgid "Import Error"
 msgstr "Erreur d’importation"
 
-#: picard/ui/options/profiles.py:744 picard/ui/options/profiles.py:899
+#: picard/ui/options/profiles.py:750 picard/ui/options/profiles.py:905
 #, python-format
 msgid "Failed to read file: %s"
 msgstr "Échec de la lecture du fichier : %s"
 
-#: picard/ui/options/profiles.py:760
+#: picard/ui/options/profiles.py:766
 msgid "Profile Exists"
 msgstr "Le profil existe"
 
-#: picard/ui/options/profiles.py:762
+#: picard/ui/options/profiles.py:768
 #, python-format
 msgid "A profile '%s' with the same ID already exists."
 msgstr "Un profil « %s » avec le même identifiant existe déjà."
 
-#: picard/ui/options/profiles.py:765
+#: picard/ui/options/profiles.py:771
 #, python-format
 msgid "The existing profile '%s' has the same ID as the imported profile '%s'."
 msgstr ""
 "Le profil existant « %s » a le même identifiant que le profil importé « %s »."
 
-#: picard/ui/options/profiles.py:770
+#: picard/ui/options/profiles.py:776
 msgid ""
 "Replacing will completely overwrite the existing profile's settings and "
 "scripts with the imported ones. Any data in the existing profile that is not "
@@ -9832,28 +9869,28 @@ msgstr ""
 "existant par ceux importés. Toute donnée du profil existant absente du "
 "fichier importé sera perdue."
 
-#: picard/ui/options/profiles.py:777
+#: picard/ui/options/profiles.py:783
 #, python-format
 msgid "Replace '%s'"
 msgstr "Remplacer « %s »"
 
-#: picard/ui/options/profiles.py:780
+#: picard/ui/options/profiles.py:786
 msgid "Create new copy"
 msgstr "Créer une nouvelle copie"
 
-#: picard/ui/options/profiles.py:839
+#: picard/ui/options/profiles.py:845
 msgid "Import Warnings"
 msgstr "Avertissements d’importation"
 
-#: picard/ui/options/profiles.py:888
+#: picard/ui/options/profiles.py:894
 msgid "Import and Replace Profile"
 msgstr "Importer et remplacer le profil"
 
-#: picard/ui/options/profiles.py:905
+#: picard/ui/options/profiles.py:911
 msgid "Replace Profile"
 msgstr "Remplacer le profil"
 
-#: picard/ui/options/profiles.py:907
+#: picard/ui/options/profiles.py:913
 #, python-format
 msgid ""
 "This will completely replace profile '%s'. All existing settings and scripts "
@@ -9963,32 +10000,32 @@ msgstr ""
 "l’API Windows. Certains logiciels peuvent ne pas être en mesure d‘accéder à "
 "ces fichiers."
 
-#: picard/ui/options/scripting.py:131
+#: picard/ui/options/scripting.py:125
 msgid "Show scripting documentation in new window."
 msgstr "Montrer la documentation des scripts dans une nouvelle fenêtre."
 
-#: picard/ui/options/scripting.py:134
+#: picard/ui/options/scripting.py:128
 msgid "Import a script file as a new script."
 msgstr "Importe un fichier de script comme nouveau script."
 
-#: picard/ui/options/scripting.py:137
+#: picard/ui/options/scripting.py:131
 msgid "Export the current script to a file."
 msgstr "Exporte le script courant vers un fichier."
 
-#: picard/ui/options/scripting.py:141
+#: picard/ui/options/scripting.py:135
 msgid "Picard tagging script package"
 msgstr "Package de script de balisage Picard"
 
-#: picard/ui/options/scripting.py:185 picard/ui/scripteditor/__init__.py:920
+#: picard/ui/options/scripting.py:179 picard/ui/scripteditor/__init__.py:914
 msgid "File Error"
 msgstr "Erreur de fichier"
 
-#: picard/ui/options/scripting.py:197
+#: picard/ui/options/scripting.py:191
 #, python-format
 msgid "%s (imported)"
 msgstr "%s (importé)"
 
-#: picard/ui/options/scripting.py:280
+#: picard/ui/options/scripting.py:275
 msgid "Script Error"
 msgstr "Erreur de script"
 
@@ -10105,132 +10142,132 @@ msgstr "Ctrl+Shift+-"
 msgid "Audio volume"
 msgstr "Volume audio"
 
-#: picard/ui/scripteditor/__init__.py:105
+#: picard/ui/scripteditor/__init__.py:104
 msgid "File naming script editor"
 msgstr "Éditeur de script de nommage de fichier"
 
-#: picard/ui/scripteditor/__init__.py:247
+#: picard/ui/scripteditor/__init__.py:241
 msgid "&Import a script file"
 msgstr "&Importer un fichier de script"
 
-#: picard/ui/scripteditor/__init__.py:248
+#: picard/ui/scripteditor/__init__.py:242
 msgid "Import a file as a new script"
 msgstr "Importer un fichier comme nouveau script"
 
-#: picard/ui/scripteditor/__init__.py:253
+#: picard/ui/scripteditor/__init__.py:247
 msgid "&Export a script file"
 msgstr "&Exporter un fichier de script"
 
-#: picard/ui/scripteditor/__init__.py:254
+#: picard/ui/scripteditor/__init__.py:248
 msgid "Export the script to a file"
 msgstr "Exporter le script vers un fichier"
 
-#: picard/ui/scripteditor/__init__.py:259
+#: picard/ui/scripteditor/__init__.py:253
 msgid "&Reset all scripts"
 msgstr "&Réinitialiser tous les scripts"
 
-#: picard/ui/scripteditor/__init__.py:260
+#: picard/ui/scripteditor/__init__.py:254
 msgid "Reset all scripts to the saved values"
 msgstr "Réinitialiser tous les scripts aux valeurs sauvegardées"
 
-#: picard/ui/scripteditor/__init__.py:265
+#: picard/ui/scripteditor/__init__.py:259
 msgid "&Save and exit"
 msgstr "&Sauver et sortir"
 
-#: picard/ui/scripteditor/__init__.py:266
+#: picard/ui/scripteditor/__init__.py:260
 msgid "Save changes to the script settings and exit"
 msgstr "Sauver les changements de configuration de scripts et sortir"
 
-#: picard/ui/scripteditor/__init__.py:271
+#: picard/ui/scripteditor/__init__.py:265
 msgid "E&xit without saving"
 msgstr "Sortir sans sau&ver"
 
-#: picard/ui/scripteditor/__init__.py:272
+#: picard/ui/scripteditor/__init__.py:266
 msgid "Close the script editor without saving changes"
 msgstr "Ferme l'éditeur de script sans sauver les changements"
 
-#: picard/ui/scripteditor/__init__.py:277
+#: picard/ui/scripteditor/__init__.py:271
 msgid "&Script"
 msgstr "&Script"
 
-#: picard/ui/scripteditor/__init__.py:280
+#: picard/ui/scripteditor/__init__.py:274
 msgid "View/Edit Script &Metadata"
 msgstr "Voir / éditer les &métadonnées du script"
 
-#: picard/ui/scripteditor/__init__.py:281
+#: picard/ui/scripteditor/__init__.py:275
 msgid "Display the details for the script"
 msgstr "Afficher les détails du script"
 
-#: picard/ui/scripteditor/__init__.py:283
+#: picard/ui/scripteditor/__init__.py:277
 msgid "Ctrl+M"
 msgstr "Ctrl+M"
 
-#: picard/ui/scripteditor/__init__.py:286
+#: picard/ui/scripteditor/__init__.py:280
 msgid "Add a &new script"
 msgstr "Ajouter un &nouveau script"
 
-#: picard/ui/scripteditor/__init__.py:291
+#: picard/ui/scripteditor/__init__.py:285
 msgid "&Copy the current script"
 msgstr "&Copier le script courant"
 
-#: picard/ui/scripteditor/__init__.py:292
+#: picard/ui/scripteditor/__init__.py:286
 msgid "Save a copy of the script as a new script"
 msgstr "Sauve une copie du script comme un nouveau script"
 
-#: picard/ui/scripteditor/__init__.py:297
+#: picard/ui/scripteditor/__init__.py:291
 msgid "&Delete the current script"
 msgstr "S&upprimer le script courant"
 
-#: picard/ui/scripteditor/__init__.py:298
+#: picard/ui/scripteditor/__init__.py:292
 msgid "Delete the script"
 msgstr "Supprime le script"
 
-#: picard/ui/scripteditor/__init__.py:303
+#: picard/ui/scripteditor/__init__.py:297
 msgid "Rese&t current script"
 msgstr "Réini&tialiser le script actuel"
 
-#: picard/ui/scripteditor/__init__.py:304
+#: picard/ui/scripteditor/__init__.py:298
 msgid "Discard changes and reset to the last saved version"
 msgstr ""
 "Abandonner les modifications et rétablir la dernière version enregistrée"
 
-#: picard/ui/scripteditor/__init__.py:313
+#: picard/ui/scripteditor/__init__.py:307
 msgid "&Reload random example files"
 msgstr "&Recharge les exemples aléatoires"
 
-#: picard/ui/scripteditor/__init__.py:322
+#: picard/ui/scripteditor/__init__.py:316
 msgid "&Show documentation"
 msgstr "&Montrer la documentation"
 
-#: picard/ui/scripteditor/__init__.py:323
+#: picard/ui/scripteditor/__init__.py:317
 msgid "View the scripting documentation in a sidebar"
 msgstr "Affiche la documentation de langage de script dans l'encart latéral"
 
-#: picard/ui/scripteditor/__init__.py:339
+#: picard/ui/scripteditor/__init__.py:333
 msgid "&Scripting documentation…"
 msgstr "Documentation des &scripts …"
 
-#: picard/ui/scripteditor/__init__.py:340
+#: picard/ui/scripteditor/__init__.py:334
 msgid "Open the scripting documentation in your browser"
 msgstr "Ouvrir la documentation des scripts dans le navigateur"
 
-#: picard/ui/scripteditor/__init__.py:357
+#: picard/ui/scripteditor/__init__.py:351
 msgid "Empty / blank script"
 msgstr "Script vide"
 
-#: picard/ui/scripteditor/__init__.py:357
+#: picard/ui/scripteditor/__init__.py:351
 msgid "New Script"
 msgstr "Nouveau script"
 
-#: picard/ui/scripteditor/__init__.py:390
+#: picard/ui/scripteditor/__init__.py:384
 msgid "Reset all scripts to their last saved versions?"
 msgstr "Réinitialiser tous les scripts à leur dernière version enregistrée ?"
 
-#: picard/ui/scripteditor/__init__.py:397
+#: picard/ui/scripteditor/__init__.py:391
 msgid "Reset the current script to its last saved version?"
 msgstr "Réinitialiser le script actuel à sa dernière version enregistrée ?"
 
-#: picard/ui/scripteditor/__init__.py:452
+#: picard/ui/scripteditor/__init__.py:446
 #, python-brace-format
 msgid ""
 "At least one unsaved script has been attached to an option profile.\n"
@@ -10256,21 +10293,21 @@ msgstr ""
 "\n"
 "Êtes-vous certain de vouloir continuer ?"
 
-#: picard/ui/scripteditor/__init__.py:569
+#: picard/ui/scripteditor/__init__.py:563
 msgid "There is already a script with that title."
 msgstr "Il existe déjà un script avec ce titre."
 
-#: picard/ui/scripteditor/__init__.py:572
-#: picard/ui/scripteditor/__init__.py:881
-#: picard/ui/scripteditor/__init__.py:1111
+#: picard/ui/scripteditor/__init__.py:566
+#: picard/ui/scripteditor/__init__.py:875
+#: picard/ui/scripteditor/__init__.py:1105
 msgid "The script title must not be empty."
 msgstr "Le titre du script ne doit pas être vide."
 
-#: picard/ui/scripteditor/__init__.py:686
+#: picard/ui/scripteditor/__init__.py:680
 msgid "Activate script?"
 msgstr "Activer le script ?"
 
-#: picard/ui/scripteditor/__init__.py:687
+#: picard/ui/scripteditor/__init__.py:681
 #, python-format
 msgid ""
 "The script \"%s\" is not the active file naming script. Do you want to make "
@@ -10279,11 +10316,11 @@ msgstr ""
 "Le script « %s » n’est pas le script de nommage de fichier actif. Voulez-"
 "vous l’activer ?"
 
-#: picard/ui/scripteditor/__init__.py:832
+#: picard/ui/scripteditor/__init__.py:826
 msgid "Error Deleting Script"
 msgstr "Erreur lors de la suppression du script"
 
-#: picard/ui/scripteditor/__init__.py:833
+#: picard/ui/scripteditor/__init__.py:827
 #, python-format
 msgid ""
 "The script could not be deleted because it is used in one of the user "
@@ -10296,15 +10333,15 @@ msgstr ""
 "\n"
 "Profil : %s"
 
-#: picard/ui/scripteditor/__init__.py:840
+#: picard/ui/scripteditor/__init__.py:834
 msgid "Are you sure that you want to delete the script?"
 msgstr "Êtes-vous certain de vouloir supprimer le script ?"
 
-#: picard/ui/scripteditor/__init__.py:939 picard/ui/scripteditor/utils.py:44
+#: picard/ui/scripteditor/__init__.py:933 picard/ui/scripteditor/utils.py:44
 msgid "Confirm"
 msgstr "Confirmer"
 
-#: picard/ui/scripteditor/__init__.py:942
+#: picard/ui/scripteditor/__init__.py:936
 #, python-brace-format
 msgid ""
 "A script named \"{script_name}\" already exists.\n"
@@ -10315,19 +10352,19 @@ msgstr ""
 "\n"
 "Voulez-vous l'écraser, ajouter une copie ou annuler ?"
 
-#: picard/ui/scripteditor/__init__.py:955
+#: picard/ui/scripteditor/__init__.py:949
 msgid "Overwrite"
 msgstr "Écraser"
 
-#: picard/ui/scripteditor/__init__.py:1001
+#: picard/ui/scripteditor/__init__.py:995
 msgid "The file naming format must not be empty."
 msgstr "Le format de nommage de fichiers ne doit pas être vide."
 
-#: picard/ui/scripteditor/__init__.py:1040
+#: picard/ui/scripteditor/__init__.py:1034
 msgid "Script Details"
 msgstr "Détails du script"
 
-#: picard/ui/scripteditor/__init__.py:1096
+#: picard/ui/scripteditor/__init__.py:1090
 msgid ""
 "There are unsaved changes to the current metadata.\n"
 "\n"
@@ -10487,58 +10524,69 @@ msgstr ""
 "colonnes\n"
 "déverrouiller la table dans le menu contextuel de l’entête de table."
 
-#: picard/ui/widgets/plugindetailswidget.py:117
-#: picard/ui/widgets/plugindetailswidget.py:200
-#: picard/ui/widgets/plugindetailswidget.py:204
-#: picard/ui/widgets/plugindetailswidget.py:394
-#: picard/ui/widgets/pluginlistwidget.py:647
+#: picard/ui/widgets/plugindetailswidget.py:106
+#, fuzzy
+#| msgid "User Interface"
+msgid "Interfaces:"
+msgstr "Interface utilisateur"
+
+#: picard/ui/widgets/plugindetailswidget.py:122
+#: picard/ui/widgets/plugindetailswidget.py:210
+#: picard/ui/widgets/plugindetailswidget.py:214
+#: picard/ui/widgets/plugindetailswidget.py:413
+#: picard/ui/widgets/pluginlistwidget.py:661
 msgid "Update"
 msgstr "Mettre à jour"
 
-#: picard/ui/widgets/plugindetailswidget.py:121
-#: picard/ui/widgets/pluginlistwidget.py:652
+#: picard/ui/widgets/plugindetailswidget.py:126
+#: picard/ui/widgets/pluginlistwidget.py:666
 msgid "Uninstall"
 msgstr "Désinstaller"
 
-#: picard/ui/widgets/plugindetailswidget.py:125
-#: picard/ui/widgets/pluginlistwidget.py:667
+#: picard/ui/widgets/plugindetailswidget.py:130
+#: picard/ui/widgets/pluginlistwidget.py:681
 msgid "Information"
 msgstr "Information"
 
-#: picard/ui/widgets/plugindetailswidget.py:153
+#: picard/ui/widgets/plugindetailswidget.py:158
 msgid "No description available"
 msgstr "Aucune description disponible"
 
-#: picard/ui/widgets/plugindetailswidget.py:196
-#: picard/ui/widgets/pluginlistwidget.py:644
+#: picard/ui/widgets/plugindetailswidget.py:206
+#: picard/ui/widgets/pluginlistwidget.py:658
 msgid "Reload"
 msgstr "Recharger"
 
-#: picard/ui/widgets/plugindetailswidget.py:246
-#: picard/ui/widgets/plugindetailswidget.py:373
+#: picard/ui/widgets/plugindetailswidget.py:256
+#: picard/ui/widgets/plugindetailswidget.py:392
 msgid "Uninstall Failed"
 msgstr "Échec de la désinstallation"
 
-#: picard/ui/widgets/plugindetailswidget.py:247
-#: picard/ui/widgets/plugindetailswidget.py:374
-#: picard/ui/widgets/pluginlistwidget.py:760
+#: picard/ui/widgets/plugindetailswidget.py:257
+#: picard/ui/widgets/plugindetailswidget.py:393
+#: picard/ui/widgets/pluginlistwidget.py:774
 msgid "Failed to uninstall the plugin."
 msgstr "Échec de la désinstallation du greffon."
 
-#: picard/ui/widgets/plugindetailswidget.py:285
+#: picard/ui/widgets/plugindetailswidget.py:284
+#, python-brace-format
+msgid "{interfaces} (not loaded)"
+msgstr ""
+
+#: picard/ui/widgets/plugindetailswidget.py:304
 msgid "N/A"
 msgstr "N/D"
 
-#: picard/ui/widgets/plugindetailswidget.py:299
+#: picard/ui/widgets/plugindetailswidget.py:318
 #, python-brace-format
 msgid "Update to {version}"
 msgstr "Mettre à jour vers {version}"
 
-#: picard/ui/widgets/plugindetailswidget.py:319
+#: picard/ui/widgets/plugindetailswidget.py:338
 msgid "Update Plugin"
 msgstr "Mettre à jour le greffon"
 
-#: picard/ui/widgets/plugindetailswidget.py:320
+#: picard/ui/widgets/plugindetailswidget.py:339
 #, python-brace-format
 msgid ""
 "Plugin \"{name}\" is set to not update automatically.\n"
@@ -10550,7 +10598,7 @@ msgstr ""
 "\n"
 "Voulez-vous le mettre à jour quand même ?"
 
-#: picard/ui/widgets/plugindetailswidget.py:383
+#: picard/ui/widgets/plugindetailswidget.py:402
 msgid "Updating…"
 msgstr "Mise à jour…"
 
@@ -10563,97 +10611,107 @@ msgstr "actuel"
 msgid "Commit date: {date}"
 msgstr "Date du commit : {date}"
 
-#: picard/ui/widgets/pluginlistwidget.py:100
-#: picard/ui/widgets/pluginlistwidget.py:112
+#: picard/ui/widgets/pluginformat.py:36
+#, python-brace-format
+msgid ""
+"This plugin supports {interfaces}, but Picard is running as {interface}."
+msgstr ""
+
+#: picard/ui/widgets/pluginlistwidget.py:101
+#: picard/ui/widgets/pluginlistwidget.py:113
 msgid "Update All"
 msgstr "Tout mettre à jour"
 
-#: picard/ui/widgets/pluginlistwidget.py:108
+#: picard/ui/widgets/pluginlistwidget.py:109
 #, python-brace-format
 msgid "Update Selected ({count})"
 msgstr "Mettre à jour la sélection ({count})"
 
-#: picard/ui/widgets/pluginlistwidget.py:173
+#: picard/ui/widgets/pluginlistwidget.py:174
 msgid "Enabled"
 msgstr "Activé"
 
-#: picard/ui/widgets/pluginlistwidget.py:173
+#: picard/ui/widgets/pluginlistwidget.py:174
 msgid "Version"
 msgstr "Version"
 
-#: picard/ui/widgets/pluginlistwidget.py:173
+#: picard/ui/widgets/pluginlistwidget.py:174
 msgid "New Version"
 msgstr "Nouvelle version"
 
-#: picard/ui/widgets/pluginlistwidget.py:338
+#: picard/ui/widgets/pluginlistwidget.py:285
+msgid "Not loaded."
+msgstr ""
+
+#: picard/ui/widgets/pluginlistwidget.py:352
 msgid "This plugin is included in updates"
 msgstr "Ce greffon est inclus dans les mises à jour"
 
-#: picard/ui/widgets/pluginlistwidget.py:340
+#: picard/ui/widgets/pluginlistwidget.py:354
 msgid "This plugin is excluded from updates"
 msgstr "Ce greffon est exclu des mises à jour"
 
-#: picard/ui/widgets/pluginlistwidget.py:352
+#: picard/ui/widgets/pluginlistwidget.py:366
 msgid "In Progress…"
 msgstr "En cours…"
 
-#: picard/ui/widgets/pluginlistwidget.py:361
-#: picard/ui/widgets/pluginlistwidget.py:395
-#: picard/ui/widgets/pluginlistwidget.py:398
-#: picard/ui/widgets/pluginlistwidget.py:405
+#: picard/ui/widgets/pluginlistwidget.py:375
+#: picard/ui/widgets/pluginlistwidget.py:409
+#: picard/ui/widgets/pluginlistwidget.py:412
+#: picard/ui/widgets/pluginlistwidget.py:419
 msgid "Available"
 msgstr "Disponible"
 
-#: picard/ui/widgets/pluginlistwidget.py:631
+#: picard/ui/widgets/pluginlistwidget.py:645
 msgid "Disable"
 msgstr "Désactiver"
 
-#: picard/ui/widgets/pluginlistwidget.py:634
+#: picard/ui/widgets/pluginlistwidget.py:648
 msgid "Enable"
 msgstr "Activer"
 
-#: picard/ui/widgets/pluginlistwidget.py:656
+#: picard/ui/widgets/pluginlistwidget.py:670
 msgid "Reinstall"
 msgstr "Réinstaller"
 
-#: picard/ui/widgets/pluginlistwidget.py:661
+#: picard/ui/widgets/pluginlistwidget.py:675
 msgid "Switch Ref"
 msgstr "Changer de référence"
 
-#: picard/ui/widgets/pluginlistwidget.py:674
+#: picard/ui/widgets/pluginlistwidget.py:688
 msgid "View Directory"
 msgstr "Voir le répertoire"
 
-#: picard/ui/widgets/pluginlistwidget.py:676
+#: picard/ui/widgets/pluginlistwidget.py:690
 msgid "View Repository"
 msgstr "Voir le dépôt"
 
-#: picard/ui/widgets/pluginlistwidget.py:682
+#: picard/ui/widgets/pluginlistwidget.py:696
 msgid "Report a Bug"
 msgstr "Signaler un bogue"
 
-#: picard/ui/widgets/pluginlistwidget.py:688
+#: picard/ui/widgets/pluginlistwidget.py:702
 msgid "Execution Order"
 msgstr "Ordre d’exécution"
 
-#: picard/ui/widgets/pluginlistwidget.py:697
-#: picard/ui/widgets/pluginlistwidget.py:706
-#: picard/ui/widgets/pluginlistwidget.py:738
-#: picard/ui/widgets/pluginlistwidget.py:759
-#: picard/ui/widgets/pluginlistwidget.py:791
-#: picard/ui/widgets/pluginlistwidget.py:877
+#: picard/ui/widgets/pluginlistwidget.py:711
+#: picard/ui/widgets/pluginlistwidget.py:720
+#: picard/ui/widgets/pluginlistwidget.py:752
+#: picard/ui/widgets/pluginlistwidget.py:773
+#: picard/ui/widgets/pluginlistwidget.py:805
+#: picard/ui/widgets/pluginlistwidget.py:891
 msgid "Plugin Error"
 msgstr "Erreur de greffon"
 
-#: picard/ui/widgets/pluginlistwidget.py:698
+#: picard/ui/widgets/pluginlistwidget.py:712
 msgid "Failed to enable the plugin."
 msgstr "Échec de l’activation du greffon."
 
-#: picard/ui/widgets/pluginlistwidget.py:707
+#: picard/ui/widgets/pluginlistwidget.py:721
 msgid "Failed to disable the plugin."
 msgstr "Échec de la désactivation du greffon."
 
-#: picard/ui/widgets/pluginlistwidget.py:792
+#: picard/ui/widgets/pluginlistwidget.py:806
 #, python-brace-format
 msgid ""
 "Failed to reinstall plugin \"{name}\":\n"
@@ -10662,15 +10720,15 @@ msgstr ""
 "Échec de la réinstallation du greffon « {name} » :\n"
 "{errmsg}"
 
-#: picard/ui/widgets/pluginlistwidget.py:802
+#: picard/ui/widgets/pluginlistwidget.py:816
 msgid "Could not find plugin repository URL"
 msgstr "Impossible de trouver l’URL du dépôt du greffon"
 
-#: picard/ui/widgets/pluginlistwidget.py:810
+#: picard/ui/widgets/pluginlistwidget.py:824
 msgid "Reinstall Local Plugin"
 msgstr "Réinstaller le greffon local"
 
-#: picard/ui/widgets/pluginlistwidget.py:813
+#: picard/ui/widgets/pluginlistwidget.py:827
 msgid ""
 "This plugin is loaded in local mode (git ignored).\n"
 "\n"
@@ -10682,15 +10740,15 @@ msgstr ""
 "Voulez-vous le conserver en mode local, ou basculer en mode géré par git "
 "(cloné dans le répertoire des greffons) ?"
 
-#: picard/ui/widgets/pluginlistwidget.py:818
+#: picard/ui/widgets/pluginlistwidget.py:832
 msgid "Keep local"
 msgstr "Conserver la version locale"
 
-#: picard/ui/widgets/pluginlistwidget.py:819
+#: picard/ui/widgets/pluginlistwidget.py:833
 msgid "Switch to git"
 msgstr "Basculer vers git"
 
-#: picard/ui/widgets/pluginlistwidget.py:878
+#: picard/ui/widgets/pluginlistwidget.py:892
 #, python-brace-format
 msgid ""
 "Failed to switch ref for plugin \"{name}\":\n"
@@ -10699,11 +10757,11 @@ msgstr ""
 "Échec du changement de référence pour le greffon « {name} » :\n"
 "{errmsg}"
 
-#: picard/ui/widgets/pluginlistwidget.py:915
+#: picard/ui/widgets/pluginlistwidget.py:929
 msgid "Plugin Re-enable Failed"
 msgstr "Échec de la réactivation du greffon"
 
-#: picard/ui/widgets/pluginlistwidget.py:917
+#: picard/ui/widgets/pluginlistwidget.py:931
 #, python-brace-format
 msgid ""
 "Plugin \"{name}\" was updated/switched successfully but could not be re-"
@@ -10718,54 +10776,54 @@ msgstr ""
 "\n"
 "Le greffon est actuellement désactivé."
 
-#: picard/ui/widgets/pluginlistwidget.py:972
+#: picard/ui/widgets/pluginlistwidget.py:986
 msgid "There were no installed metadata processing plugins found."
 msgstr "Aucun greffon de traitement de métadonnées installé n’a été trouvé."
 
-#: picard/ui/widgets/pluginlistwidget.py:973
+#: picard/ui/widgets/pluginlistwidget.py:987
 msgid "No Data"
 msgstr "Aucune donnée"
 
-#: picard/ui/widgets/pluginlistwidget.py:993
+#: picard/ui/widgets/pluginlistwidget.py:1007
 msgid "Uninstall Plugin"
 msgstr "Désinstaller le greffon"
 
-#: picard/ui/widgets/pluginlistwidget.py:1001
+#: picard/ui/widgets/pluginlistwidget.py:1015
 #, python-brace-format
 msgid "Are you sure you want to uninstall \"{name}\"?"
 msgstr "Êtes-vous sûr de vouloir désinstaller « {name} » ?"
 
-#: picard/ui/widgets/pluginlistwidget.py:1004
+#: picard/ui/widgets/pluginlistwidget.py:1018
 msgid "Also remove plugin configuration"
 msgstr "Supprimer aussi la configuration du greffon"
 
-#: picard/ui/widgets/pluginlistwidget.py:1005
+#: picard/ui/widgets/pluginlistwidget.py:1019
 msgid "Remove all saved settings and configuration for this plugin"
 msgstr ""
 "Supprimer tous les réglages et la configuration enregistrés pour ce greffon"
 
-#: picard/ui/widgets/pluginlistwidget.py:1009
+#: picard/ui/widgets/pluginlistwidget.py:1023
 msgid "Yes, Uninstall!"
 msgstr "Oui, désinstaller !"
 
-#: picard/ui/widgets/pluginlistwidget.py:1033
+#: picard/ui/widgets/pluginlistwidget.py:1047
 msgid "Switch Git Ref"
 msgstr "Changer de référence Git"
 
-#: picard/ui/widgets/pluginlistwidget.py:1044
+#: picard/ui/widgets/pluginlistwidget.py:1058
 #, python-brace-format
 msgid "Switch ref for \"{name}\""
 msgstr "Changer de référence pour « {name} »"
 
-#: picard/ui/widgets/pluginlistwidget.py:1054
+#: picard/ui/widgets/pluginlistwidget.py:1068
 msgid "Yes, Switch!"
 msgstr "Oui, changer !"
 
-#: picard/ui/widgets/pluginlistwidget.py:1083
+#: picard/ui/widgets/pluginlistwidget.py:1097
 msgid "No Ref Selected"
 msgstr "Aucune référence sélectionnée"
 
-#: picard/ui/widgets/pluginlistwidget.py:1084
+#: picard/ui/widgets/pluginlistwidget.py:1098
 msgid "Please select or enter a ref to switch to."
 msgstr "Veuillez sélectionner ou saisir une référence vers laquelle basculer."
 
@@ -10830,37 +10888,32 @@ msgstr "Recommandé : <b>{ref}</b> ({description})"
 msgid "Use the default ref (usually main/master branch)"
 msgstr "Utiliser la référence par défaut (généralement la branche main/master)"
 
-#: picard/ui/widgets/scriptdocumentation.py:144
-#, python-brace-format
-msgid "Plugin: {plugin_name}"
-msgstr "Greffon : {plugin_name}"
-
-#: picard/ui/widgets/scriptdocumentation.py:242
+#: picard/ui/widgets/scriptdocumentation.py:218
 msgid "Find:"
 msgstr "Rechercher :"
 
-#: picard/ui/widgets/scriptdocumentation.py:259
+#: picard/ui/widgets/scriptdocumentation.py:235
 msgid "Find previous"
 msgstr "Rechercher le précédent"
 
-#: picard/ui/widgets/scriptdocumentation.py:266
+#: picard/ui/widgets/scriptdocumentation.py:242
 msgid "Find next"
 msgstr "Rechercher le suivant"
 
-#: picard/ui/widgets/scriptdocumentation.py:280
+#: picard/ui/widgets/scriptdocumentation.py:256
 msgid "Functions"
 msgstr "Fonctions"
 
-#: picard/ui/widgets/scriptdocumentation.py:295
+#: picard/ui/widgets/scriptdocumentation.py:271
 msgid "Open Scripting Documentation in your browser"
 msgstr "Ouvrir la documentation des scripts dans le navigateur"
 
-#: picard/ui/widgets/scriptdocumentation.py:325
+#: picard/ui/widgets/scriptdocumentation.py:301
 #, python-brace-format
 msgid "({item} of {total})"
 msgstr "({item} sur {total})"
 
-#: picard/ui/widgets/scriptdocumentation.py:327
+#: picard/ui/widgets/scriptdocumentation.py:303
 msgid "(not found)"
 msgstr "(introuvable)"
 
@@ -11053,6 +11106,14 @@ msgstr ""
 "Erreur en lançant un navigateur web :\n"
 "\n"
 "%s"
+
+#~ msgid "Confirm quit if unsaved changes"
+#~ msgstr "Confirmer la sortie en cas de changements non enregistrés"
+
+#~ msgid "Show a quit confirmation dialog for unsaved changes"
+#~ msgstr ""
+#~ "Afficher une fenêtre de confirmation de sortie pour les changements non "
+#~ "enregistrés"
 
 #~ msgid "Confirm when saving"
 #~ msgstr "Confirmer lors de l’enregistrement"
@@ -11551,10 +11612,6 @@ msgstr ""
 
 #~ msgid "User Guide"
 #~ msgstr "Guide utilisateur"
-
-#, python-format
-#~ msgid "The plugin \"%(plugin)s\" could not be downloaded."
-#~ msgstr "Le greffon « %(plugin)s » n’a pu être téléchargé."
 
 #~ msgid "Please try again later."
 #~ msgstr "Merci d’essayer à nouveau plus tard."
