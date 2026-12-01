@@ -115,6 +115,8 @@ class CommonVorbisTests:
             [
                 (False, 'user@example.com', 'rating:user@example.com', 'rating', '3'),
                 (True, 'user@example.com', 'rating:user@example.com', 'rating', '3'),
+                (False, 'User@Example.com', 'rating:user@example.com', 'rating', '3'),
+                (True, 'User@Example.com', 'rating:user@example.com', 'rating', '3'),
                 (False, 'other@example.com', 'rating', 'rating:user@example.com', '5'),
             ],
         )
@@ -127,7 +129,7 @@ class CommonVorbisTests:
                     'clear_existing_tags': True,
                 }
             )
-            save_raw(filename, {'rating': '1', 'rating:user@example.com': '0.6'})
+            save_raw(filename, {'rating': '1', 'RaTiNg:User@Example.com': '0.6'})
             metadata = load_metadata(self.format_registry, filename)
             self.assertEqual(expected, metadata['~rating'])
             save_metadata(self.format_registry, filename, metadata)

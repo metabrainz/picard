@@ -159,7 +159,7 @@ class VCommentFile(File):
 
     def _rating_user_email(self, tags):
         config = get_config()
-        rating_user_email = sanitize_key(config.setting['rating_user_email'])
+        rating_user_email = sanitize_key(config.setting['rating_user_email']).lower()
         if not config.setting['enable_ratings'] and 'rating' in tags and f'rating:{rating_user_email}' not in tags:
             return ''
         return rating_user_email
