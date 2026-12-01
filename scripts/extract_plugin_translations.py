@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 """Backward-compatible wrapper for plugin translation extraction."""
 
 import sys

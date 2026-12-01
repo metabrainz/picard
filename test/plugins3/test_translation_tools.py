@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 #
 # Picard, the next-generation MusicBrainz tagger
 #
@@ -37,7 +36,11 @@ from picard.plugin3.translations import (
     write_toml,
 )
 
-import tomllib
+
+try:
+    import tomllib
+except ModuleNotFoundError:
+    import tomli as tomllib
 
 
 class TestTranslationExtraction(PicardTestCase):

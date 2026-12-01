@@ -77,6 +77,7 @@ build = [
 ]
 dev = [
     {include-group = "build"},
+    "tomli>=2.0.1; python_version < '3.11'",
     "pre-commit>=4.2.0",
     "pymarkdownlnt>=0.9.33",
     "pytest-cov>=7.0.0",
