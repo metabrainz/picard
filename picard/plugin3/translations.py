@@ -425,7 +425,7 @@ def sync_manifest_translations(plugin_dir, base_locale='en', dry_run=False):
                 changed = True
 
     if changed and not dry_run:
-        with manifest_file.open('w', encoding='utf-8') as file:
+        with manifest_file.open('w', encoding='utf-8', newline='') as file:
             tomlkit.dump(manifest, file)
 
     return changed
@@ -509,7 +509,7 @@ def write_json(translations, output_file):
 
 def write_toml(translations, output_file):
     """Write translations to TOML file."""
-    with open(output_file, 'w', encoding='utf-8') as f:
+    with open(output_file, 'w', encoding='utf-8', newline='') as f:
         tomlkit.dump(translations, f, sort_keys=True)
 
 
