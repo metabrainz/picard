@@ -92,48 +92,6 @@ def test_notes_not_scheduled_when_hidden_by_user(page, notes_dialog, single_shot
     single_shot.assert_not_called()
 
 
-def test_immediate_effect_note_shown(monkeypatch):
-    from PyQt6 import QtWidgets
-
-    tagger = MagicMock()
-    tagger.get_plugins_available.return_value = (True, '')
-    plugin_manager = MagicMock()
-    plugin_manager.plugins = []
-    tagger.get_plugin_manager.return_value = plugin_manager
-
-    app = QtWidgets.QApplication.instance()
-    monkeypatch.setattr(app, 'get_plugin_manager', lambda: plugin_manager, raising=False)
-    monkeypatch.setattr('picard.ui.options.tagger_instance', lambda: tagger)
-
-    def make_list_widget(*a, **kw):
-        w = QtWidgets.QTreeWidget(*a, **kw)
-        w.plugin_selection_changed = MagicMock()
-        w.plugin_state_changed = MagicMock()
-        w.update_selected_plugins = MagicMock()
-        w.set_updates = MagicMock()
-        w.populate_plugins = MagicMock()
-        w.select_plugin = MagicMock()
-        w.topLevelItemCount = MagicMock(return_value=0)
-        return w
-
-    def make_details_widget(*a, **kw):
-        w = QtWidgets.QWidget(*a, **kw)
-        w.plugin_uninstalled = MagicMock()
-        w.plugin_updated = MagicMock()
-        w.show_plugin = MagicMock()
-        return w
-
-    monkeypatch.setattr(plugins_module, 'PluginListWidget', make_list_widget)
-    monkeypatch.setattr(plugins_module, 'PluginDetailsWidget', make_details_widget)
-
-    available_page = Plugins3OptionsPage()
-    try:
-        assert "immediately" in available_page.immediate_effect_label.text().lower()
-        assert "make it so!" in available_page.immediate_effect_label.text().lower()
-    finally:
-        available_page.deleteLater()
-
-
 def test_show_plugin_manager_action_opens_plugins_page():
     from unittest.mock import MagicMock
 

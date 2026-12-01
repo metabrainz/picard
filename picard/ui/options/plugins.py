@@ -196,15 +196,6 @@ class Plugins3OptionsPage(OptionsPage):
         self.status_messages = []
         layout.addWidget(self.status_log, 0)
 
-        self.immediate_effect_label = QtWidgets.QLabel(
-            _(
-                "Note: Plugin changes (install, uninstall, enable, disable, or update) take effect immediately "
-                'and are not affected by "Reset", "Reset All", or "Make It So!".'
-            )
-        )
-        self.immediate_effect_label.setWordWrap(True)
-        layout.addWidget(self.immediate_effect_label, 0)
-
     def _show_status(self, message, clear_after_ms=None):
         """Add message to status log."""
         timestamp = datetime.now().strftime("%H:%M:%S")
