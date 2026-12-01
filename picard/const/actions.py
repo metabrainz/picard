@@ -93,6 +93,7 @@ class MainAction(str, Enum):
     SHOW_COVER_ART = 'show_cover_art_action'
     SHOW_FILE_BROWSER = 'show_file_browser_action'
     SHOW_METADATA_VIEW = 'show_metadata_view_action'
+    SHOW_PLUGIN_MANAGER = 'show_plugin_manager_action'
     SHOW_SCRIPT_EDITOR = 'show_script_editor_action'
     SHOW_FILTERBAR = 'show_filter_bar_action'
     SHOW_TOOLBAR = 'show_toolbar_action'

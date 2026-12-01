@@ -1121,6 +1121,7 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
             self.file_naming_scripts_menu,
             self.profile_quick_selector_menu,
             MainAction.OPTIONS,
+            MainAction.SHOW_PLUGIN_MANAGER,
         )
 
         add_menu(
