@@ -30,10 +30,16 @@ from picard.album import (
     Album,
     NatAlbum,
 )
+from picard.file import File
 from picard.metadata import Metadata
 from picard.session.constants import SessionConstants
+from picard.session.metadata_handler import MetadataHandler
 from picard.session.session_data import SessionItemLocation
 from picard.session.session_exporter import SessionExporter
+from picard.session.session_loader import (
+    ItemGrouper,
+    OverrideApplicator,
+)
 
 import pytest
 
@@ -121,6 +127,54 @@ def test_session_exporter_export_file_item_unsaved(session_exporter: SessionExpo
     assert item['metadata']['tags']['title'] == ["Test Song"]
 
 
+@pytest.mark.parametrize('edit_title', [False, True])
+def test_file_tag_deletion_round_trip(session_exporter, tmp_path, edit_title, monkeypatch):
+    monkeypatch.setattr(File, 'tagger', Mock(), raising=False)
+    path = tmp_path / 'song.mp3'
+    file = File(str(path))
+    file.orig_metadata.update({'title': 'Song', 'composer': 'Original composer'})
+    file.metadata.copy(file.orig_metadata)
+    file.state = File.State.NORMAL
+    del file.metadata['composer']
+    if edit_title:
+        file.metadata['title'] = 'Edited title'
+    file.update()
+
+    item = session_exporter._export_file_item(file)
+    changes = ItemGrouper().extract_metadata([item])
+    file.metadata.copy(file.orig_metadata)
+    file.update()
+    MetadataHandler.apply_tag_deltas_if_any(Mock(files={str(path): file}), changes)
+
+    assert 'composer' not in file.metadata
+    assert 'composer' in file.metadata.deleted_tags
+    assert file.metadata['title'] == ('Edited title' if edit_title else 'Song')
+    assert file.state == File.State.CHANGED
+
+
+@pytest.mark.parametrize('edit_title', [False, True])
+@pytest.mark.parametrize('tag', ['length', '~internal'])
+def test_file_excluded_tag_deletion_ignored(session_exporter, tmp_path, tag, edit_title, monkeypatch):
+    """Deleting an excluded or internal tag on a file must not be exported."""
+    monkeypatch.setattr(File, 'tagger', Mock(), raising=False)
+    file = File(str(tmp_path / 'song.mp3'))
+    file.orig_metadata.update({'title': 'Song', tag: 'value'})
+    file.metadata.copy(file.orig_metadata)
+    file.state = File.State.NORMAL
+    del file.metadata[tag]
+    if edit_title:
+        file.metadata['title'] = 'Edited title'
+    file.update()
+    assert tag in file.metadata.deleted_tags
+
+    item = session_exporter._export_file_item(file)
+
+    if edit_title:
+        assert item['metadata'] == {'tags': {'title': ['Edited title']}}
+    else:
+        assert 'metadata' not in item
+
+
 def test_session_exporter_export_ui_state(session_exporter: SessionExporter, cfg_options) -> None:
     """Test exporting UI expansion state."""
 
@@ -137,9 +191,7 @@ def test_session_exporter_export_ui_state(session_exporter: SessionExporter, cfg
     tagger_mock.iter_all_files.return_value = []
     tagger_mock.albums = {'album-123': album_mock}
 
-    # Mock the diff method to return None (no overrides)
-    with patch.object(album_mock.metadata, "diff", return_value=None):
-        data = session_exporter.export_session(tagger_mock)
+    data = session_exporter.export_session(tagger_mock)
 
     assert data['expanded_albums'] == ["album-123"]
 
@@ -158,9 +210,7 @@ def test_session_exporter_export_ui_state_no_ui_item(session_exporter: SessionEx
     tagger_mock.iter_all_files.return_value = []
     tagger_mock.albums = {'album-123': album_mock}
 
-    # Mock the diff method to return None (no overrides)
-    with patch.object(album_mock.metadata, "diff", return_value=None):
-        data = session_exporter.export_session(tagger_mock)
+    data = session_exporter.export_session(tagger_mock)
 
     assert data['expanded_albums'] == []
 
@@ -189,22 +239,72 @@ def test_session_exporter_export_metadata_overrides(session_exporter: SessionExp
     tagger_mock.iter_all_files.return_value = []
     tagger_mock.albums = {'album-123': album_mock}
 
-    # Mock the diff and rawitems methods
-    diff_mock = Mock()
-    diff_mock.rawitems.return_value = [("albumartist", ["New Artist"])]
-    track_diff_mock = Mock()
-    track_diff_mock.rawitems.return_value = [("title", ["New Title"])]
-
-    with (
-        patch.object(album_mock.metadata, "diff", return_value=diff_mock),
-        patch.object(track_mock.metadata, "diff", return_value=track_diff_mock),
-    ):
-        data = session_exporter.export_session(tagger_mock)
+    data = session_exporter.export_session(tagger_mock)
 
     assert "album-123" in data['album_overrides']
     assert data['album_overrides']['album-123']['albumartist'] == ["New Artist"]
     assert "album-123" in data['album_track_overrides']
     assert data['album_track_overrides']['album-123']['track-456']['title'] == ["New Title"]
+
+
+@pytest.mark.parametrize('level', ['album', 'track'])
+@pytest.mark.parametrize('edit_title', [False, True])
+def test_override_deletion_round_trip(session_exporter, mock_tagger, cfg_options, level, edit_title):
+    track = Mock(id='track-1', metadata=Metadata(), scripted_metadata=Metadata())
+    album = Mock(spec=Album)
+    album.id = 'album-1'
+    album.metadata = Metadata()
+    album.orig_metadata = Metadata()
+    album.tracks = [track]
+    album.run_when_loaded.side_effect = lambda callback: callback()
+    mock_tagger.albums = {album.id: album}
+
+    item, original = (album, album.orig_metadata) if level == 'album' else (track, track.scripted_metadata)
+    original.update({'composer': 'Original composer', 'title': 'Original title'})
+    item.metadata.copy(original)
+    item.metadata['composer'] = []
+    if edit_title:
+        item.metadata['title'] = 'Edited title'
+
+    data = session_exporter.export_session(mock_tagger)
+    assert data['unmatched_albums'] == []
+
+    # The reloaded metadata may already lack Composer. Its deletion must still be recorded.
+    item.metadata = Metadata({'title': 'Original title'})
+    OverrideApplicator(Mock(loaded_albums=mock_tagger.albums)).apply(data, {})
+    assert 'composer' not in item.metadata
+    assert 'composer' in item.metadata.deleted_tags
+    assert item.metadata['title'] == ('Edited title' if edit_title else 'Original title')
+
+
+@pytest.mark.parametrize('level', ['album', 'track'])
+@pytest.mark.parametrize('tag', ['length', '~internal'])
+def test_session_exporter_export_excluded_tag_deletion_ignored(
+    session_exporter: SessionExporter, cfg_options, level: str, tag: str
+) -> None:
+    """Deleting an excluded or internal tag must not be exported as an override."""
+    track = Mock(id='track-1', metadata=Metadata(), scripted_metadata=Metadata())
+    album = Mock(spec=Album)
+    album.id = 'album-1'
+    album.metadata = Metadata()
+    album.orig_metadata = Metadata()
+    album.tracks = [track]
+
+    item, original = (album, album.orig_metadata) if level == 'album' else (track, track.scripted_metadata)
+    original[tag] = 'value'
+    item.metadata.copy(original)
+    del item.metadata[tag]
+    assert tag in item.metadata.deleted_tags
+
+    tagger_mock = Mock()
+    tagger_mock.iter_all_files.return_value = []
+    tagger_mock.albums = {album.id: album}
+
+    data = session_exporter.export_session(tagger_mock)
+
+    assert data['album_overrides'] == {}
+    assert data['album_track_overrides'] == {}
+    assert data['unmatched_albums'] == [album.id]
 
 
 def test_session_exporter_export_unmatched_albums(session_exporter: SessionExporter, cfg_options) -> None:
@@ -221,9 +321,7 @@ def test_session_exporter_export_unmatched_albums(session_exporter: SessionExpor
     tagger_mock.iter_all_files.return_value = []
     tagger_mock.albums = {'album-123': album_mock}
 
-    # Mock the diff method to return None (no overrides)
-    with patch.object(album_mock.metadata, "diff", return_value=None):
-        data = session_exporter.export_session(tagger_mock)
+    data = session_exporter.export_session(tagger_mock)
 
     assert data['unmatched_albums'] == ["album-123"]
 
@@ -268,11 +366,7 @@ def test_session_exporter_export_albums_with_files(session_exporter: SessionExpo
     tagger_mock.iter_all_files.return_value = [file_mock]
     tagger_mock.albums = {'album-123': album_mock}
 
-    # Mock the diff method to return None (no overrides)
-    with (
-        patch.object(album_mock.metadata, "diff", return_value=None),
-        patch.object(session_exporter.location_detector, "detect") as mock_detect,
-    ):
+    with patch.object(session_exporter.location_detector, "detect") as mock_detect:
         mock_detect.return_value = SessionItemLocation(type="track", album_id="album-123")
         data = session_exporter.export_session(tagger_mock)
 
@@ -390,21 +484,18 @@ def test_session_exporter_export_metadata_overrides_excludes_length(
     album_mock.orig_metadata = Metadata()
     album_mock.metadata['length'] = "300000"
     album_mock.orig_metadata['length'] = "250000"
+    album_mock.metadata['albumartist'] = "New Artist"
+    album_mock.orig_metadata['albumartist'] = "Old Artist"
     album_mock.tracks = []
 
     tagger_mock = Mock()
     tagger_mock.iter_all_files.return_value = []
     tagger_mock.albums = {'album-123': album_mock}
 
-    # Mock the diff method to return length override
-    diff_mock = Mock()
-    diff_mock.rawitems.return_value = [("length", ["300000"])]
+    data = session_exporter.export_session(tagger_mock)
 
-    with patch.object(album_mock.metadata, "diff", return_value=diff_mock):
-        data = session_exporter.export_session(tagger_mock)
-
-    # Length should not be in overrides
-    assert "album-123" not in data['album_overrides'] or "length" not in data['album_overrides']['album-123']
+    # Only the real edit is exported, length is excluded
+    assert data['album_overrides'] == {'album-123': {'albumartist': ["New Artist"]}}
 
 
 def test_session_exporter_export_metadata_overrides_excludes_internal_tags(
@@ -430,20 +521,7 @@ def test_session_exporter_export_metadata_overrides_excludes_internal_tags(
     tagger_mock.iter_all_files.return_value = []
     tagger_mock.albums = {'album-123': album_mock}
 
-    # Mock the diff methods
-    track_diff_mock = Mock()
-    track_diff_mock.rawitems.return_value = [("~internal", ["new_value"])]
-    album_diff_mock = Mock()
-    album_diff_mock.rawitems.return_value = []
+    data = session_exporter.export_session(tagger_mock)
 
-    with (
-        patch.object(track_mock.metadata, "diff", return_value=track_diff_mock),
-        patch.object(album_mock.metadata, "diff", return_value=album_diff_mock),
-    ):
-        data = session_exporter.export_session(tagger_mock)
-
-    # Internal tag should be in overrides (current implementation includes them)
-    assert "album-123" in data['album_track_overrides']
-    assert "track-456" in data['album_track_overrides']['album-123']
-    assert "~internal" in data['album_track_overrides']['album-123']['track-456']
-    assert data['album_track_overrides']['album-123']['track-456']['~internal'] == ["new_value"]
+    assert data['album_track_overrides'] == {}
+    assert data['unmatched_albums'] == [album_mock.id]

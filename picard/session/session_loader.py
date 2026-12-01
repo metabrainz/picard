@@ -42,7 +42,10 @@ from PyQt6 import QtCore
 from picard.album import Album
 from picard.album_requests import TaskType
 from picard.config import get_config
-from picard.const.defaults import EXCLUDED_OVERRIDE_TAGS
+from picard.const.defaults import (
+    EXCLUDED_OVERRIDE_TAGS,
+    INTERNAL_TAG_PREFIX,
+)
 from picard.i18n import gettext as _
 from picard.metadata import Metadata
 from picard.services import services
@@ -546,9 +549,9 @@ class OverrideApplicator:
                 if not tr:
                     continue
                 for tag, values in tags.items():
-                    if tag in EXCLUDED_OVERRIDE_TAGS:
+                    if tag in EXCLUDED_OVERRIDE_TAGS or tag.startswith(INTERNAL_TAG_PREFIX):
                         continue
-                    tr.metadata[tag] = MetadataHandler.as_list(values)
+                    MetadataHandler.set_tag_or_delete(tr.metadata, tag, values)
                 tr.update()
 
         album.run_when_loaded(run)
@@ -556,7 +559,9 @@ class OverrideApplicator:
     def _apply_album_overrides(self, album: Album, overrides: dict[str, list[Any]]) -> None:
         def run() -> None:
             for tag, values in overrides.items():
-                album.metadata[tag] = MetadataHandler.as_list(values)
+                if tag in EXCLUDED_OVERRIDE_TAGS or tag.startswith(INTERNAL_TAG_PREFIX):
+                    continue
+                MetadataHandler.set_tag_or_delete(album.metadata, tag, values)
             album.update(update_tracks=False)
 
         album.run_when_loaded(run)

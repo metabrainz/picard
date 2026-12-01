@@ -23,11 +23,14 @@
 from unittest.mock import Mock
 
 from picard.album import Album
+from picard.metadata import Metadata
 from picard.session.session_loader import (
     AlbumManager,
     OverrideApplicator,
     UIStateManager,
 )
+
+import pytest
 
 
 def _immediate_run(callback):
@@ -126,3 +129,34 @@ def test_override_applicator_apply_album_overrides() -> None:
     assert album_mock.metadata['albumartist'] == ["New Artist"]
     assert album_mock.metadata['album'] == ["New Album"]
     album_mock.update.assert_called_once_with(update_tracks=False)
+
+
+@pytest.mark.parametrize('level', ['album', 'track'])
+def test_override_applicator_ignores_internal_tags(level: str) -> None:
+    """Sessions saved by older versions may contain ~ tags, which must not be restored."""
+    tagger = Mock()
+    ui_state = UIStateManager(tagger, default_delay_ms=10)
+    albums = AlbumManager(tagger, ui_state)
+    applicator = OverrideApplicator(albums)
+
+    track = Mock(id='track-1', metadata=Metadata({'~rating': '5'}))
+    album = Mock(spec=Album)
+    album.metadata = Metadata({'~rating': '5'})
+    album.tracks = [track]
+    album.run_when_loaded.side_effect = _immediate_run
+    albums.loaded_albums = {'album-1': album}
+
+    overrides = {'title': ['New Title'], '~rating': ['1'], '~other': ['x'], '~deleted': []}
+    if level == 'album':
+        data = {'album_overrides': {'album-1': overrides}}
+        item = album
+    else:
+        data = {'album_track_overrides': {'album-1': {'track-1': overrides}}}
+        item = track
+
+    applicator.apply(data, mb_cache={})
+
+    assert item.metadata['title'] == 'New Title'
+    assert item.metadata['~rating'] == '5'
+    assert '~other' not in item.metadata
+    assert '~deleted' not in item.metadata.deleted_tags

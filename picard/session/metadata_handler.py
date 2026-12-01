@@ -109,6 +109,28 @@ class MetadataHandler:
         return [values]
 
     @staticmethod
+    def set_tag_or_delete(metadata: Metadata, tag: str, values: Any) -> None:
+        """Apply a serialized tag value to metadata.
+
+        An empty list is the session representation of a pending tag deletion.
+        It is applied with an explicit delete, so the tag is recorded in
+        ``deleted_tags`` even when it is already absent from ``metadata``.
+
+        Parameters
+        ----------
+        metadata : Metadata
+            The metadata to modify.
+        tag : str
+            The tag name.
+        values : Any
+            Serialized values, where ``[]`` means delete.
+        """
+        if values == []:
+            del metadata[tag]
+        else:
+            metadata[tag] = MetadataHandler.as_list(values)
+
+    @staticmethod
     def safe_apply_metadata(file: File, metadata: Metadata) -> bool:
         """Safely apply metadata to a file with proper error handling.
 
@@ -203,7 +225,7 @@ class MetadataHandler:
                 for key, values in tags.items():
                     if key in EXCLUDED_OVERRIDE_TAGS or str(key).startswith(INTERNAL_TAG_PREFIX):
                         continue
-                    md[key] = MetadataHandler.as_list(values)
+                    MetadataHandler.set_tag_or_delete(md, key, values)
                 MetadataHandler.safe_apply_metadata(file, md)
             except (AttributeError, KeyError, OSError, ValueError, TypeError) as e:
                 log.debug(f"Error applying tag deltas to {fpath}: {e}")
