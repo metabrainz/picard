@@ -708,7 +708,7 @@ class File(MetadataItem):
         self.update(update_selection=batch_done)
 
         if self.state != File.State.REMOVED:
-            del wks.files[old_filename]
+            wks.files.pop(old_filename, None)
             wks.files[new_filename] = self
 
         if batch_done:
