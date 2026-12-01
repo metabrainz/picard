@@ -3,13 +3,14 @@
 # This file is distributed under the same license as the picard project.
 #
 # Translators:
+# ebie <nhia0413@gmail.com>, 2026.
 msgid ""
 msgstr ""
 "Project-Id-Version: MusicBrainz\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
 "POT-Creation-Date: 2025-01-09 09:10+0100\n"
-"PO-Revision-Date: 2023-12-15 17:38+0000\n"
-"Last-Translator: Anonymous <noreply@weblate.org>\n"
+"PO-Revision-Date: 2026-12-01 03:13+0000\n"
+"Last-Translator: ebie <nhia0413@gmail.com>\n"
 "Language-Team: Vietnamese <https://translations.metabrainz.org/projects/"
 "picard/2/app/vi/>\n"
 "Language: vi\n"
@@ -17,7 +18,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
-"X-Generator: Weblate 5.3\n"
+"X-Generator: Weblate 2026.11.2\n"
 "Generated-By: Babel 2.9.1\n"
 
 #: picard/album.py:150
@@ -226,9 +227,8 @@ msgid "Server address"
 msgstr ""
 
 #: picard/profile.py:49
-#, fuzzy
 msgid "Port"
-msgstr "Cổng kết nối:"
+msgstr "Cổng kết nối"
 
 #: picard/profile.py:50 picard/ui/ui_options_general.py:208
 msgid "Automatically scan all new files"
@@ -2359,9 +2359,8 @@ msgid "Album:"
 msgstr ""
 
 #: picard/ui/infodialog.py:317
-#, fuzzy
 msgid "Artist:"
-msgstr "Nghệ sĩ"
+msgstr "Nghệ sĩ:"
 
 #: picard/ui/infodialog.py:347
 #, python-format
@@ -4200,9 +4199,8 @@ msgid "Username:"
 msgstr ""
 
 #: picard/ui/ui_options_network.py:136 picard/ui/ui_passworddialog.py:64
-#, fuzzy
 msgid "Password:"
-msgstr "Mật khẩu"
+msgstr "Mật khẩu:"
 
 #: picard/ui/ui_options_network.py:138
 msgid "Request timeout in seconds:"
