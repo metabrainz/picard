@@ -1,5 +1,25 @@
 # MusicBrainz Picard Changes
 
+## Version 3.0.6 - 2026-12-01
+
+### Bugfixes
+
+- [PICARD-3566](https://tickets.metabrainz.org/browse/PICARD-3566) - Collection changes with more than 400 releases are counted several times
+- [PICARD-3570](https://tickets.metabrainz.org/browse/PICARD-3570) - Multi-value variables are different depending on whether file is attached to a track
+- [PICARD-3573](https://tickets.metabrainz.org/browse/PICARD-3573) - Windows: files on a mapped network drive are always flagged to move
+- [PICARD-3583](https://tickets.metabrainz.org/browse/PICARD-3583) - Cover art images that fail to decode can trigger a dimension comparison involving an unloaded CaaCoverArtImageRg
+- [PICARD-3585](https://tickets.metabrainz.org/browse/PICARD-3585) - U+200E character in Album name line can cause line height issues
+- [PICARD-3589](https://tickets.metabrainz.org/browse/PICARD-3589) - Cover art stops being processed until restart: thread pool deadlock in CoverArtImageProcessing
+- [PICARD-3597](https://tickets.metabrainz.org/browse/PICARD-3597) - Pasted tagger script changes lost if "Make It So!" is clicked immediately
+- [PICARD-3598](https://tickets.metabrainz.org/browse/PICARD-3598) - Selection not updated when removing file from track with multiple files
+- [PICARD-967](https://tickets.metabrainz.org/browse/PICARD-967) - Picard webservice redirect handling incorrect for 307/308 redirects
+
+### Improvements
+
+- [PICARD-3579](https://tickets.metabrainz.org/browse/PICARD-3579) - Do not evaluate (parse) content included within a `$noop()`
+- [PICARD-816](https://tickets.metabrainz.org/browse/PICARD-816) - Picard does not handle 301 redirects as it should
+
+
 ## Version 3.0.5 - 2026-11-12
 
 ### Bugfixes
