@@ -127,7 +127,9 @@ def id3text(text, encoding):
 def id3_rating_user_email(config, tags):
     email = id3text(config.setting['rating_user_email'], Id3Encoding.LATIN1)
     if not config.setting['enable_ratings']:
-        emails = {frame.email for frame in tags.values() if frame.FrameID == 'POPM'}
+        emails = [frame.email for frame in tags.values() if frame.FrameID == 'POPM']
+        if not email and len(emails) == 1:
+            return emails[0]
         if email not in emails and '' in emails:
             return ''
     return email
