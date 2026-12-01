@@ -1,138 +1,142 @@
 #
 # Translators:
 # Anh Phan <email address hidden>, 2013
+# afterthemagic <nguyentuankhoi000@gmail.com>, 2026.
+# ebie <nhia0413@gmail.com>, 2026.
+# Philipp Wolfer <ph.wolfer@gmail.com>, 2026.
 msgid ""
 msgstr ""
 "Project-Id-Version: MusicBrainz\n"
-"PO-Revision-Date: 2012-05-24 19:23+0000\n"
-"Last-Translator: Anh Phan <vietnamesel10n@gmail.com>, 2013\n"
-"Language-Team: Vietnamese (http://app.transifex.com/musicbrainz/musicbrainz/"
-"language/vi/)\n"
+"PO-Revision-Date: 2026-12-01 17:41+0000\n"
+"Last-Translator: Philipp Wolfer <ph.wolfer@gmail.com>\n"
+"Language-Team: Vietnamese <https://translations.metabrainz.org/projects/"
+"musicbrainz/languages/vi/>\n"
 "Language: vi\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
+"X-Generator: Weblate 2026.12\n"
 
 #. frequency:1 iso_code_3:abk
 #: DB:language/name:2
 msgid "Abkhazian"
-msgstr "Abkhazian"
+msgstr "Tiếng Abkhaz"
 
 #. frequency:1 iso_code_3:ace
 #: DB:language/name:3
 msgid "Achinese"
-msgstr "Achinese"
+msgstr "Tiếng Aceh"
 
 #. frequency:1 iso_code_3:ach
 #: DB:language/name:4
 msgid "Acoli"
-msgstr "Acoli"
+msgstr "Tiếng Acholi"
 
 #. frequency:1 iso_code_3:ada
 #: DB:language/name:5
 msgid "Adangme"
-msgstr "Adangme"
+msgstr "Tiếng Dangme"
 
 #. frequency:1 iso_code_3:ady
 #: DB:language/name:6
 msgid "Adyghe"
-msgstr "Adyghe"
+msgstr "Tiếng Adygea"
 
 #. frequency:1 iso_code_3:aar
 #: DB:language/name:1
 msgid "Afar"
-msgstr "Afar"
+msgstr "Tiếng Afar"
 
 #. frequency:1 iso_code_3:afh
 #: DB:language/name:8
 msgid "Afrihili"
-msgstr "Afrihili"
+msgstr "Tiếng Afrihili"
 
 #. frequency:1 iso_code_3:afr
 #: DB:language/name:9
 msgid "Afrikaans"
-msgstr "Afrikaans"
+msgstr "Tiếng Afrikaans"
 
 #. frequency:0 iso_code_3:null
 #: DB:language/name:7
 msgid "Afro-Asiatic languages"
-msgstr "Afro-Asiatic languages"
+msgstr "Ngữ hệ Phi-Á"
 
 #. frequency:1 iso_code_3:ain
 #: DB:language/name:473
 msgid "Ainu"
-msgstr "Ainu"
+msgstr "Tiếng Ainu"
 
 #. frequency:1 iso_code_3:aka
 #: DB:language/name:10
 msgid "Akan"
-msgstr "Akan"
+msgstr "Tiếng Akan"
 
 #. frequency:1 iso_code_3:akk
 #: DB:language/name:11
 msgid "Akkadian"
-msgstr "Akkadian"
+msgstr "Tiếng Akkad"
 
 #. frequency:1 iso_code_3:sqi
 #: DB:language/name:12
 msgid "Albanian"
-msgstr "Albanian"
+msgstr "Tiếng Albania"
 
 #. frequency:1 iso_code_3:ale
 #: DB:language/name:13
 msgid "Aleut"
-msgstr "Aleut"
+msgstr "Tiếng Aleut"
 
 #. frequency:0 iso_code_3:null
 #: DB:language/name:14
 msgid "Algonquian languages"
-msgstr "Algonquian languages"
+msgstr "Ngữ hệ Algonquin"
 
 #. frequency:1 iso_code_3:alq
 #: DB:language/name:709
 msgid "Algonquin"
-msgstr ""
+msgstr "Tiếng Algonquin"
 
 #. frequency:0 iso_code_3:null
 #: DB:language/name:434
 msgid "Altaic languages"
-msgstr "Altaic languages"
+msgstr "Ngữ hệ Altai"
 
 #. frequency:1 iso_code_3:amh
 #: DB:language/name:15
 msgid "Amharic"
-msgstr "Amharic"
+msgstr "Tiếng Amhara"
 
 #. frequency:1 iso_code_3:anp
 #: DB:language/name:475
 msgid "Angika"
-msgstr "Angika"
+msgstr "Tiếng Angika"
 
 #. frequency:0 iso_code_3:null
 #: DB:language/name:17
 msgid "Apache languages"
-msgstr "Apache languages"
+msgstr "Nhóm ngôn ngữ Apache"
 
 #. frequency:2 iso_code_3:ara
 #: DB:language/name:18
 msgid "Arabic"
-msgstr "Arabic"
+msgstr "Tiếng Ả Rập"
 
 #. frequency:1 iso_code_3:arg
 #: DB:language/name:20
 msgid "Aragonese"
-msgstr "Aragonese"
+msgstr "Tiếng Aragon"
 
 #. frequency:1 iso_code_3:arp
 #: DB:language/name:23
 msgid "Arapaho"
-msgstr "Arapaho"
+msgstr "Tiếng Arapaho"
 
 #. frequency:1 iso_code_3:arw
 #: DB:language/name:25
 msgid "Arawak"
-msgstr "Arawak"
+msgstr "Tiếng Arawak"
 
 #. frequency:1 iso_code_3:pka
 #: DB:language/name:5403
@@ -142,47 +146,47 @@ msgstr ""
 #. frequency:1 iso_code_3:hye
 #: DB:language/name:21
 msgid "Armenian"
-msgstr "Armenian"
+msgstr "Tiếng Armenia"
 
 #. frequency:1 iso_code_3:rup
 #: DB:language/name:479
 msgid "Aromanian"
-msgstr "Aromanian"
+msgstr "Tiếng Aromania"
 
 #. frequency:1 iso_code_3:asm
 #: DB:language/name:26
 msgid "Assamese"
-msgstr "Assamese"
+msgstr "Tiếng Assam"
 
 #. frequency:1 iso_code_3:ast
 #: DB:language/name:27
 msgid "Asturian"
-msgstr "Asturian"
+msgstr "Tiếng Asturias"
 
 #. frequency:0 iso_code_3:null
 #: DB:language/name:28
 msgid "Athapascan languages"
-msgstr "Athapascan languages"
+msgstr "Nhóm ngôn ngữ Athabaska"
 
 #. frequency:1 iso_code_3:atj
 #: DB:language/name:866
 msgid "Atikamekw"
-msgstr ""
+msgstr "Tiếng Atikamekw"
 
 #. frequency:0 iso_code_3:null
 #: DB:language/name:29
 msgid "Australian languages"
-msgstr "Australian languages"
+msgstr "Ngữ hệ thổ dân Úc"
 
 #. frequency:0 iso_code_3:null
 #: DB:language/name:263
 msgid "Austronesian languages"
-msgstr "Austronesian languages"
+msgstr "Ngữ hệ Nam Đảo"
 
 #. frequency:1 iso_code_3:ava
 #: DB:language/name:30
 msgid "Avaric"
-msgstr "Avaric"
+msgstr "Tiếng Avar"
 
 #. frequency:1 iso_code_3:ave
 #: DB:language/name:31
@@ -362,7 +366,7 @@ msgstr "Buginese"
 #. frequency:1 iso_code_3:bul
 #: DB:language/name:62
 msgid "Bulgarian"
-msgstr "Bulgarian"
+msgstr "Tiếng Bulgaria"
 
 #. frequency:1 iso_code_3:bua
 #: DB:language/name:60
@@ -658,6 +662,11 @@ msgstr "Dutch"
 msgid "Dutch, Middle (ca.1050-1350)"
 msgstr "Dutch, Middle (ca.1050-1350)"
 
+#. frequency:1 iso_code_3:dws
+#: DB:language/name:2141
+msgid "Dutton World Speedwords"
+msgstr ""
+
 #. frequency:1 iso_code_3:dyu
 #: DB:language/name:114
 msgid "Dyula"
@@ -928,7 +937,7 @@ msgstr "Grebo"
 #. frequency:1 iso_code_3:ell
 #: DB:language/name:159
 msgid "Greek"
-msgstr "Greek"
+msgstr "Tiếng Hy Lạp"
 
 #. frequency:1 iso_code_3:grc
 #: DB:language/name:158
@@ -1110,6 +1119,13 @@ msgstr "Ingush"
 msgid "Innu"
 msgstr ""
 
+#. frequency:1 iso_code_3:igs
+#: DB:language/name:2859
+#, fuzzy
+#| msgid "Interlingua"
+msgid "Interglossa"
+msgstr "Interlingua"
+
 #. frequency:1 iso_code_3:ina
 #: DB:language/name:187
 msgid "Interlingua"
@@ -1175,12 +1191,12 @@ msgstr "Jamaican Creole English"
 #. frequency:2 iso_code_3:jpn
 #: DB:language/name:198
 msgid "Japanese"
-msgstr "Japanese"
+msgstr "Tiếng Nhật"
 
 #. frequency:1 iso_code_3:jav
 #: DB:language/name:196
 msgid "Javanese"
-msgstr "Javanese"
+msgstr "Tiếng Java"
 
 #. frequency:1 iso_code_3:tmr
 #: DB:language/name:6526
@@ -1369,6 +1385,11 @@ msgstr "Korean"
 msgid "Kosraean"
 msgstr "Kosraean"
 
+#. frequency:1 iso_code_3:avk
+#: DB:language/name:909
+msgid "Kotava"
+msgstr ""
+
 #. frequency:1 iso_code_3:kpe
 #: DB:language/name:226
 msgid "Kpelle"
@@ -1459,7 +1480,7 @@ msgstr "Lao"
 #. frequency:1 iso_code_3:lat
 #: DB:language/name:238
 msgid "Latin"
-msgstr "Latin"
+msgstr "Chữ Latinh"
 
 #. frequency:1 iso_code_3:lav
 #: DB:language/name:239
@@ -1485,6 +1506,11 @@ msgstr "Limburgish"
 #: DB:language/name:242
 msgid "Lingala"
 msgstr "Lingala"
+
+#. frequency:1 iso_code_3:lfn
+#: DB:language/name:3815
+msgid "Lingua Franca Nova"
+msgstr ""
 
 #. frequency:1 iso_code_3:lit
 #: DB:language/name:243
@@ -1744,7 +1770,7 @@ msgstr "Mongo"
 #. frequency:1 iso_code_3:mon
 #: DB:language/name:282
 msgid "Mongolian"
-msgstr "Mongolian"
+msgstr "Chữ Mông Cổ"
 
 #. frequency:1 iso_code_3:mfe
 #: DB:language/name:4155
@@ -1885,6 +1911,11 @@ msgstr "Norwegian Bokmål"
 #: DB:language/name:305
 msgid "Norwegian Nynorsk"
 msgstr "Norwegian Nynorsk"
+
+#. frequency:1 iso_code_3:nov
+#: DB:language/name:4962
+msgid "Novial"
+msgstr ""
 
 #. frequency:0 iso_code_3:null
 #: DB:language/name:311
@@ -2462,7 +2493,7 @@ msgstr "Swedish"
 #. frequency:1 iso_code_3:syr
 #: DB:language/name:404
 msgid "Syriac"
-msgstr "Syriac"
+msgstr "Chữ Syriac"
 
 #. frequency:1 iso_code_3:shi
 #: DB:language/name:5943
@@ -2472,7 +2503,7 @@ msgstr ""
 #. frequency:1 iso_code_3:tgl
 #: DB:language/name:414
 msgid "Tagalog"
-msgstr "Tagalog"
+msgstr "Chữ Tagalog"
 
 #. frequency:1 iso_code_3:tah
 #: DB:language/name:405
@@ -2497,7 +2528,7 @@ msgstr "Tamashek"
 #. frequency:1 iso_code_3:tam
 #: DB:language/name:407
 msgid "Tamil"
-msgstr "Tamil"
+msgstr "Chữ Tamil"
 
 #. frequency:1 iso_code_3:tat
 #: DB:language/name:408
@@ -2507,7 +2538,7 @@ msgstr "Tatar"
 #. frequency:1 iso_code_3:tel
 #: DB:language/name:409
 msgid "Telugu"
-msgstr "Telugu"
+msgstr "Chữ Telugu"
 
 #. frequency:1 iso_code_3:ter
 #: DB:language/name:411
@@ -2522,12 +2553,12 @@ msgstr "Tetum"
 #. frequency:1 iso_code_3:tha
 #: DB:language/name:415
 msgid "Thai"
-msgstr "Thai"
+msgstr "Chữ Thái"
 
 #. frequency:1 iso_code_3:bod
 #: DB:language/name:416
 msgid "Tibetan"
-msgstr "Tibetan"
+msgstr "Chữ Tạng"
 
 #. frequency:1 iso_code_3:tig
 #: DB:language/name:417
@@ -2687,7 +2718,7 @@ msgstr "Uzbek"
 #. frequency:1 iso_code_3:vai
 #: DB:language/name:446
 msgid "Vai"
-msgstr "Vai"
+msgstr "Chữ Vai"
 
 #. frequency:1 iso_code_3:ven
 #: DB:language/name:447

@@ -3,19 +3,21 @@
 # CatQuest, The Endeavouring Cat, 2015
 # Kurt-Håkon Eilertsen <email address hidden>, 2014
 # Metafono <rainer@nilsen.com>, 2025.
+# Akira Holm <apekattquest_monkeypython@users.noreply.translations.metabrainz.org>, 2026.
 msgid ""
 msgstr ""
 "Project-Id-Version: MusicBrainz\n"
-"PO-Revision-Date: 2025-10-05 05:02+0000\n"
-"Last-Translator: Metafono <rainer@nilsen.com>\n"
+"PO-Revision-Date: 2026-11-12 20:13+0000\n"
+"Last-Translator: Akira Holm "
+"<apekattquest_monkeypython@users.noreply.translations.metabrainz.org>\n"
 "Language-Team: Norwegian Bokmål <https://translations.metabrainz.org/"
-"projects/musicbrainz/languages/nb_NO/>\n"
+"projects/musicbrainz/languages/nb/>\n"
 "Language: nb\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 5.13.3\n"
+"X-Generator: Weblate 2026.11.1\n"
 
 #. frequency:1 iso_code_3:abk
 #: DB:language/name:2
@@ -657,6 +659,11 @@ msgstr "Nederlandsk"
 msgid "Dutch, Middle (ca.1050-1350)"
 msgstr ""
 
+#. frequency:1 iso_code_3:dws
+#: DB:language/name:2141
+msgid "Dutton World Speedwords"
+msgstr ""
+
 #. frequency:1 iso_code_3:dyu
 #: DB:language/name:114
 msgid "Dyula"
@@ -699,10 +706,8 @@ msgstr ""
 
 #. frequency:1 iso_code_3:egl
 #: DB:language/name:2169
-#, fuzzy
-#| msgid "Sicilian"
 msgid "Emilian"
-msgstr "Sisiliansk"
+msgstr "Emiliansk"
 
 #. frequency:2 iso_code_3:eng
 #: DB:language/name:120
@@ -937,7 +942,7 @@ msgstr "Gresk, antikk"
 #. frequency:1 iso_code_3:kal
 #: DB:language/name:204
 msgid "Greenlandic"
-msgstr "Grønland"
+msgstr "Grønlandsk"
 
 #. frequency:1 iso_code_3:gos
 #: DB:language/name:2534
@@ -1107,6 +1112,11 @@ msgstr ""
 #. frequency:1 iso_code_3:moe
 #: DB:language/name:4369
 msgid "Innu"
+msgstr ""
+
+#. frequency:1 iso_code_3:igs
+#: DB:language/name:2859
+msgid "Interglossa"
 msgstr ""
 
 #. frequency:1 iso_code_3:ina
@@ -1364,6 +1374,11 @@ msgstr "Koreansk"
 msgid "Kosraean"
 msgstr ""
 
+#. frequency:1 iso_code_3:avk
+#: DB:language/name:909
+msgid "Kotava"
+msgstr ""
+
 #. frequency:1 iso_code_3:kpe
 #: DB:language/name:226
 msgid "Kpelle"
@@ -1477,6 +1492,11 @@ msgstr ""
 #. frequency:1 iso_code_3:lin
 #: DB:language/name:242
 msgid "Lingala"
+msgstr ""
+
+#. frequency:1 iso_code_3:lfn
+#: DB:language/name:3815
+msgid "Lingua Franca Nova"
 msgstr ""
 
 #. frequency:1 iso_code_3:lit
@@ -1879,6 +1899,11 @@ msgstr "Norsk Bokmål"
 msgid "Norwegian Nynorsk"
 msgstr "Norsk Nynorsk"
 
+#. frequency:1 iso_code_3:nov
+#: DB:language/name:4962
+msgid "Novial"
+msgstr ""
+
 #. frequency:0 iso_code_3:null
 #: DB:language/name:311
 msgid "Nubian languages"
@@ -2041,10 +2066,8 @@ msgstr ""
 
 #. frequency:1 iso_code_3:prg
 #: DB:language/name:5521
-#, fuzzy
-#| msgid "Russian"
 msgid "Prussian"
-msgstr "Russisk"
+msgstr "Preussisk"
 
 #. frequency:1 iso_code_3:fuc
 #: DB:language/name:2321
@@ -2243,10 +2266,8 @@ msgstr "Serbisk"
 
 #. frequency:1 iso_code_3:hbs
 #: DB:language/name:2670
-#, fuzzy
-#| msgid "Croatian"
 msgid "Serbo-Croatian"
-msgstr "Kroatisk"
+msgstr "Serbokroatisk"
 
 #. frequency:1 iso_code_3:srr
 #: DB:language/name:395
