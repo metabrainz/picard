@@ -524,6 +524,11 @@ def split_unc_path(path: str) -> tuple[str | None, str]:
     return None, path
 
 
+_re_win_trailing_dots = re.compile(
+    r'(\.+)(?=$|[%s])' % re.escape(''.join(dict.fromkeys(sep for sep in ('/', '\\', os.path.sep, os.altsep) if sep)))
+)
+
+
 def make_save_path(path: str, win_compat: bool = False, mac_compat: bool = False) -> str:
     """Performs a couple of cleanups on a path to avoid side effects and incompatibilities.
 
@@ -551,9 +556,7 @@ def make_save_path(path: str, win_compat: bool = False, mac_compat: bool = False
         unc, path = split_unc_path(path)
     if win_compat:
         # Windows file and directory names must not end with a dot
-        path = path.replace('./', '_/').replace('.\\', '_\\')
-        if path.endswith('.'):
-            path = path[:-1] + '_'
+        path = _re_win_trailing_dots.sub(lambda m: '_' * len(m.group(1)), path)
         path = replace_windows_forbidden_names(path)
     # replace . at the beginning of file and directory names
     path = path.replace('/.', '/_').replace('\\.', '\\_')

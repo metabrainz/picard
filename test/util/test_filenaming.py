@@ -258,6 +258,12 @@ class MakeSavePathTest(PicardTestCase):
         self.assertEqual(path, make_save_path(path))
         self.assertEqual('foo_/bar_', make_save_path(path, win_compat=True))
 
+    def test_replace_multiple_trailing_dots(self):
+        path = 'foo../bar..'
+        self.assertEqual(path, make_save_path(path))
+        self.assertEqual('foo__/bar__', make_save_path(path, win_compat=True))
+        self.assertEqual('foo___/bar___', make_save_path('foo.../bar...', win_compat=True))
+
     @unittest.skipUnless(IS_WIN, "Windows test")
     def test_ignores_windows_share(self):
         self.assertEqual(
