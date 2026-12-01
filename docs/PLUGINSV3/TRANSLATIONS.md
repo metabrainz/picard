@@ -348,30 +348,72 @@ other = "?status.files?"
 
 ---
 
-## Extraction Tool
+## Translation Development Commands
 
-An extraction tool can scan code for `api.tr()` and `api.trn()` calls and generate the source locale file:
+Picard provides translation development commands through `picard-cli`.
+These commands are available to plugin developers without requiring
+the standalone development script.
+
+### Extract translations
+
+Extract translatable strings from plugin code and `MANIFEST.toml`:
 
 ```bash
-# Scan plugin code
-$ picard-plugin-extract-translations myplugin/
+picard-cli plugins translations extract myplugin/
 ```
 
-Generates `locale/en.toml` (or source_locale from MANIFEST.toml)
+The default output format is TOML. JSON is also supported:
 
-**Extraction behavior:**
-- If `api.tr("key", "Text")` → extracts `"key": "Text"`
-- If `api.tr("key")` → generates `"key": "?key?"` (placeholder indicating missing text)
-- If `api.trn("key", "singular", "plural")` → extracts as plural object with `one` and `other`
-- If `api.trn("key")` → generates placeholder plural object
-- Developers can then fill in the `?key?` placeholders manually
+```bash
+picard-cli plugins translations extract myplugin/ --format json
+```
 
-**Benefits:**
-- Developers write readable code with inline text
-- Tool extracts translations automatically
-- Missing text is clearly marked with `?key?` placeholders
-- Existing translations for missing keys are kept
-- Keys provide stability when text changes
+To print the extracted translations without writing a file:
+
+```bash
+picard-cli plugins translations extract myplugin/ --stdout
+```
+
+The extraction command uses the plugin's `source_locale` from
+`MANIFEST.toml`, defaulting to English when it is not specified.
+
+### Synchronize translations
+
+Synchronize existing locale files with the source locale:
+
+```bash
+picard-cli plugins translations sync myplugin/
+```
+
+Synchronization:
+
+- Adds missing translation keys to other locale files with empty values.
+- Removes obsolete keys that no longer exist in the source locale.
+- Preserves existing translations for keys that remain.
+- Updates `name_i18n`, `description_i18n`, and
+  `long_description_i18n` in `MANIFEST.toml` when translated metadata
+  is available.
+
+By default, synchronization uses the plugin's `source_locale` from
+`MANIFEST.toml`, falling back to English.
+
+To specify another source locale:
+
+```bash
+picard-cli plugins translations sync myplugin/ --base-locale de
+```
+
+Preview changes without modifying files:
+
+```bash
+picard-cli plugins translations sync myplugin/ --dry-run
+```
+
+### Backward compatibility
+
+The existing `scripts/extract_plugin_translations.py` script remains
+available as a backward-compatible wrapper around the extraction
+implementation.
 
 ---
 
@@ -512,11 +554,20 @@ class VariablesDialog(QDialog, Ui_VariablesDialog):
 
 ### For Plugin Developers
 
-1. Write code with `api.tr()` and `api.trn()` including inline text
-2. Run extraction tool to generate source locale file (e.g., `locale/en.json`)
-3. Create additional locale files (e.g., `de.json`, `fr.json`) or use Weblate
-4. Add translations to MANIFEST.toml for name/description
-5. Test with different locales
+1. Write code using `api.tr()` and `api.trn()`, including inline text.
+2. Extract source strings using `picard-cli plugins translations extract`.
+3. Create additional locale files or use Weblate.
+4. Synchronize locale files using `picard-cli plugins translations sync`.
+5. Add translations for plugin metadata in `MANIFEST.toml`.
+6. Test translations with different locales.
+
+**Extraction behavior:**
+
+- `api.tr("key", "Text")` extracts the key with its source text.
+- `api.tr("key")` generates a `?key?` placeholder.
+- `api.trn("key", "singular", "plural")` extracts a plural structure.
+- `api.trn("key")` generates placeholder plural forms.
+- Developers can fill in missing text manually.
 
 ### For Translators
 
@@ -573,6 +624,7 @@ Use standard locale codes:
 ```toml
 name = "ListenBrainz Submitter"
 description = "Submit your music to ListenBrainz"
+long_description = "A plugin for submitting your music to ListenBrainz."
 source_locale = "en_US"
 
 [name_i18n]
@@ -582,6 +634,10 @@ fr = "Soumetteur ListenBrainz"
 [description_i18n]
 de = "Sende deine Musik zu ListenBrainz"
 fr = "Soumettez votre musique sur ListenBrainz"
+
+[long_description_i18n]
+de = "Eine ausführlichere Plugin-Beschreibung"
+fr = "Une description plus détaillée du plugin"
 ```
 
 ### `__init__.py`
