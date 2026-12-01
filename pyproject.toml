@@ -41,6 +41,7 @@ dependencies = [
     "PyQt6>=6.6.1",
     "pywin32; sys_platform == 'win32'",
     "PyYAML>=5.1, <7",
+    "tomlkit>=0.13.3",
     "charset-normalizer~=3.3",
     "pygit2>=1.18.2",
     "tomli>=2.3.0; python_version < '3.11'",
