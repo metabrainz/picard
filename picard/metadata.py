@@ -42,7 +42,7 @@ from collections.abc import (
 from functools import partial
 from typing import TYPE_CHECKING
 
-from picard.matching import length_differs, length_score
+from picard.matching import length_score
 from picard.plugin import PluginFunctions
 from picard.similarity import similarity2
 from picard.tags import preserved_tag_names
@@ -155,7 +155,7 @@ class Metadata(MutableMapping[str, str | list[str] | None]):
             deleted_a=self_deleted,
             deleted_b=other_deleted,
         )
-        if '~length' not in ignored and length_differs(self_length, other_length):
+        if self_length and other_length and '~length' not in ignored:
             score = length_score(self_length, other_length)
             parts.append((score, self._LENGTH_WEIGHT))
 
@@ -176,7 +176,7 @@ class Metadata(MutableMapping[str, str | list[str] | None]):
     # how many tags are added.
     _ADDED_TAGS_CEILING = 0.95
 
-    def compare_changes(self, other: 'Metadata', ignored: Iterable[str] | None = None, min_length_diff_ms: int = 2000):
+    def compare_changes(self, other: 'Metadata', ignored: Iterable[str] | None = None):
         """Score the confidence that ``self`` and ``other`` are the same track.
 
         This drives the per-track "Match" indicator. It expresses *how
@@ -184,13 +184,12 @@ class Metadata(MutableMapping[str, str | list[str] | None]):
         metadata will change on save. It differs from :meth:`compare` (used by
         the matching/lookup pipeline) in three ways:
 
-        * Hidden (``~``-prefixed) tags are not scored.
-          These are read-only / Picard-computed tags the user never edits.
-        * ``~length`` is only scored, if the length difference is above
-          ``min_length_diff_ms`` (in seconds). Small differences in ``~length``
-          jitters per track because the file length and the MB recording length
-          almost always differ by sub-second rounding. Scoring it made two
-          tracks with the *same* single edit show different saturation.
+        * ``~length`` and other hidden (``~``-prefixed) tags are not scored.
+          These are read-only / Picard-computed tags the user never edits;
+          ``~length`` in particular jitters per track because the file length
+          and the MB recording length almost always differ by sub-second
+          rounding. Scoring it made two tracks with the *same* single edit show
+          different saturation. Skipping it is the actual fix for PICARD-3527.
         * Tags *outside* the weighted set are considered too, so a genuine
           conflict on an auxiliary field (e.g. a differing ``albumartist``)
           still registers at ``_CHANGE_DEFAULT_WEIGHT``.
@@ -229,11 +228,9 @@ class Metadata(MutableMapping[str, str | list[str] | None]):
         with self._lock.lock_for_read():
             self_store = dict(self._store)
             self_deleted = set(self.deleted_tags)
-            self_length = self.length
         with other._lock.lock_for_read():
             other_store = dict(other._store)
             other_deleted = set(other.deleted_tags)
-            other_length = other.length
 
         # Known weighted fields form the confidence baseline. ``self`` is the
         # file side and ``other`` is what will be written. A tag present only
@@ -249,9 +246,6 @@ class Metadata(MutableMapping[str, str | list[str] | None]):
             deleted_a=self_deleted,
             deleted_b=other_deleted,
         )
-        if '~length' not in ignored and length_differs(self_length, other_length, min_length_diff_ms):
-            score = length_score(self_length, other_length)
-            parts.append((score, self._LENGTH_WEIGHT))
 
         # Auxiliary (non-weighted) tags only lower the score on a genuine
         # conflict: present on both sides with differing values, removed from

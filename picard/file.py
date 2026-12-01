@@ -1038,7 +1038,6 @@ class File(MetadataItem):
             config = get_config()
             clear_existing_tags = config.setting['clear_existing_tags']
             ignored_tags = set(config.setting['compare_ignore_tags'])
-            min_length_diff_ms = config.setting['ignore_track_duration_difference_under'] * 1000
 
             for name in self._tags_to_update(ignored_tags):
                 new_values = self.format_specific_metadata(self.metadata, name, config.setting)
@@ -1046,9 +1045,7 @@ class File(MetadataItem):
                     continue
                 orig_values = self.orig_metadata.getall(name)
                 if orig_values != new_values:
-                    self.similarity = self.orig_metadata.compare_changes(
-                        self.metadata, ignored_tags, min_length_diff_ms
-                    )
+                    self.similarity = self.orig_metadata.compare_changes(self.metadata, ignored_tags)
                     if self.state == File.State.NORMAL:
                         self.state = File.State.CHANGED
                     break
