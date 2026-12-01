@@ -88,6 +88,12 @@ LENGTH_DISCRIMINATOR_START_MS = 60000
 LENGTH_DISCRIMINATOR_FULL_MS = 600000
 LENGTH_DISCRIMINATOR_FLOOR = 0.3
 
+# Lowest multiplier the match indicator (File.update) applies for a track length
+# difference above the configured tolerance. The multiplier is scaled from
+# length_score() between this floor (excess of LENGTH_SCORE_THRESHOLD_MS or
+# more) and 1.0 (within tolerance).
+LENGTH_CHANGE_PENALTY_FLOOR = 0.85
+
 _DATE_MATCH_FACTORS = {
     'exact': 1.00,
     'year': 0.95,

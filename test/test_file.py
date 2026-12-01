@@ -602,6 +602,80 @@ class FileUpdateTest(PicardTestCase):
             }
         )
 
+    def _set_unchanged_tags_with_lengths(self, file_length, track_length):
+        for m in (self.file.orig_metadata, self.file.metadata):
+            m['title'] = 'Song'
+            m['tracknumber'] = '3'
+        self.file.orig_metadata.length = file_length
+        self.file.metadata.length = track_length
+        self.file.state = File.State.NORMAL
+
+    def test_unchanged_tags_length_mismatch_lowers_similarity(self):
+        # PICARD-3603: swapped audio with unchanged tags must not show as a
+        # perfect match. Nothing will be written, so the state stays NORMAL.
+        self._set_unchanged_tags_with_lengths(312000, 225000)
+        self.file.update(signal=False)
+        self.assertLess(self.file.similarity, 1.0)
+        self.assertTrue(self.file.length_mismatch)
+        self.assertEqual(self.file.state, File.State.NORMAL)
+
+    def test_changed_tags_length_mismatch_lowers_similarity(self):
+        self._set_unchanged_tags_with_lengths(225000, 225000)
+        self.file.metadata['title'] = 'Other song'
+        self.file.update(signal=False)
+        without_mismatch = self.file.similarity
+        self.file.metadata.length = 312000
+        self.file.update(signal=False)
+        self.assertLess(self.file.similarity, without_mismatch)
+
+    def test_length_mismatch_never_raises_similarity(self):
+        # The score must never rise when the length difference grows, also
+        # when tags changed (a weighted length part would dilute them).
+        self.set_config_values({'ignore_track_duration_difference_under': 2})
+        for new_title in ('Song', 'Sonk', 'Other song'):
+            self._set_unchanged_tags_with_lengths(200000, 200000)
+            self.file.metadata['title'] = new_title
+            scores = []
+            for diff in range(0, 60000, 500):
+                self.file.metadata.length = 200000 + diff
+                self.file.update(signal=False)
+                scores.append(self.file.similarity)
+            self.assertEqual(scores, sorted(scores, reverse=True), msg=new_title)
+
+    def test_changed_tags_length_mismatch_sets_flag(self):
+        self._set_unchanged_tags_with_lengths(312000, 225000)
+        self.file.metadata['title'] = 'Other song'
+        self.file.update(signal=False)
+        self.assertTrue(self.file.length_mismatch)
+        self.assertEqual(self.file.state, File.State.CHANGED)
+
+    def test_unchanged_tags_length_mismatch_is_saved(self):
+        # A lower similarity alone must not count as unsaved: saving would
+        # write nothing (album "unsaved" count, quit confirmation).
+        self._set_unchanged_tags_with_lengths(312000, 225000)
+        self.file.update(signal=False)
+        self.assertTrue(self.file.is_saved())
+
+    def test_changed_tags_is_not_saved(self):
+        self._set_unchanged_tags_with_lengths(225000, 225000)
+        self.file.metadata['title'] = 'Other song'
+        self.file.update(signal=False)
+        self.assertFalse(self.file.is_saved())
+
+    def test_unchanged_tags_length_within_tolerance(self):
+        self.set_config_values({'ignore_track_duration_difference_under': 2})
+        self._set_unchanged_tags_with_lengths(225000, 226500)
+        self.file.update(signal=False)
+        self.assertEqual(self.file.similarity, 1.0)
+        self.assertFalse(self.file.length_mismatch)
+
+    def test_unchanged_tags_length_mismatch_ignored(self):
+        self.set_config_values({'compare_ignore_tags': ['~length']})
+        self._set_unchanged_tags_with_lengths(312000, 225000)
+        self.file.update(signal=False)
+        self.assertEqual(self.file.similarity, 1.0)
+        self.assertFalse(self.file.length_mismatch)
+
     def test_same_image(self):
         image = create_image(b'a')
         self.file.metadata.images = ImageList([image])

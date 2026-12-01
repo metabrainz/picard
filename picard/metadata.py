@@ -190,6 +190,8 @@ class Metadata(MutableMapping[str, str | list[str] | None]):
           and the MB recording length almost always differ by sub-second
           rounding. Scoring it made two tracks with the *same* single edit show
           different saturation. Skipping it is the actual fix for PICARD-3527.
+          A length difference above the configured tolerance is applied by
+          :meth:`File.update` as a multiplier instead (PICARD-3603).
         * Tags *outside* the weighted set are considered too, so a genuine
           conflict on an auxiliary field (e.g. a differing ``albumartist``)
           still registers at ``_CHANGE_DEFAULT_WEIGHT``.
