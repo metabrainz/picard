@@ -274,6 +274,7 @@ class MainPanel(QtWidgets.QSplitter):
         ]
         self._selected_view = self._views[0]
         self._ignore_selection_changes = False
+        self._selection_items_changed = False
         self._sort_enabled = None  # None at start, bool once set_sorting is called
 
         # Create a layout for each view to include the filter box
@@ -403,7 +404,30 @@ class MainPanel(QtWidgets.QSplitter):
                 self.window.update_selection([item.obj for item in view.selectedItems()])
 
     def update_current_view(self):
+        self._selection_items_changed = False
         self._update_selection(self._selected_view)
+
+    def selected_item_updated(self):
+        """Called when a selected tree item was updated.
+
+        The selection is rebuilt from the view so it references the items'
+        current objects (PICARD-3325). Rebuilding walks the whole selection,
+        so while selection changes are ignored it is only marked as needed
+        and done once when they resume (PICARD-3504), see
+        resume_selection_changes().
+        """
+        if self.window.ignore_selection_changes:
+            self._selection_items_changed = True
+        else:
+            self.update_current_view()
+
+    def resume_selection_changes(self):
+        """Rebuild the selection once if selected items were updated while
+        selection changes were ignored. Returns True if it did."""
+        if not self._selection_items_changed:
+            return False
+        self.update_current_view()
+        return True
 
     def _remove_keeping_cursor(self, remove_func, objects):
         """Call ``remove_func(objects)``, then move the cursor past the removed rows.
@@ -689,7 +713,7 @@ class ClusterItem(TreeItem):
         if self.obj.special and album and album.loaded:
             album.ui_item.update(update_tracks=False)
         if update_selection and self.isSelected():
-            TreeItem.window.panel.update_current_view()
+            TreeItem.window.panel.selected_item_updated()
 
     def add_file(self, file):
         self.add_files([file])
@@ -785,7 +809,7 @@ class AlbumItem(TreeItem):
 
         self.update_colums_text()
         if selection_changed and update_selection:
-            TreeItem.window.panel.update_current_view()
+            TreeItem.window.panel.selected_item_updated()
         # Workaround for PICARD-1446: Expand/collapse indicator for the release
         # is briefly missing on Windows
         self.emitDataChanged()
@@ -868,7 +892,7 @@ class TrackItem(TreeItem):
         color, bgcolor = self._item_colors()
         self.update_colums_text(color=color, bgcolor=bgcolor)
         if update_selection and self.isSelected():
-            TreeItem.window.panel.update_current_view()
+            TreeItem.window.panel.selected_item_updated()
         if update_album:
             self.parent().update(update_tracks=False, update_selection=update_selection)
 
@@ -908,7 +932,7 @@ class FileItem(TreeItem):
         color, bgcolor = self._item_colors()
         self.update_colums_text(color=color, bgcolor=bgcolor)
         if update_selection and self.isSelected():
-            TreeItem.window.panel.update_current_view()
+            TreeItem.window.panel.selected_item_updated()
         parent = self.parent()
         if isinstance(parent, TrackItem) and update_track:
             parent.update(update_files=False, update_selection=update_selection)
