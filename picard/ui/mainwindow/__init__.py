@@ -1670,6 +1670,7 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
             return
         # Clear current state
         self.tagger.clear_session()
+        self.update_selection([])
         # Reset last_session_path so subsequent saves prompt for a new path
         config = get_config()
         config.persist['last_session_path'] = ''
