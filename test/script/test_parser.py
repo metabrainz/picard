@@ -903,6 +903,8 @@ class ScriptParserTest(PicardTestCase):
         self._assert_arg_count_errors('initials', 'exactly 1', ("$initials()", "$initials(abc,def)"))
 
     def test_cmd_firstwords(self):
+        self.assertScriptResultEquals("$firstwords(Once upon a time,3)", "")
+        self.assertScriptResultEquals("$firstwords(Once upon a time,4)", "Once")
         self.assertScriptResultEquals("$firstwords(Abc Def Ghi,11)", "Abc Def Ghi")
         self.assertScriptResultEquals("$firstwords(Abc Def Ghi,12)", "Abc Def Ghi")
         self.assertScriptResultEquals("$firstwords(Abc Def Ghi,7)", "Abc Def")
