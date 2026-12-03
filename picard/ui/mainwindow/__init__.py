@@ -267,7 +267,7 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
         self.tagger = tagger_instance()
         self._is_wayland = self.tagger.is_wayland
         self.selected_objects = []
-        self.ignore_selection_changes = IgnoreUpdatesContext(on_exit=self.update_selection)
+        self.ignore_selection_changes = IgnoreUpdatesContext(on_exit=self._selection_changes_resumed)
 
         self._suspend_while_loading_funcs = []
         self.suspend_while_loading = IgnoreUpdatesContext(
@@ -1959,6 +1959,13 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
     def enable_action(self, action_id, enabled):
         if self.action_map[action_id]:
             self.action_map[action_id].setEnabled(bool(enabled))
+
+    def _selection_changes_resumed(self):
+        # Selected items updated while selection changes were ignored only
+        # marked the selection for a rebuild (PICARD-3504), do it now. That
+        # also updates the selection, otherwise update it as before.
+        if self.ignore_selection_changes or not self.panel.resume_selection_changes():
+            self.update_selection()
 
     def update_selection(self, objects=None, new_selection=True, drop_album_caches=False):
         # Always update the selected objects, even if selection changes are currently ignored.
