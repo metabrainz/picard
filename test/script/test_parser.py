@@ -312,24 +312,39 @@ class ScriptParserTest(PicardTestCase):
         self.assertScriptResultEquals("$noop()", "")
         self.assertScriptResultEquals("$noop(abcdefg)", "")
 
-    def test_cmd_if(self):
-        self.assertScriptResultEquals("$if(1,a,b)", "a")
-        self.assertScriptResultEquals("$if(,a,b)", "b")
+    @subtest_cases(
+        "expression,expected",
+        [
+            ("$left(abcd,2)", "ab"),
+            ("$left(abcd,0)", ""),
+            ("$left(abcd,4)", "abcd"),
+            ("$left(abcd,10)", "abcd"),
+            ("$left(abcd,-1)", "abc"),
+            ("$left(abcd,-10)", ""),
+            ("$left(abcd,x)", ""),
+            ("$left(abcd,)", ""),
+            ("$left(,2)", ""),
+        ],
+    )
+    def test_cmd_left(self, expression, expected):
+        self.assertScriptResultEquals(expression, expected)
 
-    def test_cmd_if2(self):
-        self.assertScriptResultEquals("$if2(,a,b)", "a")
-        self.assertScriptResultEquals("$if2($noop(),b)", "b")
-        self.assertScriptResultEquals("$if2()", "")
-        self.assertScriptResultEquals("$if2(,)", "")
-
-    def test_cmd_left(self):
-        self.assertScriptResultEquals("$left(abcd,2)", "ab")
-        self.assertScriptResultEquals("$left(abcd,x)", "")
-
-    def test_cmd_right(self):
-        self.assertScriptResultEquals("$right(abcd,2)", "cd")
-        self.assertScriptResultEquals("$right(abcd,x)", "")
-        self.assertScriptResultEquals("$right(abcd,0)", "")
+    @subtest_cases(
+        "expression,expected",
+        [
+            ("$right(abcd,2)", "cd"),
+            ("$right(abcd,0)", ""),
+            ("$right(abcd,4)", "abcd"),
+            ("$right(abcd,10)", "abcd"),
+            ("$right(abcd,-1)", "bcd"),
+            ("$right(abcd,-10)", ""),
+            ("$right(abcd,x)", ""),
+            ("$right(abcd,)", ""),
+            ("$right(,2)", ""),
+        ],
+    )
+    def test_cmd_right(self, expression, expected):
+        self.assertScriptResultEquals(expression, expected)
 
     @subtest_cases(
         "length",
@@ -397,88 +412,122 @@ class ScriptParserTest(PicardTestCase):
         context["test2"] = ["multi", "valued"]
         self.assertScriptResultEquals("$get(test2)", "multi; valued", context)
 
-    def test_cmd_num(self):
-        self.assertScriptResultEquals("$num(3,3)", "003")
-        self.assertScriptResultEquals("$num(03,3)", "003")
-        self.assertScriptResultEquals("$num(123,2)", "123")
-        self.assertScriptResultEquals("$num(123,a)", "")
-        self.assertScriptResultEquals("$num(a,2)", "00")
-        self.assertScriptResultEquals("$num(123,-1)", "123")
-        self.assertScriptResultEquals("$num(123,35)", "00000000000000000123")
-
-    def test_cmd_or(self):
-        self.assertScriptResultEquals("$or(,)", "")
-        self.assertScriptResultEquals("$or(,,)", "")
-        self.assertScriptResultEquals("$or(,q)", "1")
-        self.assertScriptResultEquals("$or(q,)", "1")
-        self.assertScriptResultEquals("$or(q,q)", "1")
-        self.assertScriptResultEquals("$or(q,,)", "1")
-
-    def test_cmd_and(self):
-        self.assertScriptResultEquals("$and(,)", "")
-        self.assertScriptResultEquals("$and(,q)", "")
-        self.assertScriptResultEquals("$and(q,)", "")
-        self.assertScriptResultEquals("$and(q,q,)", "")
-        self.assertScriptResultEquals("$and(q,q)", "1")
-        self.assertScriptResultEquals("$and(q,q,q)", "1")
-
-    def test_cmd_not(self):
-        self.assertScriptResultEquals("$not($noop())", "1")
-        self.assertScriptResultEquals("$not(q)", "")
+    @subtest_cases(
+        "expression,expected",
+        [
+            ("$num(3,3)", "003"),
+            ("$num(03,3)", "003"),
+            ("$num(123,2)", "123"),
+            ("$num(123,a)", ""),
+            ("$num(a,2)", "00"),
+            ("$num(123,-1)", "123"),
+            ("$num(123,35)", "00000000000000000123"),
+            # non-integer number is handled as 0, negative number keeps its sign
+            ("$num(1.5,3)", "000"),
+            ("$num(-5,3)", "-05"),
+            # empty length is invalid
+            ("$num(5,)", ""),
+        ],
+    )
+    def test_cmd_num(self, expression, expected):
+        self.assertScriptResultEquals(expression, expected)
 
     def test_cmd_trim(self):
         self.assertScriptResultEquals("$trim( \\t test \\n )", "test")
         self.assertScriptResultEquals("$trim(test,t)", "es")
         self.assertScriptResultEquals("$trim(test,ts)", "e")
 
-    def test_cmd_add(self):
-        self.assertScriptResultEquals("$add(1,2)", "3")
-        self.assertScriptResultEquals("$add(1,2,3)", "6")
-        self.assertScriptResultEquals("$add(a,2)", "")
-        self.assertScriptResultEquals("$add(2,a)", "")
+    @subtest_cases(
+        "expression,expected",
+        [
+            # $if
+            ("$if(1,a,b)", "a"),
+            ("$if(,a,b)", "b"),
+            # $if2
+            ("$if2(,a,b)", "a"),
+            ("$if2($noop(),b)", "b"),
+            ("$if2()", ""),
+            ("$if2(,)", ""),
+        ],
+    )
+    def test_conditional_functions(self, expression, expected):
+        self.assertScriptResultEquals(expression, expected)
 
-    def test_cmd_sub(self):
-        self.assertScriptResultEquals("$sub(1,2)", "-1")
-        self.assertScriptResultEquals("$sub(2,1)", "1")
-        self.assertScriptResultEquals("$sub(4,2,1)", "1")
-        self.assertScriptResultEquals("$sub(a,2)", "")
-        self.assertScriptResultEquals("$sub(2,a)", "")
+    @subtest_cases(
+        "expression,expected",
+        [
+            # $add
+            ("$add(1,2)", "3"),
+            ("$add(1,2,3)", "6"),
+            ("$add(a,2)", ""),
+            ("$add(2,a)", ""),
+            # $sub
+            ("$sub(1,2)", "-1"),
+            ("$sub(2,1)", "1"),
+            ("$sub(4,2,1)", "1"),
+            ("$sub(a,2)", ""),
+            ("$sub(2,a)", ""),
+            # $mul
+            ("$mul(9,3)", "27"),
+            ("$mul(10,3)", "30"),
+            ("$mul(2,5,3)", "30"),
+            ("$mul(2,a)", ""),
+            ("$mul(2,5,a)", ""),
+            # $div
+            ("$div(9,3)", "3"),
+            ("$div(10,3)", "3"),
+            ("$div(30,3,3)", "3"),
+            ("$div(-7,2)", "-4"),
+            ("$div(30,0)", ""),
+            ("$div(30,a)", ""),
+            # $mod
+            ("$mod(9,3)", "0"),
+            ("$mod(10,3)", "1"),
+            ("$mod(10,6,3)", "1"),
+            ("$mod(a,3)", ""),
+            ("$mod(10,a)", ""),
+            ("$mod(10,0)", ""),
+        ],
+    )
+    def test_arithmetic_functions(self, expression, expected):
+        self.assertScriptResultEquals(expression, expected)
 
-    def test_cmd_div(self):
-        self.assertScriptResultEquals("$div(9,3)", "3")
-        self.assertScriptResultEquals("$div(10,3)", "3")
-        self.assertScriptResultEquals("$div(30,3,3)", "3")
-        self.assertScriptResultEquals("$div(30,0)", "")
-        self.assertScriptResultEquals("$div(30,a)", "")
-
-    def test_cmd_mod(self):
-        self.assertScriptResultEquals("$mod(9,3)", "0")
-        self.assertScriptResultEquals("$mod(10,3)", "1")
-        self.assertScriptResultEquals("$mod(10,6,3)", "1")
-        self.assertScriptResultEquals("$mod(a,3)", "")
-        self.assertScriptResultEquals("$mod(10,a)", "")
-        self.assertScriptResultEquals("$mod(10,0)", "")
-
-    def test_cmd_mul(self):
-        self.assertScriptResultEquals("$mul(9,3)", "27")
-        self.assertScriptResultEquals("$mul(10,3)", "30")
-        self.assertScriptResultEquals("$mul(2,5,3)", "30")
-        self.assertScriptResultEquals("$mul(2,a)", "")
-        self.assertScriptResultEquals("$mul(2,5,a)", "")
-
-    def test_cmd_eq(self):
-        self.assertScriptResultEquals("$eq(,)", "1")
-        self.assertScriptResultEquals("$eq(,$noop())", "1")
-        self.assertScriptResultEquals("$eq(,q)", "")
-        self.assertScriptResultEquals("$eq(q,q)", "1")
-        self.assertScriptResultEquals("$eq(q,)", "")
-
-    def test_cmd_ne(self):
-        self.assertScriptResultEquals("$ne(,)", "")
-        self.assertScriptResultEquals("$ne(,$noop())", "")
-        self.assertScriptResultEquals("$ne(,q)", "1")
-        self.assertScriptResultEquals("$ne(q,q)", "")
-        self.assertScriptResultEquals("$ne(q,)", "1")
+    @subtest_cases(
+        "expression,expected",
+        [
+            # $or
+            ("$or(,)", ""),
+            ("$or(,,)", ""),
+            ("$or(,q)", "1"),
+            ("$or(q,)", "1"),
+            ("$or(q,q)", "1"),
+            ("$or(q,,)", "1"),
+            # $and
+            ("$and(,)", ""),
+            ("$and(,q)", ""),
+            ("$and(q,)", ""),
+            ("$and(q,q,)", ""),
+            ("$and(q,q)", "1"),
+            ("$and(q,q,q)", "1"),
+            # $not
+            ("$not($noop())", "1"),
+            ("$not(q)", ""),
+            # $eq
+            ("$eq(,)", "1"),
+            ("$eq(,$noop())", "1"),
+            ("$eq(,q)", ""),
+            ("$eq(q,q)", "1"),
+            ("$eq(q,)", ""),
+            # $ne
+            ("$ne(,)", ""),
+            ("$ne(,$noop())", ""),
+            ("$ne(,q)", "1"),
+            ("$ne(q,q)", ""),
+            ("$ne(q,)", "1"),
+        ],
+    )
+    def test_logic_functions(self, expression, expected):
+        self.assertScriptResultEquals(expression, expected)
 
     def test_cmd_lower(self):
         self.assertScriptResultEquals("$lower(AbeCeDA)", "abeceda")
@@ -486,13 +535,22 @@ class ScriptParserTest(PicardTestCase):
     def test_cmd_upper(self):
         self.assertScriptResultEquals("$upper(AbeCeDA)", "ABECEDA")
 
-    def test_cmd_pad(self):
-        self.assertScriptResultEquals("$pad(abc de,10,-)", "----abc de")
-        self.assertScriptResultEquals("$pad(abc de,e,-)", "")
-        self.assertScriptResultEquals("$pad(abc de,6,-)", "abc de")
-        self.assertScriptResultEquals("$pad(abc de,3,-)", "abc de")
-        self.assertScriptResultEquals("$pad(abc de,0,-)", "abc de")
-        self.assertScriptResultEquals("$pad(abc de,-3,-)", "abc de")
+    @subtest_cases(
+        "expression,expected",
+        [
+            ("$pad(abc de,10,-)", "----abc de"),
+            ("$pad(abc de,e,-)", ""),
+            ("$pad(abc de,6,-)", "abc de"),
+            ("$pad(abc de,3,-)", "abc de"),
+            ("$pad(abc de,0,-)", "abc de"),
+            ("$pad(abc de,-3,-)", "abc de"),
+            ("$pad(,3,0)", "000"),
+            ("$pad(abc,5,)", "abc"),
+            ("$pad(abc,6,xy)", "xyxyxyabc"),
+        ],
+    )
+    def test_cmd_pad(self, expression, expected):
+        self.assertScriptResultEquals(expression, expected)
 
     def test_cmd_pad_length_is_capped(self):
         # Huge lengths (e.g. coming from bad tag data) must not exhaust memory
@@ -538,30 +596,27 @@ class ScriptParserTest(PicardTestCase):
         self.assertScriptResultEquals(r'''$rreplace(test \(disc 1\),\\s\\\(disc \\d+\\\),)''', "test")
         self.assertScriptResultEquals(r'''$rreplace(test,[t,)''', "test")
 
-    def test_cmd_rsearch(self):
-        self.assertScriptResultEquals(r"$rsearch(test \(disc 1\),\\\(disc \(\\d+\)\\\))", "1")
-        self.assertScriptResultEquals(r"$rsearch(test \(disc 1\),\\\(disc \\d+\\\))", "(disc 1)")
-        self.assertScriptResultEquals(r"$rsearch(test,x)", "")
-        self.assertScriptResultEquals(r'''$rsearch(test,[t)''', "")
-        self.assertScriptResultEquals(r'$rsearch(foo,foo|\(bar\))', "foo")
-        self.assertScriptResultEquals(r'$rsearch(quux,foo|\(bar\)|\(baz\)|quux)', "quux")
-        self.assertScriptResultEquals(r'$rsearch(foobar,foo\(?:\(baz\)|\(bar\)\))', "bar")
-        self.assertScriptResultEquals(
-            r'$rsearch(test \(disc 1\),\(?:\(?P<name>.+\)\\s+\)?\\\(disc \(?P<disc>\\d+\)\\\), disc)',
-            "1",
-        )
-        self.assertScriptResultEquals(
-            r'$rsearch(test \(disc 1\),\(?:\(?P<name>.+\)\\s+\)?\\\(disc \(?P<disc>\\d+\)\\\), name)',
-            "test",
-        )
-        self.assertScriptResultEquals(
-            r'$rsearch(\(disc 1\),\(?:\(?P<name>.+\)\\s+\)?\\\(disc \(?P<disc>\\d+\)\\\))',
-            "1",
-        )
-        self.assertScriptResultEquals(
-            r'$rsearch(\(disc 1\),\(?:\(?P<name>.+\)\\s+\)?\\\(disc \(?P<disc>\\d+\)\\\), name)',
-            "",
-        )
+    @subtest_cases(
+        "expression,expected",
+        [
+            (r"$rsearch(test \(disc 1\),\\\(disc \(\\d+\)\\\))", "1"),
+            (r"$rsearch(test \(disc 1\),\\\(disc \\d+\\\))", "(disc 1)"),
+            (r"$rsearch(test,x)", ""),
+            (r'''$rsearch(test,[t)''', ""),
+            (r'$rsearch(foo,foo|\(bar\))', "foo"),
+            (r'$rsearch(quux,foo|\(bar\)|\(baz\)|quux)', "quux"),
+            (r'$rsearch(foobar,foo\(?:\(baz\)|\(bar\)\))', "bar"),
+            (r'$rsearch(test \(disc 1\),\(?:\(?P<name>.+\)\\s+\)?\\\(disc \(?P<disc>\\d+\)\\\), disc)', "1"),
+            (r'$rsearch(test \(disc 1\),\(?:\(?P<name>.+\)\\s+\)?\\\(disc \(?P<disc>\\d+\)\\\), name)', "test"),
+            (r'$rsearch(\(disc 1\),\(?:\(?P<name>.+\)\\s+\)?\\\(disc \(?P<disc>\\d+\)\\\))', "1"),
+            (r'$rsearch(\(disc 1\),\(?:\(?P<name>.+\)\\s+\)?\\\(disc \(?P<disc>\\d+\)\\\), name)', ""),
+            # a group which does not exist gives an empty string
+            (r"$rsearch(test \(disc 1\),\\\(disc \(\\d+\)\\\),2)", ""),
+            (r"$rsearch(test \(disc 1\),\\\(disc \(\\d+\)\\\),nope)", ""),
+        ],
+    )
+    def test_cmd_rsearch(self, expression, expected):
+        self.assertScriptResultEquals(expression, expected)
 
     def test_arguments(self):
         self.assertTrue(self.parser.eval(r"$set(bleh,$rsearch(test \(disc 1\),\\\(disc \(\\d+\)\\\)))) $set(wer,1)"))
@@ -892,67 +947,115 @@ class ScriptParserTest(PicardTestCase):
         self.assertScriptResultEquals("$len(%unknown%)", "0")
         self._assert_arg_count_errors('len', 'exactly 1', ("$len()", "$len(abc,def)"))
 
-    def test_cmd_firstalphachar(self):
-        self.assertScriptResultEquals("$firstalphachar(abc)", "A")
-        self.assertScriptResultEquals("$firstalphachar(Abc)", "A")
-        self.assertScriptResultEquals("$firstalphachar(1abc)", "#")
-        self.assertScriptResultEquals("$firstalphachar(...abc)", "#")
-        self.assertScriptResultEquals("$firstalphachar(1abc,_)", "_")
-        self.assertScriptResultEquals("$firstalphachar(...abc,_)", "_")
-        self.assertScriptResultEquals("$firstalphachar(%unknown%)", "#")
-        self.assertScriptResultEquals("$firstalphachar(,_)", "_")
-        self.assertScriptResultEquals("$firstalphachar( abc)", "#")
+    @subtest_cases(
+        "expression,expected",
+        [
+            ("$firstalphachar(abc)", "A"),
+            ("$firstalphachar(Abc)", "A"),
+            ("$firstalphachar(1abc)", "#"),
+            ("$firstalphachar(...abc)", "#"),
+            ("$firstalphachar(1abc,_)", "_"),
+            ("$firstalphachar(...abc,_)", "_"),
+            ("$firstalphachar(%unknown%)", "#"),
+            ("$firstalphachar(,_)", "_"),
+            ("$firstalphachar( abc)", "#"),
+        ],
+    )
+    def test_cmd_firstalphachar(self, expression, expected):
+        self.assertScriptResultEquals(expression, expected)
+
+    def test_cmd_firstalphachar_arg_count(self):
         self._assert_arg_count_errors(
             'firstalphachar', 'between 1 and 2', ("$firstalphachar()", "$firstalphachar(abc,_,extra)")
         )
 
-    def test_cmd_initials(self):
-        self.assertScriptResultEquals("$initials(Abc def Ghi)", "AdG")
-        self.assertScriptResultEquals("$initials(Abc #def Ghi)", "AG")
-        self.assertScriptResultEquals("$initials(Abc 1def Ghi)", "AG")
-        self.assertScriptResultEquals("$initials(Abc)", "A")
-        self.assertScriptResultEquals("$initials(%unknown%)", "")
+    @subtest_cases(
+        "expression,expected",
+        [
+            ("$initials(Abc def Ghi)", "AdG"),
+            ("$initials(Abc #def Ghi)", "AG"),
+            ("$initials(Abc 1def Ghi)", "AG"),
+            ("$initials(Abc)", "A"),
+            ("$initials(%unknown%)", ""),
+            ("$initials(  a  b)", "ab"),
+        ],
+    )
+    def test_cmd_initials(self, expression, expected):
+        self.assertScriptResultEquals(expression, expected)
+
+    def test_cmd_initials_arg_count(self):
         self._assert_arg_count_errors('initials', 'exactly 1', ("$initials()", "$initials(abc,def)"))
 
-    def test_cmd_firstwords(self):
-        self.assertScriptResultEquals("$firstwords(Once upon a time,3)", "")
-        self.assertScriptResultEquals("$firstwords(Once upon a time,4)", "Once")
-        self.assertScriptResultEquals("$firstwords(Abc Def Ghi,11)", "Abc Def Ghi")
-        self.assertScriptResultEquals("$firstwords(Abc Def Ghi,12)", "Abc Def Ghi")
-        self.assertScriptResultEquals("$firstwords(Abc Def Ghi,7)", "Abc Def")
-        self.assertScriptResultEquals("$firstwords(Abc Def Ghi,8)", "Abc Def")
-        self.assertScriptResultEquals("$firstwords(Abc Def Ghi,6)", "Abc")
-        self.assertScriptResultEquals("$firstwords(Abc Def Ghi,0)", "")
-        self.assertScriptResultEquals("$firstwords(Abc Def Ghi,NaN)", "")
-        self.assertScriptResultEquals("$firstwords(Abc Def Ghi,)", "")
-        self.assertScriptResultEquals("$firstwords(Abc Def Ghi,-2)", "Abc Def")
-        self.assertScriptResultEquals("$firstwords(Abc Def Ghi,-50)", "")
-        # consecutive spaces between words don't leave trailing spaces
-        self.assertScriptResultEquals("$firstwords(Abc  Def,4)", "Abc")
-        self.assertScriptResultEquals("$firstwords(Abc  Def,5)", "Abc")
-        self.assertScriptResultEquals("$firstwords(Abc   Def Ghi,9)", "Abc   Def")
+    @subtest_cases(
+        "expression,expected",
+        [
+            ("$firstwords(Once upon a time,3)", ""),
+            ("$firstwords(Once upon a time,4)", "Once"),
+            ("$firstwords(Abc Def Ghi,11)", "Abc Def Ghi"),
+            ("$firstwords(Abc Def Ghi,12)", "Abc Def Ghi"),
+            ("$firstwords(Abc Def Ghi,7)", "Abc Def"),
+            ("$firstwords(Abc Def Ghi,8)", "Abc Def"),
+            ("$firstwords(Abc Def Ghi,6)", "Abc"),
+            ("$firstwords(Abc Def Ghi,0)", ""),
+            ("$firstwords(Abc Def Ghi,NaN)", ""),
+            ("$firstwords(Abc Def Ghi,)", ""),
+            ("$firstwords(,5)", ""),
+            # consecutive spaces between words don't leave trailing spaces
+            ("$firstwords(Abc  Def,4)", "Abc"),
+            ("$firstwords(Abc  Def,5)", "Abc"),
+            ("$firstwords(Abc   Def Ghi,9)", "Abc   Def"),
+            ("$firstwords(Abc Def Ghi,-2)", "Abc Def"),
+            ("$firstwords(Abc Def Ghi,-4)", "Abc Def"),
+            ("$firstwords(Abc Def Ghi,-5)", "Abc"),
+            ("$firstwords(Abc Def Ghi,-50)", ""),
+        ],
+    )
+    def test_cmd_firstwords(self, expression, expected):
+        self.assertScriptResultEquals(expression, expected)
 
-    def test_cmd_startswith(self):
-        self.assertScriptResultEquals("$startswith(abc,a)", "1")
-        self.assertScriptResultEquals("$startswith(abc,abc)", "1")
-        self.assertScriptResultEquals("$startswith(abc,)", "1")
-        self.assertScriptResultEquals("$startswith(abc,b)", "")
-        self.assertScriptResultEquals("$startswith(abc,Ab)", "")
+    @subtest_cases(
+        "expression,expected",
+        [
+            ("$startswith(abc,a)", "1"),
+            ("$startswith(abc,abc)", "1"),
+            ("$startswith(abc,)", "1"),
+            ("$startswith(abc,b)", ""),
+            ("$startswith(abc,Ab)", ""),
+        ],
+    )
+    def test_cmd_startswith(self, expression, expected):
+        self.assertScriptResultEquals(expression, expected)
 
-    def test_cmd_endswith(self):
-        self.assertScriptResultEquals("$endswith(abc,c)", "1")
-        self.assertScriptResultEquals("$endswith(abc,abc)", "1")
-        self.assertScriptResultEquals("$endswith(abc,)", "1")
-        self.assertScriptResultEquals("$endswith(abc,b)", "")
-        self.assertScriptResultEquals("$endswith(abc,bC)", "")
+    @subtest_cases(
+        "expression,expected",
+        [
+            ("$endswith(abc,c)", "1"),
+            ("$endswith(abc,abc)", "1"),
+            ("$endswith(abc,)", "1"),
+            ("$endswith(abc,b)", ""),
+            ("$endswith(abc,bC)", ""),
+        ],
+    )
+    def test_cmd_endswith(self, expression, expected):
+        self.assertScriptResultEquals(expression, expected)
 
-    def test_cmd_truncate(self):
-        self.assertScriptResultEquals("$truncate(abcdefg,0)", "")
-        self.assertScriptResultEquals("$truncate(abcdefg,7)", "abcdefg")
-        self.assertScriptResultEquals("$truncate(abcdefg,3)", "abc")
-        self.assertScriptResultEquals("$truncate(abcdefg,10)", "abcdefg")
-        self.assertScriptResultEquals("$truncate(abcdefg,)", "abcdefg")
-        self.assertScriptResultEquals("$truncate(abcdefg,NaN)", "abcdefg")
+    @subtest_cases(
+        "expression,expected",
+        [
+            ("$truncate(abcdefg,0)", ""),
+            ("$truncate(abcdefg,7)", "abcdefg"),
+            ("$truncate(abcdefg,3)", "abc"),
+            ("$truncate(abcdefg,10)", "abcdefg"),
+            ("$truncate(abcdefg,)", "abcdefg"),
+            ("$truncate(abcdefg,NaN)", "abcdefg"),
+            ("$truncate(abcdefg,-1)", "abcdef"),
+            ("$truncate(abcdefg,-10)", ""),
+            ("$truncate(abc def,4)", "abc"),
+            ("$truncate(abc   ,10)", "abc"),
+        ],
+    )
+    def test_cmd_truncate(self, expression, expected):
+        self.assertScriptResultEquals(expression, expected)
 
     def test_cmd_copy(self):
         context = Metadata()
@@ -1004,6 +1107,16 @@ class ScriptParserTest(PicardTestCase):
         self.parser.eval("$copymerge(target,source,keep)", context)
         self.assertEqual(self.parser.context.getall("target"), ["tag1", "tag2", "tag1", "tag2", "tag3", "tag2"])
 
+    def test_cmd_copymerge_keepdupes_any_non_empty_value(self):
+        # any non-empty value counts as set, including "0"
+        for value in ("0", "keep"):
+            with self.subTest(value=value):
+                context = Metadata()
+                context["target"] = ["tag1"]
+                context["source"] = ["tag1"]
+                self.parser.eval("$copymerge(target,source,%s)" % value, context)
+                self.assertEqual(self.parser.context.getall("target"), ["tag1", "tag1"])
+
     def test_cmd_copymerge_nonlist_keepdupes(self):
         context = Metadata()
         context["target"] = "targetval"
@@ -1011,21 +1124,29 @@ class ScriptParserTest(PicardTestCase):
         self.parser.eval("$copymerge(target,source,keep)", context)
         self.assertEqual(self.parser.context.getall("target"), ["targetval", "targetval"])
 
-    def test_cmd_eq_any(self):
-        self.assertScriptResultEquals("$eq_any(abc,def,ghi,jkl)", "")
-        self.assertScriptResultEquals("$eq_any(abc,def,ghi,jkl,abc)", "1")
-
-    def test_cmd_ne_all(self):
-        self.assertScriptResultEquals("$ne_all(abc,def,ghi,jkl)", "1")
-        self.assertScriptResultEquals("$ne_all(abc,def,ghi,jkl,abc)", "")
-
-    def test_cmd_eq_all(self):
-        self.assertScriptResultEquals("$eq_all(abc,abc,abc,abc)", "1")
-        self.assertScriptResultEquals("$eq_all(abc,abc,def,ghi)", "")
-
-    def test_cmd_ne_any(self):
-        self.assertScriptResultEquals("$ne_any(abc,abc,abc,abc)", "")
-        self.assertScriptResultEquals("$ne_any(abc,abc,def,ghi)", "1")
+    @subtest_cases(
+        "expression,expected",
+        [
+            # $eq_any
+            ("$eq_any(abc,def,ghi,jkl)", ""),
+            ("$eq_any(abc,def,ghi,jkl,abc)", "1"),
+            ("$eq_any(abc)", ""),
+            # $ne_all
+            ("$ne_all(abc,def,ghi,jkl)", "1"),
+            ("$ne_all(abc,def,ghi,jkl,abc)", ""),
+            ("$ne_all(abc)", "1"),
+            # $eq_all
+            ("$eq_all(abc,abc,abc,abc)", "1"),
+            ("$eq_all(abc,abc,def,ghi)", ""),
+            ("$eq_all(abc)", "1"),
+            # $ne_any
+            ("$ne_any(abc,abc,abc,abc)", ""),
+            ("$ne_any(abc,abc,def,ghi)", "1"),
+            ("$ne_any(abc)", ""),
+        ],
+    )
+    def test_any_all_comparison_functions(self, expression, expected):
+        self.assertScriptResultEquals(expression, expected)
 
     @subtest_cases(
         "func",
@@ -1034,41 +1155,64 @@ class ScriptParserTest(PicardTestCase):
     def test_variadic_cmd_requires_first_argument(self, func):
         self._assert_arg_count_errors(func, 'at least 1', (f"${func}()",))
 
-    def test_cmd_title(self):
-        self.assertScriptResultEquals("$title(abc Def g)", "Abc Def G")
-        self.assertScriptResultEquals("$title(Abc Def G)", "Abc Def G")
-        self.assertScriptResultEquals("$title(abc def g)", "Abc Def G")
-        self.assertScriptResultEquals("$title(#1abc 4def - g)", "#1abc 4def - G")
-        self.assertScriptResultEquals(r"$title(abcd \(efg hi jkl mno\))", "Abcd (Efg Hi Jkl Mno)")
-        self.assertScriptResultEquals("$title(...abcd)", "...Abcd")
-        self.assertScriptResultEquals("$title(a)", "A")
-        self.assertScriptResultEquals("$title(’a)", "’a")
-        self.assertScriptResultEquals("$title('a)", "'a")
-        self.assertScriptResultEquals("$title(l'a)", "L'a")
-        self.assertScriptResultEquals("$title(2'a)", "2'A")
-        self.assertScriptResultEquals(r"$title(%empty%)", "")
-        # Tests wrong number of arguments
+    @subtest_cases(
+        "expression,expected",
+        [
+            ("$title(abc Def g)", "Abc Def G"),
+            ("$title(Abc Def G)", "Abc Def G"),
+            ("$title(abc def g)", "Abc Def G"),
+            ("$title(#1abc 4def - g)", "#1abc 4def - G"),
+            (r"$title(abcd \(efg hi jkl mno\))", "Abcd (Efg Hi Jkl Mno)"),
+            ("$title(...abcd)", "...Abcd"),
+            ("$title(a)", "A"),
+            ("$title(’a)", "’a"),
+            ("$title('a)", "'a"),
+            ("$title(l'a)", "L'a"),
+            ("$title(2'a)", "2'A"),
+            # other characters are left unchanged
+            ("$title(hELLO wORLD)", "HELLO WORLD"),
+            (r"$title(%empty%)", ""),
+        ],
+    )
+    def test_cmd_title(self, expression, expected):
+        self.assertScriptResultEquals(expression, expected)
+
+    def test_cmd_title_arg_count(self):
         self._assert_arg_count_errors('title', 'exactly 1', ("$title()",))
 
-    def test_cmd_swapprefix(self):
-        self.assertScriptResultEquals("$swapprefix(A stitch in time)", "stitch in time, A")
-        self.assertScriptResultEquals("$swapprefix(The quick brown fox)", "quick brown fox, The")
-        self.assertScriptResultEquals("$swapprefix(How now brown cow)", "How now brown cow")
-        self.assertScriptResultEquals("$swapprefix(When the red red robin)", "When the red red robin")
-        self.assertScriptResultEquals("$swapprefix(A stitch in time,How,When,Who)", "A stitch in time")
-        self.assertScriptResultEquals("$swapprefix(The quick brown fox,How,When,Who)", "The quick brown fox")
-        self.assertScriptResultEquals("$swapprefix(How now brown cow,How,When,Who)", "now brown cow, How")
-        self.assertScriptResultEquals("$swapprefix(When the red red robin,How,When,Who)", "the red red robin, When")
-
-    def test_cmd_delprefix(self):
-        self.assertScriptResultEquals("$delprefix(A stitch in time)", "stitch in time")
-        self.assertScriptResultEquals("$delprefix(The quick brown fox)", "quick brown fox")
-        self.assertScriptResultEquals("$delprefix(How now brown cow)", "How now brown cow")
-        self.assertScriptResultEquals("$delprefix(When the red red robin)", "When the red red robin")
-        self.assertScriptResultEquals("$delprefix(A stitch in time,How,When,Who)", "A stitch in time")
-        self.assertScriptResultEquals("$delprefix(The quick brown fox,How,When,Who)", "The quick brown fox")
-        self.assertScriptResultEquals("$delprefix(How now brown cow,How,When,Who)", "now brown cow")
-        self.assertScriptResultEquals("$delprefix(When the red red robin,How,When,Who)", "the red red robin")
+    @subtest_cases(
+        "expression,expected",
+        [
+            # $swapprefix
+            ("$swapprefix(A stitch in time)", "stitch in time, A"),
+            ("$swapprefix(The quick brown fox)", "quick brown fox, The"),
+            ("$swapprefix(How now brown cow)", "How now brown cow"),
+            ("$swapprefix(When the red red robin)", "When the red red robin"),
+            ("$swapprefix(A stitch in time,How,When,Who)", "A stitch in time"),
+            ("$swapprefix(The quick brown fox,How,When,Who)", "The quick brown fox"),
+            ("$swapprefix(How now brown cow,How,When,Who)", "now brown cow, How"),
+            ("$swapprefix(When the red red robin,How,When,Who)", "the red red robin, When"),
+            # prefixes are case-sensitive and must be followed by whitespace
+            ("$swapprefix(the Beatles)", "the Beatles"),
+            ("$swapprefix(Theatre)", "Theatre"),
+            # leading and trailing whitespace is removed
+            ("$swapprefix(  The Beatles  )", "Beatles, The"),
+            # $delprefix
+            ("$delprefix(A stitch in time)", "stitch in time"),
+            ("$delprefix(The quick brown fox)", "quick brown fox"),
+            ("$delprefix(How now brown cow)", "How now brown cow"),
+            ("$delprefix(When the red red robin)", "When the red red robin"),
+            ("$delprefix(A stitch in time,How,When,Who)", "A stitch in time"),
+            ("$delprefix(The quick brown fox,How,When,Who)", "The quick brown fox"),
+            ("$delprefix(How now brown cow,How,When,Who)", "now brown cow"),
+            ("$delprefix(When the red red robin,How,When,Who)", "the red red robin"),
+            ("$delprefix(the Beatles)", "the Beatles"),
+            ("$delprefix(Theatre)", "Theatre"),
+            ("$delprefix(  The Beatles  )", "Beatles"),
+        ],
+    )
+    def test_prefix_functions(self, expression, expected):
+        self.assertScriptResultEquals(expression, expected)
 
     def test_default_filenaming(self):
         context = Metadata()
@@ -1396,40 +1540,51 @@ class ScriptParserTest(PicardTestCase):
         self.assertRaises(ScriptSyntaxError, self.parser.eval, '$lower(()')
         self.assertRaises(ScriptSyntaxError, self.parser.eval, r'\x')
 
-    def test_cmd_find(self):
+    @staticmethod
+    def _find_context():
         context = Metadata()
         context["foo"] = "First:A; Second:B; Third:C"
         context["bar"] = ["First:A", "Second:B", "Third:C"]
         context["baz"] = "Second"
         context["err"] = "Forth"
-        # Tests with context
-        self.assertScriptResultEquals("$find(%foo%,%baz%)", "9", context)
-        self.assertScriptResultEquals("$find(%bar%,%baz%)", "9", context)
-        self.assertScriptResultEquals("$find(%foo%,%bar%)", "0", context)
-        self.assertScriptResultEquals("$find(%bar%,%foo%)", "0", context)
-        self.assertScriptResultEquals("$find(%foo%,%err%)", "", context)
-        # Tests with static input
-        self.assertScriptResultEquals("$find(abcdef,c)", "2", context)
-        self.assertScriptResultEquals("$find(abcdef,cd)", "2", context)
-        self.assertScriptResultEquals("$find(abcdef,g)", "", context)
-        # Tests ends of string
-        self.assertScriptResultEquals("$find(abcdef,a)", "0", context)
-        self.assertScriptResultEquals("$find(abcdef,ab)", "0", context)
-        self.assertScriptResultEquals("$find(abcdef,f)", "5", context)
-        self.assertScriptResultEquals("$find(abcdef,ef)", "4", context)
-        # Tests case sensitivity
-        self.assertScriptResultEquals("$find(abcdef,C)", "", context)
-        # Tests no characters processed as wildcards
-        self.assertScriptResultEquals("$find(abcdef,.f)", "", context)
-        self.assertScriptResultEquals("$find(abcdef,?f)", "", context)
-        self.assertScriptResultEquals("$find(abcdef,*f)", "", context)
-        self.assertScriptResultEquals("$find(abc.ef,cde)", "", context)
-        self.assertScriptResultEquals("$find(abc?ef,cde)", "", context)
-        self.assertScriptResultEquals("$find(abc*ef,cde)", "", context)
-        # Tests missing inputs
-        self.assertScriptResultEquals("$find(,c)", "", context)
-        self.assertScriptResultEquals("$find(abcdef,)", "0", context)
-        # Tests wrong number of arguments
+        return context
+
+    @subtest_cases(
+        "expression,expected",
+        [
+            # Tests with context
+            ("$find(%foo%,%baz%)", "9"),
+            ("$find(%bar%,%baz%)", "9"),
+            ("$find(%foo%,%bar%)", "0"),
+            ("$find(%bar%,%foo%)", "0"),
+            ("$find(%foo%,%err%)", ""),
+            # Tests with static input
+            ("$find(abcdef,c)", "2"),
+            ("$find(abcdef,cd)", "2"),
+            ("$find(abcdef,g)", ""),
+            # Tests ends of string
+            ("$find(abcdef,a)", "0"),
+            ("$find(abcdef,ab)", "0"),
+            ("$find(abcdef,f)", "5"),
+            ("$find(abcdef,ef)", "4"),
+            # Tests case sensitivity
+            ("$find(abcdef,C)", ""),
+            # Tests no characters processed as wildcards
+            ("$find(abcdef,.f)", ""),
+            ("$find(abcdef,?f)", ""),
+            ("$find(abcdef,*f)", ""),
+            ("$find(abc.ef,cde)", ""),
+            ("$find(abc?ef,cde)", ""),
+            ("$find(abc*ef,cde)", ""),
+            # Tests missing inputs
+            ("$find(,c)", ""),
+            ("$find(abcdef,)", "0"),
+        ],
+    )
+    def test_cmd_find(self, expression, expected):
+        self.assertScriptResultEquals(expression, expected, self._find_context())
+
+    def test_cmd_find_arg_count(self):
         self._assert_arg_count_errors('find', 'exactly 2', ("$find(abcdef)",))
 
     def test_cmd_reverse(self):
@@ -1444,76 +1599,102 @@ class ScriptParserTest(PicardTestCase):
         # Tests with missing input
         self._assert_arg_count_errors('reverse', 'exactly 1', ("$reverse()",))
 
-    def test_cmd_substr(self):
+    @staticmethod
+    def _substr_context():
         context = Metadata()
         context["foo"] = "One; Two; Three"
         context["bar"] = ["One", "Two", "Three"]
         context["start"] = '5'
         context["end"] = '9'
-        # Tests with context
-        self.assertScriptResultEquals("$substr(%foo%,%start%,%end%)", "Two;", context)
-        self.assertScriptResultEquals("$substr(%bar%,%start%,%end%)", "Two;", context)
-        # Tests with static input
-        self.assertScriptResultEquals("$substr(One; Two; Three,5,9)", "Two;", context)
-        # Tests ends of string
-        self.assertScriptResultEquals("$substr(One; Two; Three,0,4)", "One;", context)
-        self.assertScriptResultEquals("$substr(One; Two; Three,10,15)", "Three", context)
-        # Tests negative index inputs
-        self.assertScriptResultEquals("$substr(One; Two; Three,-15,4)", "One;", context)
-        self.assertScriptResultEquals("$substr(One; Two; Three,-5,15)", "Three", context)
-        self.assertScriptResultEquals("$substr(One; Two; Three,-10,8)", "Two", context)
-        self.assertScriptResultEquals("$substr(One; Two; Three,5,-7)", "Two", context)
-        # Tests overrun ends of string
-        self.assertScriptResultEquals("$substr(One; Two; Three,10,25)", "Three", context)
-        self.assertScriptResultEquals("$substr(One; Two; Three,-25,4)", "One;", context)
-        self.assertScriptResultEquals("$substr(One; Two; Three,-5,25)", "Three", context)
-        # Tests invalid ranges (end < start, end = start)
-        self.assertScriptResultEquals("$substr(One; Two; Three,10,9)", "", context)
-        self.assertScriptResultEquals("$substr(One; Two; Three,10,10)", "", context)
-        # Tests invalid index inputs
-        self.assertScriptResultEquals("$substr(One; Two; Three,10-1,4)", "One;", context)
-        self.assertScriptResultEquals("$substr(One; Two; Three,10,4+2)", "Three", context)
-        self.assertScriptResultEquals("$substr(One; Two; Three,10-1,4+2)", "One; Two; Three", context)
-        self.assertScriptResultEquals("$substr(One; Two; Three,a,4)", "One;", context)
-        self.assertScriptResultEquals("$substr(One; Two; Three,0,b)", "One; Two; Three", context)
-        self.assertScriptResultEquals("$substr(One; Two; Three,a,b)", "One; Two; Three", context)
-        # # Tests with missing input
-        self.assertScriptResultEquals("$substr(One; Two; Three,,4)", "One;", context)
-        self.assertScriptResultEquals("$substr(One; Two; Three,10)", "Three", context)
-        self.assertScriptResultEquals("$substr(One; Two; Three,10,)", "Three", context)
-        self.assertScriptResultEquals("$substr(One; Two; Three,)", "One; Two; Three", context)
-        self.assertScriptResultEquals("$substr(One; Two; Three,,)", "One; Two; Three", context)
-        # Tests with missing input
+        return context
+
+    @subtest_cases(
+        "expression,expected",
+        [
+            # Tests with context
+            ("$substr(%foo%,%start%,%end%)", "Two;"),
+            ("$substr(%bar%,%start%,%end%)", "Two;"),
+            # Tests with static input
+            ("$substr(One; Two; Three,5,9)", "Two;"),
+            # Tests ends of string
+            ("$substr(One; Two; Three,0,4)", "One;"),
+            # Tests non-integer indexes, handled as if they were blank
+            ("$substr(One; Two; Three,x)", "One; Two; Three"),
+            ("$substr(One; Two; Three,0,x)", "One; Two; Three"),
+            ("$substr(One; Two; Three,10,15)", "Three"),
+            # Tests negative index inputs
+            ("$substr(One; Two; Three,-15,4)", "One;"),
+            ("$substr(One; Two; Three,-5,15)", "Three"),
+            ("$substr(One; Two; Three,-10,8)", "Two"),
+            ("$substr(One; Two; Three,5,-7)", "Two"),
+            # Tests overrun ends of string
+            ("$substr(One; Two; Three,10,25)", "Three"),
+            ("$substr(One; Two; Three,-25,4)", "One;"),
+            ("$substr(One; Two; Three,-5,25)", "Three"),
+            # Tests invalid ranges (end < start, end = start)
+            ("$substr(One; Two; Three,10,9)", ""),
+            ("$substr(One; Two; Three,10,10)", ""),
+            # Tests invalid index inputs
+            ("$substr(One; Two; Three,10-1,4)", "One;"),
+            ("$substr(One; Two; Three,10,4+2)", "Three"),
+            ("$substr(One; Two; Three,10-1,4+2)", "One; Two; Three"),
+            ("$substr(One; Two; Three,a,4)", "One;"),
+            ("$substr(One; Two; Three,0,b)", "One; Two; Three"),
+            ("$substr(One; Two; Three,a,b)", "One; Two; Three"),
+            # # Tests with missing input
+            ("$substr(One; Two; Three,,4)", "One;"),
+            ("$substr(One; Two; Three,10)", "Three"),
+            ("$substr(One; Two; Three,10,)", "Three"),
+            ("$substr(One; Two; Three,)", "One; Two; Three"),
+            ("$substr(One; Two; Three,,)", "One; Two; Three"),
+            # Tests with missing input
+        ],
+    )
+    def test_cmd_substr(self, expression, expected):
+        self.assertScriptResultEquals(expression, expected, self._substr_context())
+
+    def test_cmd_substr_arg_count(self):
         self._assert_arg_count_errors('substr', 'between 2 and 3', ("$substr()", "$substr(abc)", "$substr(abc,0,,)"))
 
-    def test_cmd_getmulti(self):
+    @staticmethod
+    def _getmulti_context():
         context = Metadata()
         context["foo"] = ["First:A", "Second:B", "Third:C"]
         context["index"] = "1"
-        # Tests with context
-        self.assertScriptResultEquals("$getmulti(%foo%,%index%)", "Second:B", context)
-        # Tests with static inputs
-        self.assertScriptResultEquals("$getmulti(First:A; Second:B; Third:C,0)", "First:A", context)
-        self.assertScriptResultEquals("$getmulti(First:A; Second:B; Third:C,1)", "Second:B", context)
-        # Tests separator override
-        self.assertScriptResultEquals("$getmulti(%foo%,1,:)", "A; Second", context)
-        self.assertScriptResultEquals("$getmulti(First:A; Second:B; Third:C,1,:)", "A; Second", context)
-        # Tests negative index values
-        self.assertScriptResultEquals("$getmulti(First:A; Second:B; Third:C,-1)", "Third:C", context)
-        self.assertScriptResultEquals("$getmulti(First:A; Second:B; Third:C,-2)", "Second:B", context)
-        self.assertScriptResultEquals("$getmulti(First:A; Second:B; Third:C,-3)", "First:A", context)
-        # Tests out of range index values
-        self.assertScriptResultEquals("$getmulti(First:A; Second:B; Third:C,10)", "", context)
-        self.assertScriptResultEquals("$getmulti(First:A; Second:B; Third:C,-4)", "", context)
-        # Tests invalid index values
-        self.assertScriptResultEquals("$getmulti(,0)", "", context)
-        self.assertScriptResultEquals("$getmulti(First:A; Second:B; Third:C,)", "", context)
-        self.assertScriptResultEquals("$getmulti(First:A; Second:B; Third:C,10+1)", "", context)
-        self.assertScriptResultEquals("$getmulti(First:A; Second:B; Third:C,a)", "", context)
-        # Tests with missing inputs
-        self.assertScriptResultEquals("$getmulti(,0)", "", context)
-        self.assertScriptResultEquals("$getmulti(First:A; Second:B; Third:C,)", "", context)
-        # Tests with invalid number of arguments
+        return context
+
+    @subtest_cases(
+        "expression,expected",
+        [
+            # Tests with context
+            ("$getmulti(%foo%,%index%)", "Second:B"),
+            # Tests with static inputs
+            ("$getmulti(First:A; Second:B; Third:C,0)", "First:A"),
+            ("$getmulti(First:A; Second:B; Third:C,1)", "Second:B"),
+            # Tests separator override
+            ("$getmulti(%foo%,1,:)", "A; Second"),
+            ("$getmulti(First:A; Second:B; Third:C,1,:)", "A; Second"),
+            # Tests negative index values
+            ("$getmulti(First:A; Second:B; Third:C,-1)", "Third:C"),
+            ("$getmulti(First:A; Second:B; Third:C,-2)", "Second:B"),
+            ("$getmulti(First:A; Second:B; Third:C,-3)", "First:A"),
+            # Tests out of range index values
+            ("$getmulti(First:A; Second:B; Third:C,10)", ""),
+            ("$getmulti(First:A; Second:B; Third:C,-4)", ""),
+            # Tests invalid index values
+            ("$getmulti(,0)", ""),
+            ("$getmulti(First:A; Second:B; Third:C,)", ""),
+            ("$getmulti(First:A; Second:B; Third:C,10+1)", ""),
+            ("$getmulti(First:A; Second:B; Third:C,a)", ""),
+            # Tests with missing inputs
+            ("$getmulti(,0)", ""),
+            ("$getmulti(First:A; Second:B; Third:C,)", ""),
+        ],
+    )
+    def test_cmd_getmulti(self, expression, expected):
+        self.assertScriptResultEquals(expression, expected, self._getmulti_context())
+
+    def test_cmd_getmulti_arg_count(self):
         self._assert_arg_count_errors(
             'getmulti', 'between 2 and 3', ("$getmulti()", "$getmulti(abc)", "$getmulti(abc,0,; ,extra)")
         )
@@ -2127,106 +2308,121 @@ class ScriptParserTest(PicardTestCase):
             'languagename', 'between 1 and 2', ("$languagename()", "$languagename(eng,,Extra)")
         )
 
-    def test_cmd_year(self):
-        context = Metadata()
-        context["foo"] = "07.21.2021"
-        context["bar"] = "mdy"
-
-        # Test with default values
-        self.assertScriptResultEquals("$year(2021 07 21)", "2021", context)
-        self.assertScriptResultEquals("$year(2021.07.21)", "2021", context)
-        self.assertScriptResultEquals("$year(2021-07-21)", "2021", context)
-        self.assertScriptResultEquals("$year(21-07-21)", "21", context)
-
-        # Test with overrides specified
-        self.assertScriptResultEquals("$year(%foo%,%bar%)", "2021", context)
-
-        # Test with invalid overrides
-        self.assertScriptResultEquals("$year(2021-07-21,myd)", "2021", context)
-
-        # Test missing elements
-        self.assertScriptResultEquals("$year(,)", "", context)
-        self.assertScriptResultEquals("$year(07-21,mdy)", "", context)
-        self.assertScriptResultEquals("$year(21-07,dmy)", "", context)
-
-        # Tests with invalid number of arguments
-        self._assert_arg_count_errors('year', 'between 1 and 2', ("$year()", "$year(2021-07-21,,)"))
-
-    def test_cmd_month(self):
-        context = Metadata()
-        context["foo"] = "07.21.2021"
-        context["bar"] = "mdy"
-
-        # Test with default values
-        self.assertScriptResultEquals("$month(2021 07 21)", "07", context)
-        self.assertScriptResultEquals("$month(2021.07.21)", "07", context)
-        self.assertScriptResultEquals("$month(2021-07-21)", "07", context)
-        self.assertScriptResultEquals("$month(2021-7-21)", "7", context)
-
-        # Test with overrides specified
-        self.assertScriptResultEquals("$month(%foo%,%bar%)", "07", context)
-
-        # Test with invalid overrides
-        self.assertScriptResultEquals("$month(2021-07-21,myd)", "07", context)
-
-        # Test missing elements
-        self.assertScriptResultEquals("$month(,)", "", context)
-        self.assertScriptResultEquals("$month(-21-2021,mdy)", "", context)
-
-        # Tests with invalid number of arguments
-        self._assert_arg_count_errors('month', 'between 1 and 2', ("$month()", "$month(2021-07-21,,)"))
-
-    def test_cmd_day(self):
-        context = Metadata()
-        context["foo"] = "07.21.2021"
-        context["bar"] = "mdy"
-
-        # Test with default values
-        self.assertScriptResultEquals("$day(2021 07 21)", "21", context)
-        self.assertScriptResultEquals("$day(2021.07.21)", "21", context)
-        self.assertScriptResultEquals("$day(2021-07-21)", "21", context)
-        self.assertScriptResultEquals("$day(2021-07-2)", "2", context)
-
-        # Test with overrides specified
-        self.assertScriptResultEquals("$day(%foo%,%bar%)", "21", context)
-
-        # Test with invalid overrides
-        self.assertScriptResultEquals("$day(2021-07-21,myd)", "21", context)
-
-        # Test missing elements
-        self.assertScriptResultEquals("$day(,)", "", context)
-        self.assertScriptResultEquals("$day(-07-2021,dmy)", "", context)
-
-        # Tests with invalid number of arguments
-        self._assert_arg_count_errors('day', 'between 1 and 2', ("$day()", "$day(2021-07-21,,)"))
-
-    def test_cmd_dateformat(self):
+    @staticmethod
+    def _date_context():
         context = Metadata()
         context["foo"] = "07.21.2021"
         context["bar"] = "mdy"
         context["format"] = "%Y.%m.%d"
+        return context
 
-        # Test with default values
-        self.assertScriptResultEquals("$dateformat(2021 07 21)", "2021-07-21", context)
-        self.assertScriptResultEquals("$dateformat(2021.07.21)", "2021-07-21", context)
-        self.assertScriptResultEquals("$dateformat(2021-07-21)", "2021-07-21", context)
-        self.assertScriptResultEquals("$dateformat(2021-7-21)", "2021-07-21", context)
+    @subtest_cases(
+        "expression,expected",
+        [
+            # Test with default values
+            ("$year(2021 07 21)", "2021"),
+            ("$year(2021.07.21)", "2021"),
+            ("$year(2021-07-21)", "2021"),
+            ("$year(21-07-21)", "21"),
+            # Test with overrides specified
+            ("$year(%foo%,%bar%)", "2021"),
+            # Test with invalid overrides
+            ("$year(2021-07-21,myd)", "2021"),
+            # Test missing elements
+            ("$year(,)", ""),
+            ("$year(07-21,mdy)", ""),
+            ("$year(21-07,dmy)", ""),
+            # the date is split on non-digits but not validated
+            ("$year(2020-13-45)", "2020"),
+            ("$year(abc)", ""),
+            ("$year(foo)", ""),
+        ],
+    )
+    def test_cmd_year(self, expression, expected):
+        self.assertScriptResultEquals(expression, expected, self._date_context())
 
-        # Test with overrides specified
-        self.assertScriptResultEquals("$dateformat(%foo%,%format%,%bar%)", "2021.07.21", context)
+    def test_cmd_year_arg_count(self):
+        self._assert_arg_count_errors('year', 'between 1 and 2', ("$year()", "$year(2021-07-21,,)"))
 
-        # Test with invalid overrides
-        self.assertScriptResultEquals("$dateformat(2021-07-21,,myd)", "2021-07-21", context)
-        self.assertScriptResultEquals("$dateformat(2021-07-21,,dmy)", "", context)
-        self.assertScriptResultEquals("$dateformat(2021-07-21,,mdy)", "", context)
-        self.assertScriptResultEquals("$dateformat(2021-July-21)", "", context)
-        self.assertScriptResultEquals("$dateformat(2021)", "", context)
-        self.assertScriptResultEquals("$dateformat(2021-07)", "", context)
+    @subtest_cases(
+        "expression,expected",
+        [
+            # Test with default values
+            ("$month(2021 07 21)", "07"),
+            ("$month(2021.07.21)", "07"),
+            ("$month(2021-07-21)", "07"),
+            ("$month(2021-7-21)", "7"),
+            # Test with overrides specified
+            ("$month(%foo%,%bar%)", "07"),
+            # Test with invalid overrides
+            ("$month(2021-07-21,myd)", "07"),
+            # Test missing elements
+            ("$month(,)", ""),
+            ("$month(-21-2021,mdy)", ""),
+            # The date is split on non-digits but not validated
+            ("$month(2020-13-45)", "13"),
+            ("$month(2000)", ""),
+        ],
+    )
+    def test_cmd_month(self, expression, expected):
+        self.assertScriptResultEquals(expression, expected, self._date_context())
 
-        # Test missing elements
-        self.assertScriptResultEquals("$dateformat(,)", "", context)
+    def test_cmd_month_arg_count(self):
+        self._assert_arg_count_errors('month', 'between 1 and 2', ("$month()", "$month(2021-07-21,,)"))
 
-        # Tests with invalid number of arguments
+    @subtest_cases(
+        "expression,expected",
+        [
+            # Test with default values
+            ("$day(2021 07 21)", "21"),
+            ("$day(2021.07.21)", "21"),
+            ("$day(2021-07-21)", "21"),
+            ("$day(2021-07-2)", "2"),
+            # Test with overrides specified
+            ("$day(%foo%,%bar%)", "21"),
+            # Test with invalid overrides
+            ("$day(2021-07-21,myd)", "21"),
+            # Test missing elements
+            ("$day(,)", ""),
+            ("$day(-07-2021,dmy)", ""),
+            # The date is split on non-digits but not validated
+            ("$day(2020-13-45)", "45"),
+            ("$day(2020)", ""),
+            ("$day(foo)", ""),
+            ("$day(2000-01-aa)", ""),
+        ],
+    )
+    def test_cmd_day(self, expression, expected):
+        self.assertScriptResultEquals(expression, expected, self._date_context())
+
+    def test_cmd_day_arg_count(self):
+        self._assert_arg_count_errors('day', 'between 1 and 2', ("$day()", "$day(2021-07-21,,)"))
+
+    @subtest_cases(
+        "expression,expected",
+        [
+            # Test with default values
+            ("$dateformat(2021 07 21)", "2021-07-21"),
+            ("$dateformat(2021.07.21)", "2021-07-21"),
+            ("$dateformat(2021-07-21)", "2021-07-21"),
+            ("$dateformat(2021-7-21)", "2021-07-21"),
+            # Test with overrides specified
+            ("$dateformat(%foo%,%format%,%bar%)", "2021.07.21"),
+            # Test with invalid overrides
+            ("$dateformat(2021-07-21,,myd)", "2021-07-21"),
+            ("$dateformat(2021-07-21,,dmy)", ""),
+            ("$dateformat(2021-07-21,,mdy)", ""),
+            ("$dateformat(2021-July-21)", ""),
+            ("$dateformat(2021)", ""),
+            ("$dateformat(2021-07)", ""),
+            # Test missing elements
+            ("$dateformat(,)", ""),
+        ],
+    )
+    def test_cmd_dateformat(self, expression, expected):
+        self.assertScriptResultEquals(expression, expected, self._date_context())
+
+    def test_cmd_dateformat_arg_count(self):
         self._assert_arg_count_errors('dateformat', 'between 1 and 3', ("$dateformat()", "$dateformat(2021-07-21,,,)"))
 
     def test_cmd_is_multi(self):
@@ -2371,150 +2567,142 @@ class ScriptParserTest(PicardTestCase):
         context["genre"] = ["Pop", "Rock", "Pop Punk", "Jazz"]
         return context
 
-    def test_cmd_min(self):
-        # Test "text" processing
-        self.assertScriptResultEquals("$min(text,abc)", "abc")
-        self.assertScriptResultEquals("$min(text,abc,abcd,ac)", "abc")
-        self.assertScriptResultEquals("$min(text,ac,abcd,abc)", "abc")
-        self.assertScriptResultEquals("$min(text,,a)", "")
-        self.assertScriptResultEquals("$min(text,a,)", "")
-        self.assertScriptResultEquals("$min(text,,)", "")
+    @subtest_cases(
+        "expression,expected",
+        [
+            # Test "text" processing
+            ("$min(text,abc)", "abc"),
+            ("$min(text,abc,abcd,ac)", "abc"),
+            ("$min(text,ac,abcd,abc)", "abc"),
+            ("$min(text,,a)", ""),
+            ("$min(text,a,)", ""),
+            ("$min(text,,)", ""),
+            # Test date type arguments using "text" processing
+            ("$min(text,2020-01-01)", "2020-01-01"),
+            ("$min(text,2020-01-01,2020-01-02,2020-02)", "2020-01-01"),
+            ("$min(text,2020-02,2020-01-02,2020-01-01)", "2020-01-01"),
+            # Test "int" processing
+            ("$min(int,1)", "1"),
+            ("$min(int,2,3)", "2"),
+            ("$min(int,2,1,3)", "1"),
+            ("$min(int,2,1,3.1)", ""),
+            ("$min(int,2,1,a)", ""),
+            ("$min(int,2,,1)", ""),
+            ("$min(int,2,1,)", ""),
+            # Test "float" processing
+            ("$min(float,1)", "1.0"),
+            ("$min(float,2,3)", "2.0"),
+            ("$min(float,2,1,3)", "1.0"),
+            ("$min(float,2,1.1,3)", "1.1"),
+            ("$min(float,1.11,1.1,1.111)", "1.1"),
+            ("$min(float,2,1,a)", ""),
+            ("$min(float,2,,1)", ""),
+            ("$min(float,2,1,)", ""),
+            # Test 'nocase' processing
+            ("$min(nocase,a,B)", "a"),
+            ("$min(nocase,c,A,b)", "A"),
+            # Test case sensitive arguments with 'text' processing
+            ("$min(text,A,a)", "A"),
+            ("$min(text,a,B)", "B"),
+            # Test multi-value arguments
+            ("$setmulti(mv,y; z; x)$min(text,%mv%)", "x"),
+            ("$setmulti(mv,y; z; x)$min(text,a,%mv%)", "a"),
+            ("$min(text,y; z; x)", "x"),
+            ("$min(text,a,y; z; x)", "a"),
+            ("$min(int,5,4; 6; 3)", "3"),
+            ("$min(float,5.9,4.2; 6; 3.35)", "3.35"),
+            # Test 'auto' processing
+            ("$min(,1,2)", "1"),
+            ("$min(,2,1)", "1"),
+            ("$min(auto,1,2)", "1"),
+            ("$min(auto,2,1)", "1"),
+            ("$min(,1,2.1)", "1.0"),
+            ("$min(,2.1,1)", "1.0"),
+            ("$min(auto,1,2.1)", "1.0"),
+            ("$min(auto,2.1,1)", "1.0"),
+            ("$min(,2.1,1,a)", "1"),
+            ("$min(auto,2.1,1,a)", "1"),
+            ("$min(,a,A)", "A"),
+            ("$min(,A,a)", "A"),
+            ("$min(auto,a,A)", "A"),
+            ("$min(auto,A,a)", "A"),
+            # Test invalid processing types
+            ("$min(unknown,a,B)", ""),
+        ],
+    )
+    def test_cmd_min(self, expression, expected):
+        self.assertScriptResultEquals(expression, expected)
 
-        # Test date type arguments using "text" processing
-        self.assertScriptResultEquals("$min(text,2020-01-01)", "2020-01-01")
-        self.assertScriptResultEquals("$min(text,2020-01-01,2020-01-02,2020-02)", "2020-01-01")
-        self.assertScriptResultEquals("$min(text,2020-02,2020-01-02,2020-01-01)", "2020-01-01")
-
-        # Test "int" processing
-        self.assertScriptResultEquals("$min(int,1)", "1")
-        self.assertScriptResultEquals("$min(int,2,3)", "2")
-        self.assertScriptResultEquals("$min(int,2,1,3)", "1")
-        self.assertScriptResultEquals("$min(int,2,1,3.1)", "")
-        self.assertScriptResultEquals("$min(int,2,1,a)", "")
-        self.assertScriptResultEquals("$min(int,2,,1)", "")
-        self.assertScriptResultEquals("$min(int,2,1,)", "")
-
-        # Test "float" processing
-        self.assertScriptResultEquals("$min(float,1)", "1.0")
-        self.assertScriptResultEquals("$min(float,2,3)", "2.0")
-        self.assertScriptResultEquals("$min(float,2,1,3)", "1.0")
-        self.assertScriptResultEquals("$min(float,2,1.1,3)", "1.1")
-        self.assertScriptResultEquals("$min(float,1.11,1.1,1.111)", "1.1")
-        self.assertScriptResultEquals("$min(float,2,1,a)", "")
-        self.assertScriptResultEquals("$min(float,2,,1)", "")
-        self.assertScriptResultEquals("$min(float,2,1,)", "")
-
-        # Test 'nocase' processing
-        self.assertScriptResultEquals("$min(nocase,a,B)", "a")
-        self.assertScriptResultEquals("$min(nocase,c,A,b)", "A")
-
-        # Test case sensitive arguments with 'text' processing
-        self.assertScriptResultEquals("$min(text,A,a)", "A")
-        self.assertScriptResultEquals("$min(text,a,B)", "B")
-
-        # Test multi-value arguments
-        context = Metadata()
-        context['mv'] = ['y', 'z', 'x']
-        self.assertScriptResultEquals("$min(text,%mv%)", "x", context)
-        self.assertScriptResultEquals("$min(text,a,%mv%)", "a", context)
-        self.assertScriptResultEquals("$min(text,y; z; x)", "x")
-        self.assertScriptResultEquals("$min(text,a,y; z; x)", "a")
-        self.assertScriptResultEquals("$min(int,5,4; 6; 3)", "3")
-        self.assertScriptResultEquals("$min(float,5.9,4.2; 6; 3.35)", "3.35")
-
-        # Test 'auto' processing
-        self.assertScriptResultEquals("$min(,1,2)", "1")
-        self.assertScriptResultEquals("$min(,2,1)", "1")
-        self.assertScriptResultEquals("$min(auto,1,2)", "1")
-        self.assertScriptResultEquals("$min(auto,2,1)", "1")
-        self.assertScriptResultEquals("$min(,1,2.1)", "1.0")
-        self.assertScriptResultEquals("$min(,2.1,1)", "1.0")
-        self.assertScriptResultEquals("$min(auto,1,2.1)", "1.0")
-        self.assertScriptResultEquals("$min(auto,2.1,1)", "1.0")
-        self.assertScriptResultEquals("$min(,2.1,1,a)", "1")
-        self.assertScriptResultEquals("$min(auto,2.1,1,a)", "1")
-        self.assertScriptResultEquals("$min(,a,A)", "A")
-        self.assertScriptResultEquals("$min(,A,a)", "A")
-        self.assertScriptResultEquals("$min(auto,a,A)", "A")
-        self.assertScriptResultEquals("$min(auto,A,a)", "A")
-
-        # Test invalid processing types
-        self.assertScriptResultEquals("$min(unknown,a,B)", "")
-
-        # Tests with invalid number of arguments
+    def test_cmd_min_arg_count(self):
         self._assert_arg_count_errors('min', 'at least 2', ("$min()", "$min(text)"))
 
-    def test_cmd_max(self):
-        # Test "text" processing
-        self.assertScriptResultEquals("$max(text,abc)", "abc")
-        self.assertScriptResultEquals("$max(text,abc,abcd,ac)", "ac")
-        self.assertScriptResultEquals("$max(text,ac,abcd,abc)", "ac")
-        self.assertScriptResultEquals("$max(text,,a)", "a")
-        self.assertScriptResultEquals("$max(text,a,)", "a")
-        self.assertScriptResultEquals("$max(text,,)", "")
+    @subtest_cases(
+        "expression,expected",
+        [
+            # Test "text" processing
+            ("$max(text,abc)", "abc"),
+            ("$max(text,abc,abcd,ac)", "ac"),
+            ("$max(text,ac,abcd,abc)", "ac"),
+            ("$max(text,,a)", "a"),
+            ("$max(text,a,)", "a"),
+            ("$max(text,,)", ""),
+            # Test date type arguments using "text" processing
+            ("$max(text,2020-01-01)", "2020-01-01"),
+            ("$max(text,2020-01-01,2020-01-02,2020-02)", "2020-02"),
+            ("$max(text,2020-02,2020-01-02,2020-01-01)", "2020-02"),
+            # Test "int" processing
+            ("$max(int,1)", "1"),
+            ("$max(int,2,3)", "3"),
+            ("$max(int,2,1,3)", "3"),
+            ("$max(int,2,1,3.1)", ""),
+            ("$max(int,2,1,a)", ""),
+            ("$max(int,2,,1)", ""),
+            ("$max(int,2,1,)", ""),
+            # Test "float" processing
+            ("$max(float,1)", "1.0"),
+            ("$max(float,2,3)", "3.0"),
+            ("$max(float,2,1.1,3)", "3.0"),
+            ("$max(float,2,1,3.1)", "3.1"),
+            ("$max(float,2.1,2.11,2.111)", "2.111"),
+            ("$max(float,2,1,a)", ""),
+            ("$max(float,2,,1)", ""),
+            ("$max(float,2,1,)", ""),
+            # Test 'nocase' processing
+            ("$max(nocase,a,B)", "B"),
+            ("$max(nocase,c,a,B)", "c"),
+            # Test case sensitive arguments with 'text' processing
+            ("$max(text,A,a)", "a"),
+            ("$max(text,a,B)", "a"),
+            # Test multi-value arguments
+            ("$setmulti(mv,y; z; x)$max(text,%mv%)", "z"),
+            ("$setmulti(mv,y; z; x)$max(text,a,%mv%)", "z"),
+            ("$max(text,y; z; x)", "z"),
+            ("$max(text,a,y; z; x)", "z"),
+            ("$max(int,5,4; 6; 3)", "6"),
+            ("$max(float,5.9,4.2; 6; 3.35)", "6.0"),
+            # Test 'auto' processing
+            ("$max(,1,2)", "2"),
+            ("$max(,2,1)", "2"),
+            ("$max(auto,1,2)", "2"),
+            ("$max(auto,2,1)", "2"),
+            ("$max(,1.1,2)", "2.0"),
+            ("$max(,2,1.1)", "2.0"),
+            ("$max(auto,1.1,2)", "2.0"),
+            ("$max(auto,2,1.1)", "2.0"),
+            ("$max(,2.1,1,a)", "a"),
+            ("$max(auto,2.1,1,a)", "a"),
+            ("$max(,a,A)", "a"),
+            ("$max(,A,a)", "a"),
+            ("$max(auto,a,A)", "a"),
+            ("$max(auto,A,a)", "a"),
+            # Test invalid processing types
+            ("$max(unknown,a,B)", ""),
+        ],
+    )
+    def test_cmd_max(self, expression, expected):
+        self.assertScriptResultEquals(expression, expected)
 
-        # Test date type arguments using "text" processing
-        self.assertScriptResultEquals("$max(text,2020-01-01)", "2020-01-01")
-        self.assertScriptResultEquals("$max(text,2020-01-01,2020-01-02,2020-02)", "2020-02")
-        self.assertScriptResultEquals("$max(text,2020-02,2020-01-02,2020-01-01)", "2020-02")
-
-        # Test "int" processing
-        self.assertScriptResultEquals("$max(int,1)", "1")
-        self.assertScriptResultEquals("$max(int,2,3)", "3")
-        self.assertScriptResultEquals("$max(int,2,1,3)", "3")
-        self.assertScriptResultEquals("$max(int,2,1,3.1)", "")
-        self.assertScriptResultEquals("$max(int,2,1,a)", "")
-        self.assertScriptResultEquals("$max(int,2,,1)", "")
-        self.assertScriptResultEquals("$max(int,2,1,)", "")
-
-        # Test "float" processing
-        self.assertScriptResultEquals("$max(float,1)", "1.0")
-        self.assertScriptResultEquals("$max(float,2,3)", "3.0")
-        self.assertScriptResultEquals("$max(float,2,1.1,3)", "3.0")
-        self.assertScriptResultEquals("$max(float,2,1,3.1)", "3.1")
-        self.assertScriptResultEquals("$max(float,2.1,2.11,2.111)", "2.111")
-        self.assertScriptResultEquals("$max(float,2,1,a)", "")
-        self.assertScriptResultEquals("$max(float,2,,1)", "")
-        self.assertScriptResultEquals("$max(float,2,1,)", "")
-
-        # Test 'nocase' processing
-        self.assertScriptResultEquals("$max(nocase,a,B)", "B")
-        self.assertScriptResultEquals("$max(nocase,c,a,B)", "c")
-
-        # Test case sensitive arguments with 'text' processing
-        self.assertScriptResultEquals("$max(text,A,a)", "a")
-        self.assertScriptResultEquals("$max(text,a,B)", "a")
-
-        # Test multi-value arguments
-        context = Metadata()
-        context['mv'] = ['y', 'z', 'x']
-        self.assertScriptResultEquals("$max(text,%mv%)", "z", context)
-        self.assertScriptResultEquals("$max(text,a,%mv%)", "z", context)
-        self.assertScriptResultEquals("$max(text,y; z; x)", "z")
-        self.assertScriptResultEquals("$max(text,a,y; z; x)", "z")
-        self.assertScriptResultEquals("$max(int,5,4; 6; 3)", "6")
-        self.assertScriptResultEquals("$max(float,5.9,4.2; 6; 3.35)", "6.0")
-
-        # Test 'auto' processing
-        self.assertScriptResultEquals("$max(,1,2)", "2")
-        self.assertScriptResultEquals("$max(,2,1)", "2")
-        self.assertScriptResultEquals("$max(auto,1,2)", "2")
-        self.assertScriptResultEquals("$max(auto,2,1)", "2")
-        self.assertScriptResultEquals("$max(,1.1,2)", "2.0")
-        self.assertScriptResultEquals("$max(,2,1.1)", "2.0")
-        self.assertScriptResultEquals("$max(auto,1.1,2)", "2.0")
-        self.assertScriptResultEquals("$max(auto,2,1.1)", "2.0")
-        self.assertScriptResultEquals("$max(,2.1,1,a)", "a")
-        self.assertScriptResultEquals("$max(auto,2.1,1,a)", "a")
-        self.assertScriptResultEquals("$max(,a,A)", "a")
-        self.assertScriptResultEquals("$max(,A,a)", "a")
-        self.assertScriptResultEquals("$max(auto,a,A)", "a")
-        self.assertScriptResultEquals("$max(auto,A,a)", "a")
-
-        # Test invalid processing types
-        self.assertScriptResultEquals("$max(unknown,a,B)", "")
-
-        # Tests with invalid number of arguments
+    def test_cmd_max_arg_count(self):
         self._assert_arg_count_errors('max', 'at least 2', ("$max()", "$max(text)"))
 
 
