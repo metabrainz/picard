@@ -16,7 +16,7 @@ msgstr ""
 "Project-Id-Version: MusicBrainz\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
 "POT-Creation-Date: 2026-12-01 18:43+0100\n"
-"PO-Revision-Date: 2026-12-03 14:19+0000\n"
+"PO-Revision-Date: 2026-12-03 14:25+0000\n"
 "Last-Translator: BáthoryPéter <bathory86p@gmail.com>\n"
 "Language-Team: Hungarian <https://translations.metabrainz.org/projects/"
 "picard/3/app/hu/>\n"
@@ -88,15 +88,15 @@ msgstr "Hiba történt a gyűjtemények módosításakor: %(error)s"
 #, python-format
 msgid "Added %(count)i release to collection \"%(name)s\""
 msgid_plural "Added %(count)i releases to collection \"%(name)s\""
-msgstr[0] "%(count)i kiadás hozzáaadva a \"%(name)s\" gyűjteményhez"
-msgstr[1] "%(count)i kiadások hozzáaadva a \"%(name)s\" gyűjteményhez"
+msgstr[0] "%(count)i kiadás hozzáadva a(z) „%(name)s” gyűjteményhez"
+msgstr[1] "%(count)i kiadás hozzáadva a(z) „%(name)s” gyűjteményhez"
 
 #: picard/collection.py:139
 #, python-format
 msgid "Removed %(count)i release from collection \"%(name)s\""
 msgid_plural "Removed %(count)i releases from collection \"%(name)s\""
-msgstr[0] "%(count)i kiadás eltávolítva a \"%(name)s\" gyűjteményből"
-msgstr[1] "%(count)i kiadások eltávolítva a \"%(name)s\" gyűjteményből"
+msgstr[0] "%(count)i kiadás eltávolítva a(z) „%(name)s” gyűjteményből"
+msgstr[1] "%(count)i kiadás eltávolítva a(z) „%(name)s” gyűjteményből"
 
 #: picard/collection.py:193
 #, python-format
@@ -105,7 +105,7 @@ msgstr "Hiba történt a gyűjtemények betöltésekor: %(error)s"
 
 #: picard/config_upgrade_hooks.py:172 picard/config_upgrade_hooks.py:189
 msgid "Various Artists file naming scheme removal"
-msgstr "Különféle előadók fájlnevezési rendszer eltávolítása"
+msgstr "Különböző előadók fájlelnevezési rendszerének eltávolítása"
 
 #: picard/config_upgrade_hooks.py:174
 msgid ""
