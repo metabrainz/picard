@@ -763,7 +763,7 @@ class MetadataBox(QtWidgets.QTableWidget):
         with self.tagger.window.ignore_selection_changes:
             for f in funcs:
                 objects_to_update.update(f())
-        self._update_objects(objects_to_update)
+            self._update_objects(objects_to_update)
         self.tagger.window.update_selection(new_selection=False, drop_album_caches=True)
 
     def _use_orig_tags(self, obj, tag, extra_objects=None):
@@ -813,8 +813,13 @@ class MetadataBox(QtWidgets.QTableWidget):
             yield from apply_tag_values(objects, tag, values)
 
     def _update_objects(self, objects):
-        for obj in set(objects):
-            obj.update()
+        # Updating a selected item asks the main window to refresh the whole
+        # selection. Doing that once per object is O(N^2) on large selections
+        # (PICARD-3504), so ignore selection changes while updating and let
+        # the context refresh the selection once when it exits.
+        with self.tagger.window.ignore_selection_changes:
+            for obj in set(objects):
+                obj.update()
 
     def _set_tag_values(self, tag, values, objects=None):
         self._update_objects(self._set_tag_values_delayed_updates(tag, values, objects=objects))
@@ -824,7 +829,7 @@ class MetadataBox(QtWidgets.QTableWidget):
         with self.tagger.window.ignore_selection_changes:
             for tag in tags:
                 objects_to_update.update(self._set_tag_values_delayed_updates(tag, []))
-        self._update_objects(objects_to_update)
+            self._update_objects(objects_to_update)
         self.tagger.window.update_selection(new_selection=False, drop_album_caches=True)
 
     def remove_selected_tags(self):
