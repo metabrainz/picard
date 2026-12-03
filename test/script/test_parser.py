@@ -915,6 +915,10 @@ class ScriptParserTest(PicardTestCase):
         self.assertScriptResultEquals("$firstwords(Abc Def Ghi,)", "")
         self.assertScriptResultEquals("$firstwords(Abc Def Ghi,-2)", "Abc Def")
         self.assertScriptResultEquals("$firstwords(Abc Def Ghi,-50)", "")
+        # consecutive spaces between words don't leave trailing spaces
+        self.assertScriptResultEquals("$firstwords(Abc  Def,4)", "Abc")
+        self.assertScriptResultEquals("$firstwords(Abc  Def,5)", "Abc")
+        self.assertScriptResultEquals("$firstwords(Abc   Def Ghi,9)", "Abc   Def")
 
     def test_cmd_startswith(self):
         self.assertScriptResultEquals("$startswith(abc,a)", "1")
