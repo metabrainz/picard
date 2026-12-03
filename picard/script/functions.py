@@ -123,7 +123,13 @@ def func_noop(parser, *args):
 
 @script_function(
     signature=N_("$left(text,number)"),
-    documentation=N_("Returns the first `number` characters from `text`."),
+    documentation=N_(
+        """Returns the `number` characters at the start of `text`.
+The start is the first character in reading order, so it is displayed on the right
+for right-to-left scripts, despite the name of the function.
+A negative `number` removes that many characters from the end of `text` instead, e.g. `$left(abc,-1)` returns `ab`.
+If `number` is not a valid integer, an empty string is returned."""
+    ),
 )
 def func_left(parser, text, length):
     try:
@@ -134,7 +140,13 @@ def func_left(parser, text, length):
 
 @script_function(
     signature=N_("$right(text,number)"),
-    documentation=N_("Returns the last `number` characters from `text`."),
+    documentation=N_(
+        """Returns the `number` characters at the end of `text`.
+The end is the last character in reading order, so it is displayed on the left
+for right-to-left scripts, despite the name of the function.
+A negative `number` removes that many characters from the start of `text` instead, e.g. `$right(abc,-1)` returns `bc`.
+If `number` is not a valid integer, an empty string is returned."""
+    ),
 )
 def func_right(parser, text, length):
     try:
@@ -165,6 +177,9 @@ def func_upper(parser, text):
     documentation=N_(
         "Pads the `text` to the `length` provided by adding as many copies of `character` as"
         " needed to the **beginning** of the string. `length` is limited to 1000 characters."
+        " `character` is expected to be a single character: a longer value is repeated once for each"
+        " missing character, so the result is longer than `length`"
+        " (e.g. `$pad(abc,5,xy)` returns `xyxyabc`)."
     ),
 )
 def func_pad(parser, text, length, character):
@@ -201,8 +216,8 @@ def func_replace(parser, text, old, new):
     signature=N_("$replacemulti(multi,search,replace[,separator=; ])"),
     notes=(NOTE_MULTI,),
     documentation=N_(
-        """Replaces occurrences of `search` with `replace` in the multi-value `multi`.
-Empty elements are automatically removed.
+        """Replaces elements equal to `search` with `replace` in the multi-value `multi`.
+Empty elements are kept.
 
 Example:
 
@@ -259,6 +274,7 @@ def func_inmulti(parser, haystack, needle, separator=MULTI_VALUED_JOINER):
     signature=N_("$rreplace(text,pattern,replace)"),
     documentation=N_(
         "[Regular expression](https://docs.python.org/3/library/re.html#regular-expression-syntax) replace."
+        " If `pattern` is not a valid regular expression, `text` is returned unchanged."
     ),
 )
 def func_rreplace(parser, text, old, new):
@@ -279,6 +295,9 @@ entire match.
 
 If `group` is an integer, return the capture group in the position matching this integer.
 Otherwise, return the capture group named `group`, sans surrounding whitespace.
+
+If `pattern` is not a valid regular expression, or does not match, or `group` does not exist,
+an empty string is returned.
 
 Examples:
 
@@ -318,7 +337,11 @@ def func_rsearch(parser, text, pattern, group=None):
 
 @script_function(
     signature=N_("$num(number,length)"),
-    documentation=N_("Returns `number` formatted to `length` digits (maximum 20)."),
+    documentation=N_(
+        """Returns `number` formatted to `length` digits (maximum 20), padded with leading zeros.
+If `number` is not an integer, it is handled as 0. If `length` is negative, no padding is added.
+If `length` is not a valid integer, an empty string is returned."""
+    ),
 )
 def func_num(parser, text, length):
     try:
@@ -375,7 +398,8 @@ def func_delete(parser, name):
     signature=N_("$set(name,value)"),
     notes=(NOTE_NAME,),
     documentation=N_(
-        """Sets the variable `name` to `value`.
+        """Sets the variable `name` to `value`. If `value` is empty, the variable is unset
+(see `$unset`).
 
 Note: To create a variable which can be used for the file naming string, but
 which will not be written as a tag in the file, prefix the variable name
@@ -497,7 +521,7 @@ def func_copy(parser, new, old):
 appending to the end, so retaining the original ordering. Like `$copy`, this
 will also copy multi-valued variables without flattening them.
 
-If `keep_duplicates` is set, then the duplicates will not be removed from the result.
+If `keep_duplicates` is set (any non-empty value, including "0"), then the duplicates will not be removed from the result.
 
 _Since Picard 1.0_"""
     ),
@@ -564,7 +588,7 @@ def func_sub(parser, x, y, *args):
 
 @script_function(
     documentation=N_(
-        """Divides `x` by `y`.
+        """Divides `x` by `y`, rounding the result down to an integer.
 Can be used with an arbitrary number of arguments.
 
 Example:
@@ -718,7 +742,9 @@ Possible values of `type` are "int" (integer), "float" (floating point), "text"
 determine the type of arguments provided), with "auto" used as the default
 comparison method if `type` is not specified.  The "auto" type will use the
 first type that applies to both arguments in the following order of preference:
-"int", "float" and "text"."""
+"int", "float" and "text".
+If `type` is not one of these values, or if an argument cannot be converted to the
+requested "int" or "float" type, the result is false."""
     ),
 )
 def func_lt(parser, x, y, _type=None):
@@ -734,7 +760,9 @@ Possible values of `type` are "int" (integer), "float" (floating point), "text"
 determine the type of arguments provided), with "auto" used as the default
 comparison method if `type` is not specified.  The "auto" type will use the
 first type that applies to both arguments in the following order of preference:
-"int", "float" and "text"."""
+"int", "float" and "text".
+If `type` is not one of these values, or if an argument cannot be converted to the
+requested "int" or "float" type, the result is false."""
     ),
 )
 def func_lte(parser, x, y, _type=None):
@@ -750,7 +778,9 @@ Possible values of `type` are "int" (integer), "float" (floating point), "text"
 determine the type of arguments provided), with "auto" used as the default
 comparison method if `type` is not specified.  The "auto" type will use the
 first type that applies to both arguments in the following order of preference:
-"int", "float" and "text"."""
+"int", "float" and "text".
+If `type` is not one of these values, or if an argument cannot be converted to the
+requested "int" or "float" type, the result is false."""
     ),
 )
 def func_gt(parser, x, y, _type=None):
@@ -766,7 +796,9 @@ Possible values of `type` are "int" (integer), "float" (floating point), "text"
 determine the type of arguments provided), with "auto" used as the default
 comparison method if `type` is not specified.  The "auto" type will use the
 first type that applies to both arguments in the following order of preference:
-"int", "float" and "text"."""
+"int", "float" and "text".
+If `type` is not one of these values, or if an argument cannot be converted to the
+requested "int" or "float" type, the result is false."""
     ),
 )
 def func_gte(parser, x, y, _type=None):
@@ -863,7 +895,7 @@ def func_is_complete(parser):
 @script_function(
     signature=N_("$firstalphachar(text[,nonalpha=#])"),
     documentation=N_(
-        """Returns the first character of `text`.
+        """Returns the first character of `text`, in upper case.
 If `text` does not begin with an alphabetic character, then `nonalpha` is returned instead. If `nonalpha` is not
 specified, the default value "#" will be used.
 
@@ -895,7 +927,9 @@ def func_initials(parser, text):
 @script_function(
     signature=N_("$firstwords(text,length)"),
     documentation=N_(
-        """Like `$truncate()` except that it will only return the complete words from `text` which fit within `length` characters.
+        """Truncates `text` to complete words, so that the result is at most `length` characters long.
+If `length` is negative, it is counted from the end of `text`: the last `-length` characters are dropped,
+and the words cut by that are dropped as well. If `length` is not a valid integer, an empty string is returned.
 
 _Since Picard 0.12_"""
     ),
@@ -947,7 +981,9 @@ def func_endswith(parser, text, suffix):
 @script_function(
     signature=N_("$truncate(text,length)"),
     documentation=N_(
-        """Truncate `text` to `length`.
+        """Truncates `text` to at most `length` characters, then removes trailing whitespace.
+A negative `length` removes that many characters from the end of `text` instead.
+If `length` is not a valid integer, `text` is returned without truncation.
 
 _Since Picard 0.12_"""
     ),
@@ -966,6 +1002,8 @@ def func_truncate(parser, text, length):
         """Moves the specified prefixes from the beginning to the end of `text`. Multiple
 prefixes can be specified as separate parameters. If no prefix is specified 'A'
 and 'The' are used by default.
+Prefixes are case-sensitive and must be followed by whitespace to match.
+Leading and trailing whitespace is removed from `text`.
 
 Example:
 
@@ -989,6 +1027,8 @@ def func_swapprefix(parser, text, *prefixes):
         """Deletes the specified prefixes from the beginning of `text`. Multiple
 prefixes can be specified as separate parameters.  If no prefix is specified 'A'
 and 'The' are used by default.
+Prefixes are case-sensitive and must be followed by whitespace to match.
+Leading and trailing whitespace is removed from `text`.
 
 Example:
 
@@ -1027,7 +1067,8 @@ def _delete_prefix(parser, text, *prefixes):
     documentation=N_(
         """Returns true if `x` equals `a1` or `a2` or …
 Functionally equivalent to `$or($eq(x,a1),$eq(x,a2),…)`.
-Functionally equivalent to the eq2 plugin."""
+Functionally equivalent to the eq2 plugin.
+If no value to compare with is given, the result is false."""
     ),
 )
 def func_eq_any(parser, x, *args):
@@ -1040,7 +1081,8 @@ def func_eq_any(parser, x, *args):
     documentation=N_(
         """Returns true if `x` does not equal `a1` and `a2` and …
 Functionally equivalent to `$and($ne(x,a1),$ne(x,a2),…)`.
-Functionally equivalent to the ne2 plugin."""
+Functionally equivalent to the ne2 plugin.
+If no value to compare with is given, the result is true."""
     ),
 )
 def func_ne_all(parser, x, *args):
@@ -1053,6 +1095,7 @@ def func_ne_all(parser, x, *args):
     documentation=N_(
         """Returns true if `x` equals `a1` and `a2` and …
 Functionally equivalent to `$and($eq(x,a1),$eq(x,a2),…)`.
+If no value to compare with is given, the result is true.
 
 Example:
 
@@ -1072,6 +1115,7 @@ def func_eq_all(parser, x, *args):
     documentation=N_(
         """Returns true if `x` does not equal `a1` or `a2` or …
 Functionally equivalent to `$or($ne(x,a1),$ne(x,a2),…)`.
+If no value to compare with is given, the result is false.
 
 Example:
 
@@ -1086,7 +1130,8 @@ def func_ne_any(parser, x, *args):
 @script_function(
     signature=N_("$title(text)"),
     documentation=N_(
-        """Returns `text` in title case (first character in every word capitalized).
+        """Returns `text` in title case: the first character of every word is capitalized, and the other
+characters are left unchanged (`$title(hELLO wORLD)` returns `HELLO WORLD`).
 
 Example:
 
@@ -1131,6 +1176,7 @@ def func_is_video(parser):
     documentation=N_(
         """Finds the location of one string within another.
 Returns the index of the first occurrence of `needle` in `haystack`, or "" if `needle` was not found.
+An empty `needle` is found at index 0.
 
 _Since Picard 2.3_
 
@@ -1159,7 +1205,8 @@ def func_reverse(parser, text):
 (but not including) the character at the `end` index. Indexes are
 zero-based. Negative numbers will be counted back from the end of the
 string. If the `start` or `end` indexes are left blank, they will default to
-the start and end of the string respectively."""
+the start and end of the string respectively.
+An index which is not an integer is handled as if it was left blank."""
     ),
 )
 def func_substr(parser, text, start_index, end_index=None):
@@ -1247,7 +1294,7 @@ multi-value tag. For each loop, the element value is first stored in the tag
 `_loop_value` and the count is stored in the tag `_loop_count`. This allows
 the element or count value to be accessed within the `code` script.
 
-Empty elements are automatically removed.
+Empty elements are kept.
 
 Example:
 
@@ -1293,6 +1340,7 @@ def func_join(parser, multi, join_phrase, separator=MULTI_VALUED_JOINER):
 zero based. Negative numbers will be counted back from the end of the list.
 If the `start` or `end` indexes are left blank, they will default to the
 start and end of the list respectively.
+An index which is not an integer is handled as if it was left blank.
 
 The following example will create a multi-value variable with all artists
 in `%artists%` except the first, which can be used to create a "feat." list.
@@ -1390,8 +1438,9 @@ def func_reversemulti(parser, multi, separator=MULTI_VALUED_JOINER):
     signature=N_("$unique(multi[,case_sensitive[,separator=; ]])"),
     notes=(NOTE_MULTI,),
     documentation=N_(
-        """Returns a copy of the multi-value `multi` with no duplicate elements.
-By default, a case-insensitive comparison of the elements is performed.
+        """Returns a copy of the multi-value `multi` with no duplicate elements, sorted in ascending order.
+By default, a case-insensitive comparison of the elements is performed, and the
+last of the elements differing only by case is kept.
 
 Examples:
 
@@ -1475,7 +1524,10 @@ def _split_date(date_to_parse, date_order="ymd"):
     signature=N_("$year(date[,date_order=ymd])"),
     documentation=N_(
         """Returns the year portion of the specified date.  The default order is "ymd".  This can be changed by specifying
-either "dmy" or "mdy".  If the date is invalid an empty string will be returned.
+either "dmy" or "mdy".  The date is split on non-digit characters, so it must contain
+the numbers in the expected order, e.g. `2020-02-05`. The numbers are not checked to form a real
+date, e.g. the month `13` is returned as is. If the date does not contain a year, e.g. `foo`,
+an empty string is returned.
 
 _Since Picard 2.7_"""
     ),
@@ -1488,7 +1540,10 @@ def func_year(parser, date_to_parse, date_order='ymd'):
     signature=N_("$month(date[,date_order=ymd])"),
     documentation=N_(
         """Returns the month portion of the specified date.  The default order is "ymd".  This can be changed by specifying
-either "dmy" or "mdy".  If the date is invalid an empty string will be returned.
+either "dmy" or "mdy".  The date is split on non-digit characters, so it must contain
+the numbers in the expected order, e.g. `2020-02-05`. The numbers are not checked to form a real
+date, e.g. the month `13` is returned as is. If the date does not contain a month, e.g. `2000`,
+an empty string is returned.
 
 _Since Picard 2.7_"""
     ),
@@ -1501,7 +1556,10 @@ def func_month(parser, date_to_parse, date_order='ymd'):
     signature=N_("$day(date[,date_order=ymd])"),
     documentation=N_(
         """Returns the day portion of the specified date.  The default order is "ymd".  This can be changed by specifying
-either "dmy" or "mdy".  If the date is invalid an empty string will be returned.
+either "dmy" or "mdy".  The date is split on non-digit characters, so it must contain
+the numbers in the expected order, e.g. `2020-02-05`. The numbers are not checked to form a real
+date, e.g. the month `13` is returned as is. If the date does not contain a day, e.g. `2000-01-aa`,
+an empty string is returned.
 
 _Since Picard 2.7_"""
     ),
@@ -1732,9 +1790,11 @@ def _extract(_func, _type, *args):
 Possible values of `type` are "int" (integer), "float" (floating point), "text"
 (case-sensitive text), "nocase" (case-insensitive text) and "auto" (automatically
 determine the type of arguments provided), with "auto" used as the default
-comparison method if `type` is not specified.  The "auto" type will use the
+comparison method if `type` is empty.  The "auto" type will use the
 first type that applies to both arguments in the following order of preference:
 "int", "float" and "text".
+
+`type` is required, but it can be left empty.
 
 Can be used with an arbitrary number of arguments.  Multi-value arguments
 will be expanded automatically.
@@ -1754,9 +1814,11 @@ def func_min(parser, _type, x, *args):
 Possible values of `type` are "int" (integer), "float" (floating point), "text"
 (case-sensitive text), "nocase" (case-insensitive text) and "auto" (automatically
 determine the type of arguments provided), with "auto" used as the default
-comparison method if `type` is not specified.  The "auto" type will use the
+comparison method if `type` is empty.  The "auto" type will use the
 first type that applies to both arguments in the following order of preference:
 "int", "float" and "text".
+
+`type` is required, but it can be left empty.
 
 Can be used with an arbitrary number of arguments.  Multi-value arguments
 will be expanded automatically.
