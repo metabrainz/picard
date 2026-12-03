@@ -62,7 +62,7 @@ class UnexpectedError(IdentificationError):
 class IdentifyImageType(ABC):
     w = -1
     h = -1
-    format_info: ImageFormat | None = None
+    format_info: ImageFormat
 
     def __init__(self, data: bytes):
         self.data = data
