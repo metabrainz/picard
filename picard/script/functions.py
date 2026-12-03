@@ -910,7 +910,7 @@ def func_firstwords(parser, text, length):
         try:
             if text[length] == ' ':
                 return text[:length]
-            return text[:length].rsplit(' ', 1)[0]
+            return text[:length].rpartition(' ')[0]
         except IndexError:
             return ''
 
