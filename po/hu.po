@@ -10,13 +10,14 @@
 # Syp <http://musicbrainz.org/user/view.html?modname=syp>, 2005
 # hildgyorgy <hild.gyorgy@freemail.hu>, 2026.
 # pXF <pxf@users.noreply.translations.metabrainz.org>, 2026.
+# BáthoryPéter <bathory86p@gmail.com>, 2026.
 msgid ""
 msgstr ""
 "Project-Id-Version: MusicBrainz\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
 "POT-Creation-Date: 2026-12-01 18:43+0100\n"
-"PO-Revision-Date: 2026-10-14 08:13+0000\n"
-"Last-Translator: pXF <pxf@users.noreply.translations.metabrainz.org>\n"
+"PO-Revision-Date: 2026-12-03 14:19+0000\n"
+"Last-Translator: BáthoryPéter <bathory86p@gmail.com>\n"
 "Language-Team: Hungarian <https://translations.metabrainz.org/projects/"
 "picard/3/app/hu/>\n"
 "Language: hu\n"
@@ -24,7 +25,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 2026.10.1\n"
+"X-Generator: Weblate 2026.12\n"
 "Generated-By: Babel 2.9.1\n"
 
 #: picard/album.py:227
@@ -34,12 +35,12 @@ msgstr "Nem egyező fájlok"
 #: picard/album.py:871
 #, python-format
 msgid "Album %(id)s loaded: %(artist)s - %(album)s"
-msgstr "%(id)s album betöltve: %(artist)s - %(album)s"
+msgstr "%(id)s album betöltve: %(artist)s – %(album)s"
 
 #: picard/album.py:933
 #, python-format
 msgid "Loading album %(id)s …"
-msgstr "%(id)salbum betöltése…"
+msgstr "%(id)s album betöltése…"
 
 #: picard/album.py:1163
 msgid "[loading album information]"
@@ -48,27 +49,27 @@ msgstr "[albuminformáció betöltése]"
 #: picard/album.py:1165
 #, python-format
 msgid "[could not load album %s]"
-msgstr "[nem tölthető be az %s album]"
+msgstr "[nem tölthető be a(z) %s album]"
 
 #: picard/cluster.py:406
 #, python-format
 msgid "Best match for cluster %(album)s is ambiguous"
-msgstr "A %(album)s csoport legjobb találata nem egyértelmű"
+msgstr "A(z) %(album)s csoport legjobb találata nem egyértelmű"
 
 #: picard/cluster.py:408
 #, python-format
 msgid "Cluster %(album)s identified!"
-msgstr "A %(album)scsoport azonosítva!"
+msgstr "%(album)s csoport azonosítva!"
 
 #: picard/cluster.py:411
 #, python-format
 msgid "No matching releases for cluster %(album)s"
-msgstr "Nincs megegyező kiadás a %(album)scsoportra"
+msgstr "Nincs a(z) %(album)s csoporttal egyező kiadás"
 
 #: picard/cluster.py:508
 #, python-format
 msgid "Looking up the metadata for cluster %(album)s…"
-msgstr "A %(album)s csoport metaadatainak lekérése…"
+msgstr "A(z) %(album)s csoport metaadatainak lekérése…"
 
 #: picard/cluster.py:623
 msgid "Unclustered Files"
@@ -81,7 +82,7 @@ msgstr "Csoportok"
 #: picard/collection.py:116
 #, python-format
 msgid "Error while modifying collections: %(error)s"
-msgstr "Hiba történt a következő gyűjtemény módosításakor: %(error)s"
+msgstr "Hiba történt a gyűjtemények módosításakor: %(error)s"
 
 #: picard/collection.py:127
 #, python-format
@@ -494,9 +495,8 @@ msgid "Clear existing tags"
 msgstr "Létező cimkék törlése"
 
 #: picard/options.py:240 picard/ui/forms/ui_options_lookup.py:87
-#, fuzzy
 msgid "Automatically cluster all new files"
-msgstr "Új fájlok automatikus keresése"
+msgstr "Új fájlok automatikus csoportosítása"
 
 #: picard/options.py:241
 msgid "Tags to ignore for comparison"
@@ -1499,11 +1499,11 @@ msgstr ""
 
 #: picard/browser/addrelease.py:147
 msgid "Add cluster as release"
-msgstr ""
+msgstr "Csoport hozzáadása kiadásként"
 
 #: picard/browser/addrelease.py:149
 msgid "Add cluster as release…"
-msgstr ""
+msgstr "Csoport hozzáadása kiadásként…"
 
 #: picard/browser/addrelease.py:157
 msgid "Add file as release"
@@ -4170,12 +4170,19 @@ msgid ""
 "click 'Cluster' in the toolbar to group them by album, or select files and "
 "use 'Lookup' or 'Scan' to identify them."
 msgstr ""
+"A fájlok most a bal oldali ablaktáblában, az „Nem egyező fájlok” alatt "
+"találhatók. Következő lépés: kattintson az eszköztáron a „Csoportosítás” "
+"gombra az albumok szerinti csoportosításhoz, vagy jelölje ki a fájlokat, "
+"majd a „Lekérdezés” vagy a „Keresés” segítségével azonosítsa őket."
 
 #: picard/ui/tutorial.py:66
 msgid ""
 "Files have been grouped into clusters by album. Now select a cluster and "
 "click 'Lookup' in the toolbar to find the matching MusicBrainz release."
 msgstr ""
+"A fájlok albumok szerinti csoportokba lettek rendezve. Válasszon ki egy "
+"csoportot, majd kattintson az eszköztáron a „Lekérdezés” gombra a megfelelő "
+"MusicBrainz-kiadás megkereséséhez."
 
 #: picard/ui/tutorial.py:75
 msgid ""
@@ -4224,6 +4231,11 @@ msgid ""
 "right pane, use 'Lookup' on a cluster, search for it via 'Search', or paste "
 "a MusicBrainz URL."
 msgstr ""
+"A fájlokat a bal és jobb oldali panelek között húzva kézzel is "
+"összepárosíthatja az albumokkal és számokkal, vagy visszahúzva "
+"megszüntetheti az párosítás. Ha egy albumot a jobb oldali panelhez szeretne "
+"hozzáadni, használja a „Lekérdezés” gombot egy csoporton, keressen a „Keresés"
+"” gombbal, vagy illesszen be egy MusicBrainz URL-címet."
 
 #: picard/ui/tutorial.py:150
 msgid "Picard Tutorial"
@@ -6272,7 +6284,7 @@ msgstr[1] ""
 
 #: picard/ui/infodialog/__init__.py:93
 msgid "Cluster Info"
-msgstr ""
+msgstr "Csoportinfó"
 
 #: picard/ui/infodialog/dialog.py:282
 #, python-format
@@ -7470,11 +7482,11 @@ msgstr ""
 
 #: picard/ui/mainwindow/actions.py:265
 msgid "Submit cluster as release…"
-msgstr ""
+msgstr "Csoport beküldése kiadásként…"
 
 #: picard/ui/mainwindow/actions.py:266
 msgid "Submit cluster as a new release to MusicBrainz"
-msgstr ""
+msgstr "Csoport beküldése új kiadásként a MusicBrainzre"
 
 #: picard/ui/mainwindow/actions.py:277
 msgid "Submit file as standalone recording…"
@@ -7645,11 +7657,11 @@ msgstr "Ctrl+Shift+Y"
 
 #: picard/ui/mainwindow/actions.py:461
 msgid "Cl&uster"
-msgstr "&Csoportosít"
+msgstr "&Csoportosítás"
 
 #: picard/ui/mainwindow/actions.py:462
 msgid "Cluster files into album clusters"
-msgstr ""
+msgstr "Fájlok csoportosítása albumcsoportokba"
 
 #: picard/ui/mainwindow/actions.py:465
 msgid "Ctrl+U"
@@ -8226,7 +8238,7 @@ msgstr "Fájlok hozzáadása"
 
 #: picard/ui/options/interface_toolbar.py:89
 msgid "Cluster"
-msgstr "Csoportosít"
+msgstr "Csoportosítás"
 
 #: picard/ui/options/interface_toolbar.py:93 picard/ui/options/lookup.py:35
 msgid "Lookup"
