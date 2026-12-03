@@ -329,6 +329,18 @@ class ScriptParserTest(PicardTestCase):
     def test_cmd_right(self):
         self.assertScriptResultEquals("$right(abcd,2)", "cd")
         self.assertScriptResultEquals("$right(abcd,x)", "")
+        self.assertScriptResultEquals("$right(abcd,0)", "")
+
+    @subtest_cases(
+        "length",
+        [(length,) for length in ("-10", "-5", "-4", "-1", "0", "1", "2", "4", "5", "10", "x", "")],
+    )
+    def test_cmd_left_right_are_symmetric(self, length):
+        # $right() works on the end of the text like $left() works on the start of it
+        text = "abcd"
+        left = self.parser.eval(f"$left({text},{length})")
+        right_of_reversed = self.parser.eval(f"$right($reverse({text}),{length})")
+        self.assertEqual(right_of_reversed[::-1], left)
 
     def test_cmd_set(self):
         context = Metadata()

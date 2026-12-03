@@ -138,7 +138,8 @@ def func_left(parser, text, length):
 )
 def func_right(parser, text, length):
     try:
-        return text[-int(length) :]
+        length = int(length)
+        return text[-length:] if length else ''
     except ValueError:
         return ''
 
