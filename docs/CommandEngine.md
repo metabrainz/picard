@@ -141,6 +141,59 @@ completion of paths. `!cd` alone goes home and `!cd -` back. A `cd` among other
 shell commands (`!cd /tmp && ls`) is the shell's and changes nothing for the
 console. After the command, Tab completes paths.
 
+### Use by a program (`--json`)
+
+`picard-cli shell --json` is the console for a program, an agent or a script:
+the command lines are read from the standard input, and for each one an object
+is written to the standard output, on a line of its own (JSON Lines). The object
+is `EngineResult.to_dict()` (see "Result contract") with the `line` that was run:
+
+```text
+$ printf '%s\n' 'file add ~/in' 'cluster' 'cluster lookup' | picard-cli shell --json
+{"line": "file add ~/in", "ok": true, "items": [...], "mints": ["f1", ...], ...}
+{"line": "cluster", "ok": true, ...}
+{"line": "cluster lookup", "ok": true, "items": [{"handle": "c1", "status": "matched", "data": {"reason": "ambiguous", "candidates": [...]}}], ...}
+```
+
+The same session answers every line, so the handles (`f1`, `c1`, `a1`) mean the
+same in the next one: the program reads a result, then decides what to run. The
+standard output holds nothing else: no banner, prompt or colors, and the log and
+the warnings go to the standard error. The session ends at `quit`, `exit` or the
+end of the input; the status of the process says nothing about the commands, read
+`ok` and `error` of each result.
+
+What differs from the console:
+
+- A destructive command (`save`, `trash`, `logout`, `option save`, `confirm save`) is
+  refused with an error, as there is no one to ask, unless the global option `--yes`
+  is given, before the command (`picard-cli --yes shell --json`; `shell --json --yes`
+  is an error), or its confirmation is off (`confirm off save` in the session, or the configuration).
+  An agent that may run `confirm off` can therefore lift the protection itself.
+- A line that starts with `!` is refused, the shell of the system is not reachable.
+- No history, no completion, and a Ctrl-C (or a command that is interrupted) ends the session.
+
+Where `save` puts the files is set with options, for the session only
+(`picard-cli -c /tmp/scratch.ini shell --json` keeps the configuration of the GUI out of
+it), before the first `file add`:
+
+```text
+option set move_files true
+option set move_files_to /tmp/out
+option set rename_files true
+option set move_additional_files false
+```
+
+`move_files_to` defaults to the music directory of the user (the library, if that is
+where it is), so set it before any `save`: a scratch configuration does not change
+it. `option ls rename` and `option ls move` list the related options and `help` is
+structured too: `help` and `help <command>` return the commands with their usage
+and description in `items[].data`.
+
+For a lookup, `data` of the item lists the candidates with their `mbid`, `date`,
+`country`, `tracks`, `score` and `similarity`, and which one was `applied`. A
+`reason` of `ambiguous` says that several scored the same: the program should
+compare them (and `metadata show`) before it saves.
+
 ### Using it on another machine (a NAS)
 
 There is no remote mode: to drive Picard on a NAS or any other host, run the
@@ -290,10 +343,12 @@ gives each option's type, default and title, and the option's own conversion and
 bounds check the value (`true`/`false` for a yes/no option, a number within its
 range, comma-separated items or a JSON array for a list).
 
-This works for the options that take part in profiles (180 of the 192).
-Interface and plugin state, the scripts and the AcoustID and fpcalc settings
-can be shown but not changed for a session; set them in the configuration
-file.
+This works for the options that take part in profiles, and whose value is a
+yes/no, a number, a text or a list. Interface and plugin state, the scripts, the
+AcoustID and fpcalc settings and a few others can be shown but not changed for a
+session; set them in the configuration file. `option ls *` lists every option
+with its type, title and default, and tells which can be set (`settable` in the
+result of `--json`).
 
 To try things on files without any risk, work on a copy of the files, and start
 the shell on a scratch configuration so that no setting of yours applies:
