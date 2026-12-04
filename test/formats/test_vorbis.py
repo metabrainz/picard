@@ -280,6 +280,19 @@ class CommonVorbisTests:
                     self.assertEqual(['E (bass)'], list(raw[name]))
 
         @skipUnlessTestfile
+        def test_delete_untyped_tags_consecutive_entries(self):
+            # Deleting a plain performer / comment must remove all entries
+            # without a type, even when they are consecutive in the file
+            for name in ('performer', 'comment'):
+                with self.subTest(name=name):
+                    save_raw(self.filename, {name: ['A', 'B', 'C', 'D (bass)']})
+                    metadata = Metadata()
+                    del metadata[name]
+                    save_metadata(self.format_registry, self.filename, metadata)
+                    raw = load_raw(self.filename)
+                    self.assertEqual(['D (bass)'], list(raw[name]))
+
+        @skipUnlessTestfile
         def test_delete_invalid_tagname(self):
             # Deleting tags that are not valid Vorbis tag names must not trigger
             # an error
