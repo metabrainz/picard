@@ -37,7 +37,11 @@ from picard.cli.engine.result import (
 
 def _option_item(info: dict[str, Any]) -> EngineItemResult:
     """A result item for an option: its name is the handle, where its value comes from the status."""
-    data = {key: info[key] for key in ('value', 'default', 'type', 'title', 'settable')}
+    data = {
+        key: info[key]
+        for key in ('value', 'default', 'type', 'title', 'settable', 'min', 'max', 'choices')
+        if key in info
+    }
     return EngineItemResult(handle=info['name'], status=info['source'], data=data)
 
 
@@ -100,8 +104,10 @@ def _cmd_option_set(session: EngineSession, args: dict[str, Any]) -> EngineResul
     """Set an option for this session only.
 
     The value is checked as the option expects: true or false for a yes/no option, a
-    number within the allowed range, comma-separated items or a JSON array for a
-    list. The rest of the line is the value, so a text with spaces needs no quotes.
+    number within the allowed range, one of the choices (its number or its name,
+    as 'option get' lists them) for an option that has some, comma-separated items
+    or a JSON array for a list. The rest of the line is the value, so a text with
+    spaces needs no quotes.
 
     Nothing is written to the configuration, so an experiment cannot change the
     settings the GUI uses; 'option save' keeps a value. Interface and plugin
@@ -110,6 +116,7 @@ def _cmd_option_set(session: EngineSession, args: dict[str, Any]) -> EngineResul
     Examples:
       option set move_files true
       option set move_files_to /tmp/out
+      option set cover_tags_resize_mode crop-to-fit
     """
     name = arg_first(args.get('name'))
     value = arg_joined(args.get('value'))

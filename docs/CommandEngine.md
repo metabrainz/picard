@@ -348,7 +348,12 @@ yes/no, a number, a text or a list. Interface and plugin state, the scripts, the
 AcoustID and fpcalc settings and a few others can be shown but not changed for a
 session; set them in the configuration file. `option ls *` lists every option
 with its type, title and default, and tells which can be set (`settable` in the
-result of `--json`).
+result of `--json`). A number with bounds says them and an option that is one of
+a set of values lists them: the console shows `range=1..100` (`1..` or `..9` with
+one bound) and `choices=FIT (0), CROP (1)`, and `--json` has `min` and `max`, and
+`choices` (each a `value` to set and its `name`). `option set` takes either the
+number or the name, in any case, with `-` or a space for `_`
+(`option set cover_tags_resize_mode crop-to-fit`).
 
 To try things on files without any risk, work on a copy of the files, and start
 the shell on a scratch configuration so that no setting of yours applies:

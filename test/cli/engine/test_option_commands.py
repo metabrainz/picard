@@ -81,6 +81,41 @@ class OptionLsTest(_OptionCommandTestBase):
         self.assertIn('title=Move files', line)
 
 
+class OptionRenderingRangeTest(_OptionCommandTestBase):
+    """The console says what an option accepts, as the data of the result does."""
+
+    def _line(self, line):
+        buf = io.StringIO()
+        render_result(self._run(line), CliOutput(stdout=buf, stderr=buf, color=False))
+        return buf.getvalue().splitlines()[0]
+
+    def test_a_number_with_bounds_shows_its_range(self):
+        line = self._line('option get query_limit')
+        self.assertIn('range=1..100', line)
+        self.assertLess(line.index('default=50'), line.index('range=1..100'))
+        self.assertLess(line.index('range=1..100'), line.index('title='))
+
+    def test_a_range_open_on_one_side(self):
+        self.assertIn('range=1..  ', self._line('option get check_days') + '  ')
+
+    def test_an_enum_shows_its_choices_with_their_names_and_numbers(self):
+        line = self._line('option get resize_mode')
+        self.assertIn('choices=FIT (0), CROP (1), STRETCH (2)', line)
+        self.assertNotIn('range=', line)
+
+    def test_the_listing_shows_them_too(self):
+        buf = io.StringIO()
+        render_result(self._run('option ls *'), CliOutput(stdout=buf, stderr=buf, color=False))
+        text = buf.getvalue()
+        self.assertIn('range=1..100', text)
+        self.assertIn('choices=FIT (0)', text)
+
+    def test_an_option_without_either_shows_neither(self):
+        line = self._line('option get move_files')
+        self.assertNotIn('range=', line)
+        self.assertNotIn('choices=', line)
+
+
 class OptionGetTest(_OptionCommandTestBase):
     def test_get(self):
         result = self._run('option get query_limit')
@@ -88,7 +123,15 @@ class OptionGetTest(_OptionCommandTestBase):
         (item,) = result.items
         self.assertEqual(('query_limit', 'default'), (item.handle, item.status))
         self.assertEqual(
-            {'value': 50, 'default': 50, 'type': 'int', 'title': "Search results limit", 'settable': True},
+            {
+                'value': 50,
+                'default': 50,
+                'type': 'int',
+                'title': "Search results limit",
+                'settable': True,
+                'min': 1,
+                'max': 100,
+            },
             item.data,
         )
 

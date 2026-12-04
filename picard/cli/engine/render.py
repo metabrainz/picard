@@ -158,12 +158,24 @@ def _colored_entity_ref(item: dict[str, Any], output: CliOutput) -> str:
     return _highlight_mb_refs(_entity_ref(item), output)
 
 
+def _accepted_values(data: dict[str, Any]) -> dict[str, str]:
+    """What an option accepts, as text: ``range`` (``1..100``, ``1..``, ``..9``) and ``choices`` (``FIT (0), CROP (1)``)."""
+    shown = {}
+    if 'min' in data or 'max' in data:
+        low, high = data.get('min'), data.get('max')
+        shown['range'] = f"{'' if low is None else low}..{'' if high is None else high}"
+    if data.get('choices'):
+        shown['choices'] = ', '.join(f"{choice['name']} ({choice['value']})" for choice in data['choices'])
+    return shown
+
+
 def _format_item_data(data: dict[str, Any], output: CliOutput) -> str:
     """Compact one-line summary of an item's data (title/artist/path/etc.).
 
     Leads with the ``<type>:<mbid>`` reference when the item points at a
     MusicBrainz entity, so every listed entity shows what it is and resolves to.
     """
+    data = {**data, **_accepted_values(data)}
     parts = []
     ref = _colored_entity_ref(data, output)
     if ref:
@@ -171,6 +183,8 @@ def _format_item_data(data: dict[str, Any], output: CliOutput) -> str:
     for key in (
         'value',
         'default',
+        'range',
+        'choices',
         'tag',
         'removed',
         'title',
