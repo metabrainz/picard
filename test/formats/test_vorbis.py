@@ -256,6 +256,30 @@ class CommonVorbisTests:
             self.assertNotIn('totaltracks', loaded_metadata)
 
         @skipUnlessTestfile
+        def test_delete_typed_tags_consecutive_entries(self):
+            # Deleting a typed performer / comment must remove all matching
+            # entries, even when they are consecutive in the file
+            for name in ('performer', 'comment'):
+                with self.subTest(name=name):
+                    save_raw(
+                        self.filename,
+                        {
+                            name: [
+                                'A (guitar)',
+                                'B (guitar)',
+                                'C (guitar)',
+                                'D (guitar)',
+                                'E (bass)',
+                            ],
+                        },
+                    )
+                    metadata = Metadata()
+                    del metadata[f'{name}:guitar']
+                    save_metadata(self.format_registry, self.filename, metadata)
+                    raw = load_raw(self.filename)
+                    self.assertEqual(['E (bass)'], list(raw[name]))
+
+        @skipUnlessTestfile
         def test_delete_invalid_tagname(self):
             # Deleting tags that are not valid Vorbis tag names must not trigger
             # an error
