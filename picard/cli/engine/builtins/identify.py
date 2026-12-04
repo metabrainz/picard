@@ -275,6 +275,14 @@ def _cmd_cluster_lookup(session: EngineSession, args: dict[str, Any]) -> EngineR
     )
 
 
+# What to do when the lookup already moved the files of a cluster to the release it applied.
+_LOOKUP_APPLIED_HINT = (
+    "the lookup applied a release and moved the files (see 'ls a*'); "
+    "'move <files> <album>' puts them on another one, or set match_min_similarity to 1 "
+    "before the lookup to choose the release with 'match'"
+)
+
+
 @command(
     'match',
     usage='match <cluster> <candidate>',
@@ -309,6 +317,13 @@ def _cmd_match(session: EngineSession, args: dict[str, Any]) -> EngineResult:
 
     clusters = [e for e in targets if isinstance(e, Cluster)]
     candidates = [c for c in cands if isinstance(c, Candidate)]
+    if not clusters and target_unresolved and len(candidates) == 1:
+        # The lookup moves every file of a cluster to the release it applied, and the
+        # empty cluster leaves the working set: its candidates are still there.
+        return EngineResult.failure(
+            f"match: {', '.join(target_unresolved)} is not in the working set: {_LOOKUP_APPLIED_HINT}",
+            unresolved=unresolved,
+        )
     if len(clusters) != 1 or len(candidates) != 1:
         return EngineResult.failure(
             "match: need exactly one target cluster and one candidate",
@@ -330,9 +345,7 @@ def _cmd_match(session: EngineSession, args: dict[str, Any]) -> EngineResult:
         # there is nothing left here to match: say so, and do not mark a candidate as applied.
         handle = session.handle_for(cluster)
         return EngineResult.failure(
-            f"match: {handle} has no files: the lookup applied a release and moved them (see 'ls a*'); "
-            "'move <files> <album>' puts them on another one, or set match_min_similarity to 1 "
-            "before the lookup to choose the release with 'match'",
+            f"match: {handle} has no files: {_LOOKUP_APPLIED_HINT}",
             unresolved=unresolved,
         )
 

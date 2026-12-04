@@ -279,6 +279,22 @@ class MatchCommandTest(ClusterLookupCommandTest):
         self.assertEqual(1, len(applied))
         self.assertNotEqual(other['handle'], self.session.handle_for(applied[0]))
 
+    def test_match_of_a_cluster_that_left_the_working_set_says_how_to_choose(self):
+        # What happens for real: the lookup moved every file to the release it applied,
+        # and the empty cluster left the working set.
+        cluster_handle, cands = self._lookup()
+        other = next(c for c in cands if not c.get('applied'))
+        workspace().clusters.remove(self.cluster)
+        workspace().move_files_to_album.reset_mock()
+
+        result = dispatch(self.session, self.reg, f'match {cluster_handle} {other["handle"]}')
+
+        self.assertFalse(result.ok)
+        self.assertIn(f'{cluster_handle} is not in the working set', result.error)
+        self.assertIn('match_min_similarity', result.error)
+        self.assertEqual([cluster_handle], result.unresolved)
+        workspace().move_files_to_album.assert_not_called()
+
     def test_match_flips_applied_flag(self):
         cluster_handle, cands = self._lookup()
         other = next(c for c in cands if not c.get('applied'))

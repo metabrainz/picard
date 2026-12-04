@@ -383,7 +383,11 @@ Notes:
   reached via their parent (`c1.f*`, `a1.f*`).
 - A file keeps its handle for its whole session lifetime regardless of parent.
 - Backed by weak references so removed entities' handles stop resolving rather
-  than leaking. Implemented in `picard/cli/engine/handles.py` (`HandleRegistry`);
+  than leaking, and a handle only resolves an entity that is still in the working
+  set: the cluster that a lookup emptied (its files went to the release it applied)
+  is unresolved, as `ls c*` does not list it, even if something still holds it.
+  What a lookup holds (`m`, `v`, `k`) is not part of the working set and resolves
+  while it is held. Implemented in `picard/cli/engine/handles.py` (`HandleRegistry`);
   the prefix classifier is injected so new kinds need no registry change.
 
 A **selector** turns a reference into a set of entities. Implemented
