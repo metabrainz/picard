@@ -81,6 +81,41 @@ class OptionLsTest(_OptionCommandTestBase):
         self.assertIn('title=Move files', line)
 
 
+class OptionRenderingRangeTest(_OptionCommandTestBase):
+    """The console says what an option accepts, as the data of the result does."""
+
+    def _line(self, line):
+        buf = io.StringIO()
+        render_result(self._run(line), CliOutput(stdout=buf, stderr=buf, color=False))
+        return buf.getvalue().splitlines()[0]
+
+    def test_a_number_with_bounds_shows_its_range(self):
+        line = self._line('option get query_limit')
+        self.assertIn('range=1..100', line)
+        self.assertLess(line.index('default=50'), line.index('range=1..100'))
+        self.assertLess(line.index('range=1..100'), line.index('title='))
+
+    def test_a_range_open_on_one_side(self):
+        self.assertIn('range=1..  ', self._line('option get check_days') + '  ')
+
+    def test_an_enum_shows_its_choices_with_their_names_and_numbers(self):
+        line = self._line('option get resize_mode')
+        self.assertIn('choices=FIT (0), CROP (1), STRETCH (2)', line)
+        self.assertNotIn('range=', line)
+
+    def test_the_listing_shows_them_too(self):
+        buf = io.StringIO()
+        render_result(self._run('option ls *'), CliOutput(stdout=buf, stderr=buf, color=False))
+        text = buf.getvalue()
+        self.assertIn('range=1..100', text)
+        self.assertIn('choices=FIT (0)', text)
+
+    def test_an_option_without_either_shows_neither(self):
+        line = self._line('option get move_files')
+        self.assertNotIn('range=', line)
+        self.assertNotIn('choices=', line)
+
+
 class OptionGetTest(_OptionCommandTestBase):
     def test_get(self):
         result = self._run('option get query_limit')
@@ -88,7 +123,15 @@ class OptionGetTest(_OptionCommandTestBase):
         (item,) = result.items
         self.assertEqual(('query_limit', 'default'), (item.handle, item.status))
         self.assertEqual(
-            {'value': 50, 'default': 50, 'type': 'int', 'title': "Search results limit", 'settable': True},
+            {
+                'value': 50,
+                'default': 50,
+                'type': 'int',
+                'title': "Search results limit",
+                'settable': True,
+                'min': 1,
+                'max': 100,
+            },
             item.data,
         )
 
@@ -273,6 +316,25 @@ class OptionCompletionTest(_OptionCommandTestBase):
         self.assertEqual(['50'], self._complete('option set query_limit '))
         self._run('option set query_limit 20')
         self.assertEqual(['20'], self._complete('option set query_limit '))
+
+    def test_value_of_an_enum_option_is_one_of_the_names_of_its_choices(self):
+        self.assertEqual(['CROP', 'FIT', 'STRETCH'], self._complete('option set resize_mode '))
+        self.assertEqual(['CROP'], self._complete('option set resize_mode C'))
+
+    def test_the_names_of_the_choices_complete_as_option_set_reads_them(self):
+        # In any case, and with - for _, as 'option set' accepts them.
+        self.assertEqual(['CROP'], self._complete('option set resize_mode cr'))
+        self.assertEqual(['ASPECT_RATIO'], self._complete('option set multi_word_mode aspect-'))
+        self.assertEqual(['ASPECT_RATIO'], self._complete('option set multi_word_mode Aspect_r'))
+        self.assertEqual([], self._complete('option set resize_mode zoom'))
+
+    def test_what_is_completed_for_an_enum_is_accepted_by_option_set(self):
+        for name in self._complete('option set resize_mode '):
+            with self.subTest(name=name):
+                self.assertTrue(self._run(f'option set resize_mode {name}').ok)
+
+    def test_the_other_values_are_completed_in_any_case_too(self):
+        self.assertEqual(['true'], self._complete('option set move_files T'))
 
     def test_no_value_is_offered_for_what_cannot_be_set_or_has_no_obvious_one(self):
         self.assertEqual([], self._complete('option set ui_theme '))

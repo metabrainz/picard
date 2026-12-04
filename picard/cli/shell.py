@@ -35,9 +35,11 @@ A line that starts with ``!`` is run by the shell of the system, as it is, excep
 
 from argparse import ArgumentParser
 from contextlib import contextmanager
+import json
 import os
 import re
 import subprocess
+import sys
 
 from PyQt6.QtCore import pyqtRemoveInputHook
 
@@ -51,6 +53,7 @@ from picard.cli.engine.dispatch import (
     split_line,
 )
 from picard.cli.engine.render import render_result
+from picard.cli.engine.result import EngineResult
 from picard.cli.status import ShellStatus
 from picard.cli.subcommand import Subcommand
 from picard.const.appdirs import shell_history_file
@@ -279,6 +282,14 @@ class ShellSubcommand(Subcommand):
     def setup_parser(self, parser: ArgumentParser):
         parser.description = 'Start an interactive console to drive the tagging engine (experimental).'
         parser.add_argument('-P', '--no-plugins', action='store_true', help="do not load any plugins")
+        parser.add_argument(
+            '--json',
+            action='store_true',
+            help="for a program: read command lines from the standard input and write one JSON object "
+            "per result to the standard output, nothing else (the log and the warnings go to the standard "
+            "error); destructive commands are refused unless the global option --yes is given "
+            "before the command (picard-cli --yes shell --json)",
+        )
         parser.set_defaults(run_command=_run_shell)
 
 
@@ -301,6 +312,11 @@ def _needs_confirmation(command, session) -> bool:
 def _prompt(output) -> str:
     """The prompt, colored by the output; readline needs the escapes marked as zero-width to keep the line aligned."""
     return _ANSI_ESCAPE.sub(lambda match: f'\001{match.group()}\002', output.d_input_prompt(_PROMPT))
+
+
+def _ask_yes_no_never(question: str) -> bool:
+    """Do not confirm: for a frontend where there is no one to ask."""
+    return False
 
 
 def _always_yes(question: str) -> bool:
@@ -460,6 +476,108 @@ def run_repl(
                 output.print(output.dim(text))
 
 
+def run_json_repl(session, registry, read_line, write_to, confirm=_ask_yes_no_never) -> None:
+    """Run the read-dispatch loop for a program: JSON Lines in the place of the console.
+
+    Each line read is a command line of the engine, and for each one an object is
+    written on its own line to ``write_to``: the ``EngineResult`` of the command
+    (``to_dict()``) and the ``line`` that was run. Nothing else is written there, no
+    prompt and no message, so that a program can read the output a line at a time;
+    what the console would say on its own goes to the result (``error``) instead.
+
+    ``read_line`` returns the next line or raises EOFError at the end of input;
+    ``quit`` and ``exit`` leave as well, after an answer like any other line.
+    A destructive command asks ``confirm`` (see ``run_repl``); there is no one to
+    ask by default, so it is refused (the global option ``--yes``, given before
+    the command, confirms them all). A line that starts with ``!`` is refused:
+    the shell of the system is not reachable from here.
+    """
+
+    def emit(line: str, result: EngineResult) -> None:
+        # ASCII only, so that the output is valid whatever the encoding of the stream.
+        text = json.dumps({'line': line, **result.to_dict()}, default=str)
+        write_to.write(text + '\n')
+        write_to.flush()
+
+    while True:
+        try:
+            line = read_line()
+        except EOFError:
+            return
+        line = line.strip()
+        if not line:
+            continue
+        if line.startswith('!'):
+            emit(line, EngineResult.failure("the shell of the system is not available with --json"))
+            continue
+        if line.split(None, 1)[0] in {'quit', 'exit'}:
+            # Said, so that a program waiting for the answer to every line is not left waiting.
+            emit(line, EngineResult(message="bye"))
+            return
+        command = find_command(registry, line)
+        if command is not None and _needs_confirmation(command, session) and not confirm(line):
+            emit(
+                line,
+                EngineResult.failure(
+                    f"'{command.name}' is destructive and needs confirmation: "
+                    "start with 'picard-cli --yes shell --json' to allow it"
+                ),
+            )
+            continue
+        try:
+            result = dispatch(session, registry, line)
+        except KeyboardInterrupt:
+            emit(line, EngineResult.failure("interrupted"))
+            return
+        emit(line, result)
+
+
+def _run_json_shell(args, app, session, registry):
+    """Run the shell for a program (``--json``): the commands come from the standard input.
+
+    The protocol is the only thing written to the standard output: whatever a
+    command or a library prints there by mistake is sent to the standard error
+    instead, with the log and the warnings.
+    """
+    protocol_stream = sys.stdout
+    sys.stdout = sys.stderr
+
+    def read_line():
+        line = sys.stdin.readline()
+        if not line:
+            raise EOFError
+        return line
+
+    confirm = _always_yes if getattr(args, 'yes', False) else _ask_yes_no_never
+    # Nobody reads the status messages of the core here; the sink only keeps them
+    # from being shown (they are not part of the protocol).
+    set_notifier_sink(ShellStatus())
+    code = ExitCode.SUCCESS
+    try:
+        run_json_repl(session, registry, read_line, protocol_stream, confirm=confirm)
+    except KeyboardInterrupt:
+        code = ExitCode.CANCELLED
+    except BrokenPipeError:
+        # The program reading the answers is gone: leave quietly, and keep what is
+        # still buffered from raising again when the interpreter flushes it.
+        code = ExitCode.ERROR
+        _discard_output(protocol_stream)
+    finally:
+        sys.stdout = protocol_stream
+        set_notifier_sink(None)
+        app.run_cleanup()
+    return code
+
+
+def _discard_output(stream) -> None:
+    """Send what is written to ``stream`` to nowhere, as its reader is gone."""
+    try:
+        os.dup2(os.open(os.devnull, os.O_WRONLY), stream.fileno())
+    except (OSError, ValueError):
+        # Not a real file (or already closed): nothing more to flush from it.
+        pass
+
+
 def _run_shell(args):
     # Imported here, as the other subcommands do: the core is not loaded to build the
     # parser or run a subcommand that does not need it (picard-cli --help, tag read).
@@ -485,14 +603,17 @@ def _run_shell(args):
             output.warning(f"Plugin {plugin_id} is blacklisted, it was disabled: {reason}")
         for plugin_id, error in failed:
             output.warning(f"Plugin {plugin_id} failed to load: {error}")
+    registry = EngineCommandRegistry()
+    register_builtins(registry)
+    session = LocalEngineSession(app)
+
+    if getattr(args, 'json', False):
+        return _run_json_shell(args, app, session, registry)
+
     # PyQt hooks input() to run the Qt event loop while it waits, and with that hook
     # a Ctrl-C does not interrupt the prompt until the next line is read. The
     # event loop is pumped by the commands (run_until_idle), not by the prompt.
     pyqtRemoveInputHook()
-
-    registry = EngineCommandRegistry()
-    register_builtins(registry)
-    session = LocalEngineSession(app)
 
     history = _setup_readline(registry, session)
     session.history = history
