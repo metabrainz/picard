@@ -135,6 +135,46 @@ class ClusterLookupCommandTest(EngineCommandTestCase):
         self.assertEqual([], item.data['candidates'])
         self.assertEqual([], self._loaded)
 
+    def test_lookup_request_error_text_is_read_while_the_reply_is_alive(self):
+        # Qt deletes the reply once the callback returned: asking it for its error
+        # afterwards fails with a RuntimeError, and the command must not.
+        deleted = []
+        http = MagicMock()
+
+        def error_string():
+            if deleted:
+                raise RuntimeError("wrapped C/C++ object of type QNetworkReply has been deleted")
+            return 'Service Unavailable'
+
+        http.errorString.side_effect = error_string
+
+        def failing_find_releases(callback, **kwargs):
+            callback(None, http, 203)
+            deleted.append(True)
+            return MagicMock()
+
+        self.tagger.mb_api.find_releases.side_effect = failing_find_releases
+        result = dispatch(self.session, self.reg, 'cluster lookup')
+        self.assertTrue(result.ok, result.error)
+        item = result.items[0]
+        self.assertEqual('lookup_failed', item.status)
+        self.assertEqual('Service Unavailable', item.data['error'])
+
+    def test_lookup_request_error_without_a_usable_reply_gives_the_error_code(self):
+        http = MagicMock()
+        http.errorString.side_effect = RuntimeError("wrapped C/C++ object of type QNetworkReply has been deleted")
+
+        def failing_find_releases(callback, **kwargs):
+            callback(None, http, 203)
+            return MagicMock()
+
+        self.tagger.mb_api.find_releases.side_effect = failing_find_releases
+        result = dispatch(self.session, self.reg, 'cluster lookup')
+        self.assertTrue(result.ok, result.error)
+        item = result.items[0]
+        self.assertEqual('lookup_failed', item.status)
+        self.assertEqual('203', item.data['error'])
+
     def test_lookup_of_a_cluster_already_being_looked_up_is_not_no_matches(self):
         # A lookup left in flight (by a command that gave up waiting) makes the
         # next one return without sending a request: nothing replies.

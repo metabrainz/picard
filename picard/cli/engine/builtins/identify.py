@@ -123,10 +123,15 @@ def _matched_album_handle(session: EngineSession, obj: Any, mints: list[str]) ->
 
 
 def _request_error_text(http: Any, error: Any) -> str:
-    """Human text for a failed web service request (as the album load reports it)."""
+    """Human text for a failed web service request (as the album load reports it).
+
+    Must be asked while the reply is alive, in the callback: Qt deletes it once the
+    callback returned, and a deleted object raises a RuntimeError, in which case the
+    error code is all there is.
+    """
     try:
         return http.errorString()
-    except AttributeError:
+    except (AttributeError, RuntimeError):
         return str(error)
 
 
@@ -142,8 +147,9 @@ def _lookup_cluster(session: EngineSession, cluster: Cluster, notes: list[str]) 
 
     def capture(document, http, error):
         captured['document'] = document
-        captured['http'] = http
         captured['error'] = error
+        # The reply is deleted once this returns: read what is needed from it now.
+        captured['error_text'] = _request_error_text(http, error) if error else ''
 
     cluster.lookup_metadata(callback=capture)
     drained = drain(session, TIMEOUT_SHORT, notes, doing="looking up the cluster in MusicBrainz")
@@ -168,7 +174,7 @@ def _lookup_cluster(session: EngineSession, cluster: Cluster, notes: list[str]) 
         return EngineItemResult(
             handle=session.handle_for(cluster),
             status='lookup_failed',
-            data={'candidates': [], 'error': _request_error_text(captured.get('http'), captured['error'])},
+            data={'candidates': [], 'error': captured['error_text']},
         )
 
     document = captured.get('document')
