@@ -47,7 +47,7 @@ managed with `picard-cli plugins`, the shell has no plugin command yet.
 | `file add <paths>` | load files, directories and globs, in filename order like the GUI; applies the GUI's ignore rules and placement policy (files with MusicBrainz IDs go to their album or track, `cluster_new_files` and `analyze_new_files` are honoured); skips files already loaded, and unsupported files it finds in a folder (one named explicitly is reported); a path that exists is taken as it is (`[1998]` in a folder name needs no escaping), `*`, `?` and `[...]` only act as a pattern when no such path exists |
 | `cluster [sel]` | group files (default: unclustered) into clusters; a cluster stands for its files, an album or a track is refused (name its files, `a1.f*`) |
 | `cluster lookup [sel]` | search MusicBrainz for clusters, auto-apply the best match, expose the alternatives as `m` handles (the console lists the best 10; `ls c1.m*` lists them all) |
-| `match <cluster> <m>` | apply another candidate of that cluster |
+| `match <cluster> <m>` | apply another candidate of that cluster, moving its files onto that release; `cluster lookup` already moves them to the release it applied when the best one scores at least `match_min_similarity`, and `match` then fails (the cluster is empty): raise that option to 1 for the session before the lookup to choose the release yourself, or move the files with `move` |
 | `lookup [sel]` | metadata lookup (autotag) of the selected objects |
 | `url <sel\|mbid>...` | print the address of the MusicBrainz page of objects (release, recording, collection, or the tag lookup of a file or cluster that is not matched), on the server of the configuration; a MusicBrainz reference is accepted as well as an object |
 | `open <sel\|mbid>...` | the same, and open the pages in a web browser (at most `open_max` at once, see `shell get`); if none can be started the addresses are shown |
@@ -70,7 +70,7 @@ managed with `picard-cli plugins`, the shell has no plugin command yet.
 | `metadata add <selector> <tag> <value>...` | add values to a tag, after the ones it has |
 | `metadata rm-value <selector> <tag> <value>...` | remove values from a tag; a tag left with none is removed |
 | `metadata rm <selector> <tag>...` | remove tags, by name or pattern |
-| `move <sources> <destination>` | put files into a track (`a1.d2.t3`), a cluster, an album (matched to its tracks) or a bucket (`u`, `a1.u`), as dropping them in the GUI does (several files dropped on a track go to the following tracks of the album); the last word is the destination |
+| `move <sources> <destination>` | put files into a track (`a1.d2.t3`), a cluster, an album (matched to its tracks) or a bucket (`u`, `a1.u`), as dropping them in the GUI does (several files dropped on a track go to the following tracks of the album); the last word is the destination; it is an error if the sources hold no file (they match nothing, or are empty, as a cluster is once a lookup moved its files to a release) |
 | `confirm ls [key...]` | list the confirmations the console asks for before a destructive command, keyed by the name of the command (`option_save` for `option save`), with the commands that ask and where the state comes from |
 | `confirm on <key...\|all>`, `confirm off <key...\|all>` | ask or stop asking, for the confirmations named or `all` of them, for this session only (`confirm off save trash`, `confirm off all`) |
 | `confirm save [key...]` | write the confirmations set in this session to the configuration, in the option `shell_confirmations_off` (destructive) |
@@ -471,6 +471,14 @@ EngineResult(
 
 `unresolved` non-empty = the caller under-acted; `resolved == [] and
 unresolved == []` = valid, nothing matched.
+
+A command that acts on a selection (`move`, `save`, `trash`, `remove`) fails, with
+`ok` false, when there is nothing to act on, and says why: `save: nothing to save:
+f99 matches nothing`, `move: nothing to move: c1 has no files` (a cluster whose
+files a lookup moved to a release), `save: nothing to save: the working set is
+empty`. A success would claim that something was done. With some objects to act on
+and others that matched nothing, the command succeeds and lists the others as
+`unresolved`.
 
 An item's `handle` is the entity's stable identity. Its `path` (`a1.d2.t3`,
 `c1.f2`, `u.f1`, `c1.m2`; empty for albums and clusters, which are reached by

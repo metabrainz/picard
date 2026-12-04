@@ -25,6 +25,7 @@ from test.test_matching import settings as _matching_settings
 
 from picard.cli.engine.dispatch import dispatch
 from picard.cluster import Cluster
+from picard.file import File
 from picard.workspace import workspace
 
 
@@ -53,6 +54,8 @@ class ClusterLookupCommandTest(EngineCommandTestCase):
         self.tagger.mb_api = MagicMock()
 
         self.cluster = Cluster('Greatest Hits', 'The Artist')
+        self.file = File('song.flac')
+        self.cluster.add_files([self.file])
         workspace().clusters.append(self.cluster)
 
         # Canned candidate releases: an exact title match and a weaker one.
@@ -243,6 +246,38 @@ class MatchCommandTest(ClusterLookupCommandTest):
         self.assertEqual(other['handle'], item.data['candidate'])
         # The chosen candidate's release was loaded.
         self.assertIn('mbid-weak', self._loaded)
+
+    def test_match_moves_the_files_of_the_cluster(self):
+        cluster_handle, cands = self._lookup()
+        other = next(c for c in cands if not c.get('applied'))
+        move_mock = workspace().move_files_to_album
+        move_mock.reset_mock()
+        dispatch(self.session, self.reg, f'match {cluster_handle} {other["handle"]}')
+        move_mock.assert_called_once()
+        self.assertEqual([self.file], move_mock.call_args.args[0])
+
+    def test_match_of_a_cluster_without_files_is_a_failure(self):
+        # When the lookup applied its best release (the default when the best one is above
+        # match_min_similarity), the files left the cluster: there is nothing to move, and
+        # that must not be reported as a match.
+        cluster_handle, cands = self._lookup()
+        other = next(c for c in cands if not c.get('applied'))
+        self.cluster.clear()
+        move_mock = workspace().move_files_to_album
+        move_mock.reset_mock()
+        self._loaded.clear()
+
+        result = dispatch(self.session, self.reg, f'match {cluster_handle} {other["handle"]}')
+
+        self.assertFalse(result.ok)
+        self.assertIn(f'{cluster_handle} has no files', result.error)
+        self.assertIn('match_min_similarity', result.error)
+        move_mock.assert_not_called()
+        self.assertEqual([], self._loaded)  # no release loaded for nothing
+        # The candidate that was applied stays the applied one.
+        applied = [c for c in self.session.candidates_for(self.cluster) if c.applied]
+        self.assertEqual(1, len(applied))
+        self.assertNotEqual(other['handle'], self.session.handle_for(applied[0]))
 
     def test_match_flips_applied_flag(self):
         cluster_handle, cands = self._lookup()

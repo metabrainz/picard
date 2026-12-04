@@ -289,6 +289,12 @@ def _cmd_match(session: EngineSession, args: dict[str, Any]) -> EngineResult:
     onto it and marks m2 as the applied candidate. A candidate can only be applied
     to the cluster it was found for; 'ls c1.m*' lists them.
 
+    The lookup moves the files of a cluster to the release it applied, when the
+    best one scores at least match_min_similarity (the option set for the session
+    with 'option set'): the cluster is then empty and 'match' fails. To choose the
+    release yourself, raise that option to 1 before 'cluster lookup', or move the
+    files with 'move'.
+
     Example:
       match c1 m2
     """
@@ -318,12 +324,23 @@ def _cmd_match(session: EngineSession, args: dict[str, Any]) -> EngineResult:
             f"match: {session.handle_for(candidate)} is not a candidate of {session.handle_for(cluster)}",
             unresolved=unresolved,
         )
+    files = [f for f in cluster.files if isinstance(f, File)]
+    if not files:
+        # The lookup moves the files of a cluster to the release it applied, so
+        # there is nothing left here to match: say so, and do not mark a candidate as applied.
+        handle = session.handle_for(cluster)
+        return EngineResult.failure(
+            f"match: {handle} has no files: the lookup applied a release and moved them (see 'ls a*'); "
+            "'move <files> <album>' puts them on another one, or set match_min_similarity to 1 "
+            "before the lookup to choose the release with 'match'",
+            unresolved=unresolved,
+        )
 
     notes: list[str] = []
     album, load_error = _load_release(session, candidate.release_id, notes)
     if load_error is not None:
         return EngineResult.failure(f"match: release load failed: {load_error}", unresolved=unresolved)
-    workspace().move_files_to_album(cluster.files, album=album)
+    workspace().move_files_to_album(files, album=album)
 
     # Reflect the new selection in the target's candidate set.
     for c in session.candidates_for(cluster):
