@@ -141,6 +141,22 @@ completion of paths. `!cd` alone goes home and `!cd -` back. A `cd` among other
 shell commands (`!cd /tmp && ls`) is the shell's and changes nothing for the
 console. After the command, Tab completes paths.
 
+### Using it on another machine (a NAS)
+
+There is no remote mode: to drive Picard on a NAS or any other host, run the
+console there over SSH:
+
+```text
+ssh -t nas picard-cli shell
+```
+
+SSH gives the authentication, the encryption and the access control, and the
+console works as it does locally: completion, history, `!` commands and Ctrl-C.
+Paths given to `file add` are paths on that machine. Run the shell inside `tmux`
+or `screen` on the NAS to keep the working set (and its handles) when the
+connection drops, and to attach to it again from another host. `login` works
+over SSH, see Account.
+
 ### Tags
 
 `metadata show <selector> [tag...]` shows what the metadata box of the GUI
@@ -484,13 +500,24 @@ One command vocabulary over **two interchangeable execution backends**:
 
 - **Local / headless** (done) — commands run in-process against a
   `HeadlessTagger` + `Workspace`.
-- **Remote / GUI** — the *same* commands sent to an already-running GUI Picard
+- **GUI** — the *same* commands sent to an already-running GUI Picard
   and executed against its live `Tagger` + `Workspace`; this backend could also
   trigger GUI-only actions (views, window, help, menu actions).
 
-The commands are written against the `EngineSession` interface so that a
-`RemoteEngineSession` can satisfy it by proxying to the GUI over the existing
-pipe/socket (which would need a response channel: it is one-way today). Nothing
+Driving a headless Picard on another machine needs no backend of its own: run the
+console there over SSH (see "Using it on another machine"). A network mode
+(HTTP and JSON, a token, an allowlist of clients) was considered and set aside,
+as SSH already gives what it would have to build. It would be worth revisiting
+for a Picard that can only be reached through a port, or for non-interactive
+clients (an agent, scripts) that want `EngineResult.to_dict()`, which a
+`--json` output of the shell would give over SSH more cheaply.
+
+What SSH cannot do is reach the process that owns the state of a running GUI.
+For that, a `RemoteEngineSession` could proxy to the GUI over the existing
+pipe/socket (which would need a response channel: it is one-way today). The
+`EngineSession` protocol is large and passes live entities, so the cut would
+better be made at the dispatcher: the line goes in, an `EngineResult` dict comes
+back, and handles stay on the GUI side. Nothing
 else about the commands would change. A command that only makes sense with a
 GUI (`window raise`, `play`, any `MainAction` chrome) would declare so, and the
 local session would not offer it; that declaration is added with the first such
