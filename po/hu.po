@@ -10,13 +10,14 @@
 # Syp <http://musicbrainz.org/user/view.html?modname=syp>, 2005
 # hildgyorgy <hild.gyorgy@freemail.hu>, 2026.
 # pXF <pxf@users.noreply.translations.metabrainz.org>, 2026.
+# BáthoryPéter <bathory86p@gmail.com>, 2026.
 msgid ""
 msgstr ""
 "Project-Id-Version: MusicBrainz\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
 "POT-Creation-Date: 2025-01-09 09:10+0100\n"
-"PO-Revision-Date: 2026-10-14 08:13+0000\n"
-"Last-Translator: pXF <pxf@users.noreply.translations.metabrainz.org>\n"
+"PO-Revision-Date: 2026-12-04 13:13+0000\n"
+"Last-Translator: BáthoryPéter <bathory86p@gmail.com>\n"
 "Language-Team: Hungarian <https://translations.metabrainz.org/projects/"
 "picard/2/app/hu/>\n"
 "Language: hu\n"
@@ -24,7 +25,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 2026.10.1\n"
+"X-Generator: Weblate 2026.12\n"
 "Generated-By: Babel 2.9.1\n"
 
 #: picard/album.py:150
@@ -34,12 +35,12 @@ msgstr "Nem egyező fájlok"
 #: picard/album.py:516
 #, python-format
 msgid "Album %(id)s loaded: %(artist)s - %(album)s"
-msgstr "%(id)s album betöltve: %(artist)s - %(album)s"
+msgstr "%(id)s album betöltve: %(artist)s – %(album)s"
 
 #: picard/album.py:573
 #, python-format
 msgid "Loading album %(id)s …"
-msgstr "%(id)salbum betöltése…"
+msgstr "%(id)s album betöltése…"
 
 #: picard/album.py:790
 msgid "[loading album information]"
@@ -48,22 +49,22 @@ msgstr "[albuminformáció betöltése]"
 #: picard/album.py:792
 #, python-format
 msgid "[could not load album %s]"
-msgstr "[nem tölthető be az %s album]"
+msgstr "[nem tölthető be a(z) %s album]"
 
 #: picard/cluster.py:260
 #, python-format
 msgid "Cluster %(album)s identified!"
-msgstr "A %(album)scsoport azonosítva!"
+msgstr "%(album)s csoport azonosítva!"
 
 #: picard/cluster.py:263
 #, python-format
 msgid "No matching releases for cluster %(album)s"
-msgstr "Nincs megegyező kiadás a %(album)scsoportra"
+msgstr "Nincs a(z) %(album)s csoporttal egyező kiadás"
 
 #: picard/cluster.py:282
 #, python-format
 msgid "Looking up the metadata for cluster %(album)s…"
-msgstr "A %(album)s csoport metaadatainak lekérése…"
+msgstr "A(z) %(album)s csoport metaadatainak lekérése…"
 
 #: picard/cluster.py:338
 msgid "Unclustered Files"
@@ -73,20 +74,20 @@ msgstr "Nem csoportosított fájlok"
 #, python-format
 msgid "Added %(count)i release to collection \"%(name)s\""
 msgid_plural "Added %(count)i releases to collection \"%(name)s\""
-msgstr[0] "%(count)i kiadás hozzáaadva a \"%(name)s\" gyűjteményhez"
-msgstr[1] "%(count)i kiadások hozzáaadva a \"%(name)s\" gyűjteményhez"
+msgstr[0] "%(count)i kiadás hozzáadva a(z) „%(name)s” gyűjteményhez"
+msgstr[1] "%(count)i kiadás hozzáadva a(z) „%(name)s” gyűjteményhez"
 
 #: picard/collection.py:86
 #, python-format
 msgid "Removed %(count)i release from collection \"%(name)s\""
 msgid_plural "Removed %(count)i releases from collection \"%(name)s\""
-msgstr[0] "%(count)i kiadás eltávolítva a \"%(name)s\" gyűjteményből"
-msgstr[1] "%(count)i kiadások eltávolítva a \"%(name)s\" gyűjteményből"
+msgstr[0] "%(count)i kiadás eltávolítva a(z) „%(name)s” gyűjteményből"
+msgstr[1] "%(count)i kiadás eltávolítva a(z) „%(name)s” gyűjteményből"
 
 #: picard/collection.py:97
 #, python-format
 msgid "Error while modifying collections: %(error)s"
-msgstr "Hiba történt a következő gyűjtemény módosításakor: %(error)s"
+msgstr "Hiba történt a gyűjtemények módosításakor: %(error)s"
 
 #: picard/collection.py:119
 #, python-format
@@ -95,7 +96,7 @@ msgstr "Hiba történt a gyűjtemények betöltésekor: %(error)s"
 
 #: picard/config_upgrade.py:84 picard/config_upgrade.py:97
 msgid "Various Artists file naming scheme removal"
-msgstr "Különféle előadók fájlnevezési rendszer eltávolítása"
+msgstr "Különböző előadók fájlelnevezési rendszerének eltávolítása"
 
 #: picard/config_upgrade.py:85
 msgid ""
@@ -104,10 +105,10 @@ msgid ""
 "Your file naming scheme has automatically been merged with that of single "
 "artist albums."
 msgstr ""
-"A Picard ezen verziójában a különféle előadók albumainál használt különálló "
-"fájlnevezési rendszer el lett távolítva.\n"
-"A fájlnevezési rendszer automatikusan össze lett vonva a szólóművésznek az "
-"albumával."
+"A Picard ezen verziójából eltávolítottuk a különböző előadók albumainak "
+"külön fájlelnevezési rendszerét.\n"
+"A fájlelnevezési rendszer automatikusan össze lett vonva az egyelőadós "
+"albumokéval."
 
 #: picard/config_upgrade.py:98
 msgid ""
@@ -118,12 +119,12 @@ msgid ""
 "Do you want to remove it or merge it with your file naming scheme for single "
 "artist albums?"
 msgstr ""
-"A Picard ezen verziójában a különféle előadók albumainál használt különálló "
-"fájlnevezési rendszer el lett távolítva.\n"
-"Jelenleg nem használod ezt az opciót, de külön fájlelnevezési rendszer van "
-"megadva.\n"
-"El akarod távolítani, vagy össze akarod vonni a fájlelnevezési rendszeredet "
-"a szólóművészi albumokhoz használttal?"
+"A Picard ezen verziójából eltávolítottuk a különböző előadók albumainak "
+"külön fájlelnevezési rendszerét.\n"
+"Ön jelenleg nem használja ezt az opciót, de meg van adva egy külön "
+"fájlelnevezési rendszer.\n"
+"El szeretné távolítani, vagy össze akarja vonni a fájlelnevezési rendszert "
+"az egyelőadós albumokhoz használttal?"
 
 #: picard/config_upgrade.py:105
 msgid "Merge"
@@ -137,15 +138,15 @@ msgstr "Eltávolítás"
 
 #: picard/config_upgrade.py:424
 msgid "Primary file naming script"
-msgstr "Elsődleges"
+msgstr "Elsődleges fájlelnevezési script"
 
 #: picard/file.py:220
 msgid ""
 "The file failed to parse, either the file is damaged or has an unsupported "
 "file format."
 msgstr ""
-"A fájl elemzése sikertelen volt; a fájl vagy sérült, vagy nem támogatott a "
-"fájl formátum."
+"A fájl elemzése sikertelen volt. Vagy a fájl vagy sérült, vagy nem "
+"támogatott a fájlformátum."
 
 #: picard/file.py:853
 #, python-format
@@ -165,7 +166,7 @@ msgstr "Nincs megegyező zeneszám a '%(filename)s' fájlhoz"
 #: picard/file.py:899
 #, python-format
 msgid "Looking up the metadata for file %(filename)s …"
-msgstr "A %(filename)s fájl metaadatainak felkeresése …"
+msgstr "A(z) %(filename)s fájl metaadatainak lekérdezése…"
 
 #: picard/log.py:67 picard/ui/options/renaming.py:256
 #: picard/ui/scripteditor.py:889 picard/ui/scripteditor.py:892
@@ -184,7 +185,7 @@ msgstr "Infó"
 
 #: picard/log.py:70
 msgid "Debug"
-msgstr ""
+msgstr "Debug"
 
 #: picard/oauth.py:196
 msgid "Unexpected token revocation error"
@@ -197,7 +198,7 @@ msgstr "Váratlan hitelesítési hiba"
 #: picard/oauth.py:386
 #, python-format
 msgid "Unexpected request error (HTTP code %s)"
-msgstr "Váratlan kéréshiba(request) (HTTP-kód: %s)"
+msgstr "Váratlan kéréshiba (HTTP-kód: %s)"
 
 #: picard/pluginmanager.py:271
 #, python-format
@@ -262,9 +263,8 @@ msgid "Automatically scan all new files"
 msgstr "Új fájlok automatikus keresése"
 
 #: picard/profile.py:51 picard/ui/ui_options_general.py:209
-#, fuzzy
 msgid "Automatically cluster all new files"
-msgstr "Új fájlok automatikus keresése"
+msgstr "Új fájlok automatikus csoportosítása"
 
 #: picard/profile.py:52 picard/ui/ui_options_general.py:210
 msgid "Ignore MBIDs when loading new files"
@@ -363,7 +363,7 @@ msgstr ""
 
 #: picard/profile.py:87
 msgid "Use album artist genres"
-msgstr ""
+msgstr "Az albumelőadó műfajának használata"
 
 #: picard/profile.py:88 picard/ui/ui_options_genres.py:122
 msgid "Use folksonomy tags as genre"
@@ -411,7 +411,7 @@ msgstr ""
 
 #: picard/profile.py:109 picard/ui/ui_options_tags.py:74
 msgid "Clear existing tags"
-msgstr "Létező cimkék törlése"
+msgstr "Meglévő cimkék törlése"
 
 #: picard/profile.py:110 picard/ui/ui_options_tags.py:75
 msgid "Keep embedded images when clearing tags"
@@ -455,7 +455,7 @@ msgstr ""
 
 #: picard/profile.py:124
 msgid "Save APEv2 tags to AAC"
-msgstr ""
+msgstr "APEv2-címkék mentése AAC-formátumba"
 
 #: picard/profile.py:125 picard/ui/ui_options_tags_compatibility_aac.py:49
 msgid "Remove APEv2 tags from AAC files"
@@ -463,7 +463,7 @@ msgstr "APEv2 cimkék eltávolítása AAC fájlokból"
 
 #: picard/profile.py:128
 msgid "Save APEv2 tags to AC3"
-msgstr ""
+msgstr "APEv2-címkék mentése AC3-ba"
 
 #: picard/profile.py:129 picard/ui/ui_options_tags_compatibility_ac3.py:49
 msgid "Remove APEv2 tags from AC3 files"
@@ -483,7 +483,7 @@ msgstr ""
 
 #: picard/profile.py:139 picard/ui/options/cover.py:52
 msgid "Cover Art"
-msgstr "Borítóterv"
+msgstr "Borítókép"
 
 #: picard/profile.py:141 picard/ui/ui_options_cover.py:95
 msgid "Embed cover images into tags"
@@ -515,7 +515,7 @@ msgstr ""
 
 #: picard/profile.py:148
 msgid "Cover art providers"
-msgstr ""
+msgstr "Borítókép-szolgálgatók"
 
 #: picard/profile.py:153 picard/ui/options/renaming.py:73
 msgid "File Naming"
@@ -704,7 +704,7 @@ msgstr ""
 
 #: picard/profile.py:233
 msgid "Tags to ignore for comparison"
-msgstr ""
+msgstr "Összehasonlításnál figyelmen kívül hagyandó címkék"
 
 #: picard/profile.py:236
 msgid "Use a web proxy server"
@@ -736,15 +736,15 @@ msgstr ""
 
 #: picard/profile.py:245
 msgid "Browser integration"
-msgstr ""
+msgstr "Böngészőintegráció"
 
 #: picard/profile.py:248
 msgid "Default listening port"
-msgstr ""
+msgstr "Alapértelmezetten figyelt port"
 
 #: picard/profile.py:249 picard/ui/ui_options_network.py:141
 msgid "Listen only on localhost"
-msgstr ""
+msgstr "Csak localhoston figyeljen"
 
 #: picard/profile.py:252
 #, fuzzy
@@ -909,11 +909,11 @@ msgstr ""
 
 #: picard/browser/addrelease.py:145
 msgid "Add cluster as release"
-msgstr ""
+msgstr "Csoport hozzáadása kiadásként"
 
 #: picard/browser/addrelease.py:147
 msgid "Add cluster as release…"
-msgstr ""
+msgstr "Csoport hozzáadása kiadásként…"
 
 #: picard/browser/addrelease.py:155
 msgid "Add file as release"
@@ -2100,11 +2100,11 @@ msgstr ""
 
 #: picard/ui/aboutdialog.py:103
 msgid "Supported formats"
-msgstr ""
+msgstr "Támogatott formátumok"
 
 #: picard/ui/aboutdialog.py:105
 msgid "Please donate"
-msgstr ""
+msgstr "Kérjük, adományozzon!"
 
 #: picard/ui/aboutdialog.py:106
 msgid ""
@@ -2113,14 +2113,19 @@ msgid ""
 "volunteers. If you like this application please consider donating to the "
 "MetaBrainz Foundation to keep the service running."
 msgstr ""
+"Köszönjük, hogy a Picard alkalmazást használja. A Picard a MusicBrainz "
+"adatbázisra támaszkodik, amelyet a MetaBrainz Alapítvány üzemeltet több ezer "
+"önkéntes segítségével. Ha tetszik Önnek ez az alkalmazás, kérjük, fontolja "
+"meg, hogy adományozzon a MetaBrainz Alapítványnak a szolgáltatás fenntartása "
+"érdekében."
 
 #: picard/ui/aboutdialog.py:109
 msgid "Donate now!"
-msgstr ""
+msgstr "Adományozzon most!"
 
 #: picard/ui/aboutdialog.py:110
 msgid "Credits"
-msgstr ""
+msgstr "Közreműködők"
 
 #: picard/ui/aboutdialog.py:111
 #, python-format
@@ -2262,15 +2267,15 @@ msgstr ""
 
 #: picard/ui/coverartbox.py:331
 msgid "View release on MusicBrainz"
-msgstr ""
+msgstr "Kiadás megtekintése MusicBrainz-en"
 
 #: picard/ui/coverartbox.py:337
 msgid "Common images on all tracks"
-msgstr ""
+msgstr "Az összes számhoz közös kép tartozik"
 
 #: picard/ui/coverartbox.py:339
 msgid "Tracks contain different images"
-msgstr ""
+msgstr "A számok különböző képeket tartalmaznak"
 
 #: picard/ui/coverartbox.py:395
 msgid "Show more details"
@@ -2278,15 +2283,15 @@ msgstr "További részletek"
 
 #: picard/ui/coverartbox.py:432
 msgid "New Cover Art"
-msgstr ""
+msgstr "Új borítókép"
 
 #: picard/ui/coverartbox.py:433
 msgid "Original Cover Art"
-msgstr ""
+msgstr "Eredeti borítókép"
 
 #: picard/ui/coverartbox.py:612
 msgid "All supported image formats"
-msgstr ""
+msgstr "Minden támogatott képformátum"
 
 #: picard/ui/coverartbox.py:632
 msgid "Show more details…"
@@ -2294,19 +2299,19 @@ msgstr ""
 
 #: picard/ui/coverartbox.py:638
 msgid "Keep original cover art"
-msgstr ""
+msgstr "Eredeti borítókép megtartása"
 
 #: picard/ui/coverartbox.py:644
 msgid "Choose local file…"
-msgstr ""
+msgstr "Helyi fájl választása…"
 
 #: picard/ui/coverartbox.py:653
 msgid "Replace front cover art"
-msgstr ""
+msgstr "Előlapi borítókép lecserélése"
 
 #: picard/ui/coverartbox.py:662
 msgid "Append front cover art"
-msgstr ""
+msgstr "Előlapi borítókép hozzáfűzése"
 
 #: picard/ui/edittagdialog.py:69
 msgid "YYYY-MM-DD"
@@ -2447,7 +2452,7 @@ msgstr[1] ""
 
 #: picard/ui/infodialog.py:415
 msgid "Cluster Info"
-msgstr ""
+msgstr "Csoportinfó"
 
 #: picard/ui/infostatus.py:70
 msgid "Estimated Time"
@@ -2474,15 +2479,15 @@ msgstr ""
 #, python-format
 msgid "%i image"
 msgid_plural "%i images"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "%i kép"
+msgstr[1] "%i kép"
 
 #: picard/ui/item.py:144
 #, python-format
 msgid "%i image not in all tracks"
 msgid_plural "%i different images among tracks"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "%i kép nem szerepel minden számban"
+msgstr[1] "%i különböző kép a számokon"
 
 #: picard/ui/itemviews.py:160 picard/util/tags.py:123
 msgid "Title"
@@ -2595,7 +2600,7 @@ msgstr ""
 
 #: picard/ui/itemviews.py:547
 msgid "Show &more details…"
-msgstr ""
+msgstr "&További részletek megjelenítése…"
 
 #: picard/ui/itemviews.py:600
 #, python-format
@@ -2906,11 +2911,11 @@ msgstr "Ctrl+Shift+L"
 
 #: picard/ui/mainwindow.py:637
 msgid "Submit cluster as release…"
-msgstr ""
+msgstr "Csoport beküldése kiadásként…"
 
 #: picard/ui/mainwindow.py:638
 msgid "Submit cluster as a new release to MusicBrainz"
-msgstr ""
+msgstr "Csoport beküldése új kiadásként a MusicBrainzre"
 
 #: picard/ui/mainwindow.py:648
 msgid "Submit file as standalone recording…"
@@ -3055,11 +3060,11 @@ msgstr "Ctrl+Shift+Y"
 
 #: picard/ui/mainwindow.py:796
 msgid "Cl&uster"
-msgstr "&Csoportosít"
+msgstr "&Csoportosítás"
 
 #: picard/ui/mainwindow.py:797
 msgid "Cluster files into album clusters"
-msgstr ""
+msgstr "Fájlok csoportosítása albumcsoportokba"
 
 #: picard/ui/mainwindow.py:800
 msgid "Ctrl+U"
@@ -3382,6 +3387,14 @@ msgid ""
 "work in small batches</li></ul><p>Picard is open source software written by "
 "volunteers. It is provided as-is and with no warranty.</p>"
 msgstr ""
+"<p><strong>A Picard által végzett módosítások visszafordíthatatlanok.</"
+"strong></p><p>A Picard egy rendkívül rugalmas zenei címkéző eszköz, amely át "
+"tudja nevezni a fájlokat és felülírni a címkéket. <strong>Erősen ajánljuk</"
+"strong>, hogy:</p><ul><li>olvassa el a <a href='{documentation_url}'>"
+"Felhasználói kézikönyvet</a> (amely a Súgó menüből is elérhető)</li><li>"
+"először a zenék másolataival próbálja ki, és kis adagokban dolgozzon</li></"
+"ul><p>A Picard egy önkéntesek által írt nyílt forráskódú szoftver. A "
+"szoftvert az adott állapotában és garancia nélkül biztosítjuk.</p>"
 
 #: picard/ui/newuserdialog.py:49
 msgid "Show this message again the next time you start Picard."
@@ -3389,7 +3402,7 @@ msgstr ""
 
 #: picard/ui/newuserdialog.py:54
 msgid "New User Warning"
-msgstr ""
+msgstr "Új felhasználó figyelmeztetése"
 
 #: picard/ui/passworddialog.py:43
 #, python-format
@@ -3782,33 +3795,33 @@ msgstr "Fájlnév"
 
 #: picard/ui/ui_aboutdialog.py:83
 msgid "About Picard"
-msgstr ""
+msgstr "A Picardról"
 
 #: picard/ui/options/cdlookup.py:52 picard/ui/ui_cdlookup.py:85
 #: picard/ui/ui_options_cdlookup.py:40
 #: picard/ui/ui_options_cdlookup_select.py:47
 msgid "CD Lookup"
-msgstr "CD infó keresése"
+msgstr "CD beolvasása"
 
 #: picard/ui/ui_cdlookup.py:86
 msgid "The following releases on MusicBrainz match the CD:"
-msgstr ""
+msgstr "A MusicBrainz-en a következő kiadások egyeznek a CD-vel:"
 
 #: picard/ui/ui_cdlookup.py:87
 msgid "No matching releases found for this disc."
-msgstr ""
+msgstr "Ehhez a lemezhez nem találtunk egyező kiadást."
 
 #: picard/ui/ui_cdlookup.py:88
 msgid "Submit disc ID"
-msgstr ""
+msgstr "Lemezazonosító beküldése"
 
 #: picard/ui/ui_cdlookup.py:89
 msgid "&Load into Picard"
-msgstr ""
+msgstr "Be&töltés a Picardba"
 
 #: picard/ui/ui_cdlookup.py:90
 msgid "&Submit disc ID"
-msgstr ""
+msgstr "Lemezazonosító be&küldése"
 
 #: picard/ui/ui_cdlookup.py:91 picard/ui/util.py:50
 msgid "&Cancel"
@@ -3816,27 +3829,27 @@ msgstr "&Mégsem"
 
 #: picard/ui/ui_edittagdialog.py:115
 msgid "Edit Tag"
-msgstr ""
+msgstr "Címke szerkesztése"
 
 #: picard/ui/ui_edittagdialog.py:116
 msgid "Edit value"
-msgstr ""
+msgstr "Érték szerkesztése"
 
 #: picard/ui/ui_edittagdialog.py:117
 msgid "Add value"
-msgstr ""
+msgstr "Érték hozzáadása"
 
 #: picard/ui/ui_edittagdialog.py:118
 msgid "Remove value"
-msgstr ""
+msgstr "Érték eltávolítása"
 
 #: picard/ui/ui_edittagdialog.py:119 picard/ui/ui_edittagdialog.py:120
 msgid "Move selected value up"
-msgstr ""
+msgstr "A kijelölt érték feljebb mozgatása"
 
 #: picard/ui/ui_edittagdialog.py:121 picard/ui/ui_edittagdialog.py:122
 msgid "Move selected value down"
-msgstr ""
+msgstr "A kijelölt érték lejjebb mozgatása"
 
 #: picard/ui/ui_exception_script_selector.py:105
 msgid "Exception Language Script Selector"
@@ -4288,7 +4301,7 @@ msgstr ""
 
 #: picard/ui/ui_options_network.py:139
 msgid "Browser Integration"
-msgstr "Böngésző integráció"
+msgstr "Böngésző-integráció"
 
 #: picard/ui/ui_options_network.py:140
 msgid "Default listening port:"
@@ -4597,7 +4610,7 @@ msgstr ""
 
 #: picard/ui/ui_provider_options_caa.py:72
 msgid "Download only approved images"
-msgstr "Csak jóváhagyott képeket letöltése"
+msgstr "Csak a jóváhagyott képek letöltése"
 
 #: picard/ui/ui_provider_options_local.py:53
 msgid "Local cover art files match the following regular expression:"
@@ -4644,13 +4657,12 @@ msgid "Author:"
 msgstr ""
 
 #: picard/ui/ui_scripteditor_details.py:97
-#, fuzzy
 msgid "Version:"
-msgstr "Verzió"
+msgstr "Verzió:"
 
 #: picard/ui/ui_scripteditor_details.py:98
 msgid "License:"
-msgstr ""
+msgstr "Licenc:"
 
 #: picard/ui/ui_scripteditor_details.py:100
 msgid "License under which the file naming script is available."
@@ -4658,7 +4670,7 @@ msgstr ""
 
 #: picard/ui/ui_scripteditor_details.py:101
 msgid "Description:"
-msgstr ""
+msgstr "Leírás:"
 
 #: picard/ui/ui_scripteditor_details.py:102
 msgid ""
@@ -4778,7 +4790,7 @@ msgstr ""
 
 #: picard/ui/options/dialog.py:443
 msgid "Confirm Reset"
-msgstr ""
+msgstr "Visszaállítás megerősítése"
 
 #: picard/ui/options/dialog.py:444
 msgid "Are you sure?"
@@ -4977,7 +4989,7 @@ msgstr "Fájlok hozzáadása"
 
 #: picard/ui/options/interface_toolbar.py:76
 msgid "Cluster"
-msgstr "Csoportosít"
+msgstr "Csoportosítás"
 
 #: picard/ui/options/interface_toolbar.py:80
 msgid "Lookup"
