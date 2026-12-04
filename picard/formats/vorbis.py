@@ -412,11 +412,8 @@ class VCommentFile(File):
                         tag_type_regex = re.compile(r"\(%s\)$" % re.escape(parts[1]))
                     else:
                         tag_type_regex = re.compile(r"[^)]$")
-                    existing_tags = tags.get(real_name)
-                    for item in existing_tags:
-                        if re.search(tag_type_regex, item):
-                            existing_tags.remove(item)
-                    tags[real_name] = existing_tags
+                    # Build a new list: removing items while iterating skips entries
+                    tags[real_name] = [item for item in tags.get(real_name) if not re.search(tag_type_regex, item)]
                 else:
                     if tag in {'totaldiscs', 'totaltracks'} and tag in tags:
                         # both tag and real_name are to be deleted in this case
