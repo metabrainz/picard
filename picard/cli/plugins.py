@@ -41,6 +41,7 @@ Usage:
 """
 
 from argparse import ArgumentParser
+import sys
 from typing import cast
 
 from picard.cli.argparse_grouped import (
@@ -194,6 +195,61 @@ class PluginsSubcommand(Subcommand):
         # --- Development commands ---
         verb_parsers.start_group('development commands')
 
+        # --- translations ---
+        p_translations = verb_parsers.add_parser(
+            'translations',
+            help='manage plugin translations',
+            description='Extract and synchronize plugin translation files.',
+        )
+        translation_parsers = p_translations.add_subparsers(
+            dest='translation_command',
+            title='translation commands',
+            metavar='<command>',
+        )
+        p_sync = translation_parsers.add_parser(
+            'sync',
+            help='synchronize plugin translation files',
+            description='Synchronize plugin locale files and manifest metadata.',
+        )
+        p_sync.add_argument(
+            'plugin_dir',
+            metavar='PLUGIN_DIR',
+            help='path to the plugin directory',
+        )
+        p_sync.add_argument(
+            '--base-locale',
+            default=None,
+            help='source locale (defaults to source_locale in MANIFEST.toml, or en)',
+        )
+        p_sync.add_argument(
+            '--dry-run',
+            action='store_true',
+            help='show changes without modifying files',
+        )
+        p_sync.set_defaults(run_command=_run_translation_sync)
+
+        p_extract = translation_parsers.add_parser(
+            'extract',
+            help='extract translatable strings from plugin code',
+        )
+        p_extract.add_argument(
+            'plugin_dir',
+            metavar='PLUGIN_DIR',
+            help='path to the plugin directory',
+        )
+        p_extract.add_argument(
+            '--format',
+            choices=['toml', 'json'],
+            default='toml',
+            help='output format (default: toml)',
+        )
+        p_extract.add_argument(
+            '--stdout',
+            action='store_true',
+            help='print translations instead of writing a file',
+        )
+        p_extract.set_defaults(run_command=_run_translation_extract)
+
         # --- init ---
         p_init = verb_parsers.add_parser('init', help='create a new plugin project')
         p_init.add_argument('name', nargs='?', default='', metavar='NAME', help="plugin name (interactive if omitted)")
@@ -281,3 +337,51 @@ def _run_plugins(args):
         return PluginCLI(manager, args, output=output).run()
     finally:
         app.run_cleanup()
+
+
+def _run_translation_extract(args):
+    """Run plugin translation extraction without initializing the GUI."""
+    from picard.plugin3.translations import extract_plugin_translations
+
+    return extract_plugin_translations(
+        args.plugin_dir,
+        output_format=args.format,
+        stdout=args.stdout,
+    )
+
+
+def _run_translation_sync(args):
+    """Run plugin translation synchronization without initializing the GUI."""
+    from picard.plugin3.translations import (
+        read_source_locale,
+        sync_plugin_translations,
+    )
+
+    try:
+        base_locale = args.base_locale or read_source_locale(args.plugin_dir)
+
+        result = sync_plugin_translations(
+            args.plugin_dir,
+            base_locale=base_locale,
+            dry_run=args.dry_run,
+        )
+    except (OSError, ValueError) as error:
+        print(f"Error: {error}", file=sys.stderr)
+        return 1
+
+    changed_files = result['locale_files']
+    manifest_changed = result['manifest_changed']
+
+    if not changed_files and not manifest_changed:
+        print('Plugin translations are already synchronized.')
+        return 0
+
+    action = 'Would update' if args.dry_run else 'Updated'
+
+    for locale_file in changed_files:
+        print(f'{action}: {locale_file}')
+
+    if manifest_changed:
+        print(f'{action}: MANIFEST.toml metadata')
+
+    return 0

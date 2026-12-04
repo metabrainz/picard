@@ -41,6 +41,7 @@ dependencies = [
     "PyQt6>=6.6.1",
     "pywin32; sys_platform == 'win32'",
     "PyYAML>=5.1, <7",
+    "tomlkit>=0.13.3",
     "charset-normalizer~=3.3",
     "pygit2>=1.18.2",
     "tomli>=2.3.0; python_version < '3.11'",
@@ -76,6 +77,7 @@ build = [
 ]
 dev = [
     {include-group = "build"},
+    "tomli>=2.0.1; python_version < '3.11'",
     "pre-commit>=4.2.0",
     "pymarkdownlnt>=0.9.33",
     "pytest-cov>=7.0.0",
