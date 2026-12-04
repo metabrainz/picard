@@ -195,7 +195,7 @@ def _tag_names() -> list[str]:
 
 
 def _option_values(session, name: str) -> list[str]:
-    """Values worth offering for the option ``name``: true/false, or its current value."""
+    """Values worth offering for the option ``name``: true/false, the names of its choices, or its current value."""
     try:
         info = session.describe_option(name)
     except ValueError:  # not an option
@@ -206,7 +206,14 @@ def _option_values(session, name: str) -> list[str]:
         return ['true', 'false']
     if info['type'] == 'list':
         return []
+    if info.get('choices'):
+        return [choice['name'] for choice in info['choices']]
     return [str(info['value'])]
+
+
+def _same_word(text: str) -> str:
+    """``text`` as ``option set`` reads a value: in any case, with ``-`` or a space for ``_``."""
+    return text.replace('-', '_').replace(' ', '_').casefold()
 
 
 def _complete_help(registry, words: list[str], text: str) -> list[str]:
@@ -315,7 +322,9 @@ def complete(line: str, text: str, registry, session) -> list[str]:
     elif kind == 'setting':
         arg_matches = [name for name in session.settings.names() if name.startswith(text)]
     elif kind == 'option-value' and rest:
-        arg_matches = [value for value in _option_values(session, rest[0]) if value.startswith(text)]
+        arg_matches = [
+            value for value in _option_values(session, rest[0]) if _same_word(value).startswith(_same_word(text))
+        ]
     elif kind == 'help':
         arg_matches = _complete_help(registry, rest, text)
     elif kind in {'selector', 'handle'}:

@@ -353,7 +353,7 @@ a set of values lists them: the console shows `range=1..100` (`1..` or `..9` wit
 one bound) and `choices=FIT (0), CROP (1)`, and `--json` has `min` and `max`, and
 `choices` (each a `value` to set and its `name`). `option set` takes either the
 number or the name, in any case, with `-` or a space for `_`
-(`option set cover_tags_resize_mode crop-to-fit`).
+(`option set cover_tags_resize_mode crop-to-fit`). Tab completes the names of the choices, in any case.
 
 To try things on files without any risk, work on a copy of the files, and start
 the shell on a scratch configuration so that no setting of yours applies:

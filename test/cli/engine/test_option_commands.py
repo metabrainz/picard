@@ -317,6 +317,25 @@ class OptionCompletionTest(_OptionCommandTestBase):
         self._run('option set query_limit 20')
         self.assertEqual(['20'], self._complete('option set query_limit '))
 
+    def test_value_of_an_enum_option_is_one_of_the_names_of_its_choices(self):
+        self.assertEqual(['CROP', 'FIT', 'STRETCH'], self._complete('option set resize_mode '))
+        self.assertEqual(['CROP'], self._complete('option set resize_mode C'))
+
+    def test_the_names_of_the_choices_complete_as_option_set_reads_them(self):
+        # In any case, and with - for _, as 'option set' accepts them.
+        self.assertEqual(['CROP'], self._complete('option set resize_mode cr'))
+        self.assertEqual(['ASPECT_RATIO'], self._complete('option set multi_word_mode aspect-'))
+        self.assertEqual(['ASPECT_RATIO'], self._complete('option set multi_word_mode Aspect_r'))
+        self.assertEqual([], self._complete('option set resize_mode zoom'))
+
+    def test_what_is_completed_for_an_enum_is_accepted_by_option_set(self):
+        for name in self._complete('option set resize_mode '):
+            with self.subTest(name=name):
+                self.assertTrue(self._run(f'option set resize_mode {name}').ok)
+
+    def test_the_other_values_are_completed_in_any_case_too(self):
+        self.assertEqual(['true'], self._complete('option set move_files T'))
+
     def test_no_value_is_offered_for_what_cannot_be_set_or_has_no_obvious_one(self):
         self.assertEqual([], self._complete('option set ui_theme '))
         self.assertEqual([], self._complete('option set preserved_tags '))
