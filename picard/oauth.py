@@ -30,6 +30,7 @@ from hashlib import sha256
 from json.decoder import JSONDecodeError
 import secrets
 import time
+from typing import NamedTuple
 import urllib.parse
 
 from PyQt6.QtCore import (
@@ -39,20 +40,14 @@ from PyQt6.QtCore import (
 
 from picard import log
 from picard.config import get_config
-from picard.const import (
-    METABRAINZ_OAUTH_CLIENT_ID,
-    METABRAINZ_OAUTH_CLIENT_SECRET,
-    METABRAINZ_OAUTH_HOST,
-)
+from picard.external_services.metabrainz import METABRAINZ_PROVIDER
+from picard.external_services.oauth_provider import OAuthProvider
 from picard.i18n import (
     get_locale_bcp47,
     gettext as _,
 )
 from picard.util import load_json
 from picard.util.qt import build_qurl
-
-
-OOB_URI = 'urn:ietf:wg:oauth:2.0:oob'
 
 
 def redact_token(value: str | None) -> str:
@@ -75,32 +70,34 @@ class OAuthInvalidStateError(Exception):
     pass
 
 
+class PendingAuthorization(NamedTuple):
+    """An authorization begun by :meth:`OAuthManager.get_authorization_url`, waiting for its code."""
+
+    callback: Callable
+    # The PKCE secret of the authorization: its code has to be exchanged with it.
+    code_verifier: str
+    # Where the browser was to be sent back: the exchange of the code has to give the same.
+    redirect_uri: str
+    # What was asked for; the tokens are stored with them.
+    scopes: str
+
+
 class OAuthManager(QObject):
     authorization_state_changed = pyqtSignal()
 
-    def __init__(self, webservice):
+    def __init__(self, webservice, provider: OAuthProvider = METABRAINZ_PROVIDER):
         super().__init__(parent=webservice)
         self.webservice = webservice
+        self.provider = provider
+        # The keys of the section where the authorization of the provider is kept.
+        self._keys = {
+            name: f'{provider.storage.prefix}_{name}'
+            for name in ('refresh_token', 'refresh_token_scopes', 'access_token', 'access_token_expires', 'username')
+        }
         # Associates state tokens with callbacks
         self.__states = {}
-        self._redirect_uri = OOB_URI
         self._refreshing = False
         self._refresh_callbacks = []
-
-    @property
-    def redirect_uri(self):
-        return self._redirect_uri
-
-    @redirect_uri.setter
-    def redirect_uri(self, redirect_uri):
-        if not redirect_uri:
-            self._redirect_uri = OOB_URI
-        else:
-            self._redirect_uri = redirect_uri
-
-    @property
-    def is_oob(self):
-        return self.redirect_uri == OOB_URI
 
     @property
     def setting(self):
@@ -109,64 +106,64 @@ class OAuthManager(QObject):
 
     @property
     def persist(self):
-        config = get_config()
-        return config.persist
+        """The configuration section where the authorization is kept."""
+        return self.provider.storage.section()
 
     @property
     def refresh_token(self):
-        return self.persist['oauth_refresh_token']
+        return self.persist[self._keys['refresh_token']]
 
     @refresh_token.setter
     def refresh_token(self, value):
-        self.persist['oauth_refresh_token'] = value
+        self.persist[self._keys['refresh_token']] = value
 
     @refresh_token.deleter
     def refresh_token(self):
-        self.persist.remove('oauth_refresh_token')
+        self.persist.remove(self._keys['refresh_token'])
 
     @property
     def refresh_token_scopes(self):
-        return self.persist['oauth_refresh_token_scopes']
+        return self.persist[self._keys['refresh_token_scopes']]
 
     @refresh_token_scopes.setter
     def refresh_token_scopes(self, value):
-        self.persist['oauth_refresh_token_scopes'] = value
+        self.persist[self._keys['refresh_token_scopes']] = value
 
     @refresh_token_scopes.deleter
     def refresh_token_scopes(self):
-        self.persist.remove('oauth_refresh_token_scopes')
+        self.persist.remove(self._keys['refresh_token_scopes'])
 
     @property
     def access_token(self):
-        return self.persist['oauth_access_token']
+        return self.persist[self._keys['access_token']]
 
     @access_token.setter
     def access_token(self, value):
-        self.persist['oauth_access_token'] = value
+        self.persist[self._keys['access_token']] = value
 
     @access_token.deleter
     def access_token(self):
-        self.persist.remove('oauth_access_token')
+        self.persist.remove(self._keys['access_token'])
 
     @property
     def access_token_expires(self):
-        return self.persist['oauth_access_token_expires']
+        return self.persist[self._keys['access_token_expires']]
 
     @access_token_expires.setter
     def access_token_expires(self, value):
-        self.persist['oauth_access_token_expires'] = value
+        self.persist[self._keys['access_token_expires']] = value
 
     @access_token_expires.deleter
     def access_token_expires(self):
-        self.persist.remove('oauth_access_token_expires')
+        self.persist.remove(self._keys['access_token_expires'])
 
     @property
     def username(self):
-        return self.persist['oauth_username']
+        return self.persist[self._keys['username']]
 
     @username.setter
     def username(self, value):
-        self.persist['oauth_username'] = value
+        self.persist[self._keys['username']] = value
 
     def is_authorized(self):
         return bool(self.refresh_token and self.refresh_token_scopes)
@@ -184,13 +181,9 @@ class OAuthManager(QObject):
         self._revoke_token(self.refresh_token, callback)
 
     def _revoke_token(self, token, callback):
-        params = {
-            'token': token,
-            'client_id': METABRAINZ_OAUTH_CLIENT_ID,
-            'client_secret': METABRAINZ_OAUTH_CLIENT_SECRET,
-        }
+        params = self._with_client_params({'token': token})
         self.webservice.post_url(
-            url=self.url(path="/oauth2/revoke"),
+            url=self.url(path=self.provider.revoke_path),
             data=self._query_data(params),
             handler=partial(self._on_revoke_token_finished, callback),
             mblogin=False,
@@ -235,48 +228,72 @@ class OAuthManager(QObject):
             self.forget_access_token()
             self.refresh_access_token(callback)
 
+    def _with_client_params(self, params):
+        """``params``, with those that identify Picard to the provider.
+
+        Raises ValueError if ``params`` has ``client_id`` or ``client_secret``,
+        which would otherwise be replaced silently.
+        """
+        given = params.keys() & {'client_id', 'client_secret'}
+        if given:
+            raise ValueError(f"OAuth: {', '.join(given)} identify the client and cannot be given")
+        client_params = {'client_id': self.provider.client_id}
+        if self.provider.client_secret:
+            client_params['client_secret'] = self.provider.client_secret
+        return {**params, **client_params}
+
     def url(self, path=None, params=None):
         return build_qurl(
-            METABRAINZ_OAUTH_HOST,
+            self.provider.host,
             443,
             path=path,
             queryargs=params,
         )
 
-    def _create_code_challenge(self):
+    @staticmethod
+    def _create_code_verifier():
         # see https://datatracker.ietf.org/doc/html/rfc7636#section-4.1
-        # and https://datatracker.ietf.org/doc/html/rfc7636#appendix-B
-        code_verifier = base64url_encode(secrets.token_bytes(32))
-        self.__code_verifier = code_verifier.decode('ASCII')
-        code_challenge = s256_encode(code_verifier)  # code_challenge_method=S256
-        return code_challenge.decode('ASCII')
+        return base64url_encode(secrets.token_bytes(32)).decode('ASCII')
 
-    def _create_auth_state(self, callback):
+    @staticmethod
+    def _code_challenge(code_verifier):
+        # see https://datatracker.ietf.org/doc/html/rfc7636#appendix-B
+        return s256_encode(code_verifier.encode('ASCII')).decode('ASCII')  # code_challenge_method=S256
+
+    def _create_auth_state(self, callback, code_verifier, redirect_uri, scopes):
         state = secrets.token_urlsafe(16)
-        self.__states[state] = callback
+        self.__states[state] = PendingAuthorization(callback, code_verifier, redirect_uri, scopes)
         return state
 
-    def verify_state(self, state):
+    def verify_state(self, state) -> PendingAuthorization:
         """Verifies a state variable used in an authorization URL.
 
-        On success returns a callback associated with this state.
+        On success returns the authorization begun with this state: its
+        callback, and what its code has to be exchanged with.
         If the state is invalid raises OAuthInvalidStateError. Can only be
         called once on a state, the state itself will be revoked afterwards.
         """
         try:
-            callback = self.__states[state]
-            del self.__states[state]
-            return callback
+            return self.__states.pop(state)
         except KeyError as e:
             raise OAuthInvalidStateError from e
 
-    def get_authorization_url(self, scopes, callback: Callable):
+    def get_authorization_url(self, scopes, callback: Callable, redirect_uri: str):
+        """The URL the user opens to authorize Picard for ``scopes``.
+
+        ``redirect_uri`` is where the browser is to be sent back with the code
+        and the state: the address the redirect is received at.
+        """
+        # Each authorization keeps its PKCE secret, its redirect URI and its
+        # scopes with its state: a login begun later must not make an earlier
+        # one fail.
+        code_verifier = self._create_code_verifier()
         params = {
             'response_type': 'code',
-            'client_id': METABRAINZ_OAUTH_CLIENT_ID,
-            'redirect_uri': self.redirect_uri,
+            'client_id': self.provider.client_id,
+            'redirect_uri': redirect_uri,
             'code_challenge_method': 'S256',
-            'code_challenge': self._create_code_challenge(),
+            'code_challenge': self._code_challenge(code_verifier),
             'scope': scopes,
             'access_type': 'offline',
         }
@@ -288,9 +305,8 @@ class OAuthManager(QObject):
         ui_locales = get_locale_bcp47()
         if ui_locales:
             params['ui_locales'] = ui_locales
-        if not self.is_oob:
-            params['state'] = self._create_auth_state(callback)
-        return bytes(self.url(path="/oauth2/authorize", params=params).toEncoded()).decode()
+        params['state'] = self._create_auth_state(callback, code_verifier, redirect_uri, scopes)
+        return bytes(self.url(path=self.provider.authorize_path, params=params).toEncoded()).decode()
 
     def set_refresh_token(self, refresh_token, scopes):
         log.debug("OAuth: got refresh_token %s with scopes %s", redact_token(refresh_token), scopes)
@@ -315,14 +331,14 @@ class OAuthManager(QObject):
         self._refresh_callbacks = [callback]
 
         log.debug("OAuth: refreshing access_token with a refresh_token %s", redact_token(self.refresh_token))
-        params = {
-            'grant_type': 'refresh_token',
-            'refresh_token': self.refresh_token,
-            'client_id': METABRAINZ_OAUTH_CLIENT_ID,
-            'client_secret': METABRAINZ_OAUTH_CLIENT_SECRET,
-        }
+        params = self._with_client_params(
+            {
+                'grant_type': 'refresh_token',
+                'refresh_token': self.refresh_token,
+            }
+        )
         self.webservice.post_url(
-            url=self.url(path="/oauth2/token"),
+            url=self.url(path=self.provider.token_path),
             data=self._query_data(params),
             handler=self.on_refresh_access_token_finished,
             mblogin=False,
@@ -365,27 +381,27 @@ class OAuthManager(QObject):
             for callback in callbacks:
                 callback(access_token=access_token)
 
-    def exchange_authorization_code(self, authorization_code, scopes, callback):
+    def exchange_authorization_code(self, authorization_code, authorization: PendingAuthorization):
         log.debug("OAuth: exchanging authorization_code %s for an access_token", redact_token(authorization_code))
-        params = {
-            'grant_type': 'authorization_code',
-            'code': authorization_code,
-            'client_id': METABRAINZ_OAUTH_CLIENT_ID,
-            'client_secret': METABRAINZ_OAUTH_CLIENT_SECRET,
-            'redirect_uri': self.redirect_uri,
-            'code_verifier': self.__code_verifier,
-        }
+        params = self._with_client_params(
+            {
+                'grant_type': 'authorization_code',
+                'code': authorization_code,
+                'redirect_uri': authorization.redirect_uri,
+                'code_verifier': authorization.code_verifier,
+            }
+        )
         self.webservice.post_url(
-            url=self.url(path="/oauth2/token"),
+            url=self.url(path=self.provider.token_path),
             data=self._query_data(params),
-            handler=partial(self.on_exchange_authorization_code_finished, scopes, callback),
+            handler=partial(self.on_exchange_authorization_code_finished, authorization),
             mblogin=False,
             priority=True,
             important=True,
             request_mimetype='application/x-www-form-urlencoded',
         )
 
-    def on_exchange_authorization_code_finished(self, scopes, callback, data, http, error):
+    def on_exchange_authorization_code_finished(self, authorization: PendingAuthorization, data, http, error):
         successful = False
         error_msg = None
         try:
@@ -393,19 +409,19 @@ class OAuthManager(QObject):
                 log.error("OAuth: authorization_code exchange failed: %s", data)
                 error_msg = self._extract_error_description(http, data)
             else:
-                self.set_refresh_token(data['refresh_token'], scopes)
+                self.set_refresh_token(data['refresh_token'], authorization.scopes)
                 self.set_access_token(data['access_token'], data['expires_in'])
                 successful = True
         except Exception as e:
             log.error("OAuth: Unexpected error handling authorization code response: %r", e)
             error_msg = _("Unexpected authentication error")
         finally:
-            callback(successful=successful, error_msg=error_msg)
+            authorization.callback(successful=successful, error_msg=error_msg)
 
     def fetch_username(self, callback):
         log.debug("OAuth: fetching username")
         self.webservice.get_url(
-            url=self.url(path="/oauth2/userinfo"),
+            url=self.url(path=self.provider.userinfo_path),
             handler=partial(self.on_fetch_username_finished, callback),
             mblogin=True,
             priority=True,

@@ -36,7 +36,10 @@ from picard.browser.server import (
 )
 from picard.const import METABRAINZ_OAUTH_SCOPES
 from picard.debug_opts import DebugOpt
-from picard.oauth import OAuthInvalidStateError
+from picard.oauth import (
+    OAuthInvalidStateError,
+    PendingAuthorization,
+)
 
 
 class BrowserIntegrationTest(PicardTestCase):
@@ -53,11 +56,17 @@ class RequestHandlerAuthTest(PicardTestCase):
         self.set_config_values({'server_host': 'musicbrainz.org'})
         self.callback = MagicMock()
         self.oauth_manager = MagicMock()
-        self.oauth_manager.verify_state.return_value = self.callback
+        self.authorization = PendingAuthorization(
+            self.callback, 'verifier', 'http://127.0.0.1:8000/auth', METABRAINZ_OAUTH_SCOPES
+        )
+        self.oauth_manager.verify_state.return_value = self.authorization
         self.tagger.webservice.oauth_manager = self.oauth_manager
+        self.tagger.webservice.oauth_managers.return_value = [self.oauth_manager]
         self.patch_tagger_instance('picard.browser.server')
         # The login is completed on the main thread: here, at once.
-        patcher = patch('picard.mblogin.to_main', side_effect=lambda func, *args, **kwargs: func(*args, **kwargs))
+        patcher = patch(
+            'picard.oauth_redirect.to_main', side_effect=lambda func, *args, **kwargs: func(*args, **kwargs)
+        )
         patcher.start()
         self.addCleanup(patcher.stop)
 
@@ -108,12 +117,10 @@ class RequestHandlerAuthTest(PicardTestCase):
 
         self.oauth_manager.verify_state.assert_called_once_with('valid_state')
         self.callback.assert_not_called()
-        # The code exchange must request the same prefixed scopes as the
-        # authorization request; a mismatch yields a token without the
-        # expected permissions (e.g. collection access fails with 401).
-        self.oauth_manager.exchange_authorization_code.assert_called_once_with(
-            'auth_code_123', METABRAINZ_OAUTH_SCOPES, self.callback
-        )
+        # The code is exchanged with the authorization its state was given
+        # for, which holds the scopes asked for: a mismatch would store the
+        # tokens with the wrong scopes.
+        self.oauth_manager.exchange_authorization_code.assert_called_once_with('auth_code_123', self.authorization)
         self.assertIn('musicbrainz:collection', METABRAINZ_OAUTH_SCOPES)
         response = handler.wfile.getvalue()
         self.assertIn(b'Authentication successful', response)

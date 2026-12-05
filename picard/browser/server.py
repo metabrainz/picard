@@ -55,7 +55,7 @@ from picard.browser.ports import (
 from picard.config import get_config
 from picard.const import BROWSER_INTEGRATION_LOCALIP
 from picard.debug_opts import DebugOpt
-from picard.mblogin import receive_login_redirect
+from picard.oauth_redirect import receive_login_redirect
 from picard.util import mbid_validate
 from picard.util.thread import to_main
 
@@ -252,7 +252,7 @@ class RequestHandler(BaseHTTPRequestHandler):
             self._response(400, 'Missing parameter "token".')
 
     def _auth(self, query):
-        # The redirect of the browser at the end of a login (see picard.mblogin).
+        # The redirect of the browser at the end of a login (see picard.oauth_redirect).
         status, page = receive_login_redirect(query)
         self._response(status, page, 'text/html')
 
