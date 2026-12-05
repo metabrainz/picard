@@ -65,13 +65,15 @@ class MBLoginTest(PicardTestCase):
         on_done(successful=successful, error_msg=error_msg)
 
     def test_start_login_gives_the_url_to_open(self):
-        url = mblogin.start_login(self.callback)
+        url = mblogin.start_login(self.callback, 'http://127.0.0.1:8000/auth')
         self.assertEqual('https://musicbrainz.org/oauth2/authorize?x', url)
-        self.assertEqual(METABRAINZ_OAUTH_SCOPES, self.oauth.get_authorization_url.call_args.args[0])
+        scopes, _callback, redirect_uri = self.oauth.get_authorization_url.call_args.args
+        self.assertEqual(METABRAINZ_OAUTH_SCOPES, scopes)
+        self.assertEqual('http://127.0.0.1:8000/auth', redirect_uri)
         self.callback.assert_not_called()
 
     def test_a_login_fetches_the_username_then_the_collections(self):
-        mblogin.start_login(self.callback)
+        mblogin.start_login(self.callback, 'http://127.0.0.1:8000/auth')
         self._authorized()
         self.oauth.fetch_username.assert_called_once()
         self.callback.assert_not_called()
@@ -80,14 +82,14 @@ class MBLoginTest(PicardTestCase):
         self.callback.assert_called_once_with(True, None)
 
     def test_a_refused_code_is_reported(self):
-        mblogin.start_login(self.callback)
+        mblogin.start_login(self.callback, 'http://127.0.0.1:8000/auth')
         self._authorized(successful=False, error_msg='invalid_grant')
         self.oauth.fetch_username.assert_not_called()
         self.load_user_collections.assert_not_called()
         self.callback.assert_called_once_with(False, 'invalid_grant')
 
     def test_a_failure_to_get_the_username_is_reported(self):
-        mblogin.start_login(self.callback)
+        mblogin.start_login(self.callback, 'http://127.0.0.1:8000/auth')
         self._authorized()
         self._username_fetched(successful=False, error_msg='no user')
         self.load_user_collections.assert_not_called()
@@ -317,11 +319,10 @@ class ConcurrentLoginsTest(PicardTestCase):
         # The web service is the Qt parent of the manager in the application: a mock cannot be.
         self.manager = OAuthManager(webservice=None)
         self.manager.webservice = self.webservice
-        self.manager.redirect_uri = 'http://127.0.0.1:8000/auth'
         self.tagger.webservice = MagicMock(oauth_manager=self.manager)
 
-    def _start(self) -> dict[str, str]:
-        url = mblogin.start_login(MagicMock())
+    def _start(self, redirect_uri='http://127.0.0.1:8000/auth') -> dict[str, str]:
+        url = mblogin.start_login(MagicMock(), redirect_uri)
         return {key: values[0] for key, values in parse_qs(urlparse(url).query).items()}
 
     def _sent_verifier(self) -> str:
@@ -348,8 +349,7 @@ class ConcurrentLoginsTest(PicardTestCase):
     def test_the_code_is_exchanged_with_the_redirect_uri_of_its_login(self):
         # The receiver listened on another port for the second login.
         first = self._start()
-        self.manager.redirect_uri = 'http://127.0.0.1:8001/auth'
-        self._start()
+        self._start('http://127.0.0.1:8001/auth')
         mblogin.finish_login_redirect(mblogin.LoginRedirect(state=first['state'], code='code'))
         data = self.webservice.post_url.call_args.kwargs['data']
         self.assertEqual(first['redirect_uri'], parse_qs(data)['redirect_uri'][0])

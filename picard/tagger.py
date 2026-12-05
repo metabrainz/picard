@@ -693,29 +693,22 @@ class Tagger(WorkspaceHost, QtWidgets.QApplication):
             f()
 
     def on_listen_port_changed(self, port):
-        self.webservice.oauth_manager.redirect_uri = self._mb_login_redirect_uri()
         self.listen_port_changed.emit(port)
-
-    def _mb_login_redirect_uri(self):
-        if self.browser_integration and self.browser_integration.is_running:
-            return f'http://{BROWSER_INTEGRATION_LOCALHOST}:{self.browser_integration.port}/auth'
-        else:
-            # Without the browser integration, a login is received by
-            # self._mb_login_receiver (see mb_login).
-            return None
 
     def mb_login(self, callback, parent=None):
         # The login itself is in picard.mblogin; here the browser is opened. Its
         # redirect is received by the browser integration if it runs, else by a
         # receiver listening only for the time of the login: MusicBrainz no
         # longer accepts the out-of-band flow, where a code was shown to copy.
-        if not (self.browser_integration and self.browser_integration.is_running):
+        if self.browser_integration and self.browser_integration.is_running:
+            redirect_uri = f'http://{BROWSER_INTEGRATION_LOCALHOST}:{self.browser_integration.port}/auth'
+        else:
             receiver = self._mb_login_receiver
-            if not receiver.start():
+            redirect_uri = receiver.redirect_uri if receiver.start() else None
+            if redirect_uri is None:
                 callback(False, _("No free port to receive the authorization from the browser"))
                 return
-            self.webservice.oauth_manager.redirect_uri = receiver.redirect_uri
-        authorization_url = mblogin.start_login(callback)
+        authorization_url = mblogin.start_login(callback, redirect_uri)
         webbrowser2.open(authorization_url)
 
     def mb_logout(self, callback):

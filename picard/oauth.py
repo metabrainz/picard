@@ -91,9 +91,6 @@ class OAuthManager(QObject):
         self.webservice = webservice
         # Associates state tokens with callbacks
         self.__states = {}
-        # Where the browser is to be sent back at the end of an authorization:
-        # the address the redirect is received at.
-        self.redirect_uri: str | None = None
         self._refreshing = False
         self._refresh_callbacks = []
 
@@ -266,10 +263,12 @@ class OAuthManager(QObject):
         except KeyError as e:
             raise OAuthInvalidStateError from e
 
-    def get_authorization_url(self, scopes, callback: Callable):
-        redirect_uri = self.redirect_uri
-        if not redirect_uri:
-            raise ValueError("OAuth: no redirect URI to receive the authorization at")
+    def get_authorization_url(self, scopes, callback: Callable, redirect_uri: str):
+        """The URL the user opens to authorize Picard for ``scopes``.
+
+        ``redirect_uri`` is where the browser is to be sent back with the code
+        and the state: the address the redirect is received at.
+        """
         # Each authorization keeps its PKCE secret and its redirect URI with its
         # state: a login begun later must not make an earlier one fail.
         code_verifier = self._create_code_verifier()
