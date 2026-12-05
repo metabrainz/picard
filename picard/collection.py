@@ -229,10 +229,13 @@ def add_release_to_user_collections(release_node: dict[str, Any]) -> None:
     # Check for empty collection list
     if 'collections' in release_node:
         release_id = release_node['id']
-        config = get_config()
-        username = config.persist['oauth_username'].lower()
+        # The names are compared without case. The API gives the name of the
+        # account as it is, but Picard keeps the one it got at login (it is
+        # not fetched again when the token is refreshed): an account renamed
+        # since with only a change of case is still the same.
+        username_lower = services().webservice.oauth_manager.username.lower()
         for node in release_node['collections']:
-            if node['editor'].lower() == username:
+            if node['editor'].lower() == username_lower:
                 collection = get_user_collection(node['id'])
                 collection.name = node['name']
                 collection.size = node['release-count']
