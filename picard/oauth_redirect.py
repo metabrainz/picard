@@ -47,10 +47,7 @@ from urllib.parse import (
 from picard import log
 from picard.browser import auth_responses
 from picard.browser.ports import create_listening_server
-from picard.const import (
-    BROWSER_INTEGRATION_LOCALIP,
-    METABRAINZ_OAUTH_SCOPES,
-)
+from picard.const import BROWSER_INTEGRATION_LOCALIP
 from picard.oauth import (
     OAuthInvalidStateError,
     OAuthManager,
@@ -137,7 +134,7 @@ def receive_login_redirect(query: str) -> tuple[int, str]:
 def _complete_login(redirect: LoginRedirect, authorization: PendingAuthorization) -> None:
     """Exchange the code of a redirect whose state was verified, or report the refusal."""
     if redirect.code:
-        _oauth_manager().exchange_authorization_code(redirect.code, authorization, METABRAINZ_OAUTH_SCOPES)
+        _oauth_manager().exchange_authorization_code(redirect.code, authorization)
     else:
         authorization.callback(successful=False, error_msg=redirect.error_description or redirect.error)
 

@@ -62,15 +62,15 @@ class FinishLoginRedirectTest(PicardTestCase):
         self.oauth = MagicMock()
         self.tagger.webservice = MagicMock(oauth_manager=self.oauth)
         self.authorization_finished = MagicMock()
-        self.authorization = PendingAuthorization(self.authorization_finished, 'verifier', 'http://127.0.0.1:8000/auth')
+        self.authorization = PendingAuthorization(
+            self.authorization_finished, 'verifier', 'http://127.0.0.1:8000/auth', METABRAINZ_OAUTH_SCOPES
+        )
         self.oauth.verify_state.return_value = self.authorization
 
     def test_a_code_is_exchanged(self):
         oauth_redirect.finish_login_redirect(oauth_redirect.LoginRedirect('xyz', 'abc'))
         self.oauth.verify_state.assert_called_once_with('xyz')
-        self.oauth.exchange_authorization_code.assert_called_once_with(
-            'abc', self.authorization, METABRAINZ_OAUTH_SCOPES
-        )
+        self.oauth.exchange_authorization_code.assert_called_once_with('abc', self.authorization)
 
     def test_a_refusal_is_reported(self):
         oauth_redirect.finish_login_redirect(
@@ -94,7 +94,9 @@ class ReceiveLoginRedirectTest(PicardTestCase):
         self.oauth = MagicMock()
         self.tagger.webservice = MagicMock(oauth_manager=self.oauth)
         self.authorization_finished = MagicMock()
-        self.authorization = PendingAuthorization(self.authorization_finished, 'verifier', 'http://127.0.0.1:8000/auth')
+        self.authorization = PendingAuthorization(
+            self.authorization_finished, 'verifier', 'http://127.0.0.1:8000/auth', METABRAINZ_OAUTH_SCOPES
+        )
         self.oauth.verify_state.return_value = self.authorization
         # What is to run on the main thread, run when the test says so.
         self.on_main = []
@@ -114,9 +116,7 @@ class ReceiveLoginRedirectTest(PicardTestCase):
         self.oauth.verify_state.assert_called_once_with('xyz')
         self.oauth.exchange_authorization_code.assert_not_called()
         self.run_on_main()
-        self.oauth.exchange_authorization_code.assert_called_once_with(
-            'abc', self.authorization, METABRAINZ_OAUTH_SCOPES
-        )
+        self.oauth.exchange_authorization_code.assert_called_once_with('abc', self.authorization)
 
     def test_a_refusal_is_reported(self):
         status, page = oauth_redirect.receive_login_redirect('error=access_denied&error_description=No&state=xyz')
