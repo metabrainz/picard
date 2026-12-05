@@ -23,7 +23,7 @@ from unittest.mock import (
 
 from test.cli.engine.helpers import EngineCommandTestCase
 
-from picard import mblogin
+from picard import oauth_redirect
 from picard.browser.ports import port_range
 from picard.cli.engine.builtins import account
 from picard.oauth import OAuthInvalidStateError
@@ -41,10 +41,14 @@ class AccountCommandTestCase(EngineCommandTestCase):
         self.addCleanup(patcher.stop)
         # The real parsing of a redirect; the rest of the login is faked.
         self.mblogin = MagicMock()
-        self.mblogin.parse_login_redirect = mblogin.parse_login_redirect
-        self.mblogin.LoginRedirect = mblogin.LoginRedirect
         self.mblogin.start_login.return_value = _URL
         patcher = patch('picard.cli.engine.builtins.account.mblogin', self.mblogin)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.oauth_redirect = MagicMock()
+        self.oauth_redirect.parse_login_redirect = oauth_redirect.parse_login_redirect
+        self.oauth_redirect.LoginRedirect = oauth_redirect.LoginRedirect
+        patcher = patch('picard.cli.engine.builtins.account.oauth_redirect', self.oauth_redirect)
         patcher.start()
         self.addCleanup(patcher.stop)
         # A fresh pending login for each test, with a fake receiver.
@@ -75,7 +79,7 @@ class AccountCommandTestCase(EngineCommandTestCase):
         def finish(redirect):
             self.login_callback()(successful, error_msg)
 
-        self.mblogin.finish_login_redirect.side_effect = finish
+        self.oauth_redirect.finish_login_redirect.side_effect = finish
 
 
 _URL = 'https://metabrainz.org/oauth2/authorize?x=1'
@@ -116,7 +120,7 @@ class LoginCommandTest(AccountCommandTestCase):
         self.assertTrue(result.ok, result.error)
         self.assertEqual('logged_in', result.items[0].status)
         self.assertEqual('alice', result.items[0].data['username'])
-        self.mblogin.finish_login_redirect.assert_not_called()
+        self.oauth_redirect.finish_login_redirect.assert_not_called()
         self.receiver.stop.assert_called()
 
     def test_refused_in_the_browser(self):
@@ -134,13 +138,15 @@ class LoginCommandTest(AccountCommandTestCase):
     def test_the_address_of_the_failed_redirect_logs_in(self):
         for text in (_REDIRECT, f"'{_REDIRECT}'", 'code=abc123&state=xyz', '?code=abc123&state=xyz'):
             with self.subTest(text=text):
-                self.mblogin.finish_login_redirect.reset_mock()
+                self.oauth_redirect.finish_login_redirect.reset_mock()
                 self.run_command('login')  # begun again after the previous subtest
                 self.answer()
                 result = self.run_command(f'login {text}')
                 self.assertTrue(result.ok, result.error)
                 self.assertEqual('logged_in', result.items[0].status)
-                self.mblogin.finish_login_redirect.assert_called_once_with(mblogin.LoginRedirect('xyz', 'abc123'))
+                self.oauth_redirect.finish_login_redirect.assert_called_once_with(
+                    oauth_redirect.LoginRedirect('xyz', 'abc123')
+                )
 
     def test_an_address_without_a_login_begun(self):
         result = self.run_command(f'login {_REDIRECT}')
@@ -154,11 +160,11 @@ class LoginCommandTest(AccountCommandTestCase):
                 result = self.run_command(f'login {text}')
                 self.assertFalse(result.ok)
                 self.assertIn('not the address', result.error)
-        self.mblogin.finish_login_redirect.assert_not_called()
+        self.oauth_redirect.finish_login_redirect.assert_not_called()
 
     def test_the_address_of_another_login(self):
         self.run_command('login')
-        self.mblogin.finish_login_redirect.side_effect = OAuthInvalidStateError
+        self.oauth_redirect.finish_login_redirect.side_effect = OAuthInvalidStateError
         item = self.run_command(f'login {_REDIRECT}').items[0]
         self.assertEqual('login_failed', item.status)
         self.assertIn("not the address of the login", item.data['error'])

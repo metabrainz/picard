@@ -30,7 +30,10 @@ GUI is used as it is, and the other way round.
 from typing import Any
 from urllib.parse import urlparse
 
-from picard import mblogin
+from picard import (
+    mblogin,
+    oauth_redirect,
+)
 from picard.browser.ports import port_range
 from picard.cli.engine.builtins.helpers import (
     TIMEOUT_SHORT,
@@ -57,7 +60,7 @@ class _PendingLogin:
     """
 
     def __init__(self) -> None:
-        self.receiver = mblogin.LoginRedirectReceiver()
+        self.receiver = oauth_redirect.LoginRedirectReceiver()
         self.url: str | None = None
         self.outcome: dict[str, Any] = {}
 
@@ -71,7 +74,7 @@ class _PendingLogin:
         self.url = mblogin.start_login(self._finished, redirect_uri)
         return self.url
 
-    def _finished(self, successful: bool, error_msg: 'str | None') -> None:
+    def _finished(self, successful: bool, error_msg: str | None) -> None:
         self.outcome.update(successful=successful, error=error_msg)
 
     def end(self) -> None:
@@ -92,7 +95,7 @@ def _account_item(status: str, **data: Any) -> EngineItemResult:
     return EngineItemResult(handle='', status=status, data=data)
 
 
-def _waiting(url: str, notes: 'list[str] | None' = None) -> EngineResult:
+def _waiting(url: str, notes: list[str] | None = None) -> EngineResult:
     message = (
         "open this address and authorize Picard, then run 'login' again; if the browser "
         "could not reach Picard (another machine), give the address it shows: login <address>"
@@ -103,17 +106,17 @@ def _waiting(url: str, notes: 'list[str] | None' = None) -> EngineResult:
     )
 
 
-def _redirect_in(text: str) -> 'mblogin.LoginRedirect | None':
+def _redirect_in(text: str) -> oauth_redirect.LoginRedirect | None:
     """The redirect in ``text``: the address the browser was sent to, or its query."""
     text = text.strip()
     query = urlparse(text).query if '://' in text else text.lstrip('?')
-    return mblogin.parse_login_redirect(query)
+    return oauth_redirect.parse_login_redirect(query)
 
 
-def _finish(session: EngineSession, redirect: mblogin.LoginRedirect) -> EngineResult:
+def _finish(session: EngineSession, redirect: oauth_redirect.LoginRedirect) -> EngineResult:
     """Finish the pending login with ``redirect``, and say how it went."""
     try:
-        mblogin.finish_login_redirect(redirect)
+        oauth_redirect.finish_login_redirect(redirect)
     except OAuthInvalidStateError:
         return EngineResult(
             items=[_account_item('login_failed', error="this is not the address of the login begun with 'login'")]
@@ -207,7 +210,7 @@ def _cmd_logout(session: EngineSession, args: dict[str, Any]) -> EngineResult:
 
     outcome: dict[str, Any] = {}
 
-    def finished(successful: bool, error_msg: 'str | None') -> None:
+    def finished(successful: bool, error_msg: str | None) -> None:
         outcome.update(successful=successful, error=error_msg)
 
     notes: list[str] = []
