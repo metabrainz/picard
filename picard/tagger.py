@@ -908,10 +908,9 @@ class Tagger(WorkspaceHost, QtWidgets.QApplication):
     def collection_lookup(self):
         """Lookup the users collections on the MusicBrainz website."""
         lookup = self.get_file_lookup()
-        config = get_config()
         # Result appears asynchronously; acknowledge the action immediately.
         notifier().flash_busy()
-        lookup.collection_lookup(config.persist['oauth_username'])
+        lookup.collection_lookup(self.webservice.oauth_manager.username)
 
     def browser_lookup(self, item):
         """Lookup the object's metadata on the MusicBrainz website."""
