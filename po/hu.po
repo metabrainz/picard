@@ -16,7 +16,7 @@ msgstr ""
 "Project-Id-Version: MusicBrainz\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
 "POT-Creation-Date: 2025-01-09 09:10+0100\n"
-"PO-Revision-Date: 2026-12-04 13:13+0000\n"
+"PO-Revision-Date: 2026-12-05 14:13+0000\n"
 "Last-Translator: BáthoryPéter <bathory86p@gmail.com>\n"
 "Language-Team: Hungarian <https://translations.metabrainz.org/projects/"
 "picard/2/app/hu/>\n"
@@ -25,7 +25,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 2026.12\n"
+"X-Generator: Weblate 2026.12.1\n"
 "Generated-By: Babel 2.9.1\n"
 
 #: picard/album.py:150
@@ -268,7 +268,7 @@ msgstr "Új fájlok automatikus csoportosítása"
 
 #: picard/profile.py:52 picard/ui/ui_options_general.py:210
 msgid "Ignore MBIDs when loading new files"
-msgstr ""
+msgstr "Új fájlok betöltésekor hagyja figyelmen kívül az MBID-ket"
 
 #: picard/profile.py:53 picard/ui/ui_options_general.py:212
 msgid "Check for plugin updates during startup"
@@ -367,7 +367,7 @@ msgstr "Az albumelőadó műfajának használata"
 
 #: picard/profile.py:88 picard/ui/ui_options_genres.py:122
 msgid "Use folksonomy tags as genre"
-msgstr "Küzösség által adott cimkék használata mint műfaj"
+msgstr "Közösség által adott címkék használata mint műfaj"
 
 #: picard/profile.py:89
 msgid "Minimal genre usage"
@@ -375,15 +375,15 @@ msgstr ""
 
 #: picard/profile.py:90
 msgid "Maximum number of genres"
-msgstr ""
+msgstr "Műfajok maximális száma"
 
 #: picard/profile.py:91
 msgid "Join multiple genres with"
-msgstr ""
+msgstr "Több műfaj összefűzése ezzel"
 
 #: picard/profile.py:92
 msgid "Genres to include or exclude"
-msgstr ""
+msgstr "Beágyzandó vagy kizárandó műfajok"
 
 #: picard/profile.py:95 picard/ui/ui_options_ratings.py:47
 msgid "Enable track ratings"
@@ -443,7 +443,7 @@ msgstr "ID3v2 szövegkódolás"
 
 #: picard/profile.py:119
 msgid "ID3v2.3 join character"
-msgstr ""
+msgstr "ID3v2.3 összefűző karakter"
 
 #: picard/profile.py:120 picard/ui/ui_options_tags_compatibility_id3.py:125
 msgid "Save iTunes compatible grouping and work"
@@ -491,7 +491,7 @@ msgstr "Borítókép beágyazása a cimkékbe"
 
 #: picard/profile.py:142 picard/ui/ui_options_cover.py:96
 msgid "Embed only a single front image"
-msgstr ""
+msgstr "Csak egyetlen előlapi borítóképet ágyazzon be"
 
 #: picard/profile.py:143 picard/ui/ui_options_cover.py:97
 msgid "Save cover images as separate files"
@@ -499,7 +499,7 @@ msgstr "Borítóképek mentése külön fájlba"
 
 #: picard/profile.py:144
 msgid "File name for images"
-msgstr ""
+msgstr "Képek fájlneve"
 
 #: picard/profile.py:145
 msgid "Overwrite existing image files"
@@ -528,7 +528,7 @@ msgstr "&Fájlok mozgatása"
 
 #: picard/profile.py:157
 msgid "Destination directory"
-msgstr ""
+msgstr "Célkönyvtár"
 
 #: picard/profile.py:158
 msgid "Move additional files"
@@ -536,11 +536,11 @@ msgstr ""
 
 #: picard/profile.py:159
 msgid "Additional file patterns"
-msgstr ""
+msgstr "További fájlminták"
 
 #: picard/profile.py:160 picard/ui/ui_options_renaming.py:154
 msgid "Delete empty directories"
-msgstr "Üres mappák törlése"
+msgstr "Üres könyvtárak törlése"
 
 #: picard/profile.py:161
 #, fuzzy
@@ -582,11 +582,11 @@ msgstr "Parancsfájlok"
 
 #: picard/profile.py:177
 msgid "Enable tagger scripts"
-msgstr ""
+msgstr "Címkéző szkriptek engedélyezése"
 
 #: picard/profile.py:178
 msgid "Tagger scripts"
-msgstr ""
+msgstr "Címkéző szkriptek"
 
 #: picard/profile.py:183 picard/ui/options/interface.py:67
 msgid "User Interface"
@@ -648,11 +648,11 @@ msgstr ""
 
 #: picard/profile.py:201
 msgid "Colors to use for light theme"
-msgstr ""
+msgstr "Világos témával használandó színek"
 
 #: picard/profile.py:202
 msgid "Colors to use for dark theme"
-msgstr ""
+msgstr "Sötét témával használandó színek"
 
 #: picard/profile.py:205
 msgid "Tags to show at the top"
@@ -672,7 +672,7 @@ msgstr ""
 
 #: picard/profile.py:217 picard/ui/ui_options_advanced.py:143
 msgid "Ignore hidden files"
-msgstr ""
+msgstr "Rejtett fájlok figyelmen kívül hagyása"
 
 #: picard/profile.py:218 picard/ui/ui_options_advanced.py:142
 msgid "Include sub-folders when adding files from folder"
@@ -4024,7 +4024,7 @@ msgstr ""
 
 #: picard/ui/ui_options_fingerprinting.py:101
 msgid "Ignore existing AcoustID fingerprints"
-msgstr ""
+msgstr "Meglévő AcoustID-ujjlenyomatok figyelmen kívül hagyása"
 
 #: picard/ui/ui_options_fingerprinting.py:102
 msgid "Save AcoustID fingerprints to file tags"
