@@ -56,7 +56,7 @@ class RequestHandlerAuthTest(PicardTestCase):
         self.set_config_values({'server_host': 'musicbrainz.org'})
         self.callback = MagicMock()
         self.oauth_manager = MagicMock()
-        self.authorization = PendingAuthorization(self.callback, 'verifier')
+        self.authorization = PendingAuthorization(self.callback, 'verifier', 'http://127.0.0.1:8000/auth')
         self.oauth_manager.verify_state.return_value = self.authorization
         self.tagger.webservice.oauth_manager = self.oauth_manager
         self.patch_tagger_instance('picard.browser.server')

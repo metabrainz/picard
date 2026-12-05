@@ -176,7 +176,7 @@ class RefreshAccessTokenTest(PicardTestCase):
         with self.assertLogs('main', level='DEBUG') as cm:
             manager.exchange_authorization_code(
                 'secret-auth-code',
-                PendingAuthorization(lambda **k: None, 'secret-code-verifier'),
+                PendingAuthorization(lambda **k: None, 'secret-code-verifier', 'http://127.0.0.1:8000/auth'),
                 'profile tag',
             )
         output = '\n'.join(cm.output)

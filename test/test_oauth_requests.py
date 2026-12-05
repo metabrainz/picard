@@ -152,7 +152,7 @@ class TokenRequestsTest(OAuthManagerTestCase):
 
     def test_exchange_authorization_code(self):
         self.manager.exchange_authorization_code(
-            'the-code', PendingAuthorization(MagicMock(), 'the-verifier'), METABRAINZ_OAUTH_SCOPES
+            'the-code', PendingAuthorization(MagicMock(), 'the-verifier', REDIRECT_URI), METABRAINZ_OAUTH_SCOPES
         )
         self.assertEqual(
             {
@@ -170,7 +170,7 @@ class TokenRequestsTest(OAuthManagerTestCase):
     def test_exchange_stores_the_tokens(self):
         callback = MagicMock()
         self.manager.exchange_authorization_code(
-            'the-code', PendingAuthorization(callback, 'the-verifier'), 'profile tag'
+            'the-code', PendingAuthorization(callback, 'the-verifier', REDIRECT_URI), 'profile tag'
         )
         handler = self.sent()['handler']
         handler({'refresh_token': 'refresh', 'access_token': 'access', 'expires_in': 3600}, None, None)

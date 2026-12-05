@@ -132,7 +132,7 @@ class FinishLoginRedirectTest(PicardTestCase):
         self.oauth = MagicMock()
         self.tagger.webservice = MagicMock(oauth_manager=self.oauth)
         self.authorization_finished = MagicMock()
-        self.authorization = PendingAuthorization(self.authorization_finished, 'verifier')
+        self.authorization = PendingAuthorization(self.authorization_finished, 'verifier', 'http://127.0.0.1:8000/auth')
         self.oauth.verify_state.return_value = self.authorization
 
     def test_a_code_is_exchanged(self):
@@ -162,7 +162,7 @@ class ReceiveLoginRedirectTest(PicardTestCase):
         self.oauth = MagicMock()
         self.tagger.webservice = MagicMock(oauth_manager=self.oauth)
         self.authorization_finished = MagicMock()
-        self.authorization = PendingAuthorization(self.authorization_finished, 'verifier')
+        self.authorization = PendingAuthorization(self.authorization_finished, 'verifier', 'http://127.0.0.1:8000/auth')
         self.oauth.verify_state.return_value = self.authorization
         # What is to run on the main thread, run when the test says so.
         self.on_main = []
@@ -344,6 +344,16 @@ class ConcurrentLoginsTest(PicardTestCase):
         second = self._start()
         mblogin.finish_login_redirect(mblogin.LoginRedirect(state=second['state'], code='code'))
         self.assert_verifier_matches(second)
+
+    def test_the_code_is_exchanged_with_the_redirect_uri_of_its_login(self):
+        # The receiver listened on another port for the second login.
+        first = self._start()
+        self.manager.redirect_uri = 'http://127.0.0.1:8001/auth'
+        self._start()
+        mblogin.finish_login_redirect(mblogin.LoginRedirect(state=first['state'], code='code'))
+        data = self.webservice.post_url.call_args.kwargs['data']
+        self.assertEqual(first['redirect_uri'], parse_qs(data)['redirect_uri'][0])
+        self.assertEqual('http://127.0.0.1:8000/auth', first['redirect_uri'])
 
     def test_each_login_has_its_own_challenge(self):
         self.assertNotEqual(self._start()['code_challenge'], self._start()['code_challenge'])

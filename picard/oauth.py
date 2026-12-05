@@ -82,6 +82,8 @@ class PendingAuthorization(NamedTuple):
     callback: Callable
     # The PKCE secret of the authorization: its code has to be exchanged with it.
     code_verifier: str
+    # Where the browser was to be sent back: the exchange of the code has to give the same.
+    redirect_uri: str
 
 
 class OAuthManager(QObject):
@@ -264,7 +266,7 @@ class OAuthManager(QObject):
 
     def _create_auth_state(self, callback, code_verifier):
         state = secrets.token_urlsafe(16)
-        self.__states[state] = PendingAuthorization(callback, code_verifier)
+        self.__states[state] = PendingAuthorization(callback, code_verifier, self.redirect_uri)
         return state
 
     def verify_state(self, state) -> PendingAuthorization:
@@ -281,8 +283,8 @@ class OAuthManager(QObject):
             raise OAuthInvalidStateError from e
 
     def get_authorization_url(self, scopes, callback: Callable):
-        # Each authorization has its own PKCE secret, kept with its state: a
-        # login begun later must not make an earlier one fail.
+        # Each authorization keeps its PKCE secret and its redirect URI with its
+        # state: a login begun later must not make an earlier one fail.
         code_verifier = self._create_code_verifier()
         params = {
             'response_type': 'code',
@@ -385,7 +387,7 @@ class OAuthManager(QObject):
             'code': authorization_code,
             'client_id': METABRAINZ_OAUTH_CLIENT_ID,
             'client_secret': METABRAINZ_OAUTH_CLIENT_SECRET,
-            'redirect_uri': self.redirect_uri,
+            'redirect_uri': authorization.redirect_uri,
             'code_verifier': authorization.code_verifier,
         }
         self.webservice.post_url(
