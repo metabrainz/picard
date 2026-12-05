@@ -44,6 +44,7 @@ from picard.oauth import (
     OOB_URI,
     OAuthInvalidStateError,
     OAuthManager,
+    PendingAuthorization,
     s256_encode,
 )
 
@@ -113,14 +114,16 @@ class AuthorizationUrlRequestTest(OAuthManagerTestCase):
 
     def test_challenge_is_that_of_the_verifier_sent_with_the_code(self):
         query = _query(self.authorize())
-        self.manager.exchange_authorization_code('code', 'scopes', MagicMock())
+        authorization = self.manager.verify_state(query['state'])
+        self.manager.exchange_authorization_code('code', authorization, 'scopes')
         verifier = _form(self.sent()['data'])['code_verifier']
+        self.assertEqual(authorization.code_verifier, verifier)
         self.assertEqual(s256_encode(verifier.encode('ascii')).decode('ascii'), query['code_challenge'])
 
     def test_state_gives_back_the_callback_once(self):
         callback = MagicMock()
         state = _query(self.authorize(callback))['state']
-        self.assertIs(callback, self.manager.verify_state(state))
+        self.assertIs(callback, self.manager.verify_state(state).callback)
         with self.assertRaises(OAuthInvalidStateError):
             self.manager.verify_state(state)
 
@@ -148,27 +151,27 @@ class TokenRequestsTest(OAuthManagerTestCase):
         self.assertEqual('application/x-www-form-urlencoded', sent['request_mimetype'])
 
     def test_exchange_authorization_code(self):
-        self.manager.get_authorization_url(METABRAINZ_OAUTH_SCOPES, MagicMock())
-        self.manager.exchange_authorization_code('the-code', METABRAINZ_OAUTH_SCOPES, MagicMock())
-        form = _form(self.sent()['data'])
-        verifier = form.pop('code_verifier')
-        self.assertTrue(verifier)
+        self.manager.exchange_authorization_code(
+            'the-code', PendingAuthorization(MagicMock(), 'the-verifier'), METABRAINZ_OAUTH_SCOPES
+        )
         self.assertEqual(
             {
                 'grant_type': 'authorization_code',
                 'code': 'the-code',
+                'code_verifier': 'the-verifier',
                 'client_id': METABRAINZ_OAUTH_CLIENT_ID,
                 'client_secret': METABRAINZ_OAUTH_CLIENT_SECRET,
                 'redirect_uri': REDIRECT_URI,
             },
-            form,
+            _form(self.sent()["data"]),
         )
         self.assertEqual('https://metabrainz.org/oauth2/token', self.sent()['url'].toString())
 
     def test_exchange_stores_the_tokens(self):
         callback = MagicMock()
-        self.manager.get_authorization_url('profile tag', MagicMock())
-        self.manager.exchange_authorization_code('the-code', 'profile tag', callback)
+        self.manager.exchange_authorization_code(
+            'the-code', PendingAuthorization(callback, 'the-verifier'), 'profile tag'
+        )
         handler = self.sent()['handler']
         handler({'refresh_token': 'refresh', 'access_token': 'access', 'expires_in': 3600}, None, None)
         callback.assert_called_once_with(successful=True, error_msg=None)
