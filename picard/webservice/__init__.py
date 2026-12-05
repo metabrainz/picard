@@ -65,14 +65,13 @@ from picard import (
     log,
 )
 from picard.config import get_config
-from picard.const import (
-    METABRAINZ_OAUTH_HOST,
-    appdirs,
-)
+from picard.const import appdirs
 from picard.const.defaults import DEFAULT_CACHE_SIZE_IN_BYTES
 from picard.debug_opts import DebugOpt
+from picard.extension_points.external_services import external_services
 from picard.external_services.metabrainz import METABRAINZ_PROVIDER
 from picard.external_services.oauth_provider import OAuthProvider
+from picard.external_services.service import OAuth2Auth
 from picard.oauth import OAuthManager
 from picard.util import (
     bytes2human,
@@ -413,6 +412,29 @@ class RequestPriorityQueue:
         return delay
 
 
+# The OAuth provider each authentication scheme of the MusicBrainz servers logs in on.
+_AUTH_SCHEME_PROVIDERS: dict[AuthScheme, OAuthProvider] = {
+    AuthScheme.MEB_OAUTH2: METABRAINZ_PROVIDER,
+}
+
+
+def _oauth_provider_for(host: str) -> OAuthProvider | None:
+    """The OAuth provider that authenticates the requests to ``host``, or None.
+
+    That is the provider whose own host it is, among those of the external
+    services, or the provider of the authentication scheme the MusicBrainz
+    server at ``host`` accepts.
+    """
+    for service in external_services():
+        for credential in service.credentials:
+            if isinstance(credential, OAuth2Auth) and credential.provider.host == host:
+                return credential.provider
+    scheme = server_usable_auth_scheme(host)
+    if scheme is None:
+        return None
+    return _AUTH_SCHEME_PROVIDERS[scheme]
+
+
 class WebService(QtCore.QObject):
     PARSERS: ClassVar[dict[str, Parser]] = dict()
 
@@ -613,18 +635,15 @@ class WebService(QtCore.QObject):
             # instead. This avoids a re-authentication loop against a server that
             # can never accept our credentials. See PICARD-3424.
             #
-            # The MetaBrainz OAuth provider host is not a MusicBrainz server (it is
-            # not in the registry) but authenticated OAuth calls such as the
+            # An OAuth provider host is not a MusicBrainz server (it is not in
+            # the registry) but authenticated OAuth calls such as the
             # /oauth2/userinfo request made during login target it, so it must
-            # always carry the bearer token.
-            if request.host == METABRAINZ_OAUTH_HOST:
-                scheme = AuthScheme.MEB_OAUTH2
-            else:
-                scheme = server_usable_auth_scheme(request.host)
-            if scheme is None:
+            # always carry the bearer token of that provider.
+            provider = _oauth_provider_for(request.host)
+            if provider is None:
                 self._downgrade_to_unauthenticated(request)
-            elif scheme is AuthScheme.MEB_OAUTH2:
-                self.oauth_manager.get_access_token(partial(self._send_request, request, task))
+            else:
+                self.oauth_manager_for(provider).get_access_token(partial(self._send_request, request, task))
                 return
         self._send_request(request, task)
 
@@ -819,7 +838,8 @@ class WebService(QtCore.QObject):
                 response_code,
             )
             if request.mblogin and response_code == 401:
-                if not request.has_auth and self.oauth_manager.is_authorized():
+                provider = _oauth_provider_for(request.host)
+                if not request.has_auth and provider is not None and self.oauth_manager_for(provider).is_authorized():
                     # User has since logged in (e.g. this is a stale request
                     # that was in-flight before authorization completed).
                     # Retry immediately with the new token.

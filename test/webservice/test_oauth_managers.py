@@ -22,15 +22,37 @@ from unittest.mock import (
     patch,
 )
 
+from PyQt6.QtCore import QUrl
+from PyQt6.QtNetwork import (
+    QNetworkReply,
+    QNetworkRequest,
+)
+
 from test.picardtestcase import PicardTestCase
 
+from picard.extension_points.external_services import (
+    ext_point_external_services,
+    register_external_service,
+)
 from picard.external_services.metabrainz import METABRAINZ_PROVIDER
 from picard.external_services.oauth_provider import (
     OAuthProvider,
     persist_storage,
 )
+from picard.external_services.service import (
+    ExternalService,
+    OAuth2Auth,
+)
 from picard.oauth import OAuthManager
-from picard.webservice import WebService
+from picard.util.mbserver import (
+    PICARD_SUPPORTED_AUTH_SCHEMES,
+    AuthScheme,
+)
+from picard.webservice import (
+    _AUTH_SCHEME_PROVIDERS,
+    WebService,
+    WSRequest,
+)
 
 
 OTHER_PROVIDER = OAuthProvider(
@@ -38,7 +60,7 @@ OTHER_PROVIDER = OAuthProvider(
 )
 
 
-class WebServiceOAuthManagersTest(PicardTestCase):
+class WebServiceTestCase(PicardTestCase):
     def setUp(self):
         super().setUp()
         patcher = patch('picard.webservice.appdirs.cache_folder', return_value=self.mktmpdir())
@@ -57,6 +79,8 @@ class WebServiceOAuthManagersTest(PicardTestCase):
         )
         self.ws = WebService()
 
+
+class WebServiceOAuthManagersTest(WebServiceTestCase):
     def test_the_musicbrainz_manager_is_that_of_metabrainz(self):
         manager = self.ws.oauth_manager
         self.assertIsInstance(manager, OAuthManager)
@@ -88,3 +112,67 @@ class WebServiceOAuthManagersTest(PicardTestCase):
         self.ws.oauth_manager = mock
         self.assertIs(mock, self.ws.oauth_manager)
         self.assertIs(mock, self.ws.oauth_manager_for(METABRAINZ_PROVIDER))
+
+
+class WebServiceOAuthRoutingTest(WebServiceTestCase):
+    """Which manager gives the token of an authenticated request."""
+
+    def setUp(self):
+        super().setUp()
+        service = ExternalService(id='example', title='Example', credentials=(OAuth2Auth(OTHER_PROVIDER, 'scope'),))
+        register_external_service(service, __name__)
+        self.addCleanup(ext_point_external_services.unregister, __name__, lambda known: known is service)
+        self.metabrainz = MagicMock()
+        self.ws.oauth_manager = self.metabrainz
+        self.other = MagicMock()
+        self.ws._oauth_managers[OTHER_PROVIDER.name] = self.other
+
+    def start(self, url):
+        request = WSRequest(method='GET', url=url, handler=lambda *args: None, mblogin=True)
+        with patch.object(self.ws, '_send_request') as send:
+            self.ws._start_request(request)
+        return request, send
+
+    def test_the_host_of_a_provider_is_authenticated_by_it(self):
+        _request, send = self.start('https://auth.example.org/oauth2/userinfo')
+        self.other.get_access_token.assert_called_once()
+        self.metabrainz.get_access_token.assert_not_called()
+        send.assert_not_called()
+
+    def test_musicbrainz_is_authenticated_by_metabrainz(self):
+        self.start('https://musicbrainz.org/ws/2/collection')
+        self.metabrainz.get_access_token.assert_called_once()
+        self.other.get_access_token.assert_not_called()
+
+    def test_every_scheme_picard_supports_has_a_provider(self):
+        self.assertEqual(PICARD_SUPPORTED_AUTH_SCHEMES, set(_AUTH_SCHEME_PROVIDERS))
+        self.assertIs(METABRAINZ_PROVIDER, _AUTH_SCHEME_PROVIDERS[AuthScheme.MEB_OAUTH2])
+
+    def unauthorized(self, url):
+        """A 401 to a request sent before the user logged in."""
+        request = WSRequest(method='GET', url=url, handler=lambda *args: None, mblogin=True)
+        reply = MagicMock()
+        reply.error.return_value = QNetworkReply.NetworkError.AuthenticationRequiredError
+        reply.attribute.side_effect = lambda attr: {
+            QNetworkRequest.Attribute.HttpStatusCodeAttribute: 401,
+            QNetworkRequest.Attribute.HttpReasonPhraseAttribute: 'Unauthorized',
+        }.get(attr)
+        reply.url.return_value = QUrl(url)
+        reply.request.return_value.url.return_value = QUrl(url)
+        self.ws._active_requests[reply] = request
+        with patch.object(self.ws, 'add_request') as add_request:
+            self.ws._handle_reply(reply, request)
+        return request, add_request
+
+    def test_a_401_is_retried_if_the_user_logged_in_on_the_provider_of_the_request(self):
+        self.metabrainz.is_authorized.return_value = False
+        self.other.is_authorized.return_value = True
+        request, add_request = self.unauthorized('https://auth.example.org/oauth2/userinfo')
+        add_request.assert_called_once_with(request)
+
+    def test_a_login_on_another_provider_does_not_count(self):
+        self.metabrainz.is_authorized.return_value = False
+        self.other.is_authorized.return_value = True
+        request, add_request = self.unauthorized('https://musicbrainz.org/ws/2/collection')
+        add_request.assert_not_called()
+        self.assertIn(request, self.ws._awaiting_authorization)
