@@ -74,7 +74,7 @@ class _PendingLogin:
         self.url = mblogin.start_login(self._finished, redirect_uri)
         return self.url
 
-    def _finished(self, successful: bool, error_msg: 'str | None') -> None:
+    def _finished(self, successful: bool, error_msg: str | None) -> None:
         self.outcome.update(successful=successful, error=error_msg)
 
     def end(self) -> None:
@@ -95,7 +95,7 @@ def _account_item(status: str, **data: Any) -> EngineItemResult:
     return EngineItemResult(handle='', status=status, data=data)
 
 
-def _waiting(url: str, notes: 'list[str] | None' = None) -> EngineResult:
+def _waiting(url: str, notes: list[str] | None = None) -> EngineResult:
     message = (
         "open this address and authorize Picard, then run 'login' again; if the browser "
         "could not reach Picard (another machine), give the address it shows: login <address>"
@@ -210,7 +210,7 @@ def _cmd_logout(session: EngineSession, args: dict[str, Any]) -> EngineResult:
 
     outcome: dict[str, Any] = {}
 
-    def finished(successful: bool, error_msg: 'str | None') -> None:
+    def finished(successful: bool, error_msg: str | None) -> None:
         outcome.update(successful=successful, error=error_msg)
 
     notes: list[str] = []

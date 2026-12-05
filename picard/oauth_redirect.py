@@ -67,7 +67,7 @@ class LoginRedirect(NamedTuple):
     error_description: str = ''
 
 
-def parse_login_redirect(query: str) -> 'LoginRedirect | None':
+def parse_login_redirect(query: str) -> LoginRedirect | None:
     """The redirect in ``query``, the query of the ``/auth`` request the browser was sent to.
 
     Returns None when it has no ``state``, or neither a ``code`` nor an ``error``.
@@ -169,7 +169,7 @@ class LoginRedirectReceiver:
         return self._server is not None
 
     @property
-    def redirect_uri(self) -> 'str | None':
+    def redirect_uri(self) -> str | None:
         """The address the browser is to be redirected to, or None if it is not running."""
         if self._server is None:
             return None
