@@ -53,9 +53,6 @@ from picard.util import load_json
 from picard.util.qt import build_qurl
 
 
-OOB_URI = 'urn:ietf:wg:oauth:2.0:oob'
-
-
 def redact_token(value: str | None) -> str:
     """Return a non-reversible marker for a secret token, safe to log.
 
@@ -94,24 +91,11 @@ class OAuthManager(QObject):
         self.webservice = webservice
         # Associates state tokens with callbacks
         self.__states = {}
-        self._redirect_uri = OOB_URI
+        # Where the browser is to be sent back at the end of an authorization:
+        # the address the redirect is received at.
+        self.redirect_uri: str | None = None
         self._refreshing = False
         self._refresh_callbacks = []
-
-    @property
-    def redirect_uri(self):
-        return self._redirect_uri
-
-    @redirect_uri.setter
-    def redirect_uri(self, redirect_uri):
-        if not redirect_uri:
-            self._redirect_uri = OOB_URI
-        else:
-            self._redirect_uri = redirect_uri
-
-    @property
-    def is_oob(self):
-        return self.redirect_uri == OOB_URI
 
     @property
     def setting(self):
@@ -264,9 +248,9 @@ class OAuthManager(QObject):
         # see https://datatracker.ietf.org/doc/html/rfc7636#appendix-B
         return s256_encode(code_verifier.encode('ASCII')).decode('ASCII')  # code_challenge_method=S256
 
-    def _create_auth_state(self, callback, code_verifier):
+    def _create_auth_state(self, callback, code_verifier, redirect_uri):
         state = secrets.token_urlsafe(16)
-        self.__states[state] = PendingAuthorization(callback, code_verifier, self.redirect_uri)
+        self.__states[state] = PendingAuthorization(callback, code_verifier, redirect_uri)
         return state
 
     def verify_state(self, state) -> PendingAuthorization:
@@ -283,13 +267,16 @@ class OAuthManager(QObject):
             raise OAuthInvalidStateError from e
 
     def get_authorization_url(self, scopes, callback: Callable):
+        redirect_uri = self.redirect_uri
+        if not redirect_uri:
+            raise ValueError("OAuth: no redirect URI to receive the authorization at")
         # Each authorization keeps its PKCE secret and its redirect URI with its
         # state: a login begun later must not make an earlier one fail.
         code_verifier = self._create_code_verifier()
         params = {
             'response_type': 'code',
             'client_id': METABRAINZ_OAUTH_CLIENT_ID,
-            'redirect_uri': self.redirect_uri,
+            'redirect_uri': redirect_uri,
             'code_challenge_method': 'S256',
             'code_challenge': self._code_challenge(code_verifier),
             'scope': scopes,
@@ -303,8 +290,7 @@ class OAuthManager(QObject):
         ui_locales = get_locale_bcp47()
         if ui_locales:
             params['ui_locales'] = ui_locales
-        if not self.is_oob:
-            params['state'] = self._create_auth_state(callback, code_verifier)
+        params['state'] = self._create_auth_state(callback, code_verifier, redirect_uri)
         return bytes(self.url(path="/oauth2/authorize", params=params).toEncoded()).decode()
 
     def set_refresh_token(self, refresh_token, scopes):

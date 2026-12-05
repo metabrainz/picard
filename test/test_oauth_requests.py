@@ -41,7 +41,6 @@ from picard.const import (
     METABRAINZ_OAUTH_SCOPES,
 )
 from picard.oauth import (
-    OOB_URI,
     OAuthInvalidStateError,
     OAuthManager,
     PendingAuthorization,
@@ -134,10 +133,10 @@ class AuthorizationUrlRequestTest(OAuthManagerTestCase):
     def test_each_url_has_its_own_state(self):
         self.assertNotEqual(_query(self.authorize())['state'], _query(self.authorize())['state'])
 
-    def test_oob_has_no_state(self):
+    def test_a_redirect_uri_is_needed(self):
         self.manager.redirect_uri = None
-        self.assertEqual(OOB_URI, self.manager.redirect_uri)
-        self.assertNotIn('state', _query(self.authorize()))
+        with self.assertRaises(ValueError):
+            self.authorize()
 
 
 class TokenRequestsTest(OAuthManagerTestCase):
