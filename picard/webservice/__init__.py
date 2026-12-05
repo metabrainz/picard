@@ -455,6 +455,10 @@ class WebService(QtCore.QObject):
             self._oauth_managers[provider.name] = manager
         return manager
 
+    def oauth_managers(self) -> list[OAuthManager]:
+        """The OAuth managers made so far, the MetaBrainz one first."""
+        return list(self._oauth_managers.values())
+
     @property
     def oauth_manager(self) -> OAuthManager:
         """The OAuth manager of MetaBrainz, which authorizes Picard on MusicBrainz."""

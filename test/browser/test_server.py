@@ -61,6 +61,7 @@ class RequestHandlerAuthTest(PicardTestCase):
         )
         self.oauth_manager.verify_state.return_value = self.authorization
         self.tagger.webservice.oauth_manager = self.oauth_manager
+        self.tagger.webservice.oauth_managers.return_value = [self.oauth_manager]
         self.patch_tagger_instance('picard.browser.server')
         # The login is completed on the main thread: here, at once.
         patcher = patch(

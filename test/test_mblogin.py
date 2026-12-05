@@ -114,7 +114,9 @@ class ConcurrentLoginsTest(PicardTestCase):
         # The web service is the Qt parent of the manager in the application: a mock cannot be.
         self.manager = OAuthManager(webservice=None)
         self.manager.webservice = self.webservice
-        self.tagger.webservice = MagicMock(oauth_manager=self.manager)
+        self.tagger.webservice = MagicMock(
+            oauth_manager=self.manager, **{'oauth_managers.return_value': [self.manager]}
+        )
 
     def _start(self, redirect_uri='http://127.0.0.1:8000/auth') -> dict[str, str]:
         url = mblogin.start_login(MagicMock(), redirect_uri)

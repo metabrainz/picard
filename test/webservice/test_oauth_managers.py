@@ -70,6 +70,11 @@ class WebServiceOAuthManagersTest(PicardTestCase):
         self.assertIs(other, self.ws.oauth_manager_for(OTHER_PROVIDER))
         self.assertIsNot(other, self.ws.oauth_manager)
 
+    def test_managers_made_so_far(self):
+        self.assertEqual([self.ws.oauth_manager], self.ws.oauth_managers())
+        other = self.ws.oauth_manager_for(OTHER_PROVIDER)
+        self.assertEqual([self.ws.oauth_manager, other], self.ws.oauth_managers())
+
     def test_state_changes_of_every_manager_are_signalled(self):
         changed = MagicMock()
         self.ws.authorization_state_changed.connect(changed)
