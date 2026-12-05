@@ -19,7 +19,8 @@
 
 At the end of an authorization (see :meth:`picard.oauth.OAuthManager.get_authorization_url`)
 the browser is redirected to Picard on the loopback address, with a code and the
-state of the authorization. The code is exchanged for the tokens, and the
+state of the authorization. The state tells which authorization, and so which
+OAuth manager, the code is for; the code is exchanged for the tokens, and the
 callback given when the authorization was begun is called.
 
 The redirect is received by the browser integration of the GUI when it runs,
@@ -55,10 +56,6 @@ from picard.oauth import (
 )
 from picard.services import services
 from picard.util.thread import to_main
-
-
-def _oauth_manager() -> OAuthManager:
-    return services().webservice.oauth_manager
 
 
 class LoginRedirect(NamedTuple):
@@ -98,8 +95,8 @@ def finish_login_redirect(redirect: LoginRedirect) -> None:
     Raises :class:`~picard.oauth.OAuthInvalidStateError` if the redirect is not
     that of a login begun in this process (or was already used).
     """
-    authorization = _oauth_manager().verify_state(redirect.state)
-    _complete_login(redirect, authorization)
+    manager, authorization = _pending_authorization(redirect.state)
+    _complete_login(redirect, manager, authorization)
 
 
 def receive_login_redirect(query: str) -> tuple[int, str]:
@@ -114,27 +111,41 @@ def receive_login_redirect(query: str) -> tuple[int, str]:
     """
     redirect = parse_login_redirect(query)
     if redirect is None:
-        # The endpoint was likely called by something other than the redirect of MusicBrainz.
+        # The endpoint was likely called by something other than the redirect of the provider.
         log.warning("Login: invalid OAuth callback parameters")
         return 400, auth_responses.error_page()
     try:
-        authorization = _oauth_manager().verify_state(redirect.state)
+        manager, authorization = _pending_authorization(redirect.state)
     except OAuthInvalidStateError:
         # An invalid state often means a different Picard instance is
         # responding (e.g. Picard was restarted during the login).
         log.warning("Login: invalid OAuth state parameter")
         return 400, auth_responses.error_page()
-    to_main(_complete_login, redirect, authorization)
+    to_main(_complete_login, redirect, manager, authorization)
     if redirect.code:
         return 200, auth_responses.success_page()
     log.info("Login: authorization denied: %s", redirect.error_description or redirect.error)
     return 200, auth_responses.cancelled_page(redirect.error, redirect.error_description)
 
 
-def _complete_login(redirect: LoginRedirect, authorization: PendingAuthorization) -> None:
+def _pending_authorization(state: str) -> tuple[OAuthManager, PendingAuthorization]:
+    """The authorization begun with ``state``, and the manager of the provider it was begun on.
+
+    The state is used once: it is forgotten. Raises
+    :class:`~picard.oauth.OAuthInvalidStateError` if no manager began it.
+    """
+    for manager in services().webservice.oauth_managers():
+        try:
+            return manager, manager.verify_state(state)
+        except OAuthInvalidStateError:
+            pass
+    raise OAuthInvalidStateError
+
+
+def _complete_login(redirect: LoginRedirect, manager: OAuthManager, authorization: PendingAuthorization) -> None:
     """Exchange the code of a redirect whose state was verified, or report the refusal."""
     if redirect.code:
-        _oauth_manager().exchange_authorization_code(redirect.code, authorization)
+        manager.exchange_authorization_code(redirect.code, authorization)
     else:
         authorization.callback(successful=False, error_msg=redirect.error_description or redirect.error)
 

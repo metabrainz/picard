@@ -60,7 +60,7 @@ class FinishLoginRedirectTest(PicardTestCase):
     def setUp(self):
         super().setUp()
         self.oauth = MagicMock()
-        self.tagger.webservice = MagicMock(oauth_manager=self.oauth)
+        self.tagger.webservice = MagicMock(oauth_manager=self.oauth, **{'oauth_managers.return_value': [self.oauth]})
         self.authorization_finished = MagicMock()
         self.authorization = PendingAuthorization(
             self.authorization_finished, 'verifier', 'http://127.0.0.1:8000/auth', METABRAINZ_OAUTH_SCOPES
@@ -79,6 +79,16 @@ class FinishLoginRedirectTest(PicardTestCase):
         self.oauth.exchange_authorization_code.assert_not_called()
         self.authorization_finished.assert_called_once_with(successful=False, error_msg='The user said no')
 
+    def test_the_code_is_exchanged_by_the_manager_that_began_the_login(self):
+        # A login begun on another provider.
+        self.oauth.verify_state.side_effect = OAuthInvalidStateError
+        other = MagicMock()
+        other.verify_state.return_value = self.authorization
+        self.tagger.webservice.oauth_managers.return_value = [self.oauth, other]
+        oauth_redirect.finish_login_redirect(oauth_redirect.LoginRedirect('xyz', 'abc'))
+        other.exchange_authorization_code.assert_called_once_with('abc', self.authorization)
+        self.oauth.exchange_authorization_code.assert_not_called()
+
     def test_an_unknown_state_is_refused(self):
         self.oauth.verify_state.side_effect = OAuthInvalidStateError
         with self.assertRaises(OAuthInvalidStateError):
@@ -92,7 +102,7 @@ class ReceiveLoginRedirectTest(PicardTestCase):
     def setUp(self):
         super().setUp()
         self.oauth = MagicMock()
-        self.tagger.webservice = MagicMock(oauth_manager=self.oauth)
+        self.tagger.webservice = MagicMock(oauth_manager=self.oauth, **{'oauth_managers.return_value': [self.oauth]})
         self.authorization_finished = MagicMock()
         self.authorization = PendingAuthorization(
             self.authorization_finished, 'verifier', 'http://127.0.0.1:8000/auth', METABRAINZ_OAUTH_SCOPES
@@ -150,7 +160,7 @@ class LoginRedirectReceiverTest(PicardTestCase):
     def setUp(self):
         super().setUp()
         self.oauth = MagicMock()
-        self.tagger.webservice = MagicMock(oauth_manager=self.oauth)
+        self.tagger.webservice = MagicMock(oauth_manager=self.oauth, **{'oauth_managers.return_value': [self.oauth]})
         # A state is valid once, as with the real OAuth manager.
         self.states = {'xyz': MagicMock(name='authorization_finished')}
 
