@@ -52,8 +52,8 @@ from picard.services import services
 class _PendingLogin:
     """A login begun by ``login`` and not finished yet: the address to open, and what receives the redirect.
 
-    The address is kept: asking MusicBrainz for another one would make the first
-    one useless (each is bound to a new secret).
+    The address is kept, so that running ``login`` again gives the same one
+    rather than beginning another login.
     """
 
     def __init__(self) -> None:
