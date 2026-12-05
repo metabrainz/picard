@@ -25,13 +25,15 @@
 # Robert Schneider <robertschv@gmail.com>, 2019-2020
 # jameskerrane <hi@jameskerrane.com>, 2026.
 # Hitsuji777 <quimera-morena6z@icloud.com>, 2026.
+# Automatic translation add-on <noreply-addon-autotranslate@weblate.org>, 2026.
 msgid ""
 msgstr ""
 "Project-Id-Version: MusicBrainz\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
 "POT-Creation-Date: 2025-01-09 09:10+0100\n"
-"PO-Revision-Date: 2026-11-16 12:13+0000\n"
-"Last-Translator: Hitsuji777 <quimera-morena6z@icloud.com>\n"
+"PO-Revision-Date: 2026-12-05 14:13+0000\n"
+"Last-Translator: Automatic translation add-on <noreply-addon-"
+"autotranslate@weblate.org>\n"
 "Language-Team: Spanish <https://translations.metabrainz.org/projects/picard/"
 "2/app/es/>\n"
 "Language: es\n"
@@ -40,7 +42,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=3; plural=(n == 1) ? 0 : ((n != 0 && n % 1000000 == "
 "0) ? 1 : 2);\n"
-"X-Generator: Weblate 2026.11.2\n"
+"X-Generator: Weblate 2026.12.1\n"
 "Generated-By: Babel 2.9.1\n"
 
 #: picard/album.py:150
@@ -459,7 +461,7 @@ msgstr "Codificación del texto ID3v2"
 
 #: picard/profile.py:119
 msgid "ID3v2.3 join character"
-msgstr ""
+msgstr "Carácter de unión en ID3v2.3"
 
 #: picard/profile.py:120 picard/ui/ui_options_tags_compatibility_id3.py:125
 msgid "Save iTunes compatible grouping and work"
@@ -508,7 +510,7 @@ msgstr "Guardar las carátulas de los álbumes en los archivos"
 
 #: picard/profile.py:142 picard/ui/ui_options_cover.py:96
 msgid "Embed only a single front image"
-msgstr ""
+msgstr "Incrustar una única imagen del frente"
 
 #: picard/profile.py:143 picard/ui/ui_options_cover.py:97
 msgid "Save cover images as separate files"
@@ -516,7 +518,7 @@ msgstr "Guardar carátulas de los álbumes en archivos separados"
 
 #: picard/profile.py:144
 msgid "File name for images"
-msgstr ""
+msgstr "Nombre de fichero para las imágenes"
 
 #: picard/profile.py:145
 msgid "Overwrite existing image files"
@@ -552,7 +554,7 @@ msgstr "Mover archivos adicionales"
 
 #: picard/profile.py:159
 msgid "Additional file patterns"
-msgstr ""
+msgstr "Patrones de archivo adicionales"
 
 #: picard/profile.py:160 picard/ui/ui_options_renaming.py:154
 msgid "Delete empty directories"
@@ -585,7 +587,7 @@ msgstr "Soporte de ruta larga en Windows"
 
 #: picard/profile.py:169 picard/ui/ui_options_renaming_compat.py:93
 msgid "Replace spaces with underscores"
-msgstr ""
+msgstr "Reemplazar espacios con guiones bajos"
 
 #: picard/profile.py:170
 msgid "Replacement character to use for directory separators"
@@ -597,7 +599,7 @@ msgstr "Escritura de scripts"
 
 #: picard/profile.py:177
 msgid "Enable tagger scripts"
-msgstr ""
+msgstr "Activar scripts de etiquetado"
 
 #: picard/profile.py:178
 #, fuzzy
@@ -657,27 +659,27 @@ msgstr ""
 
 #: picard/profile.py:197
 msgid "Begin browsing in a specific directory"
-msgstr ""
+msgstr "Empezar navegando en una carpeta concreta"
 
 #: picard/profile.py:198
 msgid "Directory to begin browsing"
-msgstr ""
+msgstr "Carpeta en la que empezar a navegar"
 
 #: picard/profile.py:201
 msgid "Colors to use for light theme"
-msgstr ""
+msgstr "Colores del tema claro"
 
 #: picard/profile.py:202
 msgid "Colors to use for dark theme"
-msgstr ""
+msgstr "Colores a usar en el tema oscuro"
 
 #: picard/profile.py:205
 msgid "Tags to show at the top"
-msgstr ""
+msgstr "Etiquetas a mostrar en la parte superior"
 
 #: picard/profile.py:208
 msgid "Layout of the tool bar"
-msgstr ""
+msgstr "Disposición de la barra de herramientas"
 
 #: picard/profile.py:213 picard/ui/options/advanced.py:44
 msgid "Advanced"
@@ -726,7 +728,7 @@ msgstr "Etiquetas a ignorar para la comparación:"
 
 #: picard/profile.py:236
 msgid "Use a web proxy server"
-msgstr ""
+msgstr "Usar un servidor web proxy"
 
 #: picard/profile.py:239
 msgid "type of proxy server"
@@ -734,19 +736,19 @@ msgstr ""
 
 #: picard/profile.py:240
 msgid "Proxy server address"
-msgstr ""
+msgstr "Dirección del servidor proxy"
 
 #: picard/profile.py:241
 msgid "Proxy server port"
-msgstr ""
+msgstr "Puerto del servidor proxy"
 
 #: picard/profile.py:242
 msgid "Proxy username"
-msgstr ""
+msgstr "Nombre de usuario del proxy"
 
 #: picard/profile.py:243
 msgid "Proxy password"
-msgstr ""
+msgstr "Contraseña del proxy"
 
 #: picard/profile.py:244
 msgid "Request timeout in seconds"
@@ -844,15 +846,15 @@ msgstr ""
 
 #: picard/tagger.py:1204
 msgid "All supported log files"
-msgstr ""
+msgstr "Todos los archivos de registro admitidos"
 
 #: picard/tagger.py:1205
 msgid "EAC / XLD / Whipper / fre:ac log files"
-msgstr ""
+msgstr "Archivos de registro de EAC/XLD/Whipper/fre:ac"
 
 #: picard/tagger.py:1206
 msgid "dBpoweramp log files"
-msgstr ""
+msgstr "Archivos de registro de dBpoweramp"
 
 #: picard/script/serializer.py:350 picard/tagger.py:1207
 #: picard/ui/coverartbox.py:613 picard/ui/mainwindow.py:1269
@@ -932,7 +934,7 @@ msgstr ""
 
 #: picard/browser/addrelease.py:147
 msgid "Add cluster as release…"
-msgstr ""
+msgstr "Añadir grupo como publicación…"
 
 #: picard/browser/addrelease.py:155
 msgid "Add file as release"
@@ -1014,7 +1016,7 @@ msgstr ""
 #: picard/script/__init__.py:145
 #, python-format
 msgid "Preset %(number)d: %(title)s"
-msgstr ""
+msgstr "Preset %(number)d: %(title)s"
 
 #: picard/script/__init__.py:152
 msgid "Default file naming script"
@@ -2996,7 +2998,7 @@ msgstr "Ctrl+Shift+L"
 
 #: picard/ui/mainwindow.py:637
 msgid "Submit cluster as release…"
-msgstr ""
+msgstr "Enviar agrupación como publicación…"
 
 #: picard/ui/mainwindow.py:638
 msgid "Submit cluster as a new release to MusicBrainz"
@@ -3008,11 +3010,11 @@ msgstr ""
 
 #: picard/ui/mainwindow.py:649
 msgid "Submit file as a new recording to MusicBrainz"
-msgstr ""
+msgstr "Enviar archivo como una nueva grabación a MusicBrainz"
 
 #: picard/ui/mainwindow.py:659
 msgid "Submit file as release…"
-msgstr ""
+msgstr "Enviar archivo como publicación…"
 
 #: picard/ui/mainwindow.py:660
 msgid "Submit file as a new release to MusicBrainz"
@@ -3056,7 +3058,7 @@ msgstr "Ver pistas similares y opcionalmente elegir un lanzamiento diferente"
 
 #: picard/ui/mainwindow.py:697
 msgid "Show &other album versions…"
-msgstr ""
+msgstr "Mostrar &otras versiones del álbum…"
 
 #: picard/ui/mainwindow.py:698
 msgid "Ctrl+Shift+O"
@@ -3656,7 +3658,7 @@ msgstr ""
 
 #: picard/ui/savewarningdialog.py:61
 msgid "<li>{action}</li>"
-msgstr ""
+msgstr "<li>{action}</li>"
 
 #: picard/ui/savewarningdialog.py:62
 msgid "<p>{header}</p><ul>{list_of_actions}</ul><p>{footer}</p>"
@@ -3711,11 +3713,11 @@ msgstr "¡Que así sea!"
 
 #: picard/ui/scripteditor.py:568
 msgid "&Import a script file"
-msgstr ""
+msgstr "&Importar un archivo de script"
 
 #: picard/ui/scripteditor.py:569
 msgid "Import a file as a new script"
-msgstr ""
+msgstr "Importar archivo como nuevo script"
 
 #: picard/ui/scripteditor.py:574
 msgid "&Export a script file"
@@ -3727,7 +3729,7 @@ msgstr ""
 
 #: picard/ui/scripteditor.py:580
 msgid "&Reset all scripts"
-msgstr ""
+msgstr "&Reinicar todos los scripts"
 
 #: picard/ui/scripteditor.py:581
 msgid "Reset all scripts to the saved values"
@@ -3743,7 +3745,7 @@ msgstr ""
 
 #: picard/ui/scripteditor.py:592
 msgid "E&xit without saving"
-msgstr ""
+msgstr "&Borrar sin guardar"
 
 #: picard/ui/scripteditor.py:593
 msgid "Close the script editor without saving changes"
@@ -3776,7 +3778,7 @@ msgstr "&Copiar el script actual"
 
 #: picard/ui/scripteditor.py:613
 msgid "Save a copy of the script as a new script"
-msgstr ""
+msgstr "Guardar copia del script como uno nuevo"
 
 #: picard/ui/scripteditor.py:618
 msgid "&Delete the current script"
@@ -3855,7 +3857,7 @@ msgstr ""
 
 #: picard/ui/scripteditor.py:1154
 msgid "Are you sure that you want to delete the script?"
-msgstr ""
+msgstr "¿Seguro que quiere borrar el script?"
 
 #: picard/ui/options/scripting.py:164 picard/ui/scripteditor.py:1240
 msgid "File Error"
@@ -3964,7 +3966,7 @@ msgstr ""
 
 #: picard/ui/ui_exception_script_selector.py:106
 msgid "Selected Scripts"
-msgstr ""
+msgstr "Scripts seleccionados"
 
 #: picard/ui/ui_exception_script_selector.py:107
 msgid "Selected language script match threshold:"
@@ -4176,6 +4178,9 @@ msgid ""
 "of releases, recordings and disc IDs will go to the primary database on "
 "musicbrainz.org."
 msgstr ""
+"Ha configurado un servidor de MusicBrainz no oficial. Por defecto, envíos de "
+"publicaciones, grabaciones e identificadores de discos se dirigirán a la "
+"base de datos principal en musicbrainz.org."
 
 #: picard/ui/ui_options_general.py:201
 msgid "Submit data to the configured server"
@@ -4787,7 +4792,7 @@ msgstr ""
 
 #: picard/ui/ui_scripteditor_details.py:92
 msgid "Version number of the file naming script."
-msgstr ""
+msgstr "Número de versión del script de nomenclatura de archivos."
 
 #: picard/ui/ui_scripteditor_details.py:93
 msgid "Last Updated:"
@@ -4875,7 +4880,7 @@ msgstr "Personaje"
 
 #: picard/ui/ui_win_compat_dialog.py:193
 msgid "Replacement"
-msgstr ""
+msgstr "Reemplazo"
 
 #: picard/ui/util.py:49
 msgid "&Ok"
@@ -5310,7 +5315,7 @@ msgstr "Emparejamiento"
 
 #: picard/ui/options/metadata.py:216
 msgid "{indent}{locale}"
-msgstr ""
+msgstr "{indent}{locale}"
 
 #: picard/ui/options/metadata.py:278
 msgid ""
@@ -5505,7 +5510,7 @@ msgstr ""
 
 #: picard/ui/options/renaming_compat.py:135
 msgid "Invalid directory separator replacement"
-msgstr ""
+msgstr "Reemplazo de separador de directorios inválido"
 
 #: picard/ui/options/renaming_compat.py:136
 msgid ""
@@ -5677,7 +5682,7 @@ msgstr "¿Seguro que quieres eliminar este perfil?"
 
 #: picard/ui/widgets/scriptdocumentation.py:109
 msgid "Open Scripting Documentation in your browser"
-msgstr ""
+msgstr "Abrir documentación de scripting en el navegador"
 
 #: picard/ui/widgets/scriptlistwidget.py:54
 msgid "Rename script"
@@ -5693,7 +5698,7 @@ msgstr "¿Seguro que quieres eliminar este script?"
 
 #: picard/ui/widgets/scripttextedit.py:329
 msgid "&Word wrap script"
-msgstr ""
+msgstr "&Script de ajuste de texto"
 
 #: picard/ui/widgets/scripttextedit.py:330
 msgid "Word wrap long lines in the editor"
@@ -5705,11 +5710,11 @@ msgstr "Ctrl+Shift+W"
 
 #: picard/ui/widgets/scripttextedit.py:338
 msgid "Show help &tooltips"
-msgstr ""
+msgstr "Mostrar &consejos"
 
 #: picard/ui/widgets/scripttextedit.py:339
 msgid "Show tooltips for script elements"
-msgstr ""
+msgstr "Mostrar consejos para los elementos de scripts"
 
 #: picard/ui/widgets/tristatesortheaderview.py:54
 msgid ""

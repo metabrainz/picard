@@ -5,13 +5,15 @@
 # Translators:
 # Philipp Wolfer <ph.wolfer@gmail.com>, 2019-2022, 2023, 2024, 2026.
 # Besnik <besnik@programeshqip.org>, 2025.
+# Automatic translation add-on <noreply-addon-autotranslate@weblate.org>, 2026.
 msgid ""
 msgstr ""
 "Project-Id-Version: MusicBrainz\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
 "POT-Creation-Date: 2025-01-09 09:10+0100\n"
-"PO-Revision-Date: 2026-09-14 04:13+0000\n"
-"Last-Translator: Philipp Wolfer <ph.wolfer@gmail.com>\n"
+"PO-Revision-Date: 2026-12-05 14:13+0000\n"
+"Last-Translator: Automatic translation add-on <noreply-addon-"
+"autotranslate@weblate.org>\n"
 "Language-Team: Albanian <https://translations.metabrainz.org/projects/picard/"
 "2/app/sq/>\n"
 "Language: sq\n"
@@ -19,50 +21,50 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 2026.9.1\n"
+"X-Generator: Weblate 2026.12.1\n"
 "Generated-By: Babel 2.9.1\n"
 
 #: picard/album.py:150
 msgid "Unmatched Files"
-msgstr ""
+msgstr "Kartela Pa Përkim"
 
 #: picard/album.py:516
 #, python-format
 msgid "Album %(id)s loaded: %(artist)s - %(album)s"
-msgstr ""
+msgstr "Albumi %(id)s u ngarkua: %(artist)s - %(album)s"
 
 #: picard/album.py:573
 #, python-format
 msgid "Loading album %(id)s …"
-msgstr ""
+msgstr "Po ngarkohet albumi %(id)s …"
 
 #: picard/album.py:790
 msgid "[loading album information]"
-msgstr ""
+msgstr "[po ngarkohen hollësi albumi]"
 
 #: picard/album.py:792
 #, python-format
 msgid "[could not load album %s]"
-msgstr ""
+msgstr "[s’u ngarkua dot albumi %s]"
 
 #: picard/cluster.py:260
 #, python-format
 msgid "Cluster %(album)s identified!"
-msgstr ""
+msgstr "U identifikua grumbull %(album)s!"
 
 #: picard/cluster.py:263
 #, python-format
 msgid "No matching releases for cluster %(album)s"
-msgstr ""
+msgstr "S’ka hedhje në qarkullim me përkim për grumbullin %(album)s"
 
 #: picard/cluster.py:282
 #, python-format
 msgid "Looking up the metadata for cluster %(album)s…"
-msgstr ""
+msgstr "Po kërkohen tejtëdhëna për grumbullin %(album)s…"
 
 #: picard/cluster.py:338
 msgid "Unclustered Files"
-msgstr ""
+msgstr "Kartela Jo Grumbull"
 
 #: picard/collection.py:78
 #, python-format
@@ -81,16 +83,16 @@ msgstr[1] ""
 #: picard/collection.py:97
 #, python-format
 msgid "Error while modifying collections: %(error)s"
-msgstr ""
+msgstr "Gabim teksa ndryshoheshin koleksione: %(error)s"
 
 #: picard/collection.py:119
 #, python-format
 msgid "Error loading collections: %(error)s"
-msgstr ""
+msgstr "Gabim teksa ngarkoheshin koleksione: %(error)s"
 
 #: picard/config_upgrade.py:84 picard/config_upgrade.py:97
 msgid "Various Artists file naming scheme removal"
-msgstr ""
+msgstr "Heqje skeme emërtimi kartelash “Artistë të Ndryshëm”"
 
 #: picard/config_upgrade.py:85
 msgid ""
@@ -122,13 +124,15 @@ msgstr "Hiqe"
 
 #: picard/config_upgrade.py:424
 msgid "Primary file naming script"
-msgstr ""
+msgstr "Programth parësor emërtimi kartelash"
 
 #: picard/file.py:220
 msgid ""
 "The file failed to parse, either the file is damaged or has an unsupported "
 "file format."
 msgstr ""
+"S’u arrit të analizohej kartela, kartela është e dëmtuar, ose ka një format "
+"kartelash të pambuluar."
 
 #: picard/file.py:853
 #, python-format
@@ -148,7 +152,7 @@ msgstr ""
 #: picard/file.py:899
 #, python-format
 msgid "Looking up the metadata for file %(filename)s …"
-msgstr ""
+msgstr "Po kërkohen tejtëdhëna për kartelën %(filename)s …"
 
 #: picard/log.py:67 picard/ui/options/renaming.py:256
 #: picard/ui/scripteditor.py:889 picard/ui/scripteditor.py:892
@@ -158,7 +162,7 @@ msgstr "Gabim"
 
 #: picard/log.py:68
 msgid "Warning"
-msgstr ""
+msgstr "Kujdes"
 
 #: picard/log.py:69 picard/ui/infodialog.py:154 picard/ui/infodialog.py:365
 #: picard/ui/options/interface_toolbar.py:96
@@ -167,20 +171,20 @@ msgstr "Info"
 
 #: picard/log.py:70
 msgid "Debug"
-msgstr ""
+msgstr "Diagnostikoje"
 
 #: picard/oauth.py:196
 msgid "Unexpected token revocation error"
-msgstr ""
+msgstr "Gabim i papritur shfuqizimi tokeni"
 
 #: picard/oauth.py:347 picard/oauth.py:374
 msgid "Unexpected authentication error"
-msgstr ""
+msgstr "Gabim i papritur mirëfilltësimi"
 
 #: picard/oauth.py:386
 #, python-format
 msgid "Unexpected request error (HTTP code %s)"
-msgstr ""
+msgstr "Gabim i papritur kërkese (kod HTTP %s)"
 
 #: picard/pluginmanager.py:271
 #, python-format
@@ -247,7 +251,7 @@ msgstr "Skano vetvetiu krejt kartelat e reja"
 
 #: picard/profile.py:52 picard/ui/ui_options_general.py:210
 msgid "Ignore MBIDs when loading new files"
-msgstr ""
+msgstr "Shpërfill MBID-ra, kur ngarkohen kartela të reja"
 
 #: picard/profile.py:53 picard/ui/ui_options_general.py:212
 msgid "Check for plugin updates during startup"
@@ -255,11 +259,11 @@ msgstr ""
 
 #: picard/profile.py:54 picard/ui/ui_options_general.py:213
 msgid "Check for program updates during startup"
-msgstr ""
+msgstr "Kontrollo për përditësime programi gjatë nisjes"
 
 #: picard/profile.py:55
 msgid "Days between update checks"
-msgstr ""
+msgstr "Ditë mes kontrollesh për përditësime"
 
 #: picard/profile.py:56
 msgid "Updates to check"
@@ -272,15 +276,15 @@ msgstr "Tejtëdhëna"
 
 #: picard/profile.py:64
 msgid "Translate artist names"
-msgstr ""
+msgstr "Përkthe emra artistësh"
 
 #: picard/profile.py:65
 msgid "Translation locales"
-msgstr ""
+msgstr "Vendore përkthimesh"
 
 #: picard/profile.py:66
 msgid "Translate artist names exception"
-msgstr ""
+msgstr "Përkthe përjashtim emrash artistësh"
 
 #: picard/profile.py:67
 msgid "Translation script exceptions"
@@ -296,7 +300,7 @@ msgstr ""
 
 #: picard/profile.py:70 picard/ui/ui_options_metadata.py:136
 msgid "Convert Unicode punctuation characters to ASCII"
-msgstr ""
+msgstr "Shndërro në ASCII shenja pikësimi Unikod"
 
 #: picard/profile.py:71 picard/ui/ui_options_metadata.py:137
 msgid "Use release relationships"
@@ -309,10 +313,11 @@ msgstr ""
 #: picard/profile.py:73 picard/ui/ui_options_metadata.py:139
 msgid "Guess track number and title from filename if empty"
 msgstr ""
+"Në qofshin të zbrazëta, hamendëso numër dhe titull pjese nga emrin i kartelës"
 
 #: picard/profile.py:74
 msgid "Various Artists name"
-msgstr ""
+msgstr "Emër për “Artistë të Ndryshëm”"
 
 #: picard/profile.py:75
 msgid "Standalone recordings name"
@@ -320,23 +325,23 @@ msgstr ""
 
 #: picard/profile.py:78 picard/ui/ui_options_releases.py:110
 msgid "Preferred release types"
-msgstr ""
+msgstr "Lloje të parapëlqyer hedhjesh në qarkullim"
 
 #: picard/profile.py:79 picard/ui/ui_options_releases.py:111
 msgid "Preferred release countries"
-msgstr ""
+msgstr "Vende të parapëlqyera hedhjesh në qarkullim"
 
 #: picard/profile.py:80 picard/ui/ui_options_releases.py:116
 msgid "Preferred medium formats"
-msgstr ""
+msgstr "Formate të parapëlqyer mediash"
 
 #: picard/profile.py:83 picard/ui/ui_options_genres.py:119
 msgid "Use genres from MusicBrainz"
-msgstr ""
+msgstr "Përdor zhanre nga MusicBrainz"
 
 #: picard/profile.py:86 picard/ui/ui_options_genres.py:120
 msgid "Use only my genres"
-msgstr ""
+msgstr "Përdor vetëm zhanret e mia"
 
 #: picard/profile.py:87
 msgid "Use album artist genres"
@@ -348,11 +353,11 @@ msgstr ""
 
 #: picard/profile.py:89
 msgid "Minimal genre usage"
-msgstr ""
+msgstr "Përdorim minimal zhanresh"
 
 #: picard/profile.py:90
 msgid "Maximum number of genres"
-msgstr ""
+msgstr "Numër maksimum zhanresh"
 
 #: picard/profile.py:91
 msgid "Join multiple genres with"
@@ -360,11 +365,11 @@ msgstr ""
 
 #: picard/profile.py:92
 msgid "Genres to include or exclude"
-msgstr ""
+msgstr "Zhanre për t’i përfshirë ose përjashtuar"
 
 #: picard/profile.py:95 picard/ui/ui_options_ratings.py:47
 msgid "Enable track ratings"
-msgstr ""
+msgstr "Aktivizo vlerësime pjesësh"
 
 #: picard/profile.py:98
 msgid "Email to use when saving ratings"
@@ -372,7 +377,7 @@ msgstr ""
 
 #: picard/profile.py:99 picard/ui/ui_options_ratings.py:50
 msgid "Submit ratings to MusicBrainz"
-msgstr ""
+msgstr "Parashtroji vlerësimet te MusicBrainz"
 
 #: picard/profile.py:104 picard/ui/options/tags.py:47
 msgid "Tags"
@@ -384,23 +389,23 @@ msgstr ""
 
 #: picard/profile.py:108 picard/ui/ui_options_tags.py:72
 msgid "Preserve timestamps of tagged files"
-msgstr ""
+msgstr "Ruaji vulat kohore të kartelave me etiketa"
 
 #: picard/profile.py:109 picard/ui/ui_options_tags.py:74
 msgid "Clear existing tags"
-msgstr ""
+msgstr "Spastroji etiketat ekzistuese"
 
 #: picard/profile.py:110 picard/ui/ui_options_tags.py:75
 msgid "Keep embedded images when clearing tags"
-msgstr ""
+msgstr "Mbaji figurat e trupëzuara, kur spastrohen etiketa"
 
 #: picard/profile.py:111 picard/ui/ui_options_tags.py:76
 msgid "Remove ID3 tags from FLAC files"
-msgstr ""
+msgstr "Hiq etiketa ID3 nga kartela FLAC"
 
 #: picard/profile.py:112 picard/ui/ui_options_tags.py:77
 msgid "Remove APEv2 tags from MP3 files"
-msgstr ""
+msgstr "Hiq etiketa APEv2 nga kartela MP3"
 
 #: picard/profile.py:113 picard/ui/ui_options_tags.py:78
 msgid "Fix missing seekpoints for FLAC files"
@@ -408,19 +413,19 @@ msgstr ""
 
 #: picard/profile.py:114
 msgid "Preserved tags list"
-msgstr ""
+msgstr "Listë etiketash të ruajtura"
 
 #: picard/profile.py:117
 msgid "ID3v2 version to write"
-msgstr ""
+msgstr "Version ID3v2 për shkrim"
 
 #: picard/profile.py:118 picard/ui/ui_options_tags_compatibility_id3.py:119
 msgid "ID3v2 text encoding"
-msgstr ""
+msgstr "Kodim teksti për ID3v2"
 
 #: picard/profile.py:119
 msgid "ID3v2.3 join character"
-msgstr ""
+msgstr "Shenjë lidhëse për ID3v2.3"
 
 #: picard/profile.py:120 picard/ui/ui_options_tags_compatibility_id3.py:125
 msgid "Save iTunes compatible grouping and work"
@@ -428,23 +433,23 @@ msgstr ""
 
 #: picard/profile.py:121
 msgid "Write ID3v1 tags"
-msgstr ""
+msgstr "Shkruaj etiketa ID3v1"
 
 #: picard/profile.py:124
 msgid "Save APEv2 tags to AAC"
-msgstr ""
+msgstr "Ruaj etiketa APEv2 në AAC"
 
 #: picard/profile.py:125 picard/ui/ui_options_tags_compatibility_aac.py:49
 msgid "Remove APEv2 tags from AAC files"
-msgstr ""
+msgstr "Hiq etiketa APEv2 nga kartela AAC"
 
 #: picard/profile.py:128
 msgid "Save APEv2 tags to AC3"
-msgstr ""
+msgstr "Ruaj etiketa APEv2 në AC3"
 
 #: picard/profile.py:129 picard/ui/ui_options_tags_compatibility_ac3.py:49
 msgid "Remove APEv2 tags from AC3 files"
-msgstr ""
+msgstr "Hiq etiketa APEv2 nga kartela AC3"
 
 #: picard/profile.py:132
 msgid "Write RIFF INFO tags to WAVE files"
@@ -452,11 +457,11 @@ msgstr ""
 
 #: picard/profile.py:133 picard/ui/ui_options_tags_compatibility_wave.py:59
 msgid "Remove existing RIFF INFO tags from WAVE files"
-msgstr ""
+msgstr "Hiq etiketa RIFF INFO ekzistuese nga kartela WAVE"
 
 #: picard/profile.py:134 picard/ui/ui_options_tags_compatibility_wave.py:60
 msgid "RIFF INFO text encoding"
-msgstr ""
+msgstr "Kodim teksti RIFF INFO"
 
 #: picard/profile.py:139 picard/ui/options/cover.py:52
 msgid "Cover Art"
@@ -464,63 +469,65 @@ msgstr "Kopertinë"
 
 #: picard/profile.py:141 picard/ui/ui_options_cover.py:95
 msgid "Embed cover images into tags"
-msgstr ""
+msgstr "Trupëzo në etiketa figura kapakësh"
 
 #: picard/profile.py:142 picard/ui/ui_options_cover.py:96
 msgid "Embed only a single front image"
-msgstr ""
+msgstr "Trupëzo vetëm një figurë kapaku"
 
 #: picard/profile.py:143 picard/ui/ui_options_cover.py:97
 msgid "Save cover images as separate files"
-msgstr ""
+msgstr "Ruaji figurat e kopertinave si kartela më vete"
 
 #: picard/profile.py:144
 msgid "File name for images"
-msgstr ""
+msgstr "Emër kartelash për figura"
 
 #: picard/profile.py:145
 msgid "Overwrite existing image files"
-msgstr ""
+msgstr "Mbishkruaj kartela ekzistuese figurash"
 
 #: picard/profile.py:146 picard/ui/ui_options_cover.py:100
 msgid "Save only a single front image as separate file"
-msgstr ""
+msgstr "Si kartelë më vete ruaj vetëm një figurë jo-kopertinë"
 
 #: picard/profile.py:147 picard/ui/ui_options_cover.py:101
 msgid "Always use the primary image type as the file name for non-front images"
 msgstr ""
+"Për figura jo-kopertinë, si emër kartele përdor përherë llojin e figurës "
+"parësore"
 
 #: picard/profile.py:148
 msgid "Cover art providers"
-msgstr ""
+msgstr "Funrizues kopertinash"
 
 #: picard/profile.py:153 picard/ui/options/renaming.py:73
 msgid "File Naming"
-msgstr ""
+msgstr "Emërtim Kartelash"
 
 #: picard/profile.py:156
 msgid "Move files"
-msgstr ""
+msgstr "Lëvizni kartela"
 
 #: picard/profile.py:157
 msgid "Destination directory"
-msgstr ""
+msgstr "Drejtori vendmbërritje"
 
 #: picard/profile.py:158
 msgid "Move additional files"
-msgstr ""
+msgstr "Lëvizni kartela shtesë"
 
 #: picard/profile.py:159
 msgid "Additional file patterns"
-msgstr ""
+msgstr "Rregullsi shtesë kartelash"
 
 #: picard/profile.py:160 picard/ui/ui_options_renaming.py:154
 msgid "Delete empty directories"
-msgstr ""
+msgstr "Fshiji drejtoritë e zbrazëta"
 
 #: picard/profile.py:161
 msgid "Rename files"
-msgstr ""
+msgstr "Riemërtoni kartela"
 
 #: picard/profile.py:162
 msgid "Selected file naming script"
@@ -541,11 +548,11 @@ msgstr ""
 
 #: picard/profile.py:168 picard/ui/options/renaming_compat.py:143
 msgid "Windows long path support"
-msgstr ""
+msgstr "Mbulim shtigjesh të gjatë në Windows"
 
 #: picard/profile.py:169 picard/ui/ui_options_renaming_compat.py:93
 msgid "Replace spaces with underscores"
-msgstr ""
+msgstr "Zëvendëso hapësira me nënvija"
 
 #: picard/profile.py:170
 msgid "Replacement character to use for directory separators"
@@ -553,15 +560,15 @@ msgstr ""
 
 #: picard/profile.py:175 picard/ui/options/scripting.py:100
 msgid "Scripting"
-msgstr ""
+msgstr "Shkrim Programthesh"
 
 #: picard/profile.py:177
 msgid "Enable tagger scripts"
-msgstr ""
+msgstr "Aktivizo programthe etiketuesi"
 
 #: picard/profile.py:178
 msgid "Tagger scripts"
-msgstr ""
+msgstr "Programthe etiketuesi"
 
 #: picard/profile.py:183 picard/ui/options/interface.py:67
 msgid "User Interface"
@@ -569,31 +576,31 @@ msgstr "Ndërfaqe Përdoruesi"
 
 #: picard/profile.py:186 picard/ui/ui_options_interface.py:119
 msgid "Show text labels under icons"
-msgstr ""
+msgstr "Shfaq etiketa tekst nën ikona"
 
 #: picard/profile.py:187 picard/ui/ui_options_interface.py:120
 msgid "Show icons in menus"
-msgstr ""
+msgstr "Shfaq ikona në menu"
 
 #: picard/profile.py:188
 msgid "User interface language"
-msgstr ""
+msgstr "Gjuhë ndërfaqeje përdoruesi"
 
 #: picard/profile.py:189
 msgid "User interface color theme"
-msgstr ""
+msgstr "Temë ngjyrash ndërfaqeje përdoruesi"
 
 #: picard/profile.py:190 picard/ui/ui_options_interface.py:124
 msgid "Allow selection of multiple directories"
-msgstr ""
+msgstr "Lejo përzgjedhje të shumë drejtorish njëherësh"
 
 #: picard/profile.py:191 picard/ui/ui_options_interface.py:125
 msgid "Use builtin search rather than looking in browser"
-msgstr ""
+msgstr "Përdor kërkim të brendshëm, në vend se të kërkohet në shfletues"
 
 #: picard/profile.py:192
 msgid "Use advanced search syntax"
-msgstr ""
+msgstr "Përdor sintaksë kërkimesh të thelluar"
 
 #: picard/profile.py:193
 msgid "Show a usage warning dialog when Picard starts"
@@ -613,27 +620,27 @@ msgstr ""
 
 #: picard/profile.py:197
 msgid "Begin browsing in a specific directory"
-msgstr ""
+msgstr "Fillo të shfletosh në një drejtori të caktuar"
 
 #: picard/profile.py:198
 msgid "Directory to begin browsing"
-msgstr ""
+msgstr "Drejtori ku të fillohet shfletimi"
 
 #: picard/profile.py:201
 msgid "Colors to use for light theme"
-msgstr ""
+msgstr "Ngjyra për t’u përdorur për temë të çelët"
 
 #: picard/profile.py:202
 msgid "Colors to use for dark theme"
-msgstr ""
+msgstr "Ngjyra për t’u përdorur për temë të errët"
 
 #: picard/profile.py:205
 msgid "Tags to show at the top"
-msgstr ""
+msgstr "Etiketë për t’u shfaqur në krye"
 
 #: picard/profile.py:208
 msgid "Layout of the tool bar"
-msgstr ""
+msgstr "Skemë e panelit"
 
 #: picard/profile.py:213 picard/ui/options/advanced.py:44
 msgid "Advanced"
@@ -649,7 +656,7 @@ msgstr "Shpërfill kartela të fshehura"
 
 #: picard/profile.py:218 picard/ui/ui_options_advanced.py:142
 msgid "Include sub-folders when adding files from folder"
-msgstr ""
+msgstr "Përfshi nëndosje, kur shtohen kartela nga dosje"
 
 #: picard/profile.py:221
 msgid "Ignore track duration difference under x seconds"
@@ -657,7 +664,7 @@ msgstr ""
 
 #: picard/profile.py:226 picard/ui/ui_options_advanced.py:140
 msgid "Maximum number of entities to return per MusicBrainz query"
-msgstr ""
+msgstr "Numër makimum zërash për t’u kthyer për kërkesë te MusicBrainz"
 
 #: picard/profile.py:229
 msgid "Completeness check ignore: Video tracks"
@@ -677,11 +684,11 @@ msgstr ""
 
 #: picard/profile.py:233
 msgid "Tags to ignore for comparison"
-msgstr ""
+msgstr "Etiketa për t’u shpërfillur për krahasim"
 
 #: picard/profile.py:236
 msgid "Use a web proxy server"
-msgstr ""
+msgstr "Përdor një shërbyes ndërmjetës"
 
 #: picard/profile.py:239
 msgid "type of proxy server"
@@ -689,19 +696,19 @@ msgstr ""
 
 #: picard/profile.py:240
 msgid "Proxy server address"
-msgstr ""
+msgstr "Adresë shërbyesi ndërmjetës"
 
 #: picard/profile.py:241
 msgid "Proxy server port"
-msgstr ""
+msgstr "Portë shërbyesi ndërmjetës"
 
 #: picard/profile.py:242
 msgid "Proxy username"
-msgstr ""
+msgstr "Emër përdoruesi ndërmjetësi"
 
 #: picard/profile.py:243
 msgid "Proxy password"
-msgstr ""
+msgstr "Fjalëkalim ndërmjetësi"
 
 #: picard/profile.py:244
 msgid "Request timeout in seconds"
@@ -777,7 +784,7 @@ msgstr "Kod autorizimi:"
 #: picard/tagger.py:1156
 #, python-format
 msgid "Removing album %(id)s: %(artist)s - %(album)s"
-msgstr ""
+msgstr "Po hiqet albumi %(id)s: %(artist)s - %(album)s"
 
 #: picard/tagger.py:1174
 msgid "CD Lookup Error"
@@ -796,7 +803,7 @@ msgstr ""
 
 #: picard/tagger.py:1204
 msgid "All supported log files"
-msgstr ""
+msgstr "Tërë kartelat regjistër të mbuluara"
 
 #: picard/tagger.py:1205
 msgid "EAC / XLD / Whipper / fre:ac log files"
@@ -804,13 +811,13 @@ msgstr ""
 
 #: picard/tagger.py:1206
 msgid "dBpoweramp log files"
-msgstr ""
+msgstr "Kartela regjistër dBpoweramp"
 
 #: picard/script/serializer.py:350 picard/tagger.py:1207
 #: picard/ui/coverartbox.py:613 picard/ui/mainwindow.py:1269
 #: picard/ui/options/maintenance.py:168 picard/ui/options/scripting.py:132
 msgid "All files"
-msgstr ""
+msgstr "Krejt kartelat"
 
 #: picard/tagger.py:1233
 #, python-format
@@ -820,16 +827,16 @@ msgstr ""
 #: picard/track.py:133
 #, python-format
 msgid "Error line %(lineno)d: %(error)s"
-msgstr ""
+msgstr "Rresht gabimi %(lineno)d: %(error)s"
 
 #: picard/track.py:398
 msgid "[loading recording information]"
-msgstr ""
+msgstr "[po ngarkohen hollësi regjistrimi]"
 
 #: picard/track.py:447
 #, python-format
 msgid "[could not load recording %s]"
-msgstr ""
+msgstr "[s’u ngarkua dot regjistrimi %s]"
 
 #: picard/acoustid/__init__.py:112
 #, python-format
@@ -855,10 +862,11 @@ msgstr ""
 msgid ""
 "AcoustID submission finished, but not all fingerprints have been submitted"
 msgstr ""
+"Parashtrimi AcoustID përfundoi, por jo krejt shenjat e gishtave u parashtruan"
 
 #: picard/acoustid/manager.py:186
 msgid "AcoustID submission finished successfully"
-msgstr ""
+msgstr "Parashtrimi AcoustID u përfundua me sukses"
 
 #: picard/acoustid/manager.py:197
 msgid ""
@@ -868,6 +876,8 @@ msgstr ""
 #: picard/acoustid/manager.py:199
 msgid "AcoustID submission failed permanently, probably too many retries"
 msgstr ""
+"Parashtrimi AcoustID dështoi në mënyrë permanente, me gjasa për shkak "
+"provash të shumta"
 
 #: picard/acoustid/manager.py:209
 msgid "Submitting AcoustIDs …"
@@ -880,27 +890,27 @@ msgstr ""
 
 #: picard/browser/addrelease.py:145
 msgid "Add cluster as release"
-msgstr ""
+msgstr "Shtoje grumbullin si hedhje në qarkullim"
 
 #: picard/browser/addrelease.py:147
 msgid "Add cluster as release…"
-msgstr ""
+msgstr "Shtojeni grumbullin si hedhje në qarkullim…"
 
 #: picard/browser/addrelease.py:155
 msgid "Add file as release"
-msgstr ""
+msgstr "Shtoje kartelën si hedhje në qarkullim"
 
 #: picard/browser/addrelease.py:157
 msgid "Add file as release…"
-msgstr ""
+msgstr "Shtoni kartelë si hedhje në qarkullim…"
 
 #: picard/browser/addrelease.py:165
 msgid "Add file as recording"
-msgstr ""
+msgstr "Shtoje kartelën si regjistrim"
 
 #: picard/browser/addrelease.py:167
 msgid "Add file as recording…"
-msgstr ""
+msgstr "Shtoje kartelën si regjistrim…"
 
 #: picard/coverart/__init__.py:101
 #, python-format
@@ -935,23 +945,23 @@ msgstr "Madhësi e plotë"
 
 #: picard/coverart/providers/caa.py:120
 msgid "Cover Art Archive"
-msgstr ""
+msgstr "Arkiv Kopertinash"
 
 #: picard/coverart/providers/caa.py:197
 msgid "Cover Art Archive: Release"
-msgstr ""
+msgstr "Arkiv Kopertinash: Hedhje Në Qarkullim"
 
 #: picard/coverart/providers/caa_release_group.py:44
 msgid "Cover Art Archive: Release Group"
-msgstr ""
+msgstr "Arkiv Kopertinash: Grup Hedhjeje Në Qarkullim"
 
 #: picard/coverart/providers/local.py:78
 msgid "Local Files"
-msgstr ""
+msgstr "Kartela Vendore"
 
 #: picard/coverart/providers/urlrels.py:39
 msgid "Allowed Cover Art URLs"
-msgstr ""
+msgstr "URL të Lejuara Për Kopertina"
 
 #: picard/script/__init__.py:141
 msgid ""
@@ -966,15 +976,15 @@ msgstr ""
 
 #: picard/script/__init__.py:152
 msgid "Default file naming script"
-msgstr ""
+msgstr "Programth parazgjedhje emërtimi kartelash"
 
 #: picard/script/__init__.py:164
 msgid "[album artist]/[album]/[track #]. [title]"
-msgstr ""
+msgstr "[album artist]/[album]/[pjesë #]. [title]"
 
 #: picard/script/__init__.py:178
 msgid "[album artist]/[album]/[disc and track #] [artist] - [title]"
-msgstr ""
+msgstr "[album artist]/[album]/[disk dhe pjesë #] [artist] - [titull]"
 
 #: picard/script/functions.py:186
 msgid ""
@@ -1968,72 +1978,72 @@ msgstr ""
 #: picard/script/serializer.py:202
 #, python-format
 msgid "Error exporting file \"%(filename)s\": %(error)s."
-msgstr ""
+msgstr "Gabim në eksportimin e “%(filename)s”: %(error)s"
 
 #: picard/script/serializer.py:209
 msgid "Export Script File"
-msgstr ""
+msgstr "Eksporto Kartelë Programthi"
 
 #: picard/script/serializer.py:231
 msgid "Export Script"
-msgstr ""
+msgstr "Eksporto Programth"
 
 #: picard/script/serializer.py:232
 #, python-format
 msgid "Script successfully exported to %s"
-msgstr ""
+msgstr "Programthi u eksportua me sukses te %s"
 
 #: picard/script/serializer.py:243
 #, python-format
 msgid "Error importing \"%(filename)s\": %(error)s"
-msgstr ""
+msgstr "Gabim në importimin e “%(filename)s”: %(error)s"
 
 #: picard/script/serializer.py:244
 #, python-format
 msgid "Error decoding \"%(filename)s\": %(error)s"
-msgstr ""
+msgstr "Gabim në kodimin e “%(filename)s”: %(error)s"
 
 #: picard/script/serializer.py:246
 msgid "Import Script File"
-msgstr ""
+msgstr "Importo Kartelë Programthi"
 
 #: picard/script/serializer.py:260
 msgid "The file was empty"
-msgstr ""
+msgstr "Kartela qe e zbrazët"
 
 #: picard/script/serializer.py:268
 #, python-format
 msgid "Imported from %s"
-msgstr ""
+msgstr "Importuar nga %s"
 
 #: picard/script/serializer.py:286
 msgid "Argument is not a dictionary"
-msgstr ""
+msgstr "Argumenti s’është fjalorth"
 
 #: picard/script/serializer.py:288 picard/script/serializer.py:332
 msgid "Invalid script package"
-msgstr ""
+msgstr "Paketë e pavlefshme programthi"
 
 #: picard/script/serializer.py:299
 #, python-format
 msgid "%s (Copy)"
-msgstr ""
+msgstr "%s (Kopje)"
 
 #: picard/script/serializer.py:330
 msgid "File content not a dictionary"
-msgstr ""
+msgstr "Lëndë kartele jo një fjalorth"
 
 #: picard/script/serializer.py:340 picard/ui/options/scripting.py:191
 msgid "Unnamed Script"
-msgstr ""
+msgstr "Programth i Paemër"
 
 #: picard/script/serializer.py:351 picard/ui/options/scripting.py:133
 msgid "Picard script files"
-msgstr ""
+msgstr "Kartela programthesh Picard"
 
 #: picard/script/serializer.py:352
 msgid "Picard script package"
-msgstr ""
+msgstr "Paketë programthesh Picard"
 
 #: picard/ui/aboutdialog.py:74
 msgid "translator-credits"
@@ -2062,11 +2072,11 @@ msgstr ""
 
 #: picard/ui/aboutdialog.py:103
 msgid "Supported formats"
-msgstr ""
+msgstr "Formate të mbuluar"
 
 #: picard/ui/aboutdialog.py:105
 msgid "Please donate"
-msgstr ""
+msgstr "Ju lutemi, dhuroni"
 
 #: picard/ui/aboutdialog.py:106
 msgid ""
@@ -2075,27 +2085,32 @@ msgid ""
 "volunteers. If you like this application please consider donating to the "
 "MetaBrainz Foundation to keep the service running."
 msgstr ""
+"Faleminderit që përdorni Picard-in. Picard-in bazohet në bazën e të dhënave "
+"MusicBrainz, e cila mbahet në punë nga MetaBrainz Foundation me ndihmën e "
+"mijëra vullnetarëve. Nëse ju pëlqen ky aplikacion, ju lutemi, shihni "
+"mundësinë të dhuroni për MetaBrainz Foundation që të mbahet në punë shërbimi."
 
 #: picard/ui/aboutdialog.py:109
 msgid "Donate now!"
-msgstr ""
+msgstr "Dhuroni tani!"
 
 #: picard/ui/aboutdialog.py:110
 msgid "Credits"
-msgstr ""
+msgstr "Falënderime"
 
 #: picard/ui/aboutdialog.py:111
 #, python-format
 msgid "Copyright © %(copyright_years)s %(authors_credits)s and others"
 msgstr ""
+"Të drejta kopjimi © %(copyright_years)s %(authors_credits)s dhe të tjerë"
 
 #: picard/ui/aboutdialog.py:113
 msgid "Official website"
-msgstr ""
+msgstr "Sajti zyrtar"
 
 #: picard/ui/caa_types_selector.py:174
 msgid "Cover art types"
-msgstr ""
+msgstr "Lloje kopertinash"
 
 #: picard/ui/caa_types_selector.py:194
 msgid ""
@@ -2104,11 +2119,11 @@ msgstr ""
 
 #: picard/ui/caa_types_selector.py:215
 msgid "Include types list"
-msgstr ""
+msgstr "Listë llojesh të përfshirë"
 
 #: picard/ui/caa_types_selector.py:229
 msgid "Exclude types list"
-msgstr ""
+msgstr "Listë llojesh të përjashtuar"
 
 #: picard/ui/caa_types_selector.py:237
 msgid ""
@@ -2183,15 +2198,15 @@ msgstr[1] ""
 
 #: picard/ui/colors.py:37
 msgid "Errored entity"
-msgstr ""
+msgstr "Njësi me gabim"
 
 #: picard/ui/colors.py:38
 msgid "Pending entity"
-msgstr ""
+msgstr "Njësi pezull"
 
 #: picard/ui/colors.py:39
 msgid "Saved entity"
-msgstr ""
+msgstr "Njësia u ruajt"
 
 #: picard/ui/colors.py:40
 msgid "Log view text (debug)"
@@ -2199,15 +2214,15 @@ msgstr ""
 
 #: picard/ui/colors.py:41
 msgid "Log view text (error)"
-msgstr ""
+msgstr "Tekst parjeje regjistri (gabim)"
 
 #: picard/ui/colors.py:42
 msgid "Log view text (info)"
-msgstr ""
+msgstr "Tekst parjeje regjistri (hollësi)"
 
 #: picard/ui/colors.py:43
 msgid "Log view text (warning)"
-msgstr ""
+msgstr "Tekst parjeje regjistri (kujdes)"
 
 #: picard/ui/colors.py:44
 msgid "Tag added"
@@ -2223,15 +2238,15 @@ msgstr "Etiketa u hoq"
 
 #: picard/ui/coverartbox.py:331
 msgid "View release on MusicBrainz"
-msgstr ""
+msgstr "Shiheni hedhjen në qarkullim në MusicBrainz"
 
 #: picard/ui/coverartbox.py:337
 msgid "Common images on all tracks"
-msgstr ""
+msgstr "Figura të përbashkëta në krejt pjesët"
 
 #: picard/ui/coverartbox.py:339
 msgid "Tracks contain different images"
-msgstr ""
+msgstr "Pjesët përmbajnë figura të ndryshme"
 
 #: picard/ui/coverartbox.py:395
 #, fuzzy
@@ -2240,15 +2255,15 @@ msgstr "Shfaq më tepër hollësi…"
 
 #: picard/ui/coverartbox.py:432
 msgid "New Cover Art"
-msgstr ""
+msgstr "Kopertinë e Re"
 
 #: picard/ui/coverartbox.py:433
 msgid "Original Cover Art"
-msgstr ""
+msgstr "Kopertinë Origjinale"
 
 #: picard/ui/coverartbox.py:612
 msgid "All supported image formats"
-msgstr ""
+msgstr "Tërë formatet e mbuluar për figura"
 
 #: picard/ui/coverartbox.py:632
 msgid "Show more details…"
@@ -2256,15 +2271,15 @@ msgstr "Shfaq më tepër hollësi…"
 
 #: picard/ui/coverartbox.py:638
 msgid "Keep original cover art"
-msgstr ""
+msgstr "Mbaj kopertinën origjinale"
 
 #: picard/ui/coverartbox.py:644
 msgid "Choose local file…"
-msgstr ""
+msgstr "Zgjidhni kartelë vendore…"
 
 #: picard/ui/coverartbox.py:653
 msgid "Replace front cover art"
-msgstr ""
+msgstr "Zëvendëso kopertinë të përparme"
 
 #: picard/ui/coverartbox.py:662
 msgid "Append front cover art"
@@ -2350,11 +2365,11 @@ msgstr "Bitrate:"
 
 #: picard/ui/infodialog.py:300
 msgid "Sample rate:"
-msgstr ""
+msgstr "Shpejtësi kampionizimesh:"
 
 #: picard/ui/infodialog.py:302
 msgid "Bits per sample:"
-msgstr ""
+msgstr "Bite për kampion:"
 
 #: picard/ui/infodialog.py:306
 msgid "Mono"
@@ -2387,11 +2402,11 @@ msgstr "Listë pjesësh:"
 
 #: picard/ui/infodialog.py:377
 msgid "Album Info"
-msgstr ""
+msgstr "Hollësi Albumi"
 
 #: picard/ui/infodialog.py:391
 msgid "Track Info"
-msgstr ""
+msgstr "Hollësi Pjese"
 
 #: picard/ui/infodialog.py:399 picard/ui/infodialog.py:403
 #: picard/ui/infodialog.py:421 picard/ui/ui_infodialog.py:81
@@ -2407,11 +2422,11 @@ msgstr[1] ""
 
 #: picard/ui/infodialog.py:415
 msgid "Cluster Info"
-msgstr ""
+msgstr "Hollësi Grumbulli"
 
 #: picard/ui/infostatus.py:70
 msgid "Estimated Time"
-msgstr ""
+msgstr "Kohë Përafërsisht"
 
 #: picard/ui/infostatus.py:71 picard/ui/options/plugins.py:632
 msgid "Files"
@@ -2423,11 +2438,11 @@ msgstr "Albume"
 
 #: picard/ui/infostatus.py:73
 msgid "Pending files"
-msgstr ""
+msgstr "Kartela në pritje të shqyrtimit"
 
 #: picard/ui/infostatus.py:74
 msgid "Pending requests"
-msgstr ""
+msgstr "Kërkesa në pritje të shqyrtimit"
 
 #: picard/ui/item.py:141
 #, python-format
@@ -2466,15 +2481,15 @@ msgstr "Titra Disku"
 
 #: picard/ui/itemviews.py:167
 msgid "Track No."
-msgstr ""
+msgstr "Nr. Pjese"
 
 #: picard/ui/itemviews.py:168
 msgid "Disc No."
-msgstr ""
+msgstr "Nr. Disku"
 
 #: picard/ui/itemviews.py:169
 msgid "Catalog No."
-msgstr ""
+msgstr "Nr. Katalogu"
 
 #: picard/ui/itemviews.py:171 picard/util/tags.py:76
 msgid "Media"
@@ -2486,47 +2501,47 @@ msgstr "Zhanër"
 
 #: picard/ui/itemviews.py:173
 msgid "Fingerprint status"
-msgstr ""
+msgstr "Gjedhe shenjash gishtash"
 
 #: picard/ui/itemviews.py:175 picard/util/tags.py:96
 msgid "Original Release Date"
-msgstr ""
+msgstr "Datë Hedhjeje Origjinale Në Qarkullim"
 
 #: picard/ui/itemviews.py:176 picard/util/tags.py:107
 msgid "Release Date"
-msgstr ""
+msgstr "Datë Hedhjeje Në Qarkullim"
 
 #: picard/ui/itemviews.py:279
 msgid "Bad match"
-msgstr ""
+msgstr "Përkim i keq"
 
 #: picard/ui/itemviews.py:280
 msgid "Poor match"
-msgstr ""
+msgstr "Përkim i dobët"
 
 #: picard/ui/itemviews.py:281
 msgid "Ok match"
-msgstr ""
+msgstr "Përkim OK"
 
 #: picard/ui/itemviews.py:282
 msgid "Good match"
-msgstr ""
+msgstr "Përkim i mirë"
 
 #: picard/ui/itemviews.py:283
 msgid "Great match"
-msgstr ""
+msgstr "Përkim shumë i mirë"
 
 #: picard/ui/itemviews.py:284
 msgid "Excellent match"
-msgstr ""
+msgstr "Përkim i shkëlqyer"
 
 #: picard/ui/itemviews.py:398
 msgid "Restore default columns"
-msgstr ""
+msgstr "Rikthe shtyllat aparazgjedhje"
 
 #: picard/ui/itemviews.py:403
 msgid "Lock columns"
-msgstr ""
+msgstr "Kyçi shtyllat"
 
 #: picard/ui/itemviews.py:455
 msgid "&Expand all"
@@ -2583,7 +2598,7 @@ msgstr ""
 
 #: picard/ui/itemviews.py:871
 msgid "Clusters"
-msgstr ""
+msgstr "Grumbuj"
 
 #: picard/ui/itemviews.py:881
 msgid "album view"
@@ -2599,19 +2614,19 @@ msgstr ""
 
 #: picard/ui/itemviews.py:1032
 msgid "Album modified and complete"
-msgstr ""
+msgstr "Album i ndryshuar dhe i plotë"
 
 #: picard/ui/itemviews.py:1035
 msgid "Album unchanged and complete"
-msgstr ""
+msgstr "Album i pandryshuar dhe i plotë"
 
 #: picard/ui/itemviews.py:1039
 msgid "Album modified"
-msgstr ""
+msgstr "Album i ndryshuar"
 
 #: picard/ui/itemviews.py:1042
 msgid "Album unchanged"
-msgstr ""
+msgstr "Albumi pandryshuar"
 
 #: picard/ui/itemviews.py:1122
 msgid "Processing error(s): See the Errors tab in the Track Info dialog"
@@ -2623,19 +2638,19 @@ msgstr ""
 
 #: picard/ui/itemviews.py:1172
 msgid "Track saved"
-msgstr ""
+msgstr "Pjesa u ruajt"
 
 #: picard/ui/itemviews.py:1175 picard/ui/itemviews.py:1181
 msgid "Pending"
-msgstr ""
+msgstr "Pezull"
 
 #: picard/ui/itemviews.py:1191
 msgid "Fingerprint has already been submitted"
-msgstr ""
+msgstr "Shenjat e gishtave janë parashtruar tashmë"
 
 #: picard/ui/itemviews.py:1194
 msgid "Unsubmitted fingerprint"
-msgstr ""
+msgstr "Shenja gishtash të paparashtruara"
 
 #: picard/ui/itemviews.py:1197
 msgid ""
@@ -2665,7 +2680,7 @@ msgstr ""
 
 #: picard/ui/logview.py:210 picard/ui/logview.py:296
 msgid "Clear Log"
-msgstr ""
+msgstr "Spastroje Regjistrin"
 
 #: picard/ui/logview.py:215
 msgid "Save As…"
@@ -2673,15 +2688,15 @@ msgstr "Ruajeni Si…"
 
 #: picard/ui/logview.py:260 picard/ui/logview.py:267
 msgid "Save Log View to File"
-msgstr ""
+msgstr "Ruaje Në Kartelë Parjen e Regjistrit"
 
 #: picard/ui/logview.py:268
 msgid "File already exists, do you really want to save to this file?"
-msgstr ""
+msgstr "Kartela ekziston tashmë, doni përnjëmend të ruhet te kjo kartelë?"
 
 #: picard/ui/logview.py:280
 msgid "Failed to save Log View to file"
-msgstr ""
+msgstr "S’u arrit të ruhej Parje Regjistri te kartelë"
 
 #: picard/ui/logview.py:281
 #, python-format
@@ -2722,7 +2737,7 @@ msgstr ""
 
 #: picard/ui/mainwindow.py:395
 msgid "Ready"
-msgstr ""
+msgstr "Gati"
 
 #: picard/ui/mainwindow.py:401
 msgid ""
@@ -2734,11 +2749,11 @@ msgstr ""
 #: picard/ui/mainwindow.py:427
 #, python-format
 msgid "Listening on port %(port)d"
-msgstr ""
+msgstr "Po përgjohet në portën %(port)d"
 
 #: picard/ui/mainwindow.py:486
 msgid "AcoustID submission not configured"
-msgstr ""
+msgstr "S’janë formësuar parashtrime AcoustID"
 
 #: picard/ui/mainwindow.py:487
 msgid ""
@@ -2748,7 +2763,7 @@ msgstr ""
 
 #: picard/ui/mainwindow.py:490
 msgid "Open AcoustID options"
-msgstr ""
+msgstr "Hap mundësi AcoustID"
 
 #: picard/ui/mainwindow.py:501
 msgid "&Options…"
@@ -3107,7 +3122,7 @@ msgstr ""
 
 #: picard/ui/mainwindow.py:897
 msgid "Play the file in your default media player"
-msgstr ""
+msgstr "Luajeni kartelën në lojtësin tuaj parazgjedhje të mediave"
 
 #: picard/ui/mainwindow.py:904
 msgid "Open Containing &Folder"
@@ -3115,7 +3130,7 @@ msgstr ""
 
 #: picard/ui/mainwindow.py:905
 msgid "Open the containing folder in your file explorer"
-msgstr ""
+msgstr "Hapeni dosjen që e përmban në eksploruesin tuaj të kartelave"
 
 #: picard/ui/mainwindow.py:913
 msgid "&Check for Update…"
@@ -3190,7 +3205,7 @@ msgstr ""
 
 #: picard/ui/mainwindow.py:1414
 msgid "Configuration Required"
-msgstr ""
+msgstr "Lypset Formësim"
 
 #: picard/ui/mainwindow.py:1415
 msgid ""
@@ -3200,7 +3215,7 @@ msgstr ""
 
 #: picard/ui/mainwindow.py:1528
 msgid "Browser integration not enabled"
-msgstr ""
+msgstr "S’është aktivizuar integrim shfletuesi"
 
 #: picard/ui/mainwindow.py:1529
 msgid ""
@@ -3221,12 +3236,12 @@ msgstr "%(filename)s"
 #: picard/ui/mainwindow.py:1655
 #, python-format
 msgid "%(filename)s (%(similarity)d%%) (error: %(error)s)"
-msgstr ""
+msgstr "%(filename)s (%(similarity)d%%) (gabim: %(error)s)"
 
 #: picard/ui/mainwindow.py:1662
 #, python-format
 msgid "%(filename)s (%(similarity)d%%)"
-msgstr ""
+msgstr "%(filename)s (%(similarity)d%%)"
 
 #: picard/ui/mainwindow.py:1725
 msgid "Authentication Required"
@@ -3240,7 +3255,7 @@ msgstr ""
 
 #: picard/ui/mainwindow.py:1741
 msgid "Authentication failed"
-msgstr ""
+msgstr "Mirëfilltësimi dështoi"
 
 #: picard/ui/mainwindow.py:1742 picard/ui/options/general.py:159
 #, python-format
@@ -3263,7 +3278,7 @@ msgstr[1] ""
 
 #: picard/ui/metadatabox.py:218
 msgid "metadata view"
-msgstr ""
+msgstr "parje tejtëdhënash"
 
 #: picard/ui/metadatabox.py:219
 msgid "Displays original and new tags for the selected files"
@@ -3287,7 +3302,7 @@ msgstr "Shtoni Etiketë të Re…"
 
 #: picard/ui/metadatabox.py:244
 msgid "Show Changes First"
-msgstr ""
+msgstr "Shfaq Ndryshimet Së Pari"
 
 #: picard/ui/metadatabox.py:249
 msgid "Alt+Shift+A"
@@ -3346,7 +3361,7 @@ msgstr ""
 
 #: picard/ui/newuserdialog.py:54
 msgid "New User Warning"
-msgstr ""
+msgstr "Sinjalizim i Ri Përdoruesi"
 
 #: picard/ui/passworddialog.py:43
 #, python-format
@@ -3383,7 +3398,7 @@ msgstr ""
 
 #: picard/ui/playertoolbar.py:189
 msgid "Player"
-msgstr ""
+msgstr "Lojtës"
 
 #: picard/ui/playertoolbar.py:197
 msgid "Play"
@@ -3391,7 +3406,7 @@ msgstr "Dramë"
 
 #: picard/ui/playertoolbar.py:198
 msgid "Play selected files"
-msgstr ""
+msgstr "Luaj kartelat e përzgjedhura"
 
 #: picard/ui/playertoolbar.py:204
 msgid "Pause"
@@ -3408,11 +3423,11 @@ msgstr "%1.1f ×"
 
 #: picard/ui/playertoolbar.py:349
 msgid "Change playback speed"
-msgstr ""
+msgstr "Ndryshoni shpejtësi luajtjeje"
 
 #: picard/ui/playertoolbar.py:356
 msgid "Playback speed"
-msgstr ""
+msgstr "Shpejtësi luajtjeje"
 
 #: picard/ui/playertoolbar.py:399
 #, python-format
@@ -3421,11 +3436,11 @@ msgstr "%d%%"
 
 #: picard/ui/playertoolbar.py:405
 msgid "Change audio volume"
-msgstr ""
+msgstr "Ndryshoni volum audio"
 
 #: picard/ui/playertoolbar.py:411
 msgid "Audio volume"
-msgstr ""
+msgstr "Volum audio"
 
 #: picard/ui/pluginupdatedialog.py:38
 msgid "Perform this check again the next time you start Picard."
@@ -3488,19 +3503,19 @@ msgstr[1] ""
 
 #: picard/ui/savewarningdialog.py:58
 msgid "<strong>This action cannot be undone.</strong> Do you want to continue?"
-msgstr ""
+msgstr "<strong>Ky veprim s’mund të zhbëhet.</strong> Doni të vazhdohet?"
 
 #: picard/ui/savewarningdialog.py:61
 msgid "<li>{action}</li>"
-msgstr ""
+msgstr "<li>{action}</li>"
 
 #: picard/ui/savewarningdialog.py:62
 msgid "<p>{header}</p><ul>{list_of_actions}</ul><p>{footer}</p>"
-msgstr ""
+msgstr "<p>{header}</p><ul>{list_of_actions}</ul><p>{footer}</p>"
 
 #: picard/ui/savewarningdialog.py:64
 msgid "There are no actions selected. No changes will be saved."
-msgstr ""
+msgstr "S’ka veprime të përzgjedhura. S’do të ruhet ndonjë ndryshim."
 
 #: picard/ui/savewarningdialog.py:66
 msgid "Don't show this warning again."
@@ -3508,11 +3523,11 @@ msgstr ""
 
 #: picard/ui/savewarningdialog.py:72
 msgid "File Save Warning"
-msgstr ""
+msgstr "Sinjalizim Ruajtjeje Kartele"
 
 #: picard/ui/scripteditor.py:146
 msgid "Renaming options are disabled"
-msgstr ""
+msgstr "Mundësitë për riemërtime janë çaktivizuar"
 
 #: picard/ui/scripteditor.py:219
 #, python-format
@@ -3531,11 +3546,11 @@ msgstr ""
 
 #: picard/ui/scripteditor.py:351 picard/ui/scripteditor.py:1259
 msgid "Confirm"
-msgstr ""
+msgstr "Ripohojeni"
 
 #: picard/ui/scripteditor.py:425
 msgid "File naming script editor"
-msgstr ""
+msgstr "Përpunues programthi emërtimi kartelash"
 
 #: picard/ui/scripteditor.py:491
 msgid "Reset"
@@ -3551,7 +3566,7 @@ msgstr ""
 
 #: picard/ui/scripteditor.py:569
 msgid "Import a file as a new script"
-msgstr ""
+msgstr "Importoni një kartelë si një programth të ri"
 
 #: picard/ui/scripteditor.py:574
 msgid "&Export a script file"
@@ -3559,7 +3574,7 @@ msgstr ""
 
 #: picard/ui/scripteditor.py:575
 msgid "Export the script to a file"
-msgstr ""
+msgstr "Eksportoje programthin te një kartelë"
 
 #: picard/ui/scripteditor.py:580
 msgid "&Reset all scripts"
@@ -3567,7 +3582,7 @@ msgstr ""
 
 #: picard/ui/scripteditor.py:581
 msgid "Reset all scripts to the saved values"
-msgstr ""
+msgstr "Rikthe krejt programthet te vlerat e ruajtura"
 
 #: picard/ui/scripteditor.py:586
 msgid "&Save and exit"
@@ -3575,7 +3590,7 @@ msgstr ""
 
 #: picard/ui/scripteditor.py:587
 msgid "Save changes to the script settings and exit"
-msgstr ""
+msgstr "Ruaji ndryshimet te rregullimet e programthit dhe dil"
 
 #: picard/ui/scripteditor.py:592
 msgid "E&xit without saving"
@@ -3595,7 +3610,7 @@ msgstr ""
 
 #: picard/ui/scripteditor.py:602
 msgid "Display the details for the script"
-msgstr ""
+msgstr "Shfaq hollësitë për programthin"
 
 #: picard/ui/scripteditor.py:604
 msgid "Ctrl+M"
@@ -3611,7 +3626,7 @@ msgstr ""
 
 #: picard/ui/scripteditor.py:613
 msgid "Save a copy of the script as a new script"
-msgstr ""
+msgstr "Ruaj një kopje të programthit si një programth të ri"
 
 #: picard/ui/scripteditor.py:618
 msgid "&Delete the current script"
@@ -3619,7 +3634,7 @@ msgstr ""
 
 #: picard/ui/scripteditor.py:619
 msgid "Delete the script"
-msgstr ""
+msgstr "Fshije programthin"
 
 #: picard/ui/scripteditor.py:628
 msgid "&Reload random example files"
@@ -3643,7 +3658,7 @@ msgstr ""
 
 #: picard/ui/scripteditor.py:673
 msgid "Empty / blank script"
-msgstr ""
+msgstr "Programth i zbrazët"
 
 #: picard/ui/scripteditor.py:673
 #, fuzzy
@@ -3667,16 +3682,16 @@ msgstr ""
 
 #: picard/ui/scripteditor.py:889
 msgid "There is already a script with that title."
-msgstr ""
+msgstr "Ka tashmë një programth me atë titull."
 
 #: picard/ui/scripteditor.py:892 picard/ui/scripteditor.py:1198
 #: picard/ui/scripteditor.py:1427
 msgid "The script title must not be empty."
-msgstr ""
+msgstr "Titulli i programthit s’duhet të jetë i zbrazët."
 
 #: picard/ui/scripteditor.py:1143
 msgid "Error Deleting Script"
-msgstr ""
+msgstr "Gabim Në Fshirje Programthi"
 
 #: picard/ui/scripteditor.py:1144
 #, python-format
@@ -3689,11 +3704,11 @@ msgstr ""
 
 #: picard/ui/scripteditor.py:1154
 msgid "Are you sure that you want to delete the script?"
-msgstr ""
+msgstr "Jeni i sigurt se doni të fshihet programthi?"
 
 #: picard/ui/options/scripting.py:164 picard/ui/scripteditor.py:1240
 msgid "File Error"
-msgstr ""
+msgstr "Gabim Kartele"
 
 #: picard/ui/scripteditor.py:1261
 msgid ""
@@ -3704,11 +3719,11 @@ msgstr ""
 
 #: picard/ui/scripteditor.py:1268
 msgid "Overwrite"
-msgstr ""
+msgstr "Mbishkruaje"
 
 #: picard/ui/options/profiles.py:120 picard/ui/scripteditor.py:1270
 msgid "Copy"
-msgstr ""
+msgstr "Kopjoje"
 
 #: picard/ui/options/renaming.py:266 picard/ui/scripteditor.py:1316
 msgid "The file naming format must not be empty."
@@ -3716,7 +3731,7 @@ msgstr ""
 
 #: picard/ui/scripteditor.py:1353
 msgid "Script Details"
-msgstr ""
+msgstr "Hollësi Programthi"
 
 #: picard/ui/scripteditor.py:1406
 msgid ""
@@ -3728,7 +3743,7 @@ msgstr ""
 #: picard/ui/scriptsmenu.py:62
 #, python-format
 msgid "Script error in \"%(script)s\": %(message)s"
-msgstr ""
+msgstr "Gabim programthi te “%(script)s”: %(message)s"
 
 #: picard/ui/tagsfromfilenames.py:137 picard/ui/tagsfromfilenames.py:148
 msgid "File Name"
@@ -3736,13 +3751,13 @@ msgstr "Emër Kartele"
 
 #: picard/ui/ui_aboutdialog.py:83
 msgid "About Picard"
-msgstr ""
+msgstr "Mbi Picard-in"
 
 #: picard/ui/options/cdlookup.py:52 picard/ui/ui_cdlookup.py:85
 #: picard/ui/ui_options_cdlookup.py:40
 #: picard/ui/ui_options_cdlookup_select.py:47
 msgid "CD Lookup"
-msgstr ""
+msgstr "Kërkim CD-je"
 
 #: picard/ui/ui_cdlookup.py:86
 msgid "The following releases on MusicBrainz match the CD:"
@@ -3750,11 +3765,11 @@ msgstr ""
 
 #: picard/ui/ui_cdlookup.py:87
 msgid "No matching releases found for this disc."
-msgstr ""
+msgstr "Për këtë disk s’u gjetën hedhje në qarkullim me përkim."
 
 #: picard/ui/ui_cdlookup.py:88
 msgid "Submit disc ID"
-msgstr ""
+msgstr "Parashtroni ID disku"
 
 #: picard/ui/ui_cdlookup.py:89
 msgid "&Load into Picard"
@@ -3786,11 +3801,11 @@ msgstr "Hiqe vlerën"
 
 #: picard/ui/ui_edittagdialog.py:119 picard/ui/ui_edittagdialog.py:120
 msgid "Move selected value up"
-msgstr ""
+msgstr "Shpjere më sipër vlerën e përzgjedhur"
 
 #: picard/ui/ui_edittagdialog.py:121 picard/ui/ui_edittagdialog.py:122
 msgid "Move selected value down"
-msgstr ""
+msgstr "Shpjere më poshtë vlerën e përzgjedhur"
 
 #: picard/ui/ui_exception_script_selector.py:105
 msgid "Exception Language Script Selector"
@@ -3798,7 +3813,7 @@ msgstr ""
 
 #: picard/ui/ui_exception_script_selector.py:106
 msgid "Selected Scripts"
-msgstr ""
+msgstr "Programthe të Përzgjedhur"
 
 #: picard/ui/ui_exception_script_selector.py:107
 msgid "Selected language script match threshold:"
@@ -3836,35 +3851,35 @@ msgstr ""
 #: picard/ui/ui_provider_options_local.py:52
 #: picard/ui/ui_widget_taglisteditor.py:68
 msgid "Form"
-msgstr ""
+msgstr "Formular"
 
 #: picard/ui/ui_multi_locale_selector.py:85
 msgid "Locale Selector"
-msgstr ""
+msgstr "Përzgjedhës Vendoreje"
 
 #: picard/ui/ui_multi_locale_selector.py:86
 msgid "Selected Locales"
-msgstr ""
+msgstr "Vendore të Përzgjedhura"
 
 #: picard/ui/ui_multi_locale_selector.py:87
 msgid "Move selected locale up"
-msgstr ""
+msgstr "Shpjere më sipër vendoren e përzgjedhur"
 
 #: picard/ui/ui_multi_locale_selector.py:88
 msgid "Add to selected locales"
-msgstr ""
+msgstr "Shtoje te vendore të përzgjedhura"
 
 #: picard/ui/ui_multi_locale_selector.py:89
 msgid "Remove selected locale"
-msgstr ""
+msgstr "Hiqe vendoren e përzgjedhur"
 
 #: picard/ui/ui_multi_locale_selector.py:90
 msgid "Move selected locale down"
-msgstr ""
+msgstr "Shpjere më poshtë vendoren e përzgjedhur"
 
 #: picard/ui/ui_multi_locale_selector.py:91
 msgid "Available Locales"
-msgstr ""
+msgstr "Vendore të Gatshme"
 
 #: picard/ui/ui_options.py:50
 msgid "Options"
@@ -3889,11 +3904,11 @@ msgstr ""
 
 #: picard/ui/ui_options_advanced.py:145
 msgid "Video tracks"
-msgstr ""
+msgstr "Pjesë video"
 
 #: picard/ui/ui_options_advanced.py:146
 msgid "Data tracks"
-msgstr ""
+msgstr "Pjesë të dhënash"
 
 #: picard/ui/ui_options_advanced.py:147
 msgid "Pregap tracks"
@@ -3901,57 +3916,57 @@ msgstr ""
 
 #: picard/ui/ui_options_advanced.py:148
 msgid "Silent tracks"
-msgstr ""
+msgstr "Pjesë të heshtura"
 
 #: picard/ui/ui_options_advanced.py:149
 msgid "Tags to ignore for comparison:"
-msgstr ""
+msgstr "Etiketa për tu shpërfillur për krahasim:"
 
 #: picard/ui/options/dialog.py:214 picard/ui/ui_options_attached_profiles.py:34
 msgid "Profiles Attached to Options"
-msgstr ""
+msgstr "Profile Bashkëngjitur Mundësive"
 
 #: picard/ui/ui_options_cdlookup.py:41
 msgid "CD-ROM device to use for lookups:"
-msgstr ""
+msgstr "Pajisje CD-ROM për t’u përdorur për kërkime:"
 
 #: picard/ui/ui_options_cdlookup_select.py:48
 msgid "Default CD-ROM drive to use for lookups:"
-msgstr ""
+msgstr "Pajisje CD-ROM parazgjedhje për t’u përdorur për kërkime:"
 
 #: picard/ui/ui_options_cover.py:98
 msgid "Use the following file name for images:"
-msgstr ""
+msgstr "Për figura përdor emrin vijues kartele:"
 
 #: picard/ui/ui_options_cover.py:99
 msgid "Overwrite the file if it already exists"
-msgstr ""
+msgstr "Mbishkruaje kartelën, nëse ekziston tashmë"
 
 #: picard/ui/ui_options_cover.py:102
 msgid "Cover Art Providers"
-msgstr ""
+msgstr "Funrizues Kopertinash"
 
 #: picard/ui/ui_options_cover.py:103
 msgid "Reorder Priority:"
-msgstr ""
+msgstr "Përparësi Rirenditjeje:"
 
 #: picard/ui/ui_options_cover.py:104
 #: picard/ui/ui_options_interface_toolbar.py:77
 msgid "Move selected item up"
-msgstr ""
+msgstr "Shpjere më sipër objektin e përzgjedhur"
 
 #: picard/ui/ui_options_cover.py:105
 #: picard/ui/ui_options_interface_toolbar.py:78
 msgid "Move selected item down"
-msgstr ""
+msgstr "Shpjere më poshtë objektin e përzgjedhur"
 
 #: picard/ui/ui_options_fingerprinting.py:97
 msgid "Audio Fingerprinting"
-msgstr ""
+msgstr "Shenja Gishtash Audio"
 
 #: picard/ui/ui_options_fingerprinting.py:98
 msgid "Do not use audio fingerprinting"
-msgstr ""
+msgstr "Mos përdor shenja gishtash audio"
 
 #: picard/ui/ui_options_fingerprinting.py:99
 msgid "Use AcoustID"
@@ -3975,7 +3990,7 @@ msgstr ""
 
 #: picard/ui/ui_options_fingerprinting.py:104
 msgid "Fingerprint calculator:"
-msgstr ""
+msgstr "Llogaritës shenjash gishtash:"
 
 #: picard/ui/ui_options_fingerprinting.py:105
 #: picard/ui/ui_options_interface.py:132 picard/ui/ui_options_renaming.py:152
@@ -4007,7 +4022,7 @@ msgstr ""
 
 #: picard/ui/ui_options_general.py:201
 msgid "Submit data to the configured server"
-msgstr ""
+msgstr "Parashtroji të dhënat te shërbyesi i formësuar"
 
 #: picard/ui/ui_options_general.py:202 picard/ui/ui_options_network.py:135
 msgid "Port:"
@@ -4027,11 +4042,11 @@ msgstr "Dilni"
 
 #: picard/ui/ui_options_general.py:211
 msgid "Update Checking"
-msgstr ""
+msgstr "Po Kontrollohet Për Përditësim"
 
 #: picard/ui/ui_options_general.py:214
 msgid "Days between checks:"
-msgstr ""
+msgstr "Ditë mes kontrollesh:"
 
 #: picard/ui/ui_options_general.py:215
 msgid "Updates to check:"
@@ -4045,7 +4060,7 @@ msgstr ""
 
 #: picard/ui/ui_options_genres.py:123
 msgid "Minimal genre usage:"
-msgstr ""
+msgstr "Përdorim minimal zhanresh:"
 
 #: picard/ui/ui_options_genres.py:124 picard/ui/ui_options_matching.py:73
 #: picard/ui/ui_options_matching.py:74 picard/ui/ui_options_matching.py:75
@@ -4054,7 +4069,7 @@ msgstr " %"
 
 #: picard/ui/ui_options_genres.py:125
 msgid "Maximum number of genres:"
-msgstr ""
+msgstr "Numër maksimum zhanresh:"
 
 #: picard/ui/ui_options_genres.py:126
 msgid "Join multiple genres with:"
@@ -4066,7 +4081,7 @@ msgstr " / "
 
 #: picard/ui/ui_options_genres.py:128
 msgid ", "
-msgstr ""
+msgstr ", "
 
 #: picard/ui/ui_options_genres.py:129
 msgid "Genres or folksonomy tags to include or exclude, one per line:"
@@ -4083,11 +4098,11 @@ msgstr "Dukje"
 
 #: picard/ui/ui_options_interface.py:121
 msgid "User interface language:"
-msgstr ""
+msgstr "Gjuhë ndërfaqeje përdoruesi:"
 
 #: picard/ui/ui_options_interface.py:122
 msgid "User interface color theme:"
-msgstr ""
+msgstr "Ngjyrë teme ndërfaqeje përdoruesi:"
 
 #: picard/ui/ui_options_interface.py:123
 msgid "Miscellaneous"
@@ -4095,7 +4110,7 @@ msgstr "Të ndryshme"
 
 #: picard/ui/searchdialog/__init__.py:95 picard/ui/ui_options_interface.py:126
 msgid "Use advanced query syntax"
-msgstr ""
+msgstr "Përdor sintaksë të thelluar kërkimesh"
 
 #: picard/ui/ui_options_interface.py:127
 msgid "Show the new user dialog when starting Picard"
@@ -4103,16 +4118,16 @@ msgstr ""
 
 #: picard/ui/ui_options_interface.py:131
 msgid "Begin browsing in the following directory:"
-msgstr ""
+msgstr "Filloje shfletimin te drejtoria vijuese:"
 
 #: picard/ui/options/interface_colors.py:92
 #: picard/ui/ui_options_interface_colors.py:49
 msgid "Colors"
-msgstr ""
+msgstr "Ngjyra"
 
 #: picard/ui/ui_options_interface_toolbar.py:72
 msgid "Customize Action Toolbar"
-msgstr ""
+msgstr "Përshtatni Panel Veprimesh"
 
 #: picard/ui/ui_options_interface_toolbar.py:73
 msgid "Add a new button to Toolbar"
@@ -4132,7 +4147,7 @@ msgstr "Shtoni Ndarës"
 
 #: picard/ui/ui_options_interface_toolbar.py:79
 msgid "Remove button from toolbar"
-msgstr ""
+msgstr "Hiqe butonin nga paneli"
 
 #: picard/ui/ui_options_interface_top_tags.py:37
 msgid "Show the below tags above all other tags in the metadata view"
@@ -4156,7 +4171,7 @@ msgstr ""
 
 #: picard/ui/ui_options_maintenance.py:90
 msgid "Remove selected options"
-msgstr ""
+msgstr "Hiqi mundësitë e përzgjedhura"
 
 #: picard/ui/ui_options_maintenance.py:91
 #, fuzzy
@@ -4185,7 +4200,7 @@ msgstr ""
 
 #: picard/ui/ui_options_metadata.py:131 picard/ui/ui_options_metadata.py:133
 msgid "Select…"
-msgstr ""
+msgstr "Përzgjidhni…"
 
 #: picard/ui/ui_options_metadata.py:132
 msgid "Ignore artist name translation for these language scripts:"
@@ -4219,11 +4234,11 @@ msgstr "Ndërmjetës Web"
 
 #: picard/ui/ui_options_network.py:132
 msgid "HTTP"
-msgstr ""
+msgstr "HTTP"
 
 #: picard/ui/ui_options_network.py:133
 msgid "SOCKS"
-msgstr ""
+msgstr "SOCKS"
 
 #: picard/ui/ui_options_network.py:134 picard/ui/ui_passworddialog.py:63
 msgid "Username:"
@@ -4235,7 +4250,7 @@ msgstr "Fjalëkalim:"
 
 #: picard/ui/ui_options_network.py:138
 msgid "Request timeout in seconds:"
-msgstr ""
+msgstr "Mbarim kohe për kërkesën, në sekonda:"
 
 #: picard/ui/ui_options_network.py:139
 msgid "Browser Integration"
@@ -4277,15 +4292,15 @@ msgstr "Hollësi"
 
 #: picard/ui/ui_options_profiles.py:75
 msgid "Option Profile(s)"
-msgstr ""
+msgstr "Profil(e) Mundësish"
 
 #: picard/ui/ui_options_profiles.py:76
 msgid "Move profile up"
-msgstr ""
+msgstr "Shpjere profilin sipër"
 
 #: picard/ui/ui_options_profiles.py:77
 msgid "Move profile down"
-msgstr ""
+msgstr "Shpjere profilin poshtë"
 
 #: picard/ui/ui_options_ratings.py:48
 msgid ""
@@ -4321,7 +4336,7 @@ msgstr ""
 
 #: picard/ui/ui_options_renaming.py:151
 msgid "Destination directory:"
-msgstr ""
+msgstr "Drejtori vendmbërritje:"
 
 #: picard/ui/ui_options_renaming.py:153
 msgid "Move additional files (case insensitive):"
@@ -4341,7 +4356,7 @@ msgstr ""
 
 #: picard/ui/ui_options_renaming.py:158 picard/ui/ui_scripteditor.py:211
 msgid "Files will be named like this:"
-msgstr ""
+msgstr "Kartelat do të emërtohen kështi:"
 
 #: picard/ui/ui_options_renaming.py:159 picard/ui/ui_scripteditor.py:212
 #, fuzzy
@@ -4359,11 +4374,11 @@ msgstr ""
 
 #: picard/ui/ui_options_renaming_compat.py:91
 msgid "Customize…"
-msgstr ""
+msgstr "Përshtateni…"
 
 #: picard/ui/ui_options_renaming_compat.py:92
 msgid "Allow paths longer than 259 characters"
-msgstr ""
+msgstr "Lejo shtigje më të gjatë se 259 shenja"
 
 #: picard/ui/ui_options_renaming_compat.py:94
 msgid "Replace directory separators with:"
@@ -4371,7 +4386,7 @@ msgstr ""
 
 #: picard/ui/ui_options_script.py:119
 msgid "Enable Tagger Script(s)"
-msgstr ""
+msgstr "Aktivizo Programth(e) Etiketuesi"
 
 #: picard/ui/ui_options_script.py:120
 msgid ""
@@ -4381,23 +4396,23 @@ msgstr ""
 
 #: picard/ui/ui_options_script.py:121
 msgid "Enter your tagger script here."
-msgstr ""
+msgstr "Jepni këtu programthin tuaj etiketues."
 
 #: picard/ui/ui_options_script.py:122
 msgid "Move tagger script up"
-msgstr ""
+msgstr "Shpjere programthin etiketues më sipër"
 
 #: picard/ui/ui_options_script.py:123
 msgid "Move tagger script down"
-msgstr ""
+msgstr "Shpjere programthin etiketues më poshtë"
 
 #: picard/ui/ui_options_script.py:124 picard/ui/ui_options_script.py:125
 msgid "Add new tagger script"
-msgstr ""
+msgstr "Shtoni programth etiketues të ri"
 
 #: picard/ui/ui_options_script.py:126
 msgid "Remove the selected tagger script"
-msgstr ""
+msgstr "Hiqe programthin etiketues të përzgjedhur"
 
 #: picard/ui/ui_options_script.py:127
 msgid "Remove tagger script"
@@ -4405,11 +4420,11 @@ msgstr ""
 
 #: picard/ui/ui_options_script.py:128
 msgid "Import"
-msgstr ""
+msgstr "Importim"
 
 #: picard/ui/ui_options_script.py:129
 msgid "Export"
-msgstr ""
+msgstr "Eksportim"
 
 #: picard/ui/ui_options_script.py:130
 msgid "Documentation"
@@ -4417,11 +4432,11 @@ msgstr "Dokumentim"
 
 #: picard/ui/ui_options_tags.py:71
 msgid "Write tags to files"
-msgstr ""
+msgstr "Shkruaj etiketa te kartela"
 
 #: picard/ui/ui_options_tags.py:73
 msgid "Before Tagging"
-msgstr ""
+msgstr "Para Etiketimi"
 
 #: picard/ui/ui_options_tags.py:79
 msgid ""
@@ -4430,7 +4445,7 @@ msgstr ""
 
 #: picard/ui/ui_options_tags_compatibility_aac.py:45
 msgid "AAC files"
-msgstr ""
+msgstr "Kartela AAC"
 
 #: picard/ui/ui_options_tags_compatibility_aac.py:46
 msgid ""
@@ -4444,16 +4459,16 @@ msgstr ""
 #: picard/ui/ui_options_tags_compatibility_aac.py:47
 #: picard/ui/ui_options_tags_compatibility_ac3.py:47
 msgid "Save APEv2 tags"
-msgstr ""
+msgstr "Ruaj etiketa APEv2"
 
 #: picard/ui/ui_options_tags_compatibility_aac.py:48
 #: picard/ui/ui_options_tags_compatibility_ac3.py:48
 msgid "Do not save tags"
-msgstr ""
+msgstr "Mos ruaj etiketa"
 
 #: picard/ui/ui_options_tags_compatibility_ac3.py:45
 msgid "AC3 files"
-msgstr ""
+msgstr "Kartela AC3"
 
 #: picard/ui/ui_options_tags_compatibility_ac3.py:46
 msgid ""
@@ -4507,11 +4522,11 @@ msgstr ""
 
 #: picard/ui/ui_options_tags_compatibility_id3.py:126
 msgid "Also include ID3v1 tags in the files"
-msgstr ""
+msgstr "Përfshi te kartelat edhe etiketa ID3v1"
 
 #: picard/ui/ui_options_tags_compatibility_wave.py:56
 msgid "WAVE files"
-msgstr ""
+msgstr "Kartela WAVE"
 
 #: picard/ui/ui_options_tags_compatibility_wave.py:57
 msgid ""
@@ -4527,7 +4542,7 @@ msgstr ""
 
 #: picard/ui/ui_options_tags_compatibility_wave.py:61
 msgid "Windows-1252"
-msgstr ""
+msgstr "Windows-1252"
 
 #: picard/ui/ui_passworddialog.py:62
 msgid "Authentication required"
@@ -4547,7 +4562,7 @@ msgstr ""
 
 #: picard/ui/ui_provider_options_caa.py:72
 msgid "Download only approved images"
-msgstr ""
+msgstr "Shkarko vetëm figura të miratuara"
 
 #: picard/ui/ui_provider_options_local.py:53
 msgid "Local cover art files match the following regular expression:"
@@ -4574,7 +4589,7 @@ msgstr ""
 
 #: picard/ui/ui_scripteditor_details.py:92
 msgid "Version number of the file naming script."
-msgstr ""
+msgstr "Numër versioni i programthit për emërtim kartelash."
 
 #: picard/ui/ui_scripteditor_details.py:93
 #, fuzzy
@@ -4587,7 +4602,7 @@ msgstr ""
 
 #: picard/ui/ui_scripteditor_details.py:95
 msgid "Now"
-msgstr ""
+msgstr "Tani"
 
 #: picard/ui/ui_scripteditor_details.py:96
 #, fuzzy
@@ -4618,7 +4633,7 @@ msgstr ""
 
 #: picard/ui/ui_scripteditor_details.py:103
 msgid "The author of the file naming script."
-msgstr ""
+msgstr "Autori i programthit për emërtimi kartelash."
 
 #: picard/ui/ui_scripting_documentation_dialog.py:36
 msgid "Scripting Documentation"
@@ -4626,11 +4641,11 @@ msgstr ""
 
 #: picard/ui/ui_tagsfromfilenames.py:53
 msgid "Convert File Names to Tags"
-msgstr ""
+msgstr "Shndërro Emra Kartelash në Etiketa"
 
 #: picard/ui/ui_tagsfromfilenames.py:54
 msgid "Replace underscores with spaces"
-msgstr ""
+msgstr "Zëvendëso nënvijat me hapësira"
 
 #: picard/ui/ui_tagsfromfilenames.py:55
 msgid "&Preview"
@@ -4638,26 +4653,26 @@ msgstr "&Paraparje"
 
 #: picard/ui/ui_widget_taglisteditor.py:69
 msgid "Add new tag"
-msgstr ""
+msgstr "Shtoni etiketë të re"
 
 #: picard/ui/ui_widget_taglisteditor.py:70
 #: picard/ui/ui_widget_taglisteditor.py:71
 msgid "Move tag up"
-msgstr ""
+msgstr "Shpjere etiketën sipër"
 
 #: picard/ui/ui_widget_taglisteditor.py:72
 #: picard/ui/ui_widget_taglisteditor.py:73
 msgid "Move tag down"
-msgstr ""
+msgstr "Shpjere etiketën poshtë"
 
 #: picard/ui/ui_widget_taglisteditor.py:74
 #: picard/ui/ui_widget_taglisteditor.py:75
 msgid "Remove selected tags"
-msgstr ""
+msgstr "Hiqi etiketat e përzgjedhura"
 
 #: picard/ui/ui_widget_taglisteditor.py:76
 msgid "Remove tags"
-msgstr ""
+msgstr "Hiqi etiketat"
 
 #: picard/ui/ui_win_compat_dialog.py:192
 msgid "Character"
@@ -4665,7 +4680,7 @@ msgstr "Karakter"
 
 #: picard/ui/ui_win_compat_dialog.py:193
 msgid "Replacement"
-msgstr ""
+msgstr "Zëvendësim"
 
 #: picard/ui/util.py:49
 msgid "&Ok"
@@ -4841,19 +4856,19 @@ msgstr ""
 
 #: picard/ui/options/interface.py:97
 msgid "Dark"
-msgstr ""
+msgstr "E errët"
 
 #: picard/ui/options/interface.py:98
 msgid "A dark display theme"
-msgstr ""
+msgstr "Një temë e errët ekrani"
 
 #: picard/ui/options/interface.py:101
 msgid "Light"
-msgstr ""
+msgstr "E çelët"
 
 #: picard/ui/options/interface.py:102
 msgid "A light display theme"
-msgstr ""
+msgstr "Një temë e çelët ekrani"
 
 #: picard/ui/options/interface.py:105
 msgid "System"
@@ -4910,7 +4925,7 @@ msgstr ""
 
 #: picard/ui/options/interface_toolbar.py:60
 msgid "Action Toolbar"
-msgstr ""
+msgstr "Panel Veprimesh"
 
 #: picard/ui/options/interface_toolbar.py:68
 msgid "Add Folder"
@@ -4922,7 +4937,7 @@ msgstr "Shtoni Kartela"
 
 #: picard/ui/options/interface_toolbar.py:76
 msgid "Cluster"
-msgstr ""
+msgstr "Grumbull"
 
 #: picard/ui/options/interface_toolbar.py:80
 msgid "Lookup"
@@ -4934,7 +4949,7 @@ msgstr "Skanoje"
 
 #: picard/ui/options/interface_toolbar.py:88
 msgid "Lookup in Browser"
-msgstr ""
+msgstr "Kërkoje në Shfletues"
 
 #: picard/ui/options/interface_toolbar.py:92
 msgid "Save"
@@ -4942,11 +4957,11 @@ msgstr "Ruaje"
 
 #: picard/ui/options/interface_toolbar.py:104
 msgid "Submit AcoustIDs"
-msgstr ""
+msgstr "Parashtroni AcoustID-ra"
 
 #: picard/ui/options/interface_toolbar.py:112
 msgid "Open in Player"
-msgstr ""
+msgstr "Hape në Lojtës"
 
 #: picard/ui/options/interface_toolbar.py:116
 #, fuzzy
@@ -4959,11 +4974,11 @@ msgstr ""
 
 #: picard/ui/options/interface_top_tags.py:40
 msgid "Top Tags"
-msgstr ""
+msgstr "Etiketat Kryesuese"
 
 #: picard/ui/options/maintenance.py:64
 msgid "Maintenance"
-msgstr ""
+msgstr "Mirëmbajtje"
 
 #: picard/ui/options/maintenance.py:78
 msgid ""
@@ -4989,7 +5004,7 @@ msgstr ""
 
 #: picard/ui/options/maintenance.py:93
 msgid "Value"
-msgstr ""
+msgstr "Vlerë"
 
 #: picard/ui/options/maintenance.py:127
 #, python-format
@@ -5000,11 +5015,11 @@ msgstr ""
 
 #: picard/ui/options/maintenance.py:167
 msgid "Configuration files"
-msgstr ""
+msgstr "Kartela formësimi"
 
 #: picard/ui/options/maintenance.py:184 picard/ui/options/maintenance.py:201
 msgid "Backup Configuration File"
-msgstr ""
+msgstr "Kartelë Formësimi Kopjeruajtjeje"
 
 #: picard/ui/options/maintenance.py:188
 msgid ""
@@ -5019,7 +5034,7 @@ msgstr ""
 
 #: picard/ui/options/maintenance.py:225
 msgid "Load Backup Configuration File"
-msgstr ""
+msgstr "Ngarko Kartelë Formësimi Kopjeruajtjeje"
 
 #: picard/ui/options/maintenance.py:229
 msgid ""
@@ -5044,11 +5059,11 @@ msgstr ""
 #: picard/ui/widgets/profilelistwidget.py:84
 #: picard/ui/widgets/scriptlistwidget.py:90
 msgid "Confirm Remove"
-msgstr ""
+msgstr "Ripohoni Heqjen"
 
 #: picard/ui/options/maintenance.py:296
 msgid "Are you sure you want to remove the selected option settings?"
-msgstr ""
+msgstr "Jeni i sigurt se doni të hiqen rregullimet e përzgjedhura të mundësisë?"
 
 #: picard/ui/options/matching.py:40
 msgid "Matching"
@@ -5056,7 +5071,7 @@ msgstr ""
 
 #: picard/ui/options/metadata.py:216
 msgid "{indent}{locale}"
-msgstr ""
+msgstr "{indent}{locale}"
 
 #: picard/ui/options/metadata.py:278
 msgid ""
@@ -5170,11 +5185,11 @@ msgstr ""
 
 #: picard/ui/options/profiles.py:116
 msgid "Create a new profile"
-msgstr ""
+msgstr "Krijoni profil të ri"
 
 #: picard/ui/options/profiles.py:121
 msgid "Copy to a new profile"
-msgstr ""
+msgstr "Kopjoje te një profil i ri"
 
 #: picard/ui/options/profiles.py:125
 msgid "Delete"
@@ -5186,11 +5201,11 @@ msgstr ""
 
 #: picard/ui/options/profiles.py:218
 msgid "Settings to include in profile"
-msgstr ""
+msgstr "Rregullime për t’u përfshirë në profil"
 
 #: picard/ui/options/profiles.py:251
 msgid "Unknown script"
-msgstr ""
+msgstr "Programth i panjohur"
 
 #: picard/ui/options/profiles.py:255
 msgid "No scripts in list"
@@ -5213,15 +5228,15 @@ msgstr ""
 
 #: picard/ui/options/profiles.py:297
 msgid "Unknown value format"
-msgstr ""
+msgstr "Format i panjohur vlerash"
 
 #: picard/ui/options/profiles.py:373
 msgid "Invalid Title"
-msgstr ""
+msgstr "Titull i Pavlefshëm"
 
 #: picard/ui/options/profiles.py:374
 msgid "The profile title cannot be blank."
-msgstr ""
+msgstr "Titulli i profilit s’mund të jetë e zbrazët."
 
 #: picard/ui/options/ratings.py:41
 msgid "Ratings"
@@ -5229,7 +5244,7 @@ msgstr "Vlerësime"
 
 #: picard/ui/options/releases.py:158
 msgid "Preferred Releases"
-msgstr ""
+msgstr "Hedhje Në Qarkullim të Parapëlqyera"
 
 #: picard/ui/options/releases.py:195
 msgid "Reset all"
@@ -5241,11 +5256,11 @@ msgstr ""
 
 #: picard/ui/options/renaming_compat.py:69
 msgid "Compatibility"
-msgstr ""
+msgstr "Përputhshmëri"
 
 #: picard/ui/options/renaming_compat.py:135
 msgid "Invalid directory separator replacement"
-msgstr ""
+msgstr "Zëvendësim i pavlefshëm ndarësi drejtorish"
 
 #: picard/ui/options/renaming_compat.py:136
 msgid ""
@@ -5262,28 +5277,28 @@ msgstr ""
 
 #: picard/ui/options/scripting.py:124
 msgid "Show scripting documentation in new window."
-msgstr ""
+msgstr "Dokumentimin rreth shkrimi programthesh shfaqe në një dritare të re."
 
 #: picard/ui/options/scripting.py:127
 msgid "Import a script file as a new script."
-msgstr ""
+msgstr "Importoni një kartelë programthi si një programth të ri."
 
 #: picard/ui/options/scripting.py:130
 msgid "Export the current script to a file."
-msgstr ""
+msgstr "Eksportoni në një kartelë programthin e tanishëm."
 
 #: picard/ui/options/scripting.py:134
 msgid "Picard tagging script package"
-msgstr ""
+msgstr "Paketë programthesh etiketuese Picard"
 
 #: picard/ui/options/scripting.py:176
 #, python-format
 msgid "%s (imported)"
-msgstr ""
+msgstr "%s (importuar)"
 
 #: picard/ui/options/scripting.py:243
 msgid "Script Error"
-msgstr ""
+msgstr "Gabim Programthi"
 
 #: picard/ui/options/tags_compatibility_aac.py:41
 msgid "AAC"
@@ -5291,11 +5306,11 @@ msgstr "AAC"
 
 #: picard/ui/options/tags_compatibility_ac3.py:41
 msgid "AC3"
-msgstr ""
+msgstr "AC3"
 
 #: picard/ui/options/tags_compatibility_wave.py:43
 msgid "WAVE"
-msgstr ""
+msgstr "WAVE"
 
 #: picard/ui/searchdialog/__init__.py:101
 msgid ""
@@ -5305,11 +5320,11 @@ msgstr ""
 
 #: picard/ui/searchdialog/__init__.py:187
 msgid "Search in browser"
-msgstr ""
+msgstr "Kërkon në shfletues"
 
 #: picard/ui/searchdialog/__init__.py:210
 msgid "<strong>Loading…</strong>"
-msgstr ""
+msgstr "<strong>Po ngarkohet…</strong>"
 
 #: picard/ui/searchdialog/__init__.py:241
 msgid "Retry"
@@ -5326,14 +5341,15 @@ msgstr ""
 #: picard/ui/searchdialog/__init__.py:264
 msgid "<strong>No results found. Please try a different search query.</strong>"
 msgstr ""
+"<strong>S’u gjetën përfundime. Ju lutemi, provoni një kërkim tjetër.</strong>"
 
 #: picard/ui/searchdialog/album.py:145 picard/ui/searchdialog/track.py:63
 msgid "Load into Picard"
-msgstr ""
+msgstr "Ngarkoje në Picard"
 
 #: picard/ui/searchdialog/album.py:150
 msgid "Album Search Results"
-msgstr ""
+msgstr "Përfundime Kërkimi Albumi"
 
 #: picard/ui/searchdialog/album.py:161 picard/util/tags.py:71
 msgid "Language"
@@ -5346,7 +5362,7 @@ msgstr "Gjendje"
 #: picard/ui/searchdialog/album.py:165 picard/ui/searchdialog/artist.py:62
 #: picard/ui/searchdialog/track.py:76
 msgid "Score"
-msgstr ""
+msgstr "Pikë"
 
 #: picard/ui/searchdialog/artist.py:50
 msgid "Show in browser"
@@ -5354,7 +5370,7 @@ msgstr "Shfaqe në shfletues"
 
 #: picard/ui/searchdialog/artist.py:52
 msgid "Artist Search Dialog"
-msgstr ""
+msgstr "Dialog Kërkimi Artisti"
 
 #: picard/ui/searchdialog/artist.py:56
 msgid "Gender"
@@ -5382,7 +5398,7 @@ msgstr "Zonë Fundi"
 
 #: picard/ui/searchdialog/track.py:67
 msgid "Track Search Results"
-msgstr ""
+msgstr "Përfundime Kërkimi Pjesësh"
 
 #: picard/ui/searchdialog/track.py:72
 msgid "Release"
@@ -5394,11 +5410,11 @@ msgstr "Incizim Më Vete"
 
 #: picard/ui/widgets/profilelistwidget.py:45
 msgid "Rename profile"
-msgstr ""
+msgstr "Riemërtojeni profilin"
 
 #: picard/ui/widgets/profilelistwidget.py:48
 msgid "Remove profile"
-msgstr ""
+msgstr "Hiqe profilin"
 
 #: picard/ui/widgets/profilelistwidget.py:83
 #, fuzzy
@@ -5407,15 +5423,15 @@ msgstr "Jeni i sigurt se doni të hiqet ky aplikacion?"
 
 #: picard/ui/widgets/scriptdocumentation.py:109
 msgid "Open Scripting Documentation in your browser"
-msgstr ""
+msgstr "Dokumentimin Rreth Shkrimi Programthesh hapeni në shfletuesin tuaj"
 
 #: picard/ui/widgets/scriptlistwidget.py:54
 msgid "Rename script"
-msgstr ""
+msgstr "Riemërtojeni programthin"
 
 #: picard/ui/widgets/scriptlistwidget.py:57
 msgid "Remove script"
-msgstr ""
+msgstr "Hiqe programthin"
 
 #: picard/ui/widgets/scriptlistwidget.py:89
 #, fuzzy
@@ -5440,17 +5456,20 @@ msgstr ""
 
 #: picard/ui/widgets/scripttextedit.py:339
 msgid "Show tooltips for script elements"
-msgstr ""
+msgstr "Shfaq ndihmëza për elementë programthi"
 
 #: picard/ui/widgets/tristatesortheaderview.py:54
 msgid ""
 "The table is locked. To enable sorting and column resizing\n"
 "unlock the table in the table header's context menu."
 msgstr ""
+"Tabela është e kyçur. Që të aktivizohet renditje dhe\n"
+"ripërmasim shtyllash shkyçni tabelën, që nga menuja\n"
+"e kontekstit të kryes së tabelës."
 
 #: picard/util/__init__.py:383
 msgid "No Title"
-msgstr ""
+msgstr "Pa Titull"
 
 #: picard/util/bytes2human.py:37
 #, python-format
@@ -5510,6 +5529,7 @@ msgstr "%(value)s PiB"
 #: picard/util/checkupdate.py:101
 msgid "Error loading Picard releases list: {error_message}"
 msgstr ""
+"Gabim në ngarkim liste hedhjesh në qarkullim të Picard-it: {error_message}"
 
 #: picard/util/checkupdate.py:105 picard/util/checkupdate.py:139
 #: picard/util/checkupdate.py:159
@@ -5531,6 +5551,12 @@ msgid ""
 "\n"
 "Would you like to download the new version?"
 msgstr ""
+"Është gati një version i ri i Picard-it.\n"
+"\n"
+"Ky version: {picard_old_version}\n"
+"Versioni i ri: {picard_new_version}\n"
+"\n"
+"Doni të shkarkohet versioni i ri?"
 
 #: picard/util/checkupdate.py:156
 msgid "unknown"
@@ -5550,7 +5576,7 @@ msgstr ""
 
 #: picard/util/tags.py:36
 msgid "AcoustID Fingerprint"
-msgstr ""
+msgstr "Shenja gishtash AcoustID"
 
 #: picard/util/tags.py:37
 msgid "AcoustID"
@@ -5583,7 +5609,7 @@ msgstr "ASIN"
 
 #: picard/util/tags.py:48
 msgid "BPM"
-msgstr ""
+msgstr "BPM"
 
 #: picard/util/tags.py:49
 msgid "Catalog Number"
@@ -5611,7 +5637,7 @@ msgstr "Të drejta kopjimi"
 
 #: picard/util/tags.py:57
 msgid "Director"
-msgstr ""
+msgstr "Dirigjent"
 
 #: picard/util/tags.py:58
 msgid "Disc Id"
@@ -5623,7 +5649,7 @@ msgstr "Numër Disku"
 
 #: picard/util/tags.py:61
 msgid "DJ-Mixer"
-msgstr ""
+msgstr "DJ-Mixer"
 
 #: picard/util/tags.py:62
 msgid "Encoded By"
@@ -5639,11 +5665,11 @@ msgstr "Inxhinier"
 
 #: picard/util/tags.py:65
 msgid "Gapless Playback"
-msgstr ""
+msgstr "Luajtje Pa Pushim"
 
 #: picard/util/tags.py:67
 msgid "Grouping"
-msgstr ""
+msgstr "Grupim"
 
 #: picard/util/tags.py:68
 msgid "ISRC"
@@ -5667,11 +5693,11 @@ msgstr "Vargje"
 
 #: picard/util/tags.py:77
 msgid "Mixer"
-msgstr ""
+msgstr "Përzierës"
 
 #: picard/util/tags.py:78
 msgid "Mood"
-msgstr ""
+msgstr "Humor"
 
 #: picard/util/tags.py:79
 msgid "Movement"
@@ -5683,7 +5709,7 @@ msgstr "Numër Kohe"
 
 #: picard/util/tags.py:81
 msgid "Movement Count"
-msgstr ""
+msgstr "Numër Kohësh"
 
 #: picard/util/tags.py:82
 msgid "MusicBrainz Release Artist Id"
@@ -5730,11 +5756,11 @@ msgstr ""
 
 #: picard/util/tags.py:92
 msgid "MusicIP Fingerprint"
-msgstr ""
+msgstr "Shenja Gishtash MusicIP"
 
 #: picard/util/tags.py:93
 msgid "MusicIP PUID"
-msgstr ""
+msgstr "PUID MusicIP"
 
 #: picard/util/tags.py:94
 msgid "Original Album"
@@ -5746,11 +5772,11 @@ msgstr "Artisti Origjinal"
 
 #: picard/util/tags.py:97
 msgid "Original Filename"
-msgstr ""
+msgstr "Emër Origjinal Kartele"
 
 #: picard/util/tags.py:98
 msgid "Original Year"
-msgstr ""
+msgstr "Viti Origjinal"
 
 #: picard/util/tags.py:99
 msgid "Performer"
@@ -5758,11 +5784,11 @@ msgstr "Ekzekutues"
 
 #: picard/util/tags.py:100
 msgid "Podcast"
-msgstr ""
+msgstr "Podkast"
 
 #: picard/util/tags.py:101
 msgid "Podcast URL"
-msgstr ""
+msgstr "URL podkasti"
 
 #: picard/util/tags.py:102
 msgid "Producer"
@@ -5830,7 +5856,7 @@ msgstr "Programth"
 
 #: picard/util/tags.py:119
 msgid "Show Name"
-msgstr ""
+msgstr "Shfaq Emrin"
 
 #: picard/util/tags.py:120
 msgid "Show Name Sort Order"
@@ -5875,22 +5901,22 @@ msgstr "Shkrues"
 #: picard/util/time.py:48
 #, python-format
 msgid "%(days).2dd %(hours).2dh"
-msgstr ""
+msgstr "%(days).2dd %(hours).2dh"
 
 #: picard/util/time.py:50
 #, python-format
 msgid "%(hours).2dh %(minutes).2dm"
-msgstr ""
+msgstr "%(hours).2dh %(minutes).2dm"
 
 #: picard/util/time.py:52
 #, python-format
 msgid "%(minutes).2dm %(seconds).2ds"
-msgstr ""
+msgstr "%(minutes).2dm %(seconds).2ds"
 
 #: picard/util/time.py:54
 #, python-format
 msgid "%(seconds).2ds"
-msgstr ""
+msgstr "%(seconds).2ds"
 
 #: picard/util/versions.py:66
 msgid "is not installed"
