@@ -16,7 +16,7 @@ msgstr ""
 "Project-Id-Version: MusicBrainz\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
 "POT-Creation-Date: 2026-12-01 18:43+0100\n"
-"PO-Revision-Date: 2026-12-04 15:13+0000\n"
+"PO-Revision-Date: 2026-12-05 21:13+0000\n"
 "Last-Translator: BáthoryPéter <bathory86p@gmail.com>\n"
 "Language-Team: Hungarian <https://translations.metabrainz.org/projects/"
 "picard/3/app/hu/>\n"
@@ -25,7 +25,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 2026.12\n"
+"X-Generator: Weblate 2026.12.1\n"
 "Generated-By: Babel 2.9.1\n"
 
 #: picard/album.py:227
@@ -720,14 +720,12 @@ msgid "ListenBrainz user token"
 msgstr "ListenBrainz felhasználói token"
 
 #: picard/options.py:448
-#, fuzzy
-#| msgid "Embed cover images into tags"
 msgid "Local cover art regex"
-msgstr "Borítókép beágyazása a cimkékbe"
+msgstr "Helyi borítókép reguláris kifejezése"
 
 #: picard/options.py:450
 msgid "Log verbosity level"
-msgstr ""
+msgstr "Naplózási részletességi szint"
 
 #: picard/options.py:451
 msgid "Minimum margin"
@@ -735,11 +733,11 @@ msgstr ""
 
 #: picard/options.py:452
 msgid "Minimum similarity"
-msgstr ""
+msgstr "Minimális hasonlóság"
 
 #: picard/options.py:453
 msgid "Maximum number of genres"
-msgstr ""
+msgstr "Műfajok maximális száma"
 
 #: picard/options.py:454
 msgid "Tags to show at the top"
@@ -755,7 +753,7 @@ msgstr ""
 
 #: picard/options.py:458
 msgid "Additional file patterns"
-msgstr ""
+msgstr "További fájlminták"
 
 #: picard/options.py:460
 #, fuzzy
@@ -764,13 +762,11 @@ msgstr "&Fájlok mozgatása"
 
 #: picard/options.py:462
 msgid "Destination directory"
-msgstr ""
+msgstr "Célkönyvtár"
 
 #: picard/options.py:464 picard/ui/forms/ui_options_renaming.py:141
-#, fuzzy
-#| msgid "Clear existing tags"
 msgid "Overwrite existing files"
-msgstr "Létező cimkék törlése"
+msgstr "Meglévő fájlok felülírása"
 
 #: picard/options.py:465
 msgid "Standalone recordings name"
