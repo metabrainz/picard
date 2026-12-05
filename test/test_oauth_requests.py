@@ -40,7 +40,11 @@ from picard.const import (
     METABRAINZ_OAUTH_CLIENT_SECRET,
     METABRAINZ_OAUTH_SCOPES,
 )
-from picard.external_services.oauth_provider import OAuthProvider
+from picard.external_services.oauth_provider import (
+    OAuthProvider,
+    OAuthStorage,
+    persist_storage,
+)
 from picard.oauth import (
     OAuthInvalidStateError,
     OAuthManager,
@@ -348,6 +352,7 @@ class OtherProviderTest(OAuthManagerTestCase):
                 name='example',
                 host='auth.example.org',
                 client_id='example-id',
+                storage=persist_storage('example'),
                 authorize_path='/o/authorize',
                 token_path='/o/token',
                 revoke_path='/o/revoke',
@@ -386,3 +391,47 @@ class OtherProviderTest(OAuthManagerTestCase):
         self.webservice.reset_mock()
         self.manager.fetch_username(MagicMock())
         self.assertEqual('https://auth.example.org/o/me', self.webservice.get_url.call_args.kwargs['url'].toString())
+
+
+class StorageTest(OAuthManagerTestCase):
+    def test_a_provider_keeps_its_authorization_under_its_own_keys(self):
+        manager = OAuthManager(
+            webservice=None,
+            provider=OAuthProvider(
+                name='example', host='auth.example.org', client_id='id', storage=persist_storage('example')
+            ),
+        )
+        persist = get_config().persist
+        manager.set_refresh_token('example-refresh', 'scope')
+        manager.username = 'bob'
+        self.assertEqual('example-refresh', persist['example_refresh_token'])
+        self.assertEqual('bob', persist['example_username'])
+        # The MetaBrainz authorization is left alone.
+        self.assertEqual('', persist['oauth_refresh_token'])
+        self.assertFalse(self.manager.is_authorized())
+
+    def test_a_provider_keeps_its_authorization_in_its_own_section(self):
+        # As a plugin would, in its own persist section.
+        section = {}
+        manager = OAuthManager(
+            webservice=None,
+            provider=OAuthProvider(
+                name='example',
+                host='auth.example.org',
+                client_id='id',
+                storage=OAuthStorage(section=lambda: section, prefix='example'),
+            ),
+        )
+        manager.set_refresh_token('example-refresh', 'scope')
+        manager.username = 'bob'
+        self.assertEqual(
+            {
+                'example_refresh_token': 'example-refresh',
+                'example_refresh_token_scopes': 'scope',
+                'example_username': 'bob',
+            },
+            section,
+        )
+        self.assertTrue(manager.is_logged_in())
+        # config.persist is left alone.
+        self.assertEqual('', get_config().persist['oauth_refresh_token'])

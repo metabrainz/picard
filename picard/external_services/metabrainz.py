@@ -22,12 +22,17 @@ from picard.const import (
     METABRAINZ_OAUTH_CLIENT_SECRET,
     METABRAINZ_OAUTH_HOST,
 )
-from picard.external_services.oauth_provider import OAuthProvider
+from picard.external_services.oauth_provider import (
+    OAuthProvider,
+    persist_storage,
+)
 
 
 METABRAINZ_PROVIDER = OAuthProvider(
     name='metabrainz',
     host=METABRAINZ_OAUTH_HOST,
     client_id=METABRAINZ_OAUTH_CLIENT_ID,
+    # The keys of existing configurations: 'oauth_refresh_token', 'oauth_username', ...
+    storage=persist_storage('oauth'),
     client_secret=METABRAINZ_OAUTH_CLIENT_SECRET,
 )

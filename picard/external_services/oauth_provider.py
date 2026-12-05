@@ -17,7 +17,36 @@
 
 """What identifies an OAuth 2.0 authorization server, and Picard to it."""
 
+from collections.abc import Callable
 from dataclasses import dataclass
+from typing import Any
+
+from picard.config import get_config
+
+
+@dataclass(frozen=True)
+class OAuthStorage:
+    """Where the authorization on a provider is kept.
+
+    The keys are '<prefix>_refresh_token', '<prefix>_username', ... of a
+    configuration section: ``config.persist`` for Picard itself, the persist
+    section of a plugin for a plugin. They have to be declared as options of
+    that section, with the types of the 'oauth_*' ones of picard/options.py.
+    """
+
+    # Gives the section. It is asked for at each access, as the configuration
+    # it belongs to can be replaced.
+    section: Callable[[], Any]
+    prefix: str
+
+
+def _persist() -> Any:
+    return get_config().persist
+
+
+def persist_storage(prefix: str) -> OAuthStorage:
+    """The storage of an authorization in ``config.persist``, under keys that start with ``prefix``."""
+    return OAuthStorage(section=_persist, prefix=prefix)
 
 
 @dataclass(frozen=True)
@@ -27,14 +56,15 @@ class OAuthProvider:
     The server is always reached over HTTPS, on the default port.
 
     This is configuration only: it holds no state and does no I/O. A service
-    that needs the user to log in refers to a provider; several services may
-    refer to the same one.
+    that needs the user to log in refers to a provider. There is one
+    authorization per provider, kept in its storage.
     """
 
     # Short identifier, e.g. 'metabrainz'.
     name: str
     host: str
     client_id: str
+    storage: OAuthStorage
     # None for a public client, which relies on PKCE alone.
     client_secret: str | None = None
     authorize_path: str = '/oauth2/authorize'

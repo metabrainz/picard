@@ -19,18 +19,22 @@ from dataclasses import FrozenInstanceError
 
 from test.picardtestcase import PicardTestCase
 
+from picard.config import get_config
 from picard.const import (
     METABRAINZ_OAUTH_CLIENT_ID,
     METABRAINZ_OAUTH_CLIENT_SECRET,
     METABRAINZ_OAUTH_HOST,
 )
 from picard.external_services.metabrainz import METABRAINZ_PROVIDER
-from picard.external_services.oauth_provider import OAuthProvider
+from picard.external_services.oauth_provider import (
+    OAuthProvider,
+    persist_storage,
+)
 
 
 class OAuthProviderTest(PicardTestCase):
     def test_defaults_are_the_standard_endpoints(self):
-        provider = OAuthProvider(name='example', host='example.org', client_id='id')
+        provider = OAuthProvider(name='example', host='example.org', client_id='id', storage=persist_storage('example'))
         self.assertIsNone(provider.client_secret)
         self.assertEqual('/oauth2/authorize', provider.authorize_path)
         self.assertEqual('/oauth2/token', provider.token_path)
@@ -38,7 +42,7 @@ class OAuthProviderTest(PicardTestCase):
         self.assertEqual('/oauth2/userinfo', provider.userinfo_path)
 
     def test_is_immutable(self):
-        provider = OAuthProvider(name='example', host='example.org', client_id='id')
+        provider = OAuthProvider(name='example', host='example.org', client_id='id', storage=persist_storage('example'))
         with self.assertRaises(FrozenInstanceError):
             provider.host = 'other.example.org'  # type: ignore[misc]
 
@@ -49,3 +53,18 @@ class MetaBrainzProviderTest(PicardTestCase):
         self.assertEqual(METABRAINZ_OAUTH_HOST, METABRAINZ_PROVIDER.host)
         self.assertEqual(METABRAINZ_OAUTH_CLIENT_ID, METABRAINZ_PROVIDER.client_id)
         self.assertEqual(METABRAINZ_OAUTH_CLIENT_SECRET, METABRAINZ_PROVIDER.client_secret)
+
+    def test_the_authorization_is_kept_where_it_always_was(self):
+        # The 'oauth_*' keys of config.persist, as in existing configurations.
+        self.assertEqual('oauth', METABRAINZ_PROVIDER.storage.prefix)
+        self.assertIs(get_config().persist, METABRAINZ_PROVIDER.storage.section())
+
+
+class PersistStorageTest(PicardTestCase):
+    def test_section_is_the_current_persist(self):
+        # Asked for at each access: the configuration can be replaced.
+        storage = persist_storage('example')
+        self.assertEqual('example', storage.prefix)
+        self.assertIs(get_config().persist, storage.section())
+        self.init_config()
+        self.assertIs(get_config().persist, storage.section())
