@@ -26,6 +26,7 @@ from test.picardtestcase import PicardTestCase
 
 from picard.oauth import (
     OAuthManager,
+    PendingAuthorization,
     base64url_encode,
     redact_token,
     s256_encode,
@@ -172,11 +173,15 @@ class RefreshAccessTokenTest(PicardTestCase):
         # The authorization code is a short-lived secret; it must not be logged.
         manager = self._manager()
         manager.webservice = MagicMock()
-        manager._OAuthManager__code_verifier = 'test-verifier'
         with self.assertLogs('main', level='DEBUG') as cm:
-            manager.exchange_authorization_code('secret-auth-code', 'profile tag', callback=lambda **k: None)
+            manager.exchange_authorization_code(
+                'secret-auth-code',
+                PendingAuthorization(lambda **k: None, 'secret-code-verifier'),
+                'profile tag',
+            )
         output = '\n'.join(cm.output)
         self.assertNotIn('secret-auth-code', output)
+        self.assertNotIn('secret-code-verifier', output)
         self.assertIn('<token:', output)
 
 

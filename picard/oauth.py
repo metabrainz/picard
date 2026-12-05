@@ -30,6 +30,7 @@ from hashlib import sha256
 from json.decoder import JSONDecodeError
 import secrets
 import time
+from typing import NamedTuple
 import urllib.parse
 
 from PyQt6.QtCore import (
@@ -73,6 +74,14 @@ def redact_token(value: str | None) -> str:
 
 class OAuthInvalidStateError(Exception):
     pass
+
+
+class PendingAuthorization(NamedTuple):
+    """An authorization begun by :meth:`OAuthManager.get_authorization_url`, waiting for its code."""
+
+    callback: Callable
+    # The PKCE secret of the authorization: its code has to be exchanged with it.
+    code_verifier: str
 
 
 class OAuthManager(QObject):
@@ -243,40 +252,44 @@ class OAuthManager(QObject):
             queryargs=params,
         )
 
-    def _create_code_challenge(self):
+    @staticmethod
+    def _create_code_verifier():
         # see https://datatracker.ietf.org/doc/html/rfc7636#section-4.1
-        # and https://datatracker.ietf.org/doc/html/rfc7636#appendix-B
-        code_verifier = base64url_encode(secrets.token_bytes(32))
-        self.__code_verifier = code_verifier.decode('ASCII')
-        code_challenge = s256_encode(code_verifier)  # code_challenge_method=S256
-        return code_challenge.decode('ASCII')
+        return base64url_encode(secrets.token_bytes(32)).decode('ASCII')
 
-    def _create_auth_state(self, callback):
+    @staticmethod
+    def _code_challenge(code_verifier):
+        # see https://datatracker.ietf.org/doc/html/rfc7636#appendix-B
+        return s256_encode(code_verifier.encode('ASCII')).decode('ASCII')  # code_challenge_method=S256
+
+    def _create_auth_state(self, callback, code_verifier):
         state = secrets.token_urlsafe(16)
-        self.__states[state] = callback
+        self.__states[state] = PendingAuthorization(callback, code_verifier)
         return state
 
-    def verify_state(self, state):
+    def verify_state(self, state) -> PendingAuthorization:
         """Verifies a state variable used in an authorization URL.
 
-        On success returns a callback associated with this state.
+        On success returns the authorization begun with this state: its
+        callback, and what its code has to be exchanged with.
         If the state is invalid raises OAuthInvalidStateError. Can only be
         called once on a state, the state itself will be revoked afterwards.
         """
         try:
-            callback = self.__states[state]
-            del self.__states[state]
-            return callback
+            return self.__states.pop(state)
         except KeyError as e:
             raise OAuthInvalidStateError from e
 
     def get_authorization_url(self, scopes, callback: Callable):
+        # Each authorization has its own PKCE secret, kept with its state: a
+        # login begun later must not make an earlier one fail.
+        code_verifier = self._create_code_verifier()
         params = {
             'response_type': 'code',
             'client_id': METABRAINZ_OAUTH_CLIENT_ID,
             'redirect_uri': self.redirect_uri,
             'code_challenge_method': 'S256',
-            'code_challenge': self._create_code_challenge(),
+            'code_challenge': self._code_challenge(code_verifier),
             'scope': scopes,
             'access_type': 'offline',
         }
@@ -289,7 +302,7 @@ class OAuthManager(QObject):
         if ui_locales:
             params['ui_locales'] = ui_locales
         if not self.is_oob:
-            params['state'] = self._create_auth_state(callback)
+            params['state'] = self._create_auth_state(callback, code_verifier)
         return bytes(self.url(path="/oauth2/authorize", params=params).toEncoded()).decode()
 
     def set_refresh_token(self, refresh_token, scopes):
@@ -365,7 +378,7 @@ class OAuthManager(QObject):
             for callback in callbacks:
                 callback(access_token=access_token)
 
-    def exchange_authorization_code(self, authorization_code, scopes, callback):
+    def exchange_authorization_code(self, authorization_code, authorization: PendingAuthorization, scopes):
         log.debug("OAuth: exchanging authorization_code %s for an access_token", redact_token(authorization_code))
         params = {
             'grant_type': 'authorization_code',
@@ -373,12 +386,12 @@ class OAuthManager(QObject):
             'client_id': METABRAINZ_OAUTH_CLIENT_ID,
             'client_secret': METABRAINZ_OAUTH_CLIENT_SECRET,
             'redirect_uri': self.redirect_uri,
-            'code_verifier': self.__code_verifier,
+            'code_verifier': authorization.code_verifier,
         }
         self.webservice.post_url(
             url=self.url(path="/oauth2/token"),
             data=self._query_data(params),
-            handler=partial(self.on_exchange_authorization_code_finished, scopes, callback),
+            handler=partial(self.on_exchange_authorization_code_finished, scopes, authorization.callback),
             mblogin=False,
             priority=True,
             important=True,

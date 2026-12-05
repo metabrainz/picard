@@ -36,7 +36,10 @@ from picard.browser.server import (
 )
 from picard.const import METABRAINZ_OAUTH_SCOPES
 from picard.debug_opts import DebugOpt
-from picard.oauth import OAuthInvalidStateError
+from picard.oauth import (
+    OAuthInvalidStateError,
+    PendingAuthorization,
+)
 
 
 class BrowserIntegrationTest(PicardTestCase):
@@ -53,7 +56,8 @@ class RequestHandlerAuthTest(PicardTestCase):
         self.set_config_values({'server_host': 'musicbrainz.org'})
         self.callback = MagicMock()
         self.oauth_manager = MagicMock()
-        self.oauth_manager.verify_state.return_value = self.callback
+        self.authorization = PendingAuthorization(self.callback, 'verifier')
+        self.oauth_manager.verify_state.return_value = self.authorization
         self.tagger.webservice.oauth_manager = self.oauth_manager
         self.patch_tagger_instance('picard.browser.server')
         # The login is completed on the main thread: here, at once.
@@ -112,7 +116,7 @@ class RequestHandlerAuthTest(PicardTestCase):
         # authorization request; a mismatch yields a token without the
         # expected permissions (e.g. collection access fails with 401).
         self.oauth_manager.exchange_authorization_code.assert_called_once_with(
-            'auth_code_123', METABRAINZ_OAUTH_SCOPES, self.callback
+            'auth_code_123', self.authorization, METABRAINZ_OAUTH_SCOPES
         )
         self.assertIn('musicbrainz:collection', METABRAINZ_OAUTH_SCOPES)
         response = handler.wfile.getvalue()

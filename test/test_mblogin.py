@@ -22,6 +22,10 @@ from unittest.mock import (
     patch,
 )
 from urllib.error import HTTPError
+from urllib.parse import (
+    parse_qs,
+    urlparse,
+)
 from urllib.request import (
     ProxyHandler,
     build_opener,
@@ -32,7 +36,12 @@ from test.picardtestcase import PicardTestCase
 from picard import mblogin
 from picard.browser.ports import port_range
 from picard.const import METABRAINZ_OAUTH_SCOPES
-from picard.oauth import OAuthInvalidStateError
+from picard.oauth import (
+    OAuthInvalidStateError,
+    OAuthManager,
+    PendingAuthorization,
+    s256_encode,
+)
 
 
 class MBLoginTest(PicardTestCase):
@@ -123,13 +132,14 @@ class FinishLoginRedirectTest(PicardTestCase):
         self.oauth = MagicMock()
         self.tagger.webservice = MagicMock(oauth_manager=self.oauth)
         self.authorization_finished = MagicMock()
-        self.oauth.verify_state.return_value = self.authorization_finished
+        self.authorization = PendingAuthorization(self.authorization_finished, 'verifier')
+        self.oauth.verify_state.return_value = self.authorization
 
     def test_a_code_is_exchanged(self):
         mblogin.finish_login_redirect(mblogin.LoginRedirect('xyz', 'abc'))
         self.oauth.verify_state.assert_called_once_with('xyz')
         self.oauth.exchange_authorization_code.assert_called_once_with(
-            'abc', METABRAINZ_OAUTH_SCOPES, self.authorization_finished
+            'abc', self.authorization, METABRAINZ_OAUTH_SCOPES
         )
 
     def test_a_refusal_is_reported(self):
@@ -152,7 +162,8 @@ class ReceiveLoginRedirectTest(PicardTestCase):
         self.oauth = MagicMock()
         self.tagger.webservice = MagicMock(oauth_manager=self.oauth)
         self.authorization_finished = MagicMock()
-        self.oauth.verify_state.return_value = self.authorization_finished
+        self.authorization = PendingAuthorization(self.authorization_finished, 'verifier')
+        self.oauth.verify_state.return_value = self.authorization
         # What is to run on the main thread, run when the test says so.
         self.on_main = []
         patcher = patch('picard.mblogin.to_main', side_effect=lambda *call, **kwargs: self.on_main.append(call))
@@ -172,7 +183,7 @@ class ReceiveLoginRedirectTest(PicardTestCase):
         self.oauth.exchange_authorization_code.assert_not_called()
         self.run_on_main()
         self.oauth.exchange_authorization_code.assert_called_once_with(
-            'abc', METABRAINZ_OAUTH_SCOPES, self.authorization_finished
+            'abc', self.authorization, METABRAINZ_OAUTH_SCOPES
         )
 
     def test_a_refusal_is_reported(self):
@@ -295,3 +306,44 @@ class LoginRedirectReceiverTest(PicardTestCase):
         self.receiver.stop()
         self.assertFalse(self.receiver.is_running)
         self.assertIsNone(self.receiver.redirect_uri)
+
+
+class ConcurrentLoginsTest(PicardTestCase):
+    """Logins begun one after the other, with a real OAuth manager: each has its own PKCE secret."""
+
+    def setUp(self):
+        super().setUp()
+        self.webservice = MagicMock()
+        # The web service is the Qt parent of the manager in the application: a mock cannot be.
+        self.manager = OAuthManager(webservice=None)
+        self.manager.webservice = self.webservice
+        self.manager.redirect_uri = 'http://127.0.0.1:8000/auth'
+        self.tagger.webservice = MagicMock(oauth_manager=self.manager)
+
+    def _start(self) -> dict[str, str]:
+        url = mblogin.start_login(MagicMock())
+        return {key: values[0] for key, values in parse_qs(urlparse(url).query).items()}
+
+    def _sent_verifier(self) -> str:
+        data = self.webservice.post_url.call_args.kwargs['data']
+        return parse_qs(data)['code_verifier'][0]
+
+    def assert_verifier_matches(self, query: dict[str, str]):
+        verifier = self._sent_verifier()
+        self.assertEqual(query['code_challenge'], s256_encode(verifier.encode('ascii')).decode('ascii'))
+
+    def test_finishing_the_first_of_two_logins(self):
+        # The user clicked Login twice, then authorized Picard in the first browser tab.
+        first = self._start()
+        self._start()
+        mblogin.finish_login_redirect(mblogin.LoginRedirect(state=first['state'], code='code'))
+        self.assert_verifier_matches(first)
+
+    def test_finishing_the_second_of_two_logins(self):
+        self._start()
+        second = self._start()
+        mblogin.finish_login_redirect(mblogin.LoginRedirect(state=second['state'], code='code'))
+        self.assert_verifier_matches(second)
+
+    def test_each_login_has_its_own_challenge(self):
+        self.assertNotEqual(self._start()['code_challenge'], self._start()['code_challenge'])

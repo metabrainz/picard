@@ -64,6 +64,7 @@ from picard.const import (
 from picard.oauth import (
     OAuthInvalidStateError,
     OAuthManager,
+    PendingAuthorization,
 )
 from picard.services import services
 from picard.util.thread import to_main
@@ -150,8 +151,8 @@ def finish_login_redirect(redirect: LoginRedirect) -> None:
     Raises :class:`~picard.oauth.OAuthInvalidStateError` if the redirect is not
     that of a login begun in this process (or was already used).
     """
-    authorization_finished = _oauth_manager().verify_state(redirect.state)
-    _complete_login(redirect, authorization_finished)
+    authorization = _oauth_manager().verify_state(redirect.state)
+    _complete_login(redirect, authorization)
 
 
 def receive_login_redirect(query: str) -> tuple[int, str]:
@@ -170,25 +171,25 @@ def receive_login_redirect(query: str) -> tuple[int, str]:
         log.warning("Login: invalid OAuth callback parameters")
         return 400, auth_responses.error_page()
     try:
-        authorization_finished = _oauth_manager().verify_state(redirect.state)
+        authorization = _oauth_manager().verify_state(redirect.state)
     except OAuthInvalidStateError:
         # An invalid state often means a different Picard instance is
         # responding (e.g. Picard was restarted during the login).
         log.warning("Login: invalid OAuth state parameter")
         return 400, auth_responses.error_page()
-    to_main(_complete_login, redirect, authorization_finished)
+    to_main(_complete_login, redirect, authorization)
     if redirect.code:
         return 200, auth_responses.success_page()
     log.info("Login: authorization denied: %s", redirect.error_description or redirect.error)
     return 200, auth_responses.cancelled_page(redirect.error, redirect.error_description)
 
 
-def _complete_login(redirect: LoginRedirect, authorization_finished: Callable[..., Any]) -> None:
+def _complete_login(redirect: LoginRedirect, authorization: PendingAuthorization) -> None:
     """Exchange the code of a redirect whose state was verified, or report the refusal."""
     if redirect.code:
-        _oauth_manager().exchange_authorization_code(redirect.code, METABRAINZ_OAUTH_SCOPES, authorization_finished)
+        _oauth_manager().exchange_authorization_code(redirect.code, authorization, METABRAINZ_OAUTH_SCOPES)
     else:
-        authorization_finished(successful=False, error_msg=redirect.error_description or redirect.error)
+        authorization.callback(successful=False, error_msg=redirect.error_description or redirect.error)
 
 
 class LoginRedirectReceiver:
