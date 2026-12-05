@@ -79,6 +79,7 @@ from picard import (
     acoustid,
     log,
     mblogin,
+    oauth_redirect,
 )
 from picard.acoustid.manager import AcoustIDManager
 from picard.album import (
@@ -503,7 +504,7 @@ class Tagger(WorkspaceHost, QtWidgets.QApplication):
         self.register_cleanup(self.browser_integration.stop)
         self.browser_integration.listen_port_changed.connect(self.on_listen_port_changed)
         # Receives the redirect of a login when the browser integration does not run.
-        self._mb_login_receiver = mblogin.LoginRedirectReceiver()
+        self._mb_login_receiver = oauth_redirect.LoginRedirectReceiver()
         self.register_cleanup(self._mb_login_receiver.stop)
 
     def _init_readthedocs(self):

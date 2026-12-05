@@ -61,7 +61,9 @@ class RequestHandlerAuthTest(PicardTestCase):
         self.tagger.webservice.oauth_manager = self.oauth_manager
         self.patch_tagger_instance('picard.browser.server')
         # The login is completed on the main thread: here, at once.
-        patcher = patch('picard.mblogin.to_main', side_effect=lambda func, *args, **kwargs: func(*args, **kwargs))
+        patcher = patch(
+            'picard.oauth_redirect.to_main', side_effect=lambda func, *args, **kwargs: func(*args, **kwargs)
+        )
         patcher.start()
         self.addCleanup(patcher.stop)
 
