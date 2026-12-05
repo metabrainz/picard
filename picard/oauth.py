@@ -87,6 +87,11 @@ class OAuthManager(QObject):
         super().__init__(parent=webservice)
         self.webservice = webservice
         self.provider = provider
+        # The keys of the section where the authorization of the provider is kept.
+        self._keys = {
+            name: f'{provider.storage.prefix}_{name}'
+            for name in ('refresh_token', 'refresh_token_scopes', 'access_token', 'access_token_expires', 'username')
+        }
         # Associates state tokens with callbacks
         self.__states = {}
         self._refreshing = False
@@ -99,64 +104,64 @@ class OAuthManager(QObject):
 
     @property
     def persist(self):
-        config = get_config()
-        return config.persist
+        """The configuration section where the authorization is kept."""
+        return self.provider.storage.section()
 
     @property
     def refresh_token(self):
-        return self.persist['oauth_refresh_token']
+        return self.persist[self._keys['refresh_token']]
 
     @refresh_token.setter
     def refresh_token(self, value):
-        self.persist['oauth_refresh_token'] = value
+        self.persist[self._keys['refresh_token']] = value
 
     @refresh_token.deleter
     def refresh_token(self):
-        self.persist.remove('oauth_refresh_token')
+        self.persist.remove(self._keys['refresh_token'])
 
     @property
     def refresh_token_scopes(self):
-        return self.persist['oauth_refresh_token_scopes']
+        return self.persist[self._keys['refresh_token_scopes']]
 
     @refresh_token_scopes.setter
     def refresh_token_scopes(self, value):
-        self.persist['oauth_refresh_token_scopes'] = value
+        self.persist[self._keys['refresh_token_scopes']] = value
 
     @refresh_token_scopes.deleter
     def refresh_token_scopes(self):
-        self.persist.remove('oauth_refresh_token_scopes')
+        self.persist.remove(self._keys['refresh_token_scopes'])
 
     @property
     def access_token(self):
-        return self.persist['oauth_access_token']
+        return self.persist[self._keys['access_token']]
 
     @access_token.setter
     def access_token(self, value):
-        self.persist['oauth_access_token'] = value
+        self.persist[self._keys['access_token']] = value
 
     @access_token.deleter
     def access_token(self):
-        self.persist.remove('oauth_access_token')
+        self.persist.remove(self._keys['access_token'])
 
     @property
     def access_token_expires(self):
-        return self.persist['oauth_access_token_expires']
+        return self.persist[self._keys['access_token_expires']]
 
     @access_token_expires.setter
     def access_token_expires(self, value):
-        self.persist['oauth_access_token_expires'] = value
+        self.persist[self._keys['access_token_expires']] = value
 
     @access_token_expires.deleter
     def access_token_expires(self):
-        self.persist.remove('oauth_access_token_expires')
+        self.persist.remove(self._keys['access_token_expires'])
 
     @property
     def username(self):
-        return self.persist['oauth_username']
+        return self.persist[self._keys['username']]
 
     @username.setter
     def username(self, value):
-        self.persist['oauth_username'] = value
+        self.persist[self._keys['username']] = value
 
     def is_authorized(self):
         return bool(self.refresh_token and self.refresh_token_scopes)
