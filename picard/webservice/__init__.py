@@ -71,6 +71,8 @@ from picard.const import (
 )
 from picard.const.defaults import DEFAULT_CACHE_SIZE_IN_BYTES
 from picard.debug_opts import DebugOpt
+from picard.external_services.metabrainz import METABRAINZ_PROVIDER
+from picard.external_services.oauth_provider import OAuthProvider
 from picard.oauth import OAuthManager
 from picard.util import (
     bytes2human,
@@ -422,8 +424,9 @@ class WebService(QtCore.QObject):
         super().__init__(parent)
         self.manager = QtNetwork.QNetworkAccessManager()
         self.manager.sslErrors.connect(self.ssl_errors)
-        self.oauth_manager = OAuthManager(self)
-        self.oauth_manager.authorization_state_changed.connect(self.authorization_state_changed)
+        # The OAuth managers, by name of their provider; made when first needed.
+        self._oauth_managers: dict[str, OAuthManager] = {}
+        self.oauth_manager_for(METABRAINZ_PROVIDER)
         config = get_config()
         self._init_cache()
         self.set_cache_size()
@@ -442,6 +445,24 @@ class WebService(QtCore.QObject):
         self._permanent_redirects: dict[str, str] = {}
         self._init_queues()
         self._init_timers()
+
+    def oauth_manager_for(self, provider: OAuthProvider) -> OAuthManager:
+        """The OAuth manager of ``provider``, made the first time it is asked for."""
+        manager = self._oauth_managers.get(provider.name)
+        if manager is None:
+            manager = OAuthManager(self, provider)
+            manager.authorization_state_changed.connect(self.authorization_state_changed)
+            self._oauth_managers[provider.name] = manager
+        return manager
+
+    @property
+    def oauth_manager(self) -> OAuthManager:
+        """The OAuth manager of MetaBrainz, which authorizes Picard on MusicBrainz."""
+        return self._oauth_managers[METABRAINZ_PROVIDER.name]
+
+    @oauth_manager.setter
+    def oauth_manager(self, manager: OAuthManager) -> None:
+        self._oauth_managers[METABRAINZ_PROVIDER.name] = manager
 
     def ssl_errors(self, reply: QNetworkReply, errors: list[QSslError]):
         # According to forums, sometimes sslErrors is triggered with errors set to NoError
@@ -478,6 +499,11 @@ class WebService(QtCore.QObject):
         self._queue = RequestPriorityQueue()
         self.num_pending_web_requests = 0
         self._notify_on_cancel = False
+        # The requests that got a 401, waiting for the user to log in. There is
+        # one queue and one authorization_required signal for every provider:
+        # only MusicBrainz requests need a login so far. A second service that
+        # does would need them per provider, so that the frontends can ask for
+        # the right login and retry or discard only its requests.
         self._awaiting_authorization: list[WSRequest] = []
         self._authorization_pending = False
 
