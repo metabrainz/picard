@@ -42,7 +42,7 @@ from functools import partial
 from typing import Any
 
 from picard.collection import load_user_collections
-from picard.const import METABRAINZ_OAUTH_SCOPES
+from picard.external_services.builtins import MUSICBRAINZ_AUTH
 from picard.oauth import OAuthManager
 from picard.services import services
 
@@ -62,7 +62,7 @@ def start_login(callback: LoginCallback, redirect_uri: str) -> str:
     received (see :func:`picard.oauth_redirect.receive_login_redirect`).
     """
     return _oauth_manager().get_authorization_url(
-        METABRAINZ_OAUTH_SCOPES, partial(_authorization_finished, callback), redirect_uri
+        MUSICBRAINZ_AUTH.scopes, partial(_authorization_finished, callback), redirect_uri
     )
 
 
