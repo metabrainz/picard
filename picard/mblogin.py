@@ -77,15 +77,16 @@ def _oauth_manager() -> OAuthManager:
     return services().webservice.oauth_manager
 
 
-def start_login(callback: LoginCallback) -> str:
+def start_login(callback: LoginCallback, redirect_uri: str) -> str:
     """Begin a login, and return the URL the user has to open to authorize Picard.
 
-    ``callback`` is called when the login completes, once the redirect of the
-    browser is received (see :func:`receive_login_redirect`). The redirect URI
-    of the OAuth manager has to be set first: the address the redirect is
-    received at.
+    ``redirect_uri`` is the address the redirect of the browser is received at.
+    ``callback`` is called when the login completes, once the redirect is
+    received (see :func:`receive_login_redirect`).
     """
-    return _oauth_manager().get_authorization_url(METABRAINZ_OAUTH_SCOPES, partial(_authorization_finished, callback))
+    return _oauth_manager().get_authorization_url(
+        METABRAINZ_OAUTH_SCOPES, partial(_authorization_finished, callback), redirect_uri
+    )
 
 
 def logout(callback: LoginCallback) -> None:

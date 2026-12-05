@@ -92,13 +92,13 @@ class LoginCommandTest(AccountCommandTestCase):
         self.assertIn("run 'login' again", result.message)
         self.receiver.start.assert_called_once()
         # The browser is to come back to the receiver.
-        self.assertEqual('http://127.0.0.1:8001/auth', self.oauth.redirect_uri)
+        self.assertEqual('http://127.0.0.1:8001/auth', self.mblogin.start_login.call_args.args[1])
 
     def test_no_free_port_still_gives_an_address(self):
         self.receiver.start.return_value = False
         result = self.run_command('login')
         self.assertEqual('authorization_required', result.items[0].status)
-        self.assertEqual(f'http://127.0.0.1:{port_range()[0]}/auth', self.oauth.redirect_uri)
+        self.assertEqual(f'http://127.0.0.1:{port_range()[0]}/auth', self.mblogin.start_login.call_args.args[1])
 
     def test_again_before_the_browser_came_back_gives_the_same_address(self):
         self.run_command('login')

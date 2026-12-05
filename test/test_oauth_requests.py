@@ -75,7 +75,6 @@ class OAuthManagerTestCase(PicardTestCase):
         # The web service is the Qt parent of the manager in the application: a mock cannot be.
         self.manager = OAuthManager(webservice=None)
         self.manager.webservice = self.webservice
-        self.manager.redirect_uri = REDIRECT_URI
 
     def sent(self) -> dict:
         """The keyword arguments of the one request sent to the web service."""
@@ -85,9 +84,9 @@ class OAuthManagerTestCase(PicardTestCase):
 
 
 class AuthorizationUrlRequestTest(OAuthManagerTestCase):
-    def authorize(self, callback=None) -> str:
+    def authorize(self, callback=None, redirect_uri=REDIRECT_URI) -> str:
         with patch('picard.oauth.get_locale_bcp47', return_value=''):
-            return self.manager.get_authorization_url(METABRAINZ_OAUTH_SCOPES, callback or MagicMock())
+            return self.manager.get_authorization_url(METABRAINZ_OAUTH_SCOPES, callback or MagicMock(), redirect_uri)
 
     def test_endpoint(self):
         parsed = urlparse(self.authorize())
@@ -132,11 +131,6 @@ class AuthorizationUrlRequestTest(OAuthManagerTestCase):
 
     def test_each_url_has_its_own_state(self):
         self.assertNotEqual(_query(self.authorize())['state'], _query(self.authorize())['state'])
-
-    def test_a_redirect_uri_is_needed(self):
-        self.manager.redirect_uri = None
-        with self.assertRaises(ValueError):
-            self.authorize()
 
 
 class TokenRequestsTest(OAuthManagerTestCase):

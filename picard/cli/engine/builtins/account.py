@@ -64,13 +64,11 @@ class _PendingLogin:
     def start(self) -> str:
         """Begin the login and return the address to open."""
         self.outcome.clear()
-        oauth_manager = _oauth_manager()
-        if self.receiver.start():
-            oauth_manager.redirect_uri = self.receiver.redirect_uri
-        else:
+        redirect_uri = self.receiver.redirect_uri if self.receiver.start() else None
+        if redirect_uri is None:
             # Nothing can listen: the address of the failed redirect has to be given by hand.
-            oauth_manager.redirect_uri = f'http://{BROWSER_INTEGRATION_LOCALIP}:{port_range()[0]}/auth'
-        self.url = mblogin.start_login(self._finished)
+            redirect_uri = f'http://{BROWSER_INTEGRATION_LOCALIP}:{port_range()[0]}/auth'
+        self.url = mblogin.start_login(self._finished, redirect_uri)
         return self.url
 
     def _finished(self, successful: bool, error_msg: 'str | None') -> None:
