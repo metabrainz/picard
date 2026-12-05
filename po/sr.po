@@ -6,13 +6,14 @@
 # FIRST AUTHOR <EMAIL@ADDRESS>, 2009
 # Katarina Kovač <music.addict136@gmail.com>, 2014
 # Никола Крстевски <nikola.krstevski@gmail.com>, 2015
+# eevan <ivan.pesic@gmail.com>, 2026.
 msgid ""
 msgstr ""
 "Project-Id-Version: MusicBrainz\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
 "POT-Creation-Date: 2026-12-01 18:43+0100\n"
-"PO-Revision-Date: 2023-08-23 07:19+0000\n"
-"Last-Translator: Anonymous <noreply@weblate.org>\n"
+"PO-Revision-Date: 2026-12-05 21:13+0000\n"
+"Last-Translator: eevan <ivan.pesic@gmail.com>\n"
 "Language-Team: Serbian <https://translations.metabrainz.org/projects/picard/"
 "3/app/sr/>\n"
 "Language: sr\n"
@@ -21,89 +22,89 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=3; plural=n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
 "n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2;\n"
-"X-Generator: Weblate 4.18.2\n"
+"X-Generator: Weblate 2026.12.1\n"
 "Generated-By: Babel 2.9.1\n"
 
 #: picard/album.py:227
 msgid "Unmatched Files"
-msgstr ""
+msgstr "Неупарени фајлови"
 
 #: picard/album.py:871
 #, python-format
 msgid "Album %(id)s loaded: %(artist)s - %(album)s"
-msgstr ""
+msgstr "Учитан је албум %(id)s: %(artist)s - %(album)s"
 
 #: picard/album.py:933
 #, python-format
 msgid "Loading album %(id)s …"
-msgstr ""
+msgstr "Учитава се албум %(id)s …"
 
 #: picard/album.py:1163
 msgid "[loading album information]"
-msgstr ""
+msgstr "[учитавање инфо о албуму]"
 
 #: picard/album.py:1165
 #, python-format
 msgid "[could not load album %s]"
-msgstr ""
+msgstr "[не може да се учита албум %s]"
 
 #: picard/cluster.py:406
 #, python-format
 msgid "Best match for cluster %(album)s is ambiguous"
-msgstr ""
+msgstr "Најбоље подударање за скупину %(album)s је двсмислено"
 
 #: picard/cluster.py:408
 #, python-format
 msgid "Cluster %(album)s identified!"
-msgstr ""
+msgstr "Препозната је скупина %(album)s!"
 
 #: picard/cluster.py:411
 #, python-format
 msgid "No matching releases for cluster %(album)s"
-msgstr ""
+msgstr "Нема одговарајућих издања за скупину %(album)s"
 
 #: picard/cluster.py:508
 #, python-format
 msgid "Looking up the metadata for cluster %(album)s…"
-msgstr ""
+msgstr "Траже се метаподаци за скупину %(album)s…"
 
 #: picard/cluster.py:623
 msgid "Unclustered Files"
-msgstr ""
+msgstr "Нездружени фајлови"
 
 #: picard/cluster.py:664
 msgid "Clusters"
-msgstr ""
+msgstr "Скупине"
 
 #: picard/collection.py:116
 #, python-format
 msgid "Error while modifying collections: %(error)s"
-msgstr ""
+msgstr "Грешка приликом измене колекција: %(error)s"
 
 #: picard/collection.py:127
 #, python-format
 msgid "Added %(count)i release to collection \"%(name)s\""
 msgid_plural "Added %(count)i releases to collection \"%(name)s\""
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
+msgstr[0] "Додато је %(count)i издање у колекцију „%(name)s“"
+msgstr[1] "Додата су %(count)i издања у колекцију „%(name)s“"
+msgstr[2] "Додато је %(count)i издања у колекцију „%(name)s“"
 
 #: picard/collection.py:139
 #, python-format
 msgid "Removed %(count)i release from collection \"%(name)s\""
 msgid_plural "Removed %(count)i releases from collection \"%(name)s\""
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
+msgstr[0] "Уклоњено је %(count)i издање из колекције „%(name)s“"
+msgstr[1] "Уклоњена су %(count)i издања из колекције „%(name)s“"
+msgstr[2] "Уклоњено је %(count)i издања из колекције „%(name)s“"
 
 #: picard/collection.py:193
 #, python-format
 msgid "Error loading collections: %(error)s"
-msgstr ""
+msgstr "Грешка приликом учитавања колекција: %(error)s"
 
 #: picard/config_upgrade_hooks.py:172 picard/config_upgrade_hooks.py:189
 msgid "Various Artists file naming scheme removal"
-msgstr ""
+msgstr "Уклањање шеме именовања фајлова Разни уметници"
 
 #: picard/config_upgrade_hooks.py:174
 msgid ""
@@ -112,6 +113,10 @@ msgid ""
 "Your file naming scheme has automatically been merged with that of single "
 "artist albums."
 msgstr ""
+"Посебна шема именовања фајла за албуме са разним уметницима је уклоњена у "
+"овој верзији програма Picard.\n"
+"Ваша шема именовања фајла је аутоматски спојена са оном за албуме са једним "
+"уметником."
 
 #: picard/config_upgrade_hooks.py:192
 msgid ""
@@ -122,10 +127,16 @@ msgid ""
 "Do you want to remove it or merge it with your file naming scheme for single "
 "artist albums?"
 msgstr ""
+"Посебна шема именовања фајла за албуме са разним уметницима је уклоњена у "
+"овој верзији програма Picard.\n"
+"Тренутно не користе ову опцију, али имате дефинисану посебну шему за "
+"именовање фајла.\n"
+"Желите ли да је уклоните или спојите са вашом постојећом шемом за именовање "
+"фајла албума са једним уметником?"
 
 #: picard/config_upgrade_hooks.py:201
 msgid "Merge"
-msgstr ""
+msgstr "Споји"
 
 #: picard/config_upgrade_hooks.py:202
 #: picard/ui/forms/ui_options_interface_toolbar.py:86
@@ -133,205 +144,207 @@ msgstr ""
 #: picard/ui/options/interface_toolbar.py:113 picard/ui/options/profiles.py:164
 #: picard/ui/widgets/preferencelistwidget.py:91
 msgid "Remove"
-msgstr ""
+msgstr "Уклони"
 
 #: picard/config_upgrade_hooks.py:546
 msgid "Primary file naming script"
-msgstr ""
+msgstr "Примарна скрипта за именовање фајла"
 
 #: picard/debug_opts.py:172
 msgid "Plugin Fullpath"
-msgstr ""
+msgstr "Пуна путања додатка"
 
 #: picard/debug_opts.py:172
 msgid "Log plugin full paths"
-msgstr ""
+msgstr "Логуј пуне путање додатака"
 
 #: picard/debug_opts.py:173
 msgid "Web Service Post Data"
-msgstr ""
+msgstr "Post подаци веб сервиса"
 
 #: picard/debug_opts.py:173
 msgid "Log data of web service post requests"
-msgstr ""
+msgstr "Логуј податке post захтева ка веб сервису"
 
 #: picard/debug_opts.py:174
 msgid "Web Service Replies"
-msgstr ""
+msgstr "Одговори веб сервиса"
 
 #: picard/debug_opts.py:174
 msgid "Log content of web service replies"
-msgstr ""
+msgstr "Логуј садржај одговора веб сервиса"
 
 #: picard/debug_opts.py:175
 msgid "Git Backend"
-msgstr ""
+msgstr "Git позадински механизам"
 
 #: picard/debug_opts.py:175
 msgid "Log git backend method calls"
-msgstr ""
+msgstr "Логуј позиве метода git позадинског механизма"
 
 #: picard/debug_opts.py:176
 msgid "Plugin Translations"
-msgstr ""
+msgstr "Преводи додатака"
 
 #: picard/debug_opts.py:176
 msgid "Log plugin translation lookups and fallbacks"
-msgstr ""
+msgstr "Логуј претраге превода додатака и резерве"
 
 #: picard/debug_opts.py:177
 msgid "Plugin Updates"
-msgstr ""
+msgstr "Ажурирања додатака"
 
 #: picard/debug_opts.py:177
 msgid "Log detailed plugin version checking and update detection"
-msgstr ""
+msgstr "Логуј детаљну проверу верзије додатка и откривање ажурирања"
 
 #: picard/debug_opts.py:178 picard/plugin3/categories.py:31
 #: picard/ui/options/cover.py:58 picard/ui/setupwizard.py:365
 msgid "Cover Art"
-msgstr ""
+msgstr "Омот"
 
 #: picard/debug_opts.py:178
 msgid "Log cover art filter, resize and convert operations"
-msgstr ""
+msgstr "Логуј операције филтирања, промене величине и конверзије омота"
 
 #: picard/debug_opts.py:179 picard/ui/forms/ui_options_matching.py:134
 #: picard/ui/options/matching.py:37
 msgid "Matching"
-msgstr ""
+msgstr "Подудара се"
 
 #: picard/debug_opts.py:179
 msgid "Log similarity scores and match decisions"
-msgstr ""
+msgstr "Логуј резултате сличности и одлуке подударања"
 
 #: picard/debug_opts.py:180
 msgid "Plugin Development"
-msgstr ""
+msgstr "Развој додатка"
 
 #: picard/debug_opts.py:180
 msgid "Log plugin details typically only used during development"
-msgstr ""
+msgstr "Логуј детаље додатка који се типично користе током развоја"
 
 #: picard/debug_opts.py:181
 msgid "Timings"
-msgstr ""
+msgstr "Мерења времена"
 
 #: picard/debug_opts.py:181
 msgid "Log timing information for operations affecting UI responsiveness"
-msgstr ""
+msgstr "Логуј информације о времену за операције које утичу на одзив КИ"
 
 #: picard/debug_opts.py:182 picard/ui/cdlookup.py:229
 #: picard/ui/itemviews/columns.py:227
 msgid "ISRC"
-msgstr ""
+msgstr "ISRC"
 
 #: picard/debug_opts.py:182
 msgid "Log ISRC processing, submission, and lookup details"
-msgstr ""
+msgstr "Логуј ISRC обраду, предавање, и детаље претраге"
 
 #: picard/debug_opts.py:183
 msgid "Rate Control"
-msgstr ""
+msgstr "Контрола учесталости"
 
 #: picard/debug_opts.py:183
 msgid "Log request throttling, congestion window, and backoff details"
-msgstr ""
+msgstr "Логуј пригушење захтева, прозор загушења и детаље повлачења"
 
 #: picard/debug_opts.py:184
 msgid "Theme"
-msgstr ""
+msgstr "Тема"
 
 #: picard/debug_opts.py:184
 msgid ""
 "Log theme switching diagnostics, palette colors, and color scheme details"
-msgstr ""
+msgstr "Логуј дијагностику пребацивања теме, палете боја и детаље шеме боја"
 
 #: picard/debug_opts.py:185 picard/ui/forms/ui_options_network.py:185
 msgid "Browser Integration"
-msgstr ""
+msgstr "Интеграција са прегледачем"
 
 #: picard/debug_opts.py:185
 msgid "Log browser integration HTTP requests"
-msgstr ""
+msgstr "Логуј HTTP захтеве интеграције са прегледачем"
 
 #: picard/file.py:344
 msgid "Cannot save file: the file no longer exists."
-msgstr ""
+msgstr "Фајл не може да се сачува: фајл више не постоји."
 
 #: picard/file.py:348
 msgid "Cannot save file: permission denied."
-msgstr ""
+msgstr "Фајл не може да се сачува: одбијена је дозвола."
 
 #: picard/file.py:353
 msgid ""
 "The file failed to parse, either the file is damaged or has an unsupported "
 "file format."
 msgstr ""
+"Фајл није могао да се парсира, или је оштећен, или се његов формат не "
+"подржава."
 
 #: picard/file.py:1269 picard/file.py:1287
 #, python-format
 msgid "No matching tracks for file \"%(filename)s\""
-msgstr ""
+msgstr "Нема одговарајућих нумера за фајл „%(filename)s“"
 
 #: picard/file.py:1272
 #, python-format
 msgid "Best match for file \"%(filename)s\" is ambiguous"
-msgstr ""
+msgstr "Најбоље подударање за фајл „%(filename)s“ је двосмислено"
 
 #: picard/file.py:1274
 #, python-format
 msgid "File \"%(filename)s\" identified!"
-msgstr ""
+msgstr "Откривен је фајл „%(filename)s“!"
 
 #: picard/file.py:1369
 #, python-format
 msgid "Looking up the metadata for file %(filename)s …"
-msgstr ""
+msgstr "Траже се метаподаци за фајл %(filename)s …"
 
 #: picard/isrcsubmit.py:266
 msgid "Same ISRC found for different recordings"
-msgstr ""
+msgstr "Пронађен је исти ISRC за различите снимке"
 
 #: picard/isrcsubmit.py:272
 msgid "ISRC already assigned to another track on this release"
-msgstr ""
+msgstr "ISRC је већ додељен другој нумери овог издања"
 
 #: picard/isrcsubmit.py:275
 msgid "ISRC already submitted"
-msgstr ""
+msgstr "ISRC је већ предат"
 
 #: picard/isrcsubmit.py:280
 msgid "File has multiple ISRCs (uncertain source)"
-msgstr ""
+msgstr "Фајл има више ISRC вредности (несигуран извор)"
 
 #: picard/isrcsubmit.py:319
 msgid "Submitting ISRCs …"
-msgstr ""
+msgstr "Предају се ISRC вредности …"
 
 #: picard/isrcsubmit.py:330
 msgid "ISRC submission failed"
-msgstr ""
+msgstr "Није успела предаја ISRC вредности"
 
 #: picard/isrcsubmit.py:345
 msgid "ISRC submission finished successfully"
-msgstr ""
+msgstr "Предаја ISRC вредности је успешно завршена"
 
 #: picard/item.py:353
 #, python-format
 msgid "%i image"
 msgid_plural "%i images"
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
+msgstr[0] "%i слика"
+msgstr[1] "%i слике"
+msgstr[2] "%i слика"
 
 #: picard/item.py:356
 #, python-format
 msgid "%i image not in all tracks"
 msgid_plural "%i different images among tracks"
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
+msgstr[0] "%i слика није у свим нумерама"
+msgstr[1] "У нумерама су %i различите слике"
+msgstr[2] "У нумерама је %i различитих слика"
 
 #: picard/log.py:93 picard/ui/dialogs/installplugin.py:686
 #: picard/ui/options/renaming.py:116 picard/ui/scripteditor/__init__.py:563
@@ -339,114 +352,114 @@ msgstr[2] ""
 #: picard/ui/scripteditor/__init__.py:875
 #: picard/ui/scripteditor/__init__.py:1104
 msgid "Error"
-msgstr ""
+msgstr "Грешка"
 
 #: picard/log.py:94
 msgid "Warning"
-msgstr ""
+msgstr "Упозорење"
 
 #: picard/log.py:95 picard/ui/dialogs/installplugin.py:497
 #: picard/ui/infodialog/__init__.py:45 picard/ui/infodialog/dialog.py:160
 #: picard/ui/options/interface_toolbar.py:109
 msgid "Info"
-msgstr ""
+msgstr "Инфо"
 
 #: picard/log.py:96
 msgid "Debug"
-msgstr ""
+msgstr "Дибаг"
 
 #: picard/oauth.py:216
 msgid "Unexpected token revocation error"
-msgstr ""
+msgstr "Неочекивана грешка опозива жетона"
 
 #: picard/oauth.py:401 picard/oauth.py:429
 msgid "Unexpected authentication error"
-msgstr ""
+msgstr "Неочекиван грешка потврде идентитета"
 
 #: picard/oauth.py:441
 #, python-format
 msgid "Unexpected request error (HTTP code %s)"
-msgstr ""
+msgstr "Неочекивана грешка захтева (HTTP кôд %s)"
 
 #: picard/options.py:155
 msgid "Plugins to exclude from updates"
-msgstr ""
+msgstr "Додаци који се не ажурирају"
 
 #: picard/options.py:184
 msgid "Save APEv2 tags to AAC"
-msgstr ""
+msgstr "Чувај APEv2 ознаке у AAC"
 
 #: picard/options.py:185
 msgid "Save APEv2 tags to AC3"
-msgstr ""
+msgstr "Чувај APEv2 ознаке у AC3"
 
 #: picard/options.py:188
 msgid "Active file naming script"
-msgstr ""
+msgstr "Активна скрипта за именовање фајла"
 
 #: picard/options.py:190
 msgid "Allow selecting multiple directories"
-msgstr ""
+msgstr "Дозволи бирање више директоријума"
 
 #: picard/options.py:196 picard/ui/forms/ui_options_metadata.py:200
 msgid "Always standardize multi-valued artist tags"
-msgstr ""
+msgstr "Увек стандардизуј ознаке уметника са више вредности"
 
 #: picard/options.py:199 picard/ui/forms/ui_options_lookup.py:86
 msgid "Automatically scan all new files"
-msgstr ""
+msgstr "Аутоматски скенирај све нове фајлове"
 
 #: picard/options.py:200
 msgid "Use album artist genres"
-msgstr ""
+msgstr "Користи жанрове уметника албума"
 
 #: picard/options.py:201 picard/ui/forms/ui_options_renaming_compat.py:95
 msgid "Replace non-ASCII characters"
-msgstr ""
+msgstr "Замени не-ASCII карактере"
 
 #: picard/options.py:206
 msgid "Configuration backup directory"
-msgstr ""
+msgstr "Директоријум за резервну копију конфигурације"
 
 #: picard/options.py:210
 msgid "Browser integration"
-msgstr ""
+msgstr "Интеграција са прегледачем"
 
 #: picard/options.py:211 picard/ui/forms/ui_options_network.py:187
 msgid "Listen only on localhost"
-msgstr ""
+msgstr "Слушај само на localhost"
 
 #: picard/options.py:216
 msgid "Default listening port"
-msgstr ""
+msgstr "Подразумевани порт на којем се слуша"
 
 #: picard/options.py:220
 msgid "Use builtin search (not browser)"
-msgstr ""
+msgstr "Користи уграђену претрагу (не ону у прегледачу)"
 
 #: picard/options.py:221
 msgid "Cover art providers"
-msgstr ""
+msgstr "Пружаоци услуге омота"
 
 #: picard/options.py:222 picard/ui/forms/ui_provider_options_caa.py:82
 msgid "Download only approved images"
-msgstr ""
+msgstr "Преузми само потврђене слике"
 
 #: picard/options.py:223
 msgid "Cover art image size"
-msgstr ""
+msgstr "Величина слике омота"
 
 #: picard/options.py:225
 msgid "Cover art image types"
-msgstr ""
+msgstr "Типови слике омота"
 
 #: picard/options.py:231
 msgid "Cover art image types to omit"
-msgstr ""
+msgstr "Типови слике омота који се изостављају"
 
 #: picard/options.py:234
 msgid "Restrict cover art image types"
-msgstr ""
+msgstr "Ограничи типове слике омота"
 
 #: picard/options.py:235
 msgid "CD lookup device"
@@ -466,11 +479,11 @@ msgstr ""
 
 #: picard/options.py:239 picard/ui/forms/ui_options_tags.py:96
 msgid "Clear existing tags"
-msgstr ""
+msgstr "Обриши постојеће ознаке"
 
 #: picard/options.py:240 picard/ui/forms/ui_options_lookup.py:87
 msgid "Automatically cluster all new files"
-msgstr ""
+msgstr "Аутоматски здружи све нове фајлове"
 
 #: picard/options.py:241
 msgid "Tags to ignore for comparison"
@@ -600,7 +613,7 @@ msgstr ""
 
 #: picard/options.py:366
 msgid "Enable track ratings"
-msgstr ""
+msgstr "Укључи рангирање нумера"
 
 #: picard/options.py:367
 msgid "Save tags to files"
@@ -632,11 +645,11 @@ msgstr ""
 
 #: picard/options.py:381 picard/ui/forms/ui_options_genres.py:122
 msgid "Use folksonomy tags as genre"
-msgstr ""
+msgstr "Користи колаборативне ознаке као жанр"
 
 #: picard/options.py:387
 msgid "Genres to include or exclude"
-msgstr ""
+msgstr "Жанрови који се укључују или искључују"
 
 #: picard/options.py:390
 msgid "Guess track number and title"
@@ -644,12 +657,12 @@ msgstr ""
 
 #: picard/options.py:391
 msgid "ID3v2.3 join character"
-msgstr ""
+msgstr "ID3v2.3 карактер спајања"
 
 #: picard/options.py:392
 #: picard/ui/forms/ui_options_tags_compatibility_id3.py:125
 msgid "ID3v2 text encoding"
-msgstr ""
+msgstr "Кодирање ID3v2 текста"
 
 #: picard/options.py:397 picard/ui/forms/ui_options_fingerprinting.py:109
 msgid "Ignore existing AcoustID fingerprints"
@@ -657,7 +670,7 @@ msgstr ""
 
 #: picard/options.py:400 picard/ui/forms/ui_options_lookup.py:88
 msgid "Ignore MBIDs when loading new files"
-msgstr ""
+msgstr "Игнориши MBID вредности приликом учитавања нових фајлова"
 
 #: picard/options.py:401 picard/ui/forms/ui_options_advanced.py:53
 msgid "Ignore hidden files"
@@ -689,7 +702,7 @@ msgstr ""
 
 #: picard/options.py:433
 msgid "Join multiple genres with"
-msgstr ""
+msgstr "Споји више жанрова са"
 
 #: picard/options.py:434
 msgid "Tagger scripts"
@@ -725,7 +738,7 @@ msgstr ""
 
 #: picard/options.py:453
 msgid "Maximum number of genres"
-msgstr ""
+msgstr "Максимални број жанрова"
 
 #: picard/options.py:454
 msgid "Tags to show at the top"
@@ -733,7 +746,7 @@ msgstr ""
 
 #: picard/options.py:455
 msgid "Minimal genre usage"
-msgstr ""
+msgstr "Минимална употреба жанрова"
 
 #: picard/options.py:456
 msgid "Move additional files"
@@ -757,7 +770,7 @@ msgstr ""
 
 #: picard/options.py:465
 msgid "Standalone recordings name"
-msgstr ""
+msgstr "Име за самосталне снимке"
 
 #: picard/options.py:470
 msgid "Network cache size (bytes)"
@@ -769,7 +782,7 @@ msgstr ""
 
 #: picard/options.py:481
 msgid "Use only my genres"
-msgstr ""
+msgstr "Користи само моје жанрове"
 
 #: picard/options.py:482
 msgid "Enable \"now playing\" notifications"
@@ -785,15 +798,15 @@ msgstr ""
 
 #: picard/options.py:487
 msgid "Preferred release countries"
-msgstr ""
+msgstr "Пожељне земље издања"
 
 #: picard/options.py:488
 msgid "Preferred medium formats"
-msgstr ""
+msgstr "Жељени формати медијума"
 
 #: picard/options.py:489
 msgid "Preferred release types"
-msgstr ""
+msgstr "Пожељни типови издања"
 
 #: picard/options.py:490
 msgid "Keep embedded images"
@@ -805,7 +818,7 @@ msgstr ""
 
 #: picard/options.py:492
 msgid "Preserved tags list"
-msgstr ""
+msgstr "Листа ознака које се задржавају"
 
 #: picard/options.py:493
 msgid "Proxy password"
@@ -850,7 +863,7 @@ msgstr ""
 
 #: picard/options.py:523 picard/ui/forms/ui_options_metadata.py:205
 msgid "Use release relationships"
-msgstr ""
+msgstr "Користи релације издања"
 
 #: picard/options.py:524
 msgid "Remove APEv2 tags from AAC"
@@ -914,15 +927,15 @@ msgstr ""
 
 #: picard/options.py:553
 msgid "Translation script exceptions"
-msgstr ""
+msgstr "Изузеци скрипте за превод"
 
 #: picard/options.py:554
 msgid "Server address"
-msgstr ""
+msgstr "Адреса сервера"
 
 #: picard/options.py:555
 msgid "Port"
-msgstr ""
+msgstr "Порт"
 
 #: picard/options.py:560
 msgid "Auto-save interval"
@@ -1000,7 +1013,7 @@ msgstr ""
 
 #: picard/options.py:632 picard/ui/forms/ui_options_ratings.py:62
 msgid "Submit ratings to MusicBrainz"
-msgstr ""
+msgstr "Предај рангирања у MusicBrainz"
 
 #: picard/options.py:637
 msgid "Layout of the tool bar"
@@ -1012,7 +1025,7 @@ msgstr ""
 
 #: picard/options.py:641
 msgid "Use track and release relationships"
-msgstr ""
+msgstr "Користи релације нумере и издања"
 
 #: picard/options.py:646
 msgid "Similarity for matching files to tracks"
@@ -1024,11 +1037,11 @@ msgstr ""
 
 #: picard/options.py:651
 msgid "Translate artist names"
-msgstr ""
+msgstr "Преводи имена уметника"
 
 #: picard/options.py:656
 msgid "Translate artist names exception"
-msgstr ""
+msgstr "Изузетак превода имена уметника"
 
 #: picard/options.py:660 picard/ui/forms/ui_options_metadata.py:217
 msgid "Use artist sort name for translation"
@@ -1045,7 +1058,7 @@ msgstr ""
 
 #: picard/options.py:663
 msgid "Translation locales"
-msgstr ""
+msgstr "Локалитети превода"
 
 #: picard/options.py:664
 msgid "User interface language"
@@ -1057,7 +1070,7 @@ msgstr ""
 
 #: picard/options.py:666
 msgid "Days between update checks"
-msgstr ""
+msgstr "Број дана између узастопних провера"
 
 #: picard/options.py:667
 msgid "Update types to check"
@@ -1069,7 +1082,7 @@ msgstr ""
 
 #: picard/options.py:669 picard/ui/forms/ui_options_genres.py:119
 msgid "Use genres from MusicBrainz"
-msgstr ""
+msgstr "Користи жанрове са MusicBrainz"
 
 #: picard/options.py:670
 msgid "Use a web proxy server"
@@ -1081,7 +1094,7 @@ msgstr ""
 
 #: picard/options.py:672
 msgid "Various Artists name"
-msgstr ""
+msgstr "Име за Разне уметнике"
 
 #: picard/options.py:673
 #: picard/ui/forms/ui_options_tags_compatibility_wave.py:66
@@ -1103,11 +1116,11 @@ msgstr ""
 
 #: picard/options.py:690
 msgid "Write ID3v1 tags"
-msgstr ""
+msgstr "Уписуј ID3v1 ознаке"
 
 #: picard/options.py:691
 msgid "ID3v2 version to write"
-msgstr ""
+msgstr "ID3v2 верзија која се уписује"
 
 #: picard/options.py:692
 msgid "Write RIFF INFO tags to WAVE"
@@ -1148,7 +1161,7 @@ msgstr ""
 
 #: picard/releasegroup.py:72 picard/ui/searchdialog/album.py:162
 msgid "Tracks"
-msgstr "Песме"
+msgstr "Нумере"
 
 #: picard/releasegroup.py:73
 msgid "Year"
@@ -1191,7 +1204,7 @@ msgstr "[нема баркода]"
 
 #: picard/releasegroup.py:184
 msgid "[no release info]"
-msgstr "[нема информације о дистрибуцији]"
+msgstr "[нема информација о издању]"
 
 #: picard/tagdiff.py:211
 #, python-format
@@ -1264,7 +1277,7 @@ msgstr ""
 
 #: picard/tagger.py:943
 msgid "CD Lookup Error"
-msgstr "Грешка при налажењу CD-а"
+msgstr "Грешка при претрази CD-а"
 
 #: picard/tagger.py:943
 #, python-format
@@ -1273,7 +1286,7 @@ msgid ""
 "\n"
 "%s"
 msgstr ""
-"Грешка при учитавању CD-а:\n"
+"Грешка током читања CD-а:\n"
 "\n"
 "%s"
 
@@ -1623,7 +1636,7 @@ msgstr "Формат"
 #: picard/plugin3/categories.py:33 picard/ui/forms/ui_options_metadata.py:198
 #: picard/ui/options/metadata.py:89
 msgid "Metadata"
-msgstr ""
+msgstr "Метаподаци"
 
 #: picard/plugin3/categories.py:34
 msgid "Other"
@@ -3416,7 +3429,7 @@ msgstr ""
 #: picard/ui/options/tags.py:51 picard/ui/widgets/refselector.py:61
 #: picard/ui/widgets/scriptdocumentation.py:257
 msgid "Tags"
-msgstr ""
+msgstr "Ознаке"
 
 #: picard/ui/colors.py:59
 msgid "Tag changed"
@@ -5426,7 +5439,7 @@ msgstr ""
 
 #: picard/ui/forms/ui_options_metadata.py:204
 msgid "Convert Unicode punctuation characters to ASCII"
-msgstr ""
+msgstr "Конвертуј Уникод интерпункцијске карактере у ASCII"
 
 #: picard/ui/forms/ui_options_metadata.py:206
 msgid "Use track relationships"
@@ -5434,7 +5447,7 @@ msgstr ""
 
 #: picard/ui/forms/ui_options_metadata.py:207
 msgid "Guess track number and title from filename if empty"
-msgstr ""
+msgstr "Погађај број нумере и наслов из имена фајла ако су празни"
 
 #: picard/ui/forms/ui_options_metadata.py:208
 #, fuzzy
@@ -5708,11 +5721,11 @@ msgstr ""
 
 #: picard/ui/forms/ui_options_startup.py:127
 msgid "Check for plugin updates during startup"
-msgstr ""
+msgstr "Повери постојање нових верзија приликом покретања"
 
 #: picard/ui/forms/ui_options_startup.py:128
 msgid "Check for program updates during startup"
-msgstr ""
+msgstr "Провери постојање нових верзија програма приликом покретања"
 
 #: picard/ui/forms/ui_options_startup.py:129
 msgid "Days between checks:"
@@ -5732,7 +5745,7 @@ msgstr ""
 
 #: picard/ui/forms/ui_options_tags.py:94
 msgid "Preserve timestamps of tagged files"
-msgstr ""
+msgstr "Задржи временске ознаке фајловима који се означавају"
 
 #: picard/ui/forms/ui_options_tags.py:95
 msgid "Before Tagging"
@@ -5740,19 +5753,19 @@ msgstr ""
 
 #: picard/ui/forms/ui_options_tags.py:97
 msgid "Keep embedded images when clearing tags"
-msgstr ""
+msgstr "Задржи уграђене слике приликом брисања ознака"
 
 #: picard/ui/forms/ui_options_tags.py:98
 msgid "Remove ID3 tags from FLAC files"
-msgstr ""
+msgstr "Уклони ID3 ознаке из FLAC фајлова"
 
 #: picard/ui/forms/ui_options_tags.py:99
 msgid "Remove APEv2 tags from MP3 files"
-msgstr ""
+msgstr "Уклони APEv2 ознаке из MP3 фајлова"
 
 #: picard/ui/forms/ui_options_tags.py:100
 msgid "Fix missing seekpoints for FLAC files"
-msgstr ""
+msgstr "Поправи недостајуће тачке премотавања за FLAC фајлове"
 
 #: picard/ui/forms/ui_options_tags.py:102
 msgid ""
@@ -5788,7 +5801,7 @@ msgstr ""
 
 #: picard/ui/forms/ui_options_tags_compatibility_aac.py:55
 msgid "Remove APEv2 tags from AAC files"
-msgstr ""
+msgstr "Уклони APEv2 ознаке из AAC фајлова"
 
 #: picard/ui/forms/ui_options_tags_compatibility_ac3.py:51
 msgid "AC3 files"
@@ -5810,7 +5823,7 @@ msgstr ""
 #: picard/ui/forms/ui_options_tags_compatibility_id3.py:121
 #: picard/ui/options/tags_compatibility_id3.py:37
 msgid "ID3"
-msgstr ""
+msgstr "ID3"
 
 #: picard/ui/forms/ui_options_tags_compatibility_id3.py:122
 msgid "ID3v2 Version"
@@ -5850,7 +5863,7 @@ msgstr ""
 
 #: picard/ui/forms/ui_options_tags_compatibility_id3.py:131
 msgid "Save iTunes compatible grouping and work"
-msgstr ""
+msgstr "Чувај iTunes компатибилно груписање и дело"
 
 #: picard/ui/forms/ui_options_tags_compatibility_id3.py:132
 msgid "Also include ID3v1 tags in the files"
@@ -7735,7 +7748,7 @@ msgstr ""
 
 #: picard/ui/options/general.py:53
 msgid "General"
-msgstr ""
+msgstr "Опште"
 
 #: picard/ui/options/general.py:124
 #, python-format
@@ -8635,15 +8648,15 @@ msgstr ""
 
 #: picard/ui/options/tags_compatibility_aac.py:38
 msgid "AAC"
-msgstr ""
+msgstr "AAC"
 
 #: picard/ui/options/tags_compatibility_ac3.py:36
 msgid "AC3"
-msgstr ""
+msgstr "AC3"
 
 #: picard/ui/options/tags_compatibility_wave.py:37
 msgid "WAVE"
-msgstr ""
+msgstr "WAVE"
 
 #: picard/ui/player/player.py:302
 msgid "Internal player: The format of a media resource isn't (fully) supported"
