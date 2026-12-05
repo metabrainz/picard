@@ -78,6 +78,8 @@ class PendingAuthorization(NamedTuple):
     code_verifier: str
     # Where the browser was to be sent back: the exchange of the code has to give the same.
     redirect_uri: str
+    # What was asked for; the tokens are stored with them.
+    scopes: str
 
 
 class OAuthManager(QObject):
@@ -258,9 +260,9 @@ class OAuthManager(QObject):
         # see https://datatracker.ietf.org/doc/html/rfc7636#appendix-B
         return s256_encode(code_verifier.encode('ASCII')).decode('ASCII')  # code_challenge_method=S256
 
-    def _create_auth_state(self, callback, code_verifier, redirect_uri):
+    def _create_auth_state(self, callback, code_verifier, redirect_uri, scopes):
         state = secrets.token_urlsafe(16)
-        self.__states[state] = PendingAuthorization(callback, code_verifier, redirect_uri)
+        self.__states[state] = PendingAuthorization(callback, code_verifier, redirect_uri, scopes)
         return state
 
     def verify_state(self, state) -> PendingAuthorization:
@@ -282,8 +284,9 @@ class OAuthManager(QObject):
         ``redirect_uri`` is where the browser is to be sent back with the code
         and the state: the address the redirect is received at.
         """
-        # Each authorization keeps its PKCE secret and its redirect URI with its
-        # state: a login begun later must not make an earlier one fail.
+        # Each authorization keeps its PKCE secret, its redirect URI and its
+        # scopes with its state: a login begun later must not make an earlier
+        # one fail.
         code_verifier = self._create_code_verifier()
         params = {
             'response_type': 'code',
@@ -302,7 +305,7 @@ class OAuthManager(QObject):
         ui_locales = get_locale_bcp47()
         if ui_locales:
             params['ui_locales'] = ui_locales
-        params['state'] = self._create_auth_state(callback, code_verifier, redirect_uri)
+        params['state'] = self._create_auth_state(callback, code_verifier, redirect_uri, scopes)
         return bytes(self.url(path=self.provider.authorize_path, params=params).toEncoded()).decode()
 
     def set_refresh_token(self, refresh_token, scopes):
@@ -378,7 +381,7 @@ class OAuthManager(QObject):
             for callback in callbacks:
                 callback(access_token=access_token)
 
-    def exchange_authorization_code(self, authorization_code, authorization: PendingAuthorization, scopes):
+    def exchange_authorization_code(self, authorization_code, authorization: PendingAuthorization):
         log.debug("OAuth: exchanging authorization_code %s for an access_token", redact_token(authorization_code))
         params = self._with_client_params(
             {
@@ -391,14 +394,14 @@ class OAuthManager(QObject):
         self.webservice.post_url(
             url=self.url(path=self.provider.token_path),
             data=self._query_data(params),
-            handler=partial(self.on_exchange_authorization_code_finished, scopes, authorization.callback),
+            handler=partial(self.on_exchange_authorization_code_finished, authorization),
             mblogin=False,
             priority=True,
             important=True,
             request_mimetype='application/x-www-form-urlencoded',
         )
 
-    def on_exchange_authorization_code_finished(self, scopes, callback, data, http, error):
+    def on_exchange_authorization_code_finished(self, authorization: PendingAuthorization, data, http, error):
         successful = False
         error_msg = None
         try:
@@ -406,14 +409,14 @@ class OAuthManager(QObject):
                 log.error("OAuth: authorization_code exchange failed: %s", data)
                 error_msg = self._extract_error_description(http, data)
             else:
-                self.set_refresh_token(data['refresh_token'], scopes)
+                self.set_refresh_token(data['refresh_token'], authorization.scopes)
                 self.set_access_token(data['access_token'], data['expires_in'])
                 successful = True
         except Exception as e:
             log.error("OAuth: Unexpected error handling authorization code response: %r", e)
             error_msg = _("Unexpected authentication error")
         finally:
-            callback(successful=successful, error_msg=error_msg)
+            authorization.callback(successful=successful, error_msg=error_msg)
 
     def fetch_username(self, callback):
         log.debug("OAuth: fetching username")

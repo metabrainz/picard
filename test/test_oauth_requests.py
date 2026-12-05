@@ -118,7 +118,7 @@ class AuthorizationUrlRequestTest(OAuthManagerTestCase):
     def test_challenge_is_that_of_the_verifier_sent_with_the_code(self):
         query = _query(self.authorize())
         authorization = self.manager.verify_state(query['state'])
-        self.manager.exchange_authorization_code('code', authorization, 'scopes')
+        self.manager.exchange_authorization_code('code', authorization)
         verifier = _form(self.sent()['data'])['code_verifier']
         self.assertEqual(authorization.code_verifier, verifier)
         self.assertEqual(s256_encode(verifier.encode('ascii')).decode('ascii'), query['code_challenge'])
@@ -129,6 +129,12 @@ class AuthorizationUrlRequestTest(OAuthManagerTestCase):
         self.assertIs(callback, self.manager.verify_state(state).callback)
         with self.assertRaises(OAuthInvalidStateError):
             self.manager.verify_state(state)
+
+    def test_the_tokens_are_stored_with_the_scopes_asked_for(self):
+        state = _query(self.authorize())['state']
+        self.manager.exchange_authorization_code('code', self.manager.verify_state(state))
+        self.sent()['handler']({'refresh_token': 'refresh', 'access_token': 'access', 'expires_in': 3600}, None, None)
+        self.assertEqual(METABRAINZ_OAUTH_SCOPES, self.manager.refresh_token_scopes)
 
     def test_unknown_state_is_refused(self):
         with self.assertRaises(OAuthInvalidStateError):
@@ -150,7 +156,7 @@ class TokenRequestsTest(OAuthManagerTestCase):
 
     def test_exchange_authorization_code(self):
         self.manager.exchange_authorization_code(
-            'the-code', PendingAuthorization(MagicMock(), 'the-verifier', REDIRECT_URI), METABRAINZ_OAUTH_SCOPES
+            'the-code', PendingAuthorization(MagicMock(), 'the-verifier', REDIRECT_URI, METABRAINZ_OAUTH_SCOPES)
         )
         self.assertEqual(
             {
@@ -168,7 +174,7 @@ class TokenRequestsTest(OAuthManagerTestCase):
     def test_exchange_stores_the_tokens(self):
         callback = MagicMock()
         self.manager.exchange_authorization_code(
-            'the-code', PendingAuthorization(callback, 'the-verifier', REDIRECT_URI), 'profile tag'
+            'the-code', PendingAuthorization(callback, 'the-verifier', REDIRECT_URI, 'profile tag')
         )
         handler = self.sent()['handler']
         handler({'refresh_token': 'refresh', 'access_token': 'access', 'expires_in': 3600}, None, None)

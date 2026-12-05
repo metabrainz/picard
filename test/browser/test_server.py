@@ -56,7 +56,9 @@ class RequestHandlerAuthTest(PicardTestCase):
         self.set_config_values({'server_host': 'musicbrainz.org'})
         self.callback = MagicMock()
         self.oauth_manager = MagicMock()
-        self.authorization = PendingAuthorization(self.callback, 'verifier', 'http://127.0.0.1:8000/auth')
+        self.authorization = PendingAuthorization(
+            self.callback, 'verifier', 'http://127.0.0.1:8000/auth', METABRAINZ_OAUTH_SCOPES
+        )
         self.oauth_manager.verify_state.return_value = self.authorization
         self.tagger.webservice.oauth_manager = self.oauth_manager
         self.patch_tagger_instance('picard.browser.server')
@@ -114,12 +116,10 @@ class RequestHandlerAuthTest(PicardTestCase):
 
         self.oauth_manager.verify_state.assert_called_once_with('valid_state')
         self.callback.assert_not_called()
-        # The code exchange must request the same prefixed scopes as the
-        # authorization request; a mismatch yields a token without the
-        # expected permissions (e.g. collection access fails with 401).
-        self.oauth_manager.exchange_authorization_code.assert_called_once_with(
-            'auth_code_123', self.authorization, METABRAINZ_OAUTH_SCOPES
-        )
+        # The code is exchanged with the authorization its state was given
+        # for, which holds the scopes asked for: a mismatch would store the
+        # tokens with the wrong scopes.
+        self.oauth_manager.exchange_authorization_code.assert_called_once_with('auth_code_123', self.authorization)
         self.assertIn('musicbrainz:collection', METABRAINZ_OAUTH_SCOPES)
         response = handler.wfile.getvalue()
         self.assertIn(b'Authentication successful', response)
