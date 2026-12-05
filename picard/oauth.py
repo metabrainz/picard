@@ -40,11 +40,8 @@ from PyQt6.QtCore import (
 
 from picard import log
 from picard.config import get_config
-from picard.const import (
-    METABRAINZ_OAUTH_CLIENT_ID,
-    METABRAINZ_OAUTH_CLIENT_SECRET,
-    METABRAINZ_OAUTH_HOST,
-)
+from picard.external_services.metabrainz import METABRAINZ_PROVIDER
+from picard.external_services.oauth_provider import OAuthProvider
 from picard.i18n import (
     get_locale_bcp47,
     gettext as _,
@@ -86,9 +83,10 @@ class PendingAuthorization(NamedTuple):
 class OAuthManager(QObject):
     authorization_state_changed = pyqtSignal()
 
-    def __init__(self, webservice):
+    def __init__(self, webservice, provider: OAuthProvider = METABRAINZ_PROVIDER):
         super().__init__(parent=webservice)
         self.webservice = webservice
+        self.provider = provider
         # Associates state tokens with callbacks
         self.__states = {}
         self._refreshing = False
@@ -176,13 +174,9 @@ class OAuthManager(QObject):
         self._revoke_token(self.refresh_token, callback)
 
     def _revoke_token(self, token, callback):
-        params = {
-            'token': token,
-            'client_id': METABRAINZ_OAUTH_CLIENT_ID,
-            'client_secret': METABRAINZ_OAUTH_CLIENT_SECRET,
-        }
+        params = self._with_client_params({'token': token})
         self.webservice.post_url(
-            url=self.url(path="/oauth2/revoke"),
+            url=self.url(path=self.provider.revoke_path),
             data=self._query_data(params),
             handler=partial(self._on_revoke_token_finished, callback),
             mblogin=False,
@@ -227,9 +221,23 @@ class OAuthManager(QObject):
             self.forget_access_token()
             self.refresh_access_token(callback)
 
+    def _with_client_params(self, params):
+        """``params``, with those that identify Picard to the provider.
+
+        Raises ValueError if ``params`` has ``client_id`` or ``client_secret``,
+        which would otherwise be replaced silently.
+        """
+        given = params.keys() & {'client_id', 'client_secret'}
+        if given:
+            raise ValueError(f"OAuth: {', '.join(sorted(given))} identify the client and cannot be given")
+        client_params = {'client_id': self.provider.client_id}
+        if self.provider.client_secret:
+            client_params['client_secret'] = self.provider.client_secret
+        return {**params, **client_params}
+
     def url(self, path=None, params=None):
         return build_qurl(
-            METABRAINZ_OAUTH_HOST,
+            self.provider.host,
             443,
             path=path,
             queryargs=params,
@@ -274,7 +282,7 @@ class OAuthManager(QObject):
         code_verifier = self._create_code_verifier()
         params = {
             'response_type': 'code',
-            'client_id': METABRAINZ_OAUTH_CLIENT_ID,
+            'client_id': self.provider.client_id,
             'redirect_uri': redirect_uri,
             'code_challenge_method': 'S256',
             'code_challenge': self._code_challenge(code_verifier),
@@ -290,7 +298,7 @@ class OAuthManager(QObject):
         if ui_locales:
             params['ui_locales'] = ui_locales
         params['state'] = self._create_auth_state(callback, code_verifier, redirect_uri)
-        return bytes(self.url(path="/oauth2/authorize", params=params).toEncoded()).decode()
+        return bytes(self.url(path=self.provider.authorize_path, params=params).toEncoded()).decode()
 
     def set_refresh_token(self, refresh_token, scopes):
         log.debug("OAuth: got refresh_token %s with scopes %s", redact_token(refresh_token), scopes)
@@ -315,14 +323,14 @@ class OAuthManager(QObject):
         self._refresh_callbacks = [callback]
 
         log.debug("OAuth: refreshing access_token with a refresh_token %s", redact_token(self.refresh_token))
-        params = {
-            'grant_type': 'refresh_token',
-            'refresh_token': self.refresh_token,
-            'client_id': METABRAINZ_OAUTH_CLIENT_ID,
-            'client_secret': METABRAINZ_OAUTH_CLIENT_SECRET,
-        }
+        params = self._with_client_params(
+            {
+                'grant_type': 'refresh_token',
+                'refresh_token': self.refresh_token,
+            }
+        )
         self.webservice.post_url(
-            url=self.url(path="/oauth2/token"),
+            url=self.url(path=self.provider.token_path),
             data=self._query_data(params),
             handler=self.on_refresh_access_token_finished,
             mblogin=False,
@@ -367,16 +375,16 @@ class OAuthManager(QObject):
 
     def exchange_authorization_code(self, authorization_code, authorization: PendingAuthorization, scopes):
         log.debug("OAuth: exchanging authorization_code %s for an access_token", redact_token(authorization_code))
-        params = {
-            'grant_type': 'authorization_code',
-            'code': authorization_code,
-            'client_id': METABRAINZ_OAUTH_CLIENT_ID,
-            'client_secret': METABRAINZ_OAUTH_CLIENT_SECRET,
-            'redirect_uri': authorization.redirect_uri,
-            'code_verifier': authorization.code_verifier,
-        }
+        params = self._with_client_params(
+            {
+                'grant_type': 'authorization_code',
+                'code': authorization_code,
+                'redirect_uri': authorization.redirect_uri,
+                'code_verifier': authorization.code_verifier,
+            }
+        )
         self.webservice.post_url(
-            url=self.url(path="/oauth2/token"),
+            url=self.url(path=self.provider.token_path),
             data=self._query_data(params),
             handler=partial(self.on_exchange_authorization_code_finished, scopes, authorization.callback),
             mblogin=False,
@@ -405,7 +413,7 @@ class OAuthManager(QObject):
     def fetch_username(self, callback):
         log.debug("OAuth: fetching username")
         self.webservice.get_url(
-            url=self.url(path="/oauth2/userinfo"),
+            url=self.url(path=self.provider.userinfo_path),
             handler=partial(self.on_fetch_username_finished, callback),
             mblogin=True,
             priority=True,

@@ -40,6 +40,7 @@ from picard.const import (
     METABRAINZ_OAUTH_CLIENT_SECRET,
     METABRAINZ_OAUTH_SCOPES,
 )
+from picard.external_services.oauth_provider import OAuthProvider
 from picard.oauth import (
     OAuthInvalidStateError,
     OAuthManager,
@@ -334,3 +335,54 @@ class StoredStateTest(OAuthManagerTestCase):
         self.manager.forget_refresh_token()
         changed.assert_called_once_with()
         self.assertFalse(self.manager.is_authorized())
+
+
+class OtherProviderTest(OAuthManagerTestCase):
+    """The manager sends what its provider says, not what MetaBrainz says."""
+
+    def setUp(self):
+        super().setUp()
+        self.manager = OAuthManager(
+            webservice=None,
+            provider=OAuthProvider(
+                name='example',
+                host='auth.example.org',
+                client_id='example-id',
+                authorize_path='/o/authorize',
+                token_path='/o/token',
+                revoke_path='/o/revoke',
+                userinfo_path='/o/me',
+            ),
+        )
+        self.manager.webservice = self.webservice
+
+    def test_authorization_url(self):
+        with patch('picard.oauth.get_locale_bcp47', return_value=''):
+            url = self.manager.get_authorization_url('scope', MagicMock(), REDIRECT_URI)
+        parsed = urlparse(url)
+        self.assertEqual(('auth.example.org', None, '/o/authorize'), (parsed.hostname, parsed.port, parsed.path))
+        self.assertEqual('example-id', _query(url)['client_id'])
+
+    def test_a_public_client_sends_no_secret(self):
+        self.manager.set_refresh_token('refresh', 'scope')
+        self.manager.refresh_access_token(MagicMock())
+        sent = self.sent()
+        self.assertEqual('https://auth.example.org/o/token', sent['url'].toString())
+        self.assertEqual(
+            {'grant_type': 'refresh_token', 'refresh_token': 'refresh', 'client_id': 'example-id'},
+            _form(sent['data']),
+        )
+
+    def test_the_parameters_of_the_client_cannot_be_given(self):
+        # A public client has no secret: it cannot be given either.
+        for name in ('client_id', 'client_secret'):
+            with self.subTest(name=name), self.assertRaises(ValueError):
+                self.manager._with_client_params({'token': 'x', name: 'other'})
+
+    def test_revoke_and_userinfo_endpoints(self):
+        self.manager.set_refresh_token('refresh', 'scope')
+        self.manager.revoke_tokens(MagicMock())
+        self.assertEqual('https://auth.example.org/o/revoke', self.sent()['url'].toString())
+        self.webservice.reset_mock()
+        self.manager.fetch_username(MagicMock())
+        self.assertEqual('https://auth.example.org/o/me', self.webservice.get_url.call_args.kwargs['url'].toString())
