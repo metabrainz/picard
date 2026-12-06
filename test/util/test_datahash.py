@@ -117,3 +117,11 @@ class DataHashTest(PicardTestCase):
         os.unlink(h.filename)
         with self.assertRaises(OSError):
             h.data()
+
+    def test_get_live_and_missing(self):
+        h = DataHash(b"cover-art-bytes")
+        self.assertIs(DataHash.get(h.hash), h)
+        digest = h.hash
+        del h
+        self.assertIsNone(DataHash.get(digest))
+        self.assertIsNone(DataHash.get("nonexistent"))

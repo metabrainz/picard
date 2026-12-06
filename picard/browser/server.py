@@ -56,7 +56,11 @@ from picard.config import get_config
 from picard.const import BROWSER_INTEGRATION_LOCALIP
 from picard.debug_opts import DebugOpt
 from picard.mblogin import receive_login_redirect
-from picard.util import mbid_validate
+from picard.util import (
+    imageinfo,
+    mbid_validate,
+)
+from picard.util.datahash import DataHash
 from picard.util.thread import to_main
 
 
@@ -222,6 +226,8 @@ class RequestHandler(BaseHTTPRequestHandler):
             self._add_release(args)
         elif action == '/auth':
             self._auth(parsed.query)
+        elif action.startswith('/coverart/'):
+            self._serve_coverart(action.removeprefix('/coverart/'))
         elif action == '/favicon.ico':
             self._response(200, auth_responses.logo_svg(), 'image/svg+xml')
         else:
@@ -256,6 +262,26 @@ class RequestHandler(BaseHTTPRequestHandler):
         status, page = receive_login_redirect(query)
         self._response(status, page, 'text/html')
 
+    def _serve_coverart(self, data_hash: str):
+        if not data_hash:
+            self._response(400, 'Missing cover art hash.')
+            return
+        dh = DataHash.get(data_hash)
+        if not dh:
+            self._response(404, 'Cover art not found.')
+            return
+        try:
+            data = dh.data()
+        except OSError:
+            log.error('%s: failed reading cover art %s', LOG_PREFIX, data_hash, exc_info=True)
+            self._response(500, 'Failed reading cover art.')
+            return
+        try:
+            content_type = imageinfo.identify(data).format_info.mime
+        except imageinfo.IdentificationError:
+            content_type = 'application/octet-stream'
+        self._response(200, data, content_type)
+
     def _response(self, code, content='', content_type='text/plain'):
         self.server_version = SERVER_VERSION
         self.send_response(code)
@@ -266,7 +292,8 @@ class RequestHandler(BaseHTTPRequestHandler):
             self.send_header('Access-Control-Allow-Origin', clean_header(origin))
             self.send_header('Vary', 'Origin')
         self.end_headers()
-        self.wfile.write(content.encode())
+        payload = content.encode() if isinstance(content, str) else content
+        self.wfile.write(payload)
 
 
 def clean_header(header):

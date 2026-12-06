@@ -37,6 +37,7 @@ from picard.browser.server import (
 from picard.const import METABRAINZ_OAUTH_SCOPES
 from picard.debug_opts import DebugOpt
 from picard.oauth import OAuthInvalidStateError
+from picard.util.datahash import DataHash
 
 
 class BrowserIntegrationTest(PicardTestCase):
@@ -206,3 +207,49 @@ class RequestHandlerAccessLogTest(PicardTestCase):
         with self.assertLogs('main', level='DEBUG') as cm:
             handler.log_error('%s', 'Bad request')
         self.assertIn('Bad request', '\n'.join(cm.output))
+
+
+class RequestHandlerCoverArtTest(PicardTestCase):
+    def setUp(self):
+        super().setUp()
+        self.patch_tagger_instance("picard.browser.server")
+
+    def _make_handler(self, path):
+        handler = RequestHandler.__new__(RequestHandler)
+        handler.server_version = "Test"
+        handler.sys_version = ""
+        handler.path = path
+        handler.headers = {"origin": None}
+        handler.wfile = BytesIO()
+        handler.requestline = f"GET {path} HTTP/1.1"
+        handler.command = "GET"
+        handler.request_version = "HTTP/1.1"
+        handler.responses = {}
+        handler.client_address = ("127.0.0.1", 0)
+        handler.sent_status = None
+        handler.sent_headers = {}
+        handler.send_response = lambda code, message=None: setattr(handler, "sent_status", code)
+        handler.send_header = lambda k, v: handler.sent_headers.__setitem__(k.lower(), v)
+        handler.end_headers = lambda: None
+        return handler
+
+    def test_serve_coverart_found(self):
+        png_bytes = bytes.fromhex(
+            "89504e470d0a1a0a0000000d4948445200000001000000010802000000907753de0000000c49444154789cf8cfc000000301010018dd8db00000000049454e44ae426082"
+        )
+        dh = DataHash(png_bytes)
+        handler = self._make_handler(f"/coverart/{dh.hash}")
+        handler._handle_get()
+        self.assertEqual(handler.sent_status, 200)
+        self.assertEqual(handler.sent_headers.get("content-type"), "image/png")
+        self.assertEqual(handler.wfile.getvalue(), png_bytes)
+
+    def test_serve_coverart_missing_hash_returns_404(self):
+        handler = self._make_handler("/coverart/does-not-exist")
+        handler._handle_get()
+        self.assertEqual(handler.sent_status, 404)
+
+    def test_serve_coverart_empty_hash_returns_400(self):
+        handler = self._make_handler("/coverart/")
+        handler._handle_get()
+        self.assertEqual(handler.sent_status, 400)

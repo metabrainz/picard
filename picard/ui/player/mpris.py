@@ -42,6 +42,7 @@ from picard import (
     log,
     tagger_instance,
 )
+from picard.const import BROWSER_INTEGRATION_LOCALIP
 from picard.const.sys import IS_SNAP
 from picard.file import File
 
@@ -165,7 +166,14 @@ class MPRIS2Service(QObject):
         front_image = m.images.get_front_image()
         art_url = ''
         if front_image and front_image.datahash:
-            art_url = QUrl.fromLocalFile(front_image.datahash.filename).toString()
+            browser_integration = getattr(tagger_instance(), 'browser_integration', None)
+            if browser_integration and browser_integration.is_running and browser_integration.port:
+                host = browser_integration.host_address
+                if not host or host == '0.0.0.0':
+                    host = BROWSER_INTEGRATION_LOCALIP
+                art_url = f'http://{host}:{browser_integration.port}/coverart/{front_image.datahash.hash}'
+            elif front_image.datahash.filename:
+                art_url = QUrl.fromLocalFile(front_image.datahash.filename).toString()
         # See https://www.freedesktop.org/wiki/Specifications/mpris-spec/metadata/
         self._metadata = {
             'mpris:trackid': _get_mpris_id_for_file(file),
