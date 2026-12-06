@@ -44,6 +44,7 @@ import re
 from picard.const.countries import RELEASE_COUNTRIES
 from picard.const.language_names import LANGUAGE_NAMES
 from picard.extension_points.script_functions import (
+    ScriptExample,
     ScriptFunctionCategory as Category,
     Since,
     script_function,
@@ -78,6 +79,8 @@ NOTE_MULTI = N_(
     "A literal value representing a multi-value can be used instead: it is split on `separator` "
     '(or a semicolon followed by a space, "; ", if not passed) to make a proper multi-value.'
 )
+# Description of the examples of the functions taking a literal multi-value, with a separator
+EXAMPLE_SEPARATOR = N_("A literal value, with `|` as `separator`.")
 NOTE_MULTI_NO_SEPARATOR = N_(
     "`multi` is a multi-value, usually a variable written as `%name%`. "
     "A literal value representing a multi-value can be used instead: it is split on "
@@ -102,18 +105,12 @@ def _compute_logic(operation, *args):
 
 If `else` is not given, it is treated as an empty string.
 
-In addition to returning a value, `then` and `else` can also run other functions conditionally.
-
-Examples:
-
-    $if(a,b,c)
-    => "b"
-
-    $if(,b,c)
-    => "c"
-
-    $if(,b)
-    => "\""""
+In addition to returning a value, `then` and `else` can also run other functions conditionally."""
+    ),
+    examples=(
+        ScriptExample('$if(a,b,c)', result='b'),
+        ScriptExample('$if(,b,c)', result='c'),
+        ScriptExample('$if(,b)', result=''),
     ),
 )
 def func_if(parser, _if, _then, _else=None):
@@ -129,13 +126,9 @@ def func_if(parser, _if, _then, _else=None):
     eval_args=False,
     signature=N_("$if2(value1,value2,…)"),
     documentation=N_(
-        """Returns the first argument that is not empty. If all arguments are empty, returns an empty string.
-
-Example:
-
-    $if2(,,a,b)
-    => "a\""""
+        "Returns the first argument that is not empty. If all arguments are empty, returns an empty string."
     ),
+    examples=(ScriptExample('$if2(,,a,b)', result='a'),),
 )
 def func_if2(parser, *args):
     for arg in args:
@@ -163,15 +156,11 @@ The start is the first character in reading order, so it is displayed on the rig
 for right-to-left scripts, despite the name of the function.
 
 If `number` is less than 0, it counts from the end instead (for example, `$left(abcd,-1)` returns `abc`).
-If `number` is not a valid integer, or is a negative number larger than the length of `text`, an empty string is returned.
-
-Examples:
-
-    $left(abcd,2)
-    => "ab"
-
-    $left(abcd,-1)
-    => "abc\""""
+If `number` is not a valid integer, or is a negative number larger than the length of `text`, an empty string is returned."""
+    ),
+    examples=(
+        ScriptExample('$left(abcd,2)', result='ab'),
+        ScriptExample('$left(abcd,-1)', result='abc'),
     ),
 )
 def func_left(parser, text, length):
@@ -190,15 +179,11 @@ The end is the last character in reading order, so it is displayed on the left
 for right-to-left scripts, despite the name of the function.
 
 If `number` is less than 0, it removes that many characters from the start instead (for example, `$right(abcd,-1)` returns `bcd`).
-If `number` is not a valid integer, or is a negative number larger than the length of `text`, an empty string is returned.
-
-Examples:
-
-    $right(abcd,2)
-    => "cd"
-
-    $right(abcd,-1)
-    => "bcd\""""
+If `number` is not a valid integer, or is a negative number larger than the length of `text`, an empty string is returned."""
+    ),
+    examples=(
+        ScriptExample('$right(abcd,2)', result='cd'),
+        ScriptExample('$right(abcd,-1)', result='bcd'),
     ),
 )
 def func_right(parser, text, length):
@@ -235,15 +220,11 @@ def func_upper(parser, text):
 
 `length` is limited to 1000 characters.
 `character` is expected to be a single character. A longer value is added in full for each missing character, so the result is longer than `length` (for example, `$pad(abc,5,xy)` returns `xyxyabc`: two characters are missing, so `xy` is added twice).
-If `length` is not a valid integer, an empty string is returned.
-
-Examples:
-
-    $pad(7,3,0)
-    => "007"
-
-    $pad(abc,5,xy)
-    => "xyxyabc\""""
+If `length` is not a valid integer, an empty string is returned."""
+    ),
+    examples=(
+        ScriptExample('$pad(7,3,0)', result='007'),
+        ScriptExample('$pad(abc,5,xy)', result='xyxyabc'),
     ),
 )
 def func_pad(parser, text, length, character):
@@ -260,13 +241,9 @@ def func_pad(parser, text, length, character):
     documentation=N_(
         """Replaces all whitespace in `text` with a single space, and removes spaces from the beginning and end.
 
-Whitespace includes spaces, tabs, line breaks, and other Unicode whitespace characters.
-
-Example:
-
-    $strip(  a   b  )
-    => "a b\""""
+Whitespace includes spaces, tabs, line breaks, and other Unicode whitespace characters."""
     ),
+    examples=(ScriptExample('$strip(  a   b  )', result='a b'),),
 )
 def func_strip(parser, text):
     return re.sub(r"\s+", " ", text).strip()
@@ -275,14 +252,8 @@ def func_strip(parser, text):
 @script_function(
     category=Category.TEXT,
     signature=N_("$replace(text,search,replace)"),
-    documentation=N_(
-        """Replaces every occurrence of `search` in `text` with `replace`, and returns the result.
-
-Example:
-
-    $replace(abcabc,b,x)
-    => "axcaxc\""""
-    ),
+    documentation=N_("Replaces every occurrence of `search` in `text` with `replace`, and returns the result."),
+    examples=(ScriptExample('$replace(abcabc,b,x)', result='axcaxc'),),
 )
 def func_replace(parser, text, old, new):
     return text.replace(old, new)
@@ -298,18 +269,11 @@ def func_replace(parser, text, old, new):
 
 Empty elements are kept.
 
-An empty or missing separator, or missing `search`/`replace`, returns `multi` unchanged.
-
-Examples:
-
-    $setmulti(test,a; b; a)
-    $replacemulti(%test%,a,x)
-    => "x; b; x"
-
-A literal value, with `|` as `separator`.
-
-    $replacemulti(a|b|a,a,x,|)
-    => "x|b|x\""""
+An empty or missing separator, or missing `search`/`replace`, returns `multi` unchanged."""
+    ),
+    examples=(
+        ScriptExample('$setmulti(test,a; b; a)\n$replacemulti(%test%,a,x)', result='x; b; x'),
+        ScriptExample('$replacemulti(a|b|a,a,x,|)', result='x|b|x', description=EXAMPLE_SEPARATOR),
     ),
 )
 def func_replacemulti(parser, multi, search, replace, separator=MULTI_VALUED_JOINER):
@@ -346,20 +310,12 @@ def func_in(parser, text, needle):
     documentation=N_(
         """Returns true (1) if the multi-value `multi` contains an element that exactly matches `value`, otherwise returns an empty string.
 
-The comparison is case-sensitive.
-
-Examples:
-
-    $inmulti(a; b; c,b)
-    => "1"
-
-    $inmulti(a; b; c,d)
-    => ""
-
-A literal value, with `|` as `separator`.
-
-    $inmulti(a|b|c,b,|)
-    => "1\""""
+The comparison is case-sensitive."""
+    ),
+    examples=(
+        ScriptExample('$inmulti(a; b; c,b)', result='1'),
+        ScriptExample('$inmulti(a; b; c,d)', result=''),
+        ScriptExample('$inmulti(a|b|c,b,|)', result='1', description=EXAMPLE_SEPARATOR),
     ),
     since='1.0',
 )
@@ -379,13 +335,9 @@ def func_inmulti(parser, haystack, needle, separator=MULTI_VALUED_JOINER):
     documentation=N_(
         """Replaces matches of the [regular expression](https://docs.python.org/3/library/re.html#regular-expression-syntax) `pattern` in `text` with `replace`.
 
-If `pattern` is not a valid regular expression, `text` is returned unchanged.
-
-Example:
-
-    $rreplace(a1b22,\\\\d+,#)
-    => "a#b#\""""
+If `pattern` is not a valid regular expression, `text` is returned unchanged."""
     ),
+    examples=(ScriptExample(r'$rreplace(a1b22,\\d+,#)', result='a#b#'),),
 )
 def func_rreplace(parser, text, old, new):
     try:
@@ -405,27 +357,15 @@ If `group` is not given or is empty, returns the first capture group that matche
 If `group` is an integer, return the capture group in the position matching this integer.
 If `group` is a name, returns the named capture group with that name.
 
-If `pattern` is not a valid regular expression, if it does not match, or if the requested group does not exist, an empty string is returned.
-
-Examples:
-
-    $rsearch(a: 1,a: \\(\\\\d+\\))
-    => "1"
-
-    $rsearch(a: 2,\\(\\\\w+\\): \\(\\\\d+\\),1)
-    => "a"
-
-    $rsearch(a: 3,\\(\\\\w+\\): \\(\\\\d+\\),2)
-    => "3"
-
-    $rsearch(a: 4,a: \\(?P<n>\\\\d+\\),n)
-    => "4"
-
-    $rsearch(a: none,a\\(: \\\\d+\\)?)
-    => "a"
-
-    $rsearch(a: /5,a: \\(\\\\d+\\)?/\\\\d+,1)
-    => "\""""
+If `pattern` is not a valid regular expression, if it does not match, or if the requested group does not exist, an empty string is returned."""
+    ),
+    examples=(
+        ScriptExample(r'$rsearch(a: 1,a: \(\\d+\))', result='1'),
+        ScriptExample(r'$rsearch(a: 2,\(\\w+\): \(\\d+\),1)', result='a'),
+        ScriptExample(r'$rsearch(a: 3,\(\\w+\): \(\\d+\),2)', result='3'),
+        ScriptExample(r'$rsearch(a: 4,a: \(?P<n>\\d+\),n)', result='4'),
+        ScriptExample(r'$rsearch(a: none,a\(: \\d+\)?)', result='a'),
+        ScriptExample(r'$rsearch(a: /5,a: \(\\d+\)?/\\d+,1)', result=''),
     ),
     since=Since(comment=N_('`group` parameter added in Picard 3.0')),
 )
@@ -462,15 +402,11 @@ def func_rsearch(parser, text, pattern, group=None):
 `length` is limited to 20 digits.
 If `number` is not a valid integer, it is treated as 0.
 If `length` is negative, no padding is added.
-If `length` is not a valid integer, an empty string is returned.
-
-Examples:
-
-    $num(7,3)
-    => "007"
-
-    $num(12,1)
-    => "12\""""
+If `length` is not a valid integer, an empty string is returned."""
+    ),
+    examples=(
+        ScriptExample('$num(7,3)', result='007'),
+        ScriptExample('$num(12,1)', result='12'),
     ),
 )
 def func_num(parser, text, length):
@@ -493,15 +429,9 @@ def func_num(parser, text, length):
         """Removes the variable `name`, so it no longer has a value.
 
 Wildcards are supported for some tag families: `performer:*`, `comment:*`, and `lyrics:*`.
-For example, `$unset(performer:*)` unsets all performer tags.
-
-Example:
-
-    $set(a,x)
-    $unset(a)
-    $len(%a%)
-    => "0\""""
+For example, `$unset(performer:*)` unsets all performer tags."""
     ),
+    examples=(ScriptExample('$set(a,x)\n$unset(a)\n$len(%a%)', result='0'),),
 )
 def func_unset(parser, name):
     name = normalize_tagname(name)
@@ -543,16 +473,14 @@ def func_delete(parser, name):
 If `value` is empty, the variable is unset (same as `$unset(name)`).
 
 To create a variable that can be used in file naming but will not be written as a tag, start its name with an underscore.
-For example, `%something%` creates a "something" tag, but `%_something%` does not.
-
-Example:
-
-An empty value unsets the variable.
-
-    $set(a,x)
-    $set(a,)
-    $len(%a%)
-    => "0\""""
+For example, `%something%` creates a "something" tag, but `%_something%` does not."""
+    ),
+    examples=(
+        ScriptExample(
+            '$set(a,x)\n$set(a,)\n$len(%a%)',
+            result='0',
+            description=N_('An empty value unsets the variable.'),
+        ),
     ),
 )
 def func_set(parser, name, value):
@@ -570,15 +498,9 @@ def func_set(parser, name, value):
     documentation=N_(
         """Sets the variable `name` to `value` as a multi-value tag.
 
-The text in `value` is split using `separator` (or "; " if not given), so you can work on a multi-value as plain text and then store it back as separate values.
-
-Example:
-
-    $set(test,A; B)
-    $setmulti(test,$lower(%test%))
-    $getmulti(%test%,1)
-    => "b\""""
+The text in `value` is split using `separator` (or "; " if not given), so you can work on a multi-value as plain text and then store it back as separate values."""
     ),
+    examples=(ScriptExample('$set(test,A; B)\n$setmulti(test,$lower(%test%))\n$getmulti(%test%,1)', result='b'),),
     since='1.0',
 )
 def func_setmulti(parser, name, value, separator=MULTI_VALUED_JOINER):
@@ -593,16 +515,14 @@ def func_setmulti(parser, name, value, separator=MULTI_VALUED_JOINER):
         """Returns the value of the variable `name`. This is the same as writing `%name%`.
 
 If `name` does not exist, an empty string is returned.
-If `name` contains another variable (for example `%other%`), that variable's value is used as the name to look up.
-
-Example:
-
-`%a%` is `b`, so this returns the value of the variable `b`.
-
-    $set(a,b)
-    $set(b,c)
-    $get(%a%)
-    => "c\""""
+If `name` contains another variable (for example `%other%`), that variable's value is used as the name to look up."""
+    ),
+    examples=(
+        ScriptExample(
+            '$set(a,b)\n$set(b,c)\n$get(%a%)',
+            result='c',
+            description=N_('`%a%` is `b`, so this returns the value of the variable `b`.'),
+        ),
     ),
 )
 def func_get(parser, name):
@@ -620,13 +540,15 @@ def func_get(parser, name):
 Values that exist only in the file's original tags are ignored.
 
 This is useful when you need to know whether MusicBrainz (or a script) actually provided a value.
-If a file is matched to a track, `%name%` may still return a value from the file's existing tags even when MusicBrainz did not provide one.
-
-Example:
-
-Set the composer from other fields only if MusicBrainz did not provide one, regardless of what composer tag the file originally had.
-
-    $if($get_new(composer),,$set(composer,$if2(%lyricist%,%writer%,%arranger%)))"""
+If a file is matched to a track, `%name%` may still return a value from the file's existing tags even when MusicBrainz did not provide one."""
+    ),
+    examples=(
+        ScriptExample(
+            '$if($get_new(composer),,$set(composer,$if2(%lyricist%,%writer%,%arranger%)))',
+            description=N_(
+                'Set the composer from other fields only if MusicBrainz did not provide one, regardless of what composer tag the file originally had.'
+            ),
+        ),
     ),
     since='3.0',
 )
@@ -644,12 +566,9 @@ def func_get_new(parser, name):
 
 Values from MusicBrainz or from scripts are ignored.
 
-This is useful when you want to use the file's existing tag value, no matter what MusicBrainz provided.
-
-Example:
-
-    $set(original_artist,$get_original(artist))"""
+This is useful when you want to use the file's existing tag value, no matter what MusicBrainz provided."""
     ),
+    examples=(ScriptExample('$set(original_artist,$get_original(artist))'),),
     since='3.0',
 )
 def func_get_original(parser, name):
@@ -664,15 +583,9 @@ def func_get_original(parser, name):
     documentation=N_(
         """Copies the value of variable `old` to variable `new`.
 
-Unlike `$set(new,%old%)`, this keeps multi-value tags as separate values instead of flattening them into one string.
-
-Example:
-
-    $setmulti(a,x; y)
-    $copy(b,a)
-    $lenmulti(%b%)
-    => "2\""""
+Unlike `$set(new,%old%)`, this keeps multi-value tags as separate values instead of flattening them into one string."""
     ),
+    examples=(ScriptExample('$setmulti(a,x; y)\n$copy(b,a)\n$lenmulti(%b%)', result='2'),),
     since='0.9',
 )
 def func_copy(parser, new, old):
@@ -692,23 +605,15 @@ def func_copy(parser, new, old):
 The values from `old` are added to the end of `new`, and duplicates are removed while keeping the original order.
 Like `$copy`, this keeps multi-value tags as separate values. Both `new` and `old` are handled as multi-value variables.
 
-If `keep_duplicates` is set to any non-empty value (including "0"), duplicates are kept.
-
-Examples:
-
-    $setmulti(a,x; y)
-    $setmulti(b,y; z)
-    $copymerge(a,b)
-    %a%
-    => "x; y; z"
-
-Keep the duplicates.
-
-    $setmulti(a,x; y)
-    $setmulti(b,y; z)
-    $copymerge(a,b,1)
-    %a%
-    => "x; y; y; z\""""
+If `keep_duplicates` is set to any non-empty value (including "0"), duplicates are kept."""
+    ),
+    examples=(
+        ScriptExample('$setmulti(a,x; y)\n$setmulti(b,y; z)\n$copymerge(a,b)\n%a%', result='x; y; z'),
+        ScriptExample(
+            '$setmulti(a,x; y)\n$setmulti(b,y; z)\n$copymerge(a,b,1)\n%a%',
+            result='x; y; y; z',
+            description=N_('Keep the duplicates.'),
+        ),
     ),
     since='1.0',
 )
@@ -731,15 +636,11 @@ The optional second parameter `characters` specifies the characters to trim inst
 Each of them is removed from both ends of `text`, whatever their order in `characters`.
 
 If `characters` is not given, whitespace is removed.
-Whitespace includes spaces, tabs, line breaks, and other Unicode whitespace characters.
-
-Examples:
-
-    $trim(  a )
-    => "a"
-
-    $trim(--a-,-)
-    => "a\""""
+Whitespace includes spaces, tabs, line breaks, and other Unicode whitespace characters."""
+    ),
+    examples=(
+        ScriptExample('$trim(  a )', result='a'),
+        ScriptExample('$trim(--a-,-)', result='a'),
     ),
 )
 def func_trim(parser, text, characters=None):
@@ -756,15 +657,9 @@ def func_trim(parser, text, characters=None):
         """Adds numbers together.
 
 Can be used with two or more arguments.
-If any argument is not a valid integer, an empty string is returned.
-
-Example:
-
-This is `1 + 2 + 3`.
-
-    $add(1,2,3)
-    => "6\""""
+If any argument is not a valid integer, an empty string is returned."""
     ),
+    examples=(ScriptExample('$add(1,2,3)', result='6', description=N_('This is `1 + 2 + 3`.')),),
 )
 def func_add(parser, x, y, *args):
     try:
@@ -780,15 +675,9 @@ def func_add(parser, x, y, *args):
         """Subtracts numbers in order.
 
 Can be used with two or more arguments.
-If any argument is not a valid integer, an empty string is returned.
-
-Example:
-
-This is `10 - 3 - 2`.
-
-    $sub(10,3,2)
-    => "5\""""
+If any argument is not a valid integer, an empty string is returned."""
     ),
+    examples=(ScriptExample('$sub(10,3,2)', result='5', description=N_('This is `10 - 3 - 2`.')),),
 )
 def func_sub(parser, x, y, *args):
     try:
@@ -804,15 +693,9 @@ def func_sub(parser, x, y, *args):
         """Divides numbers in order and returns the integer result (rounded down).
 
 Can be used with two or more arguments.
-If any argument is not a valid integer, or if you divide by zero, an empty string is returned.
-
-Example:
-
-This is `(10 / 3) / 2`, so `3 / 2`.
-
-    $div(10,3,2)
-    => "1\""""
+If any argument is not a valid integer, or if you divide by zero, an empty string is returned."""
     ),
+    examples=(ScriptExample('$div(10,3,2)', result='1', description=N_('This is `(10 / 3) / 2`, so `3 / 2`.')),),
 )
 def func_div(parser, x, y, *args):
     try:
@@ -830,15 +713,9 @@ def func_div(parser, x, y, *args):
         """Returns the remainder after dividing numbers in order.
 
 Can be used with two or more arguments.
-If any argument is not a valid integer, or if you divide by zero, an empty string is returned.
-
-Example:
-
-This is `((34 % 20) % 6)`, so `14 % 6`.
-
-    $mod(34,20,6)
-    => "2\""""
+If any argument is not a valid integer, or if you divide by zero, an empty string is returned."""
     ),
+    examples=(ScriptExample('$mod(34,20,6)', result='2', description=N_("This is `((34 % 20) % 6)`, so `14 % 6`.")),),
 )
 def func_mod(parser, x, y, *args):
     try:
@@ -854,15 +731,9 @@ def func_mod(parser, x, y, *args):
         """Multiplies numbers together.
 
 Can be used with two or more arguments.
-If any argument is not a valid integer, an empty string is returned.
-
-Example:
-
-This is `2 * 3 * 4`.
-
-    $mul(2,3,4)
-    => "24\""""
+If any argument is not a valid integer, an empty string is returned."""
     ),
+    examples=(ScriptExample('$mul(2,3,4)', result='24', description=N_('This is `2 * 3 * 4`.')),),
 )
 def func_mul(parser, x, y, *args):
     try:
@@ -877,15 +748,11 @@ def func_mul(parser, x, y, *args):
     documentation=N_(
         """Returns true (1) if any argument is not empty. Otherwise returns an empty string.
 
-Can be used with two or more arguments.
-
-Examples:
-
-    $or(,0)
-    => "1"
-
-    $or(,)
-    => "\""""
+Can be used with two or more arguments."""
+    ),
+    examples=(
+        ScriptExample('$or(,0)', result='1'),
+        ScriptExample('$or(,)', result=''),
     ),
 )
 def func_or(parser, x, y, *args):
@@ -901,15 +768,11 @@ def func_or(parser, x, y, *args):
     documentation=N_(
         """Returns true (1) if all arguments are not empty. Otherwise returns an empty string.
 
-Can be used with two or more arguments.
-
-Examples:
-
-    $and(a,0)
-    => "1"
-
-    $and(a,)
-    => "\""""
+Can be used with two or more arguments."""
+    ),
+    examples=(
+        ScriptExample('$and(a,0)', result='1'),
+        ScriptExample('$and(a,)', result=''),
     ),
 )
 def func_and(parser, x, y, *args):
@@ -922,20 +785,10 @@ def func_and(parser, x, y, *args):
 @script_function(
     category=Category.CONDITIONAL,
     signature=N_("$not(x)"),
-    documentation=N_(
-        """Returns true (1) if `x` is empty. Otherwise returns an empty string.
-
-Examples:
-
-Only an empty value is false: `0` is not empty.
-
-    $not(0)
-    => ""
-
-A variable which is not set is empty.
-
-    $not(%a%)
-    => "1\""""
+    documentation=N_("Returns true (1) if `x` is empty. Otherwise returns an empty string."),
+    examples=(
+        ScriptExample('$not(0)', result='', description=N_('Only an empty value is false: `0` is not empty.')),
+        ScriptExample('$not(%a%)', result='1', description=N_('A variable which is not set is empty.')),
     ),
 )
 def func_not(parser, x):
@@ -948,18 +801,10 @@ def func_not(parser, x):
 @script_function(
     category=Category.CONDITIONAL,
     signature=N_("$eq(x,y)"),
-    documentation=N_(
-        """Returns true (1) if `x` is exactly equal to `y`. Otherwise returns an empty string.
-
-Examples:
-
-    $eq(a,a)
-    => "1"
-
-The comparison is case-sensitive.
-
-    $eq(a,A)
-    => "\""""
+    documentation=N_("Returns true (1) if `x` is exactly equal to `y`. Otherwise returns an empty string."),
+    examples=(
+        ScriptExample('$eq(a,a)', result='1'),
+        ScriptExample('$eq(a,A)', result='', description=N_('The comparison is case-sensitive.')),
     ),
 )
 def func_eq(parser, x, y):
@@ -972,18 +817,10 @@ def func_eq(parser, x, y):
 @script_function(
     category=Category.CONDITIONAL,
     signature=N_("$ne(x,y)"),
-    documentation=N_(
-        """Returns true (1) if `x` is not equal to `y`. Otherwise returns an empty string.
-
-Examples:
-
-The comparison is case-sensitive.
-
-    $ne(a,A)
-    => "1"
-
-    $ne(a,a)
-    => "\""""
+    documentation=N_("Returns true (1) if `x` is not equal to `y`. Otherwise returns an empty string."),
+    examples=(
+        ScriptExample('$ne(a,A)', result='1', description=N_('The comparison is case-sensitive.')),
+        ScriptExample('$ne(a,a)', result=''),
     ),
 )
 def func_ne(parser, x, y):
@@ -1040,17 +877,11 @@ def _cmp(op, x, y, _type):
 - `nocase`: compare as text (case-insensitive)
 - `auto` (default): try `int`, then `float`, then `text`
 
-If `type` is unknown, or if `int`/`float` is requested but a value cannot be converted, the result is false (empty string).
-
-Examples:
-
-    $lt(2,10)
-    => "1"
-
-Compare as text: "10" is before "2".
-
-    $lt(2,10,text)
-    => "\""""
+If `type` is unknown, or if `int`/`float` is requested but a value cannot be converted, the result is false (empty string)."""
+    ),
+    examples=(
+        ScriptExample('$lt(2,10)', result='1'),
+        ScriptExample('$lt(2,10,text)', result='', description=N_('Compare as text: "10" is before "2".')),
     ),
 )
 def func_lt(parser, x, y, _type=None):
@@ -1071,17 +902,11 @@ def func_lt(parser, x, y, _type=None):
 - `nocase`: compare as text (case-insensitive)
 - `auto` (default): try `int`, then `float`, then `text`
 
-If `type` is unknown, or if `int`/`float` is requested but a value cannot be converted, the result is false (empty string).
-
-Examples:
-
-    $lte(2,10)
-    => "1"
-
-Compare as text: "10" is before "2".
-
-    $lte(2,10,text)
-    => "\""""
+If `type` is unknown, or if `int`/`float` is requested but a value cannot be converted, the result is false (empty string)."""
+    ),
+    examples=(
+        ScriptExample('$lte(2,10)', result='1'),
+        ScriptExample('$lte(2,10,text)', result='', description=N_('Compare as text: "10" is before "2".')),
     ),
 )
 def func_lte(parser, x, y, _type=None):
@@ -1102,17 +927,11 @@ def func_lte(parser, x, y, _type=None):
 - `nocase`: compare as text (case-insensitive)
 - `auto` (default): try `int`, then `float`, then `text`
 
-If `type` is unknown, or if `int`/`float` is requested but a value cannot be converted, the result is false (empty string).
-
-Examples:
-
-    $gt(10,9)
-    => "1"
-
-Compare as text: "10" is before "9".
-
-    $gt(10,9,text)
-    => "\""""
+If `type` is unknown, or if `int`/`float` is requested but a value cannot be converted, the result is false (empty string)."""
+    ),
+    examples=(
+        ScriptExample('$gt(10,9)', result='1'),
+        ScriptExample('$gt(10,9,text)', result='', description=N_('Compare as text: "10" is before "9".')),
     ),
 )
 def func_gt(parser, x, y, _type=None):
@@ -1133,17 +952,11 @@ def func_gt(parser, x, y, _type=None):
 - `nocase`: compare as text (case-insensitive)
 - `auto` (default): try `int`, then `float`, then `text`
 
-If `type` is unknown, or if `int`/`float` is requested but a value cannot be converted, the result is false (empty string).
-
-Examples:
-
-Compare as text, ignoring case.
-
-    $gte(a,A,nocase)
-    => "1"
-
-    $gte(a,B,nocase)
-    => "\""""
+If `type` is unknown, or if `int`/`float` is requested but a value cannot be converted, the result is false (empty string)."""
+    ),
+    examples=(
+        ScriptExample('$gte(a,A,nocase)', result='1', description=N_('Compare as text, ignoring case.')),
+        ScriptExample('$gte(a,B,nocase)', result=''),
     ),
 )
 def func_gte(parser, x, y, _type=None):
@@ -1164,18 +977,10 @@ def func_len(parser, text):
     eval_args=False,
     signature=N_("$lenmulti(multi[,separator])"),
     notes=(NOTE_MULTI,),
-    documentation=N_(
-        """Returns the number of elements in the multi-value `multi`.
-
-Examples:
-
-    $lenmulti(A; B; C)
-    => "3"
-
-A literal value, with `|` as `separator`.
-
-    $lenmulti(a|b|c,|)
-    => "3\""""
+    documentation=N_("""Returns the number of elements in the multi-value `multi`."""),
+    examples=(
+        ScriptExample('$lenmulti(A; B; C)', result='3'),
+        ScriptExample('$lenmulti(a|b|c,|)', result='3', description=EXAMPLE_SEPARATOR),
     ),
 )
 def func_lenmulti(parser, multi, separator=MULTI_VALUED_JOINER):
@@ -1193,28 +998,20 @@ You can use a regular expression in the form `/pattern/flags`. `flags` is option
 Currently the only supported flag is `i` (ignore case).
 
 For example, `$performer(/^guitars?\\$/i)` matches "guitar" or "Guitars", but not "bass guitar".
-In a script, `$` must be escaped as `\\$`.
-
-Examples:
-
-Without slashes, `pattern` matches anywhere in the performance type.
-
-    $set(performer:guitar,A)
-    $set(performer:bass guitar,B)
-    $performer(guitar)
-    => "A, B"
-
-A regular expression can match the whole performance type: "bass guitar" is ignored.
-
-    $set(performer:guitar,A)
-    $set(performer:bass guitar,B)
-    $performer(/^guitars?\\$/i)
-    => "A"
-
-    $set(performer:guitar,A)
-    $set(performer:bass guitar,B)
-    $performer(guitar,; )
-    => "A; B\""""
+In a script, `$` must be escaped as `\\$`."""
+    ),
+    examples=(
+        ScriptExample(
+            '$set(performer:guitar,A)\n$set(performer:bass guitar,B)\n$performer(guitar)',
+            result='A, B',
+            description=N_('Without slashes, `pattern` matches anywhere in the performance type.'),
+        ),
+        ScriptExample(
+            '$set(performer:guitar,A)\n$set(performer:bass guitar,B)\n$performer(/^guitars?\\$/i)',
+            result='A',
+            description=N_('A regular expression can match the whole performance type: "bass guitar" is ignored.'),
+        ),
+        ScriptExample('$set(performer:guitar,A)\n$set(performer:bass guitar,B)\n$performer(guitar,; )', result='A; B'),
     ),
     since='0.10',
 )
@@ -1279,18 +1076,12 @@ def func_is_complete(parser):
         """Returns the first character of `text`, converted to upper case if it is a letter.
 
 If `text` is empty or its first character is not a letter, `nonalpha` is returned instead.
-If `nonalpha` is not given, "#" is used.
-
-Examples:
-
-    $firstalphachar(abc)
-    => "A"
-
-    $firstalphachar(1abc)
-    => "#"
-
-    $firstalphachar(1abc,0)
-    => "0\""""
+If `nonalpha` is not given, "#" is used."""
+    ),
+    examples=(
+        ScriptExample('$firstalphachar(abc)', result='A'),
+        ScriptExample('$firstalphachar(1abc)', result='#'),
+        ScriptExample('$firstalphachar(1abc,0)', result='0'),
     ),
     since='0.12',
 )
@@ -1310,13 +1101,9 @@ def func_firstalphachar(parser, text, nonalpha="#"):
     documentation=N_(
         """Returns the first letter of each word in `text`.
 
-Only alphabetic characters are kept.
-
-Example:
-
-    $initials(ab cd ef)
-    => "ace\""""
+Only alphabetic characters are kept."""
     ),
+    examples=(ScriptExample('$initials(ab cd ef)', result='ace'),),
     since='0.12',
 )
 def func_initials(parser, text):
@@ -1331,15 +1118,11 @@ def func_initials(parser, text):
 
 If `length` is positive, the result is taken from the beginning of `text`.
 If `length` is negative, that many characters are removed from the end, and any cut-off word at the new end is also removed.
-If `length` is not a valid integer, an empty string is returned.
-
-Examples:
-
-    $firstwords(ab cd ef,5)
-    => "ab cd"
-
-    $firstwords(ab cd ef,4)
-    => "ab\""""
+If `length` is not a valid integer, an empty string is returned."""
+    ),
+    examples=(
+        ScriptExample('$firstwords(ab cd ef,5)', result='ab cd'),
+        ScriptExample('$firstwords(ab cd ef,4)', result='ab'),
     ),
     since='0.12',
 )
@@ -1391,15 +1174,11 @@ def func_endswith(parser, text, suffix):
 
 Any spaces at the end of the result are removed.
 If `length` is negative, that many characters are removed from the end instead.
-If `length` is not a valid integer, `text` is returned unchanged.
-
-Examples:
-
-    $truncate(abcdef,3)
-    => "abc"
-
-    $truncate(ab cd,3)
-    => "ab\""""
+If `length` is not a valid integer, `text` is returned unchanged."""
+    ),
+    examples=(
+        ScriptExample('$truncate(abcdef,3)', result='abc'),
+        ScriptExample('$truncate(ab cd,3)', result='ab'),
     ),
     since='0.12',
 )
@@ -1420,13 +1199,9 @@ def func_truncate(parser, text, length):
 If `text` starts with one of the listed prefixes followed by a space, that prefix is moved to the end (for example, "The Artist" becomes "Artist, The").
 Matching is case-sensitive.
 If no prefixes are given, "A" and "The" are used by default.
-Leading and trailing whitespace is removed from `text`.
-
-Example:
-
-    $swapprefix(a b,a,c)
-    => "b, a\""""
+Leading and trailing whitespace is removed from `text`."""
     ),
+    examples=(ScriptExample('$swapprefix(a b,a,c)', result='b, a'),),
     since=Since('1.3', N_('previously as a plugin since Picard 0.13')),
 )
 def func_swapprefix(parser, text, *prefixes):
@@ -1447,13 +1222,9 @@ def func_swapprefix(parser, text, *prefixes):
 If `text` starts with one of the listed prefixes followed by a space, that prefix is removed.
 Matching is case-sensitive.
 If no prefixes are given, "A" and "The" are used by default.
-Leading and trailing whitespace is removed from `text`.
-
-Example:
-
-    $delprefix(a b,a,c)
-    => "b\""""
+Leading and trailing whitespace is removed from `text`."""
     ),
+    examples=(ScriptExample('$delprefix(a b,a,c)', result='b'),),
     since='1.3',
 )
 def func_delprefix(parser, text, *prefixes):
@@ -1488,15 +1259,11 @@ def _delete_prefix(parser, text, *prefixes):
         """Returns true (1) if `x` is equal to any one of `a1`, `a2`, and so on. Otherwise returns an empty string.
 
 This is the same as checking equality against each value with `$or($eq(x,a1),$eq(x,a2),…)`.
-If no comparison values are given, the result is false (empty string).
-
-Examples:
-
-    $eq_any(a,b,a)
-    => "1"
-
-    $eq_any(a,b,c)
-    => "\""""
+If no comparison values are given, the result is false (empty string)."""
+    ),
+    examples=(
+        ScriptExample('$eq_any(a,b,a)', result='1'),
+        ScriptExample('$eq_any(a,b,c)', result=''),
     ),
 )
 def func_eq_any(parser, x, *args):
@@ -1511,15 +1278,11 @@ def func_eq_any(parser, x, *args):
         """Returns true (1) if `x` is not equal to any of `a1`, `a2`, and so on. Otherwise returns an empty string.
 
 This is the same as checking inequality against each value with `$and($ne(x,a1),$ne(x,a2),…)`.
-If no comparison values are given, the result is true (1).
-
-Examples:
-
-    $ne_all(a,b,c)
-    => "1"
-
-    $ne_all(a,b,a)
-    => "\""""
+If no comparison values are given, the result is true (1)."""
+    ),
+    examples=(
+        ScriptExample('$ne_all(a,b,c)', result='1'),
+        ScriptExample('$ne_all(a,b,a)', result=''),
     ),
 )
 def func_ne_all(parser, x, *args):
@@ -1534,15 +1297,11 @@ def func_ne_all(parser, x, *args):
         """Returns true (1) if `x` is equal to every value (`a1`, `a2`, and so on). Otherwise returns an empty string.
 
 This is the same as checking equality against each value with `$and($eq(x,a1),$eq(x,a2),…)`.
-If no comparison values are given, the result is true (1).
-
-Examples:
-
-    $eq_all(a,a,a)
-    => "1"
-
-    $eq_all(a,a,b)
-    => "\""""
+If no comparison values are given, the result is true (1)."""
+    ),
+    examples=(
+        ScriptExample('$eq_all(a,a,a)', result='1'),
+        ScriptExample('$eq_all(a,a,b)', result=''),
     ),
 )
 def func_eq_all(parser, x, *args):
@@ -1559,15 +1318,11 @@ def func_eq_all(parser, x, *args):
         """Returns true (1) if `x` is different from at least one of `a1`, `a2`, and so on. Otherwise returns an empty string.
 
 This is the same as checking inequality against each value with `$or($ne(x,a1),$ne(x,a2),…)`.
-If no comparison values are given, the result is false (empty string).
-
-Examples:
-
-    $ne_any(a,a,b)
-    => "1"
-
-    $ne_any(a,a,a)
-    => "\""""
+If no comparison values are given, the result is false (empty string)."""
+    ),
+    examples=(
+        ScriptExample('$ne_any(a,a,b)', result='1'),
+        ScriptExample('$ne_any(a,a,a)', result=''),
     ),
 )
 def func_ne_any(parser, x, *args):
@@ -1580,14 +1335,11 @@ def func_ne_any(parser, x, *args):
     documentation=N_(
         """Returns `text` with the first letter of every word capitalized.
 
-Other characters are left unchanged.
-
-Examples:
-
-    $title(aBc deF ghi)
-    => "ABc DeF Ghi"
-
-    $set(album,$title(%album%))"""
+Other characters are left unchanged."""
+    ),
+    examples=(
+        ScriptExample('$title(aBc deF ghi)', result='ABc DeF Ghi'),
+        ScriptExample('$set(album,$title(%album%))'),
     ),
     since='2.1',
 )
@@ -1632,15 +1384,11 @@ def func_is_video(parser):
 Positions start at 0. If `needle` is not found, an empty string is returned.
 If `needle` is empty, 0 is returned.
 
-Note: before Picard 2.3.2, this function returned "-1" when `needle` was not found.
-
-Examples:
-
-    $find(abcd,c)
-    => "2"
-
-    $find(abcd,x)
-    => "\""""
+Note: before Picard 2.3.2, this function returned "-1" when `needle` was not found."""
+    ),
+    examples=(
+        ScriptExample('$find(abcd,c)', result='2'),
+        ScriptExample('$find(abcd,x)', result=''),
     ),
     since='2.3',
 )
@@ -1667,15 +1415,11 @@ def func_reverse(parser, text):
         """Returns part of `text` from index `start` up to (but not including) index `end`.
 
 Indexes start at 0. Negative numbers count from the end of the string.
-If `start` or `end` is missing, empty, or not a valid integer, that end of the range defaults to the start or end of the string respectively.
-
-Examples:
-
-    $substr(abcdef,1,3)
-    => "bc"
-
-    $substr(abcdef,-2)
-    => "ef\""""
+If `start` or `end` is missing, empty, or not a valid integer, that end of the range defaults to the start or end of the string respectively."""
+    ),
+    examples=(
+        ScriptExample('$substr(abcdef,1,3)', result='bc'),
+        ScriptExample('$substr(abcdef,-2)', result='ef'),
     ),
 )
 def func_substr(parser, text, start_index, end_index=None):
@@ -1699,20 +1443,12 @@ def func_substr(parser, text, start_index, end_index=None):
         """Returns the element at position `index` from the multi-value `multi`.
 
 Indexes start at 0. Negative numbers count from the end of the list.
-If `index` is missing, empty, not a valid integer, or out of range, an empty string is returned.
-
-Examples:
-
-    $getmulti(a; b; c,1)
-    => "b"
-
-    $getmulti(a; b; c,-1)
-    => "c"
-
-A literal value, with `|` as `separator`.
-
-    $getmulti(a|b|c,1,|)
-    => "b\""""
+If `index` is missing, empty, not a valid integer, or out of range, an empty string is returned."""
+    ),
+    examples=(
+        ScriptExample('$getmulti(a; b; c,1)', result='b'),
+        ScriptExample('$getmulti(a; b; c,-1)', result='c'),
+        ScriptExample('$getmulti(a|b|c,1,|)', result='b', description=EXAMPLE_SEPARATOR),
     ),
 )
 def func_getmulti(parser, multi, item_index, separator=MULTI_VALUED_JOINER):
@@ -1736,19 +1472,11 @@ def func_getmulti(parser, multi, item_index, separator=MULTI_VALUED_JOINER):
 
 Before each run, the current element is stored in `_loop_value` and the current count (starting at 1) is stored in `_loop_count`.
 You can use `%_loop_value%` and `%_loop_count%` inside `code`.
-This function always returns an empty string.
-
-Examples:
-
-    $foreach(a; b,$set(_t,%_t%%_loop_count%%_loop_value%))
-    %_t%
-    => "1a2b"
-
-A literal value, with `|` as `separator`.
-
-    $foreach(a|b,$set(_t,%_t%%_loop_value%),|)
-    %_t%
-    => "ab\""""
+This function always returns an empty string."""
+    ),
+    examples=(
+        ScriptExample('$foreach(a; b,$set(_t,%_t%%_loop_count%%_loop_value%))\n%_t%', result='1a2b'),
+        ScriptExample('$foreach(a|b,$set(_t,%_t%%_loop_value%),|)\n%_t%', result='ab', description=EXAMPLE_SEPARATOR),
     ),
 )
 def func_foreach(parser, multi, loop_code, separator=MULTI_VALUED_JOINER):
@@ -1771,15 +1499,9 @@ def func_foreach(parser, multi, loop_code, separator=MULTI_VALUED_JOINER):
 
 Before each run, the loop count (starting at 1) is stored in `_loop_count`, so you can use `%_loop_count%` inside `code`.
 To prevent accidental infinite loops, the loop stops after 1000 runs.
-This function always returns an empty string.
-
-Example:
-
-    $set(_n,0)
-    $while($lt(%_n%,3),$set(_n,$add(%_n%,1)))
-    %_n%
-    => "3\""""
+This function always returns an empty string."""
     ),
+    examples=(ScriptExample('$set(_n,0)\n$while($lt(%_n%,3),$set(_n,$add(%_n%,1)))\n%_n%', result='3'),),
 )
 def func_while(parser, condition, loop_code):
     if condition and loop_code:
@@ -1803,17 +1525,11 @@ def func_while(parser, condition, loop_code):
 
 Before each run, the current element is stored in `_loop_value` and the current count (starting at 1) is stored in `_loop_count`.
 You can use `%_loop_value%` and `%_loop_count%` inside `code`.
-Empty elements are kept.
-
-Examples:
-
-    $map(a:x; b:y,$upper(%_loop_count%=%_loop_value%))
-    => "1=A:X; 2=B:Y"
-
-A literal value, with `|` as `separator`.
-
-    $map(a|b,$upper(%_loop_value%),|)
-    => "A|B\""""
+Empty elements are kept."""
+    ),
+    examples=(
+        ScriptExample('$map(a:x; b:y,$upper(%_loop_count%=%_loop_value%))', result='1=A:X; 2=B:Y'),
+        ScriptExample('$map(a|b,$upper(%_loop_value%),|)', result='A|B', description=EXAMPLE_SEPARATOR),
     ),
 )
 def func_map(parser, multi, loop_code, separator=MULTI_VALUED_JOINER):
@@ -1833,18 +1549,10 @@ def func_map(parser, multi, loop_code, separator=MULTI_VALUED_JOINER):
     eval_args=False,
     signature=N_("$join(multi,text[,separator])"),
     notes=(NOTE_MULTI,),
-    documentation=N_(
-        """Joins all elements in `multi` into a single string, placing `text` between each element.
-
-Examples:
-
-    $join(a; b; c,-)
-    => "a-b-c"
-
-A literal value, with `|` as `separator`.
-
-    $join(a|b|c,-,|)
-    => "a-b-c\""""
+    documentation=N_("Joins all elements in `multi` into a single string, placing `text` between each element."),
+    examples=(
+        ScriptExample('$join(a; b; c,-)', result='a-b-c'),
+        ScriptExample('$join(a|b|c,-,|)', result='a-b-c', description=EXAMPLE_SEPARATOR),
     ),
 )
 def func_join(parser, multi, join_phrase, separator=MULTI_VALUED_JOINER):
@@ -1865,22 +1573,12 @@ Indexes start at 0. Negative numbers count from the end of the list.
 If `start` or `end` is missing, empty, or not a valid integer, that end of the range defaults to the start or end of the list respectively.
 
 The following examples return all the artists in `%artists%` except the first
-(and the last one for the second example), which can be used to create a "feat." list.
-
-Examples:
-
-    $setmulti(artists,A; B; C; D)
-    $slice(%artists%,1)
-    => "B; C; D"
-
-    $setmulti(artists,A; B; C; D)
-    $slice(%artists%,1,-1)
-    => "B; C"
-
-A literal value, with `|` as `separator`.
-
-    $slice(a|b|c|d,1,3,|)
-    => "b|c\""""
+(and the last one for the second example), which can be used to create a "feat." list."""
+    ),
+    examples=(
+        ScriptExample('$setmulti(artists,A; B; C; D)\n$slice(%artists%,1)', result='B; C; D'),
+        ScriptExample('$setmulti(artists,A; B; C; D)\n$slice(%artists%,1,-1)', result='B; C'),
+        ScriptExample('$slice(a|b|c|d,1,3,|)', result='b|c', description=EXAMPLE_SEPARATOR),
     ),
 )
 def func_slice(parser, multi, start_index, end_index=None, separator=MULTI_VALUED_JOINER):
@@ -1910,13 +1608,13 @@ Note: Platform-specific formatting codes should be avoided to help ensure the
 portability of scripts across the different platforms. These codes include:
 remove zero-padding (e.g. `%-d` and `%-m` on Linux or macOS, and their
 equivalent `%#d` and `%#m` on Windows); element length specifiers (e.g.
-`%3Y`); and hanging '%' at the end of the format string.
-
-Example:
-
-Returns the current year. The result depends on the current date, so it is not checked.
-
-    $datetime(\\%Y)"""
+`%3Y`); and hanging '%' at the end of the format string."""
+    ),
+    examples=(
+        ScriptExample(
+            r'$datetime(\%Y)',
+            description=N_('Returns the current year. The result depends on the current date, so it is not checked.'),
+        ),
     ),
 )
 def func_datetime(parser, format=None):
@@ -1936,17 +1634,11 @@ def func_datetime(parser, format=None):
     signature=N_("$sortmulti(multi[,separator])"),
     notes=(NOTE_MULTI,),
     documentation=N_(
-        """Returns a copy of the multi-value `multi` with its elements sorted in ascending (alphabetical) order.
-
-Examples:
-
-    $sortmulti(B; A; C)
-    => "A; B; C"
-
-A literal value, with `|` as `separator`.
-
-    $sortmulti(b|c|a,|)
-    => "a|b|c\""""
+        """Returns a copy of the multi-value `multi` with its elements sorted in ascending (alphabetical) order."""
+    ),
+    examples=(
+        ScriptExample('$sortmulti(B; A; C)', result='A; B; C'),
+        ScriptExample('$sortmulti(b|c|a,|)', result='a|b|c', description=EXAMPLE_SEPARATOR),
     ),
 )
 def func_sortmulti(parser, multi, separator=MULTI_VALUED_JOINER):
@@ -1962,17 +1654,11 @@ def func_sortmulti(parser, multi, separator=MULTI_VALUED_JOINER):
     documentation=N_(
         """Returns a copy of the multi-value `multi` with its elements in reverse order.
 
-This can be used with `$sortmulti` to sort in descending order.
-
-Examples:
-
-    $reversemulti($sortmulti(B; A; C))
-    => "C; B; A"
-
-A literal value, with `|` as `separator`.
-
-    $reversemulti(a|b|c,|)
-    => "c|b|a\""""
+This can be used with `$sortmulti` to sort in descending order."""
+    ),
+    examples=(
+        ScriptExample('$reversemulti($sortmulti(B; A; C))', result='C; B; A'),
+        ScriptExample('$reversemulti(a|b|c,|)', result='c|b|a', description=EXAMPLE_SEPARATOR),
     ),
 )
 def func_reversemulti(parser, multi, separator=MULTI_VALUED_JOINER):
@@ -1991,22 +1677,12 @@ def func_reversemulti(parser, multi, separator=MULTI_VALUED_JOINER):
 The result is sorted in ascending order.
 By default, comparisons ignore case. If `case_sensitive` is not empty, comparisons are case-sensitive.
 
-When ignoring case, if values differ only by case, the last one seen is kept.
-
-Examples:
-
-    $setmulti(foo,a; A; B; b; cd; Cd; cD; CD; a; A; b)
-    $unique(%foo%)
-    => "A; CD; b"
-
-    $setmulti(foo,a; A; B; b; a; b; A; B; cd)
-    $unique(%foo%,1)
-    => "A; B; a; b; cd"
-
-A literal value, with `|` as `separator`.
-
-    $unique(a|A|b,,|)
-    => "A|b\""""
+When ignoring case, if values differ only by case, the last one seen is kept."""
+    ),
+    examples=(
+        ScriptExample('$setmulti(foo,a; A; B; b; cd; Cd; cD; CD; a; A; b)\n$unique(%foo%)', result='A; CD; b'),
+        ScriptExample('$setmulti(foo,a; A; B; b; a; b; A; B; cd)\n$unique(%foo%,1)', result='A; B; a; b; cd'),
+        ScriptExample('$unique(a|A|b,,|)', result='A|b', description=EXAMPLE_SEPARATOR),
     ),
 )
 def func_unique(parser, multi, case_sensitive="", separator=MULTI_VALUED_JOINER):
@@ -2023,15 +1699,11 @@ def func_unique(parser, multi, case_sensitive="", separator=MULTI_VALUED_JOINER)
         """Returns the country name for the given two-letter country code. The code is not case-sensitive.
 
 If the code is not recognized, an empty string is returned.
-If `translate` is not empty, the name is translated into Picard's current language.
-
-Examples:
-
-    $countryname(fr)
-    => "France"
-
-    $countryname(xx)
-    => "\""""
+If `translate` is not empty, the name is translated into Picard's current language."""
+    ),
+    examples=(
+        ScriptExample('$countryname(fr)', result='France'),
+        ScriptExample('$countryname(xx)', result=''),
     ),
 )
 def func_countryname(parser, country_code, translate=""):
@@ -2049,15 +1721,11 @@ def func_countryname(parser, country_code, translate=""):
 
 If the code is not recognized, an empty string is returned.
 The returned name is in English.
-If `translate` is not empty, the name is translated into Picard's current language.
-
-Examples:
-
-    $languagename(fra)
-    => "French"
-
-    $languagename(xxx)
-    => "\""""
+If `translate` is not empty, the name is translated into Picard's current language."""
+    ),
+    examples=(
+        ScriptExample('$languagename(fra)', result='French'),
+        ScriptExample('$languagename(xxx)', result=''),
     ),
     since='3.1',
 )
@@ -2100,13 +1768,9 @@ def _split_date(date_to_parse, date_order="ymd"):
         """Returns the year part of `date`.
 
 `date_order` can be `ymd` (default), `mdy`, or `dmy`, where `y` is the year, `m` is the month and `d` is the day of the month. The date is split on any non-digit characters.
-This function does not check whether the date is real. If no year is found, an empty string is returned.
-
-Example:
-
-    $year(2020-02-05)
-    => "2020\""""
+This function does not check whether the date is real. If no year is found, an empty string is returned."""
     ),
+    examples=(ScriptExample('$year(2020-02-05)', result='2020'),),
     since='2.7',
 )
 def func_year(parser, date_to_parse, date_order='ymd'):
@@ -2120,13 +1784,9 @@ def func_year(parser, date_to_parse, date_order='ymd'):
         """Returns the month part of `date`.
 
 `date_order` can be `ymd` (default), `mdy`, or `dmy`, where `y` is the year, `m` is the month and `d` is the day of the month. The date is split on any non-digit characters.
-This function does not check whether the date is real. If no month is found, an empty string is returned.
-
-Example:
-
-    $month(05/02/2020,dmy)
-    => "02\""""
+This function does not check whether the date is real. If no month is found, an empty string is returned."""
     ),
+    examples=(ScriptExample('$month(05/02/2020,dmy)', result='02'),),
     since='2.7',
 )
 def func_month(parser, date_to_parse, date_order='ymd'):
@@ -2140,13 +1800,9 @@ def func_month(parser, date_to_parse, date_order='ymd'):
         """Returns the day part of `date`.
 
 `date_order` can be `ymd` (default), `mdy`, or `dmy`, where `y` is the year, `m` is the month and `d` is the day of the month. The date is split on any non-digit characters.
-This function does not check whether the date is real. If no day is found, an empty string is returned.
-
-Example:
-
-    $day(02/05/2020,mdy)
-    => "05\""""
+This function does not check whether the date is real. If no day is found, an empty string is returned."""
     ),
+    examples=(ScriptExample('$day(02/05/2020,mdy)', result='05'),),
     since='2.7',
 )
 def func_day(parser, date_to_parse, date_order='ymd'):
@@ -2169,19 +1825,19 @@ Note: Platform-specific formatting codes should be avoided to help ensure the
 portability of scripts across the different platforms. These codes include:
 remove zero-padding (e.g. `%-d` and `%-m` on Linux or macOS, and their
 equivalent `%#d` and `%#m` on Windows); element length specifiers (e.g.
-`%3Y`); and hanging '%' at the end of the format string.
-
-Examples:
-
-The date is read as day, month, year.
-
-    $dateformat(05/02/2020,\\%Y-\\%m-\\%d,dmy)
-    => "2020-02-05"
-
-The date is read as month, day, year.
-
-    $dateformat(02-05-2020,\\%d.\\%m.\\%Y,mdy)
-    => "05.02.2020\""""
+`%3Y`); and hanging '%' at the end of the format string."""
+    ),
+    examples=(
+        ScriptExample(
+            r'$dateformat(05/02/2020,\%Y-\%m-\%d,dmy)',
+            result='2020-02-05',
+            description=N_('The date is read as day, month, year.'),
+        ),
+        ScriptExample(
+            r'$dateformat(02-05-2020,\%d.\%m.\%Y,mdy)',
+            result='05.02.2020',
+            description=N_('The date is read as month, day, year.'),
+        ),
     ),
     since='2.7',
 )
@@ -2206,17 +1862,11 @@ def func_dateformat(parser, date_to_parse, date_format=None, date_order='ymd'):
     signature=N_("$is_multi(multi)"),
     notes=(NOTE_MULTI_NO_SEPARATOR,),
     documentation=N_(
-        """Returns true (1) if `multi` is a multi-value with more than one element. Otherwise returns an empty string.
-
-Examples:
-
-    $setmulti(artists,A; B)
-    $is_multi(%artists%)
-    => "1"
-
-    $setmulti(artists,A)
-    $is_multi(%artists%)
-    => "\""""
+        """Returns true (1) if `multi` is a multi-value with more than one element. Otherwise returns an empty string."""
+    ),
+    examples=(
+        ScriptExample('$setmulti(artists,A; B)\n$is_multi(%artists%)', result='1'),
+        ScriptExample('$setmulti(artists,A)\n$is_multi(%artists%)', result=''),
     ),
     since='2.7',
 )
@@ -2233,16 +1883,14 @@ def func_is_multi(parser, multi):
         """Removes all empty elements from the multi-value variable `name`.
 
 The variable is updated in place, and the function returns an empty string.
-If you want to keep the original variable unchanged, use `$removemulti`.
-
-Example:
-
-Remove the empty element from `test`, which then has three elements.
-
-    $setmulti(test,a; ; b; c)
-    $cleanmulti(test)
-    $lenmulti(%test%)
-    => "3\""""
+If you want to keep the original variable unchanged, use `$removemulti`."""
+    ),
+    examples=(
+        ScriptExample(
+            '$setmulti(test,a; ; b; c)\n$cleanmulti(test)\n$lenmulti(%test%)',
+            result='3',
+            description=N_('Remove the empty element from `test`, which then has three elements.'),
+        ),
     ),
     since='2.8',
 )
@@ -2295,32 +1943,25 @@ If `pattern` is missing or empty, empty elements are removed.
 The pattern can match anywhere in an element; use `^` and `$` to match the whole element.
 Use `(?i)` at the start of the pattern for case-insensitive matching.
 If `pattern` is not a valid regular expression, nothing is removed.
-The original variable is not changed.
-
-Examples:
-
-Remove the empty elements.
-
-    $setmulti(test,a; ; b; AB; c)
-    $removemulti(%test%)
-    => "a; b; AB; c"
-
-Remove the elements which are exactly "a".
-
-    $setmulti(test,a; ; b; AB; c)
-    $removemulti(%test%,^a\\$)
-    => "; b; AB; c"
-
-Remove the elements containing "b", ignoring case.
-
-    $setmulti(test,a; ; b; AB; c)
-    $removemulti(%test%,\\(?i\\)b)
-    => "a; ; c"
-
-A literal value, with `|` as `separator`.
-
-    $removemulti(a|b|c,^b\\$,|)
-    => "a|c\""""
+The original variable is not changed."""
+    ),
+    examples=(
+        ScriptExample(
+            '$setmulti(test,a; ; b; AB; c)\n$removemulti(%test%)',
+            result='a; b; AB; c',
+            description=N_("Remove the empty elements."),
+        ),
+        ScriptExample(
+            '$setmulti(test,a; ; b; AB; c)\n$removemulti(%test%,^a\\$)',
+            result='; b; AB; c',
+            description=N_("Remove the elements which are exactly \"a\"."),
+        ),
+        ScriptExample(
+            '$setmulti(test,a; ; b; AB; c)\n$removemulti(%test%,\\(?i\\)b)',
+            result='a; ; c',
+            description=N_("Remove the elements containing \"b\", ignoring case."),
+        ),
+        ScriptExample(r'$removemulti(a|b|c,^b\$,|)', result='a|c', description=EXAMPLE_SEPARATOR),
     ),
     since='3.1',
 )
@@ -2341,26 +1982,20 @@ def func_removemulti(parser, multi, pattern=None, separator=MULTI_VALUED_JOINER)
 The pattern can match anywhere in an element; use `^` and `$` to match the whole element.
 Use `(?i)` at the start of the pattern for case-insensitive matching.
 If `pattern` is empty or not a valid regular expression, everything is kept.
-The original variable is not changed.
-
-Examples:
-
-Keep only the elements which are exactly "a" or "b".
-
-    $setmulti(test,a; b; ab; c)
-    $keepmulti(%test%,^\\(a|b\\)\\$)
-    => "a; b"
-
-Keep only the elements containing "a".
-
-    $setmulti(test,a; b; ab; c)
-    $keepmulti(%test%,a)
-    => "a; ab"
-
-A literal value, with `|` as `separator`.
-
-    $keepmulti(a|b|c,^b\\$,|)
-    => "b\""""
+The original variable is not changed."""
+    ),
+    examples=(
+        ScriptExample(
+            '$setmulti(test,a; b; ab; c)\n$keepmulti(%test%,^\\(a|b\\)\\$)',
+            result='a; b',
+            description=N_("Keep only the elements which are exactly \"a\" or \"b\"."),
+        ),
+        ScriptExample(
+            '$setmulti(test,a; b; ab; c)\n$keepmulti(%test%,a)',
+            result='a; ab',
+            description=N_("Keep only the elements containing \"a\"."),
+        ),
+        ScriptExample(r'$keepmulti(a|b|c,^b\$,|)', result='b', description=EXAMPLE_SEPARATOR),
     ),
     since='3.1',
 )
@@ -2428,15 +2063,11 @@ def _extract(_func, _type, *args):
 
 `type` is required, but you can leave it empty to use `auto`.
 You can pass two or more values. Multi-value arguments are expanded automatically.
-If the values cannot be compared using the requested numeric type, or if `type` is unknown, an empty string is returned.
-
-Examples:
-
-    $min(,2,10)
-    => "2"
-
-    $min(text,2,10)
-    => "10\""""
+If the values cannot be compared using the requested numeric type, or if `type` is unknown, an empty string is returned."""
+    ),
+    examples=(
+        ScriptExample('$min(,2,10)', result='2'),
+        ScriptExample('$min(text,2,10)', result='10'),
     ),
     since='2.9',
 )
@@ -2455,15 +2086,11 @@ def func_min(parser, _type, x, *args):
 
 `type` is required, but you can leave it empty to use `auto`.
 You can pass two or more values. Multi-value arguments are expanded automatically.
-If the values cannot be compared using the requested numeric type, or if `type` is unknown, an empty string is returned.
-
-Examples:
-
-    $max(,2,10)
-    => "10"
-
-    $max(text,2,10)
-    => "2\""""
+If the values cannot be compared using the requested numeric type, or if `type` is unknown, an empty string is returned."""
+    ),
+    examples=(
+        ScriptExample('$max(,2,10)', result='10'),
+        ScriptExample('$max(text,2,10)', result='2'),
     ),
     since='2.9',
 )
