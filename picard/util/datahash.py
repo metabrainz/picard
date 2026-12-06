@@ -112,6 +112,10 @@ class DataHash:
         """The hash value of the data."""
         return self._hash
 
+    @classmethod
+    def get(cls, data_hash: str) -> 'DataHash | None':
+        return cls.__datahashes.get(data_hash)
+
     @property
     def shorthash(self) -> str:
         """A shortened version of the hash for display purposes."""
