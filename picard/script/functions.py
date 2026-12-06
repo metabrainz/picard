@@ -45,6 +45,7 @@ from picard.const.countries import RELEASE_COUNTRIES
 from picard.const.language_names import LANGUAGE_NAMES
 from picard.extension_points.script_functions import (
     ScriptFunctionCategory as Category,
+    Since,
     script_function,
 )
 from picard.i18n import (
@@ -358,10 +359,9 @@ Examples:
 A literal value, with `|` as `separator`.
 
     $inmulti(a|b|c,b,|)
-    => "1"
-
-_Since Picard 1.0_"""
+    => "1\""""
     ),
+    since='1.0',
 )
 def func_inmulti(parser, haystack, needle, separator=MULTI_VALUED_JOINER):
     """Searches for ``needle`` in ``haystack``, supporting a list variable for
@@ -425,10 +425,9 @@ Examples:
     => "a"
 
     $rsearch(a: /5,a: \\(\\\\d+\\)?/\\\\d+,1)
-    => ""
-
-_`group` parameter added in Picard 3.0_"""
+    => "\""""
     ),
+    since=Since(comment=N_('`group` parameter added in Picard 3.0')),
 )
 def func_rsearch(parser, text, pattern, group=None):
     try:
@@ -525,10 +524,9 @@ def func_unset(parser, name):
         """Unsets the variable `name` and marks the tag for deletion.
 
 This is like `$unset(name)`, but it also tells Picard to remove the tag from the file when saving.
-For example, `$delete(genre)` removes the genre tag from the file.
-
-_Since Picard 2.1_"""
+For example, `$delete(genre)` removes the genre tag from the file."""
     ),
+    since='2.1',
 )
 def func_delete(parser, name):
     parser.context.delete(normalize_tagname(name))
@@ -579,10 +577,9 @@ Example:
     $set(test,A; B)
     $setmulti(test,$lower(%test%))
     $getmulti(%test%,1)
-    => "b"
-
-_Since Picard 1.0_"""
+    => "b\""""
     ),
+    since='1.0',
 )
 def func_setmulti(parser, name, value, separator=MULTI_VALUED_JOINER):
     return func_set(parser, name, value.split(separator) if value and separator else value)
@@ -629,10 +626,9 @@ Example:
 
 Set the composer from other fields only if MusicBrainz did not provide one, regardless of what composer tag the file originally had.
 
-    $if($get_new(composer),,$set(composer,$if2(%lyricist%,%writer%,%arranger%)))
-
-_Since Picard 3.0_"""
+    $if($get_new(composer),,$set(composer,$if2(%lyricist%,%writer%,%arranger%)))"""
     ),
+    since='3.0',
 )
 def func_get_new(parser, name):
     """Returns the variable from new (primary/track) metadata only."""
@@ -652,10 +648,9 @@ This is useful when you want to use the file's existing tag value, no matter wha
 
 Example:
 
-    $set(original_artist,$get_original(artist))
-
-_Since Picard 3.0_"""
+    $set(original_artist,$get_original(artist))"""
     ),
+    since='3.0',
 )
 def func_get_original(parser, name):
     """Returns the variable from original (file) metadata only."""
@@ -676,10 +671,9 @@ Example:
     $setmulti(a,x; y)
     $copy(b,a)
     $lenmulti(%b%)
-    => "2"
-
-_Since Picard 0.9_"""
+    => "2\""""
     ),
+    since='0.9',
 )
 def func_copy(parser, new, old):
     new = normalize_tagname(new)
@@ -714,10 +708,9 @@ Keep the duplicates.
     $setmulti(b,y; z)
     $copymerge(a,b,1)
     %a%
-    => "x; y; y; z"
-
-_Since Picard 1.0_"""
+    => "x; y; y; z\""""
     ),
+    since='1.0',
 )
 def func_copymerge(parser, new, old, keep_duplicates=False):
     new = normalize_tagname(new)
@@ -1221,10 +1214,9 @@ A regular expression can match the whole performance type: "bass guitar" is igno
     $set(performer:guitar,A)
     $set(performer:bass guitar,B)
     $performer(guitar,; )
-    => "A; B"
-
-_Since Picard 0.10_"""
+    => "A; B\""""
     ),
+    since='0.10',
 )
 def func_performer(parser, pattern="", join=", "):
     values = []
@@ -1246,10 +1238,9 @@ def func_performer(parser, pattern="", join=", "):
     documentation=N_(
         """Returns the number of tracks in the release that are matched to files.
 
-**Only works in File Naming scripts.**
-
-_Since Picard 0.12_"""
+**Only works in File Naming scripts.**"""
     ),
+    since='0.12',
 )
 def func_matchedtracks(parser):
     # only works in file naming scripts, always returns zero in tagging scripts
@@ -1299,10 +1290,9 @@ Examples:
     => "#"
 
     $firstalphachar(1abc,0)
-    => "0"
-
-_Since Picard 0.12_"""
+    => "0\""""
     ),
+    since='0.12',
 )
 def func_firstalphachar(parser, text, nonalpha="#"):
     if not text:
@@ -1325,10 +1315,9 @@ Only alphabetic characters are kept.
 Example:
 
     $initials(ab cd ef)
-    => "ace"
-
-_Since Picard 0.12_"""
+    => "ace\""""
     ),
+    since='0.12',
 )
 def func_initials(parser, text):
     return ''.join(a[:1] for a in text.split(" ") if a[:1].isalpha())
@@ -1350,10 +1339,9 @@ Examples:
     => "ab cd"
 
     $firstwords(ab cd ef,4)
-    => "ab"
-
-_Since Picard 0.12_"""
+    => "ab\""""
     ),
+    since='0.12',
 )
 def func_firstwords(parser, text, length):
     try:
@@ -1374,11 +1362,8 @@ def func_firstwords(parser, text, length):
 @script_function(
     category=Category.CONDITIONAL,
     signature=N_("$startswith(text,prefix)"),
-    documentation=N_(
-        """Returns true (1) if `text` starts with `prefix`. Otherwise returns an empty string.
-
-_Since Picard 1.4_"""
-    ),
+    documentation=N_("""Returns true (1) if `text` starts with `prefix`. Otherwise returns an empty string."""),
+    since='1.4',
 )
 def func_startswith(parser, text, prefix):
     if text.startswith(prefix):
@@ -1389,11 +1374,8 @@ def func_startswith(parser, text, prefix):
 @script_function(
     category=Category.CONDITIONAL,
     signature=N_("$endswith(text,suffix)"),
-    documentation=N_(
-        """Returns true (1) if `text` ends with `suffix`. Otherwise returns an empty string.
-
-_Since Picard 1.4_"""
-    ),
+    documentation=N_("""Returns true (1) if `text` ends with `suffix`. Otherwise returns an empty string."""),
+    since='1.4',
 )
 def func_endswith(parser, text, suffix):
     if text.endswith(suffix):
@@ -1417,10 +1399,9 @@ Examples:
     => "abc"
 
     $truncate(ab cd,3)
-    => "ab"
-
-_Since Picard 0.12_"""
+    => "ab\""""
     ),
+    since='0.12',
 )
 def func_truncate(parser, text, length):
     try:
@@ -1444,10 +1425,9 @@ Leading and trailing whitespace is removed from `text`.
 Example:
 
     $swapprefix(a b,a,c)
-    => "b, a"
-
-_Since Picard 1.3, previously as a plugin since Picard 0.13_"""
+    => "b, a\""""
     ),
+    since=Since('1.3', N_('previously as a plugin since Picard 0.13')),
 )
 def func_swapprefix(parser, text, *prefixes):
     # Inspired by the swapprefix plugin by Philipp Wolfer.
@@ -1472,10 +1452,9 @@ Leading and trailing whitespace is removed from `text`.
 Example:
 
     $delprefix(a b,a,c)
-    => "b"
-
-_Since Picard 1.3_"""
+    => "b\""""
     ),
+    since='1.3',
 )
 def func_delprefix(parser, text, *prefixes):
     # Inspired by the swapprefix plugin by Philipp Wolfer.
@@ -1608,10 +1587,9 @@ Examples:
     $title(aBc deF ghi)
     => "ABc DeF Ghi"
 
-    $set(album,$title(%album%))
-
-_Since Picard 2.1_"""
+    $set(album,$title(%album%))"""
     ),
+    since='2.1',
 )
 def func_title(parser, text):
     return titlecase(text)
@@ -1620,10 +1598,9 @@ def func_title(parser, text):
 @script_function(
     category=Category.CONDITIONAL,
     documentation=N_(
-        """Returns true (1) if the file being processed is an audio file. Otherwise returns an empty string.
-
-_Since Picard 2.2_"""
+        """Returns true (1) if the file being processed is an audio file. Otherwise returns an empty string."""
     ),
+    since='2.2',
 )
 def func_is_audio(parser):
     if func_is_video(parser) == "1":
@@ -1635,10 +1612,9 @@ def func_is_audio(parser):
 @script_function(
     category=Category.CONDITIONAL,
     documentation=N_(
-        """Returns true (1) if the file being processed is a video file. Otherwise returns an empty string.
-
-_Since Picard 2.2_"""
+        """Returns true (1) if the file being processed is a video file. Otherwise returns an empty string."""
     ),
+    since='2.2',
 )
 def func_is_video(parser):
     if parser.context['~video'] and parser.context['~video'] != '0':
@@ -1664,10 +1640,9 @@ Examples:
     => "2"
 
     $find(abcd,x)
-    => ""
-
-_Since Picard 2.3_"""
+    => "\""""
     ),
+    since='2.3',
 )
 def func_find(parser, haystack, needle):
     index = haystack.find(needle)
@@ -2082,10 +2057,9 @@ Examples:
     => "French"
 
     $languagename(xxx)
-    => ""
-
-_Since Picard 3.1_"""
+    => "\""""
     ),
+    since='3.1',
 )
 def func_languagename(parser, language_code, translate=""):
     name = LANGUAGE_NAMES.get(language_code.strip().lower(), "")
@@ -2131,10 +2105,9 @@ This function does not check whether the date is real. If no year is found, an e
 Example:
 
     $year(2020-02-05)
-    => "2020"
-
-_Since Picard 2.7_"""
+    => "2020\""""
     ),
+    since='2.7',
 )
 def func_year(parser, date_to_parse, date_order='ymd'):
     return _split_date(date_to_parse, date_order).year
@@ -2152,10 +2125,9 @@ This function does not check whether the date is real. If no month is found, an 
 Example:
 
     $month(05/02/2020,dmy)
-    => "02"
-
-_Since Picard 2.7_"""
+    => "02\""""
     ),
+    since='2.7',
 )
 def func_month(parser, date_to_parse, date_order='ymd'):
     return _split_date(date_to_parse, date_order).month
@@ -2173,10 +2145,9 @@ This function does not check whether the date is real. If no day is found, an em
 Example:
 
     $day(02/05/2020,mdy)
-    => "05"
-
-_Since Picard 2.7_"""
+    => "05\""""
     ),
+    since='2.7',
 )
 def func_day(parser, date_to_parse, date_order='ymd'):
     return _split_date(date_to_parse, date_order).day
@@ -2210,10 +2181,9 @@ The date is read as day, month, year.
 The date is read as month, day, year.
 
     $dateformat(02-05-2020,\\%d.\\%m.\\%Y,mdy)
-    => "05.02.2020"
-
-_Since Picard 2.7_"""
+    => "05.02.2020\""""
     ),
+    since='2.7',
 )
 def func_dateformat(parser, date_to_parse, date_format=None, date_order='ymd'):
     # Handle case where format evaluates to ''
@@ -2246,10 +2216,9 @@ Examples:
 
     $setmulti(artists,A)
     $is_multi(%artists%)
-    => ""
-
-_Since Picard 2.7_"""
+    => "\""""
     ),
+    since='2.7',
 )
 def func_is_multi(parser, multi):
     multi_value = MultiValue(parser, multi, MULTI_VALUED_JOINER)
@@ -2273,10 +2242,9 @@ Remove the empty element from `test`, which then has three elements.
     $setmulti(test,a; ; b; c)
     $cleanmulti(test)
     $lenmulti(%test%)
-    => "3"
-
-_Since Picard 2.8_"""
+    => "3\""""
     ),
+    since='2.8',
 )
 def func_cleanmulti(parser, multi):
     name = normalize_tagname(multi)
@@ -2352,10 +2320,9 @@ Remove the elements containing "b", ignoring case.
 A literal value, with `|` as `separator`.
 
     $removemulti(a|b|c,^b\\$,|)
-    => "a|c"
-
-_Since Picard 3.1_"""
+    => "a|c\""""
     ),
+    since='3.1',
 )
 def func_removemulti(parser, multi, pattern=None, separator=MULTI_VALUED_JOINER):
     pattern = pattern.eval(parser) if pattern is not None else ''
@@ -2393,10 +2360,9 @@ Keep only the elements containing "a".
 A literal value, with `|` as `separator`.
 
     $keepmulti(a|b|c,^b\\$,|)
-    => "b"
-
-_Since Picard 3.1_"""
+    => "b\""""
     ),
+    since='3.1',
 )
 def func_keepmulti(parser, multi, pattern, separator=MULTI_VALUED_JOINER):
     return _filter_multi(parser, multi, pattern.eval(parser), separator, keep=True)
@@ -2470,10 +2436,9 @@ Examples:
     => "2"
 
     $min(text,2,10)
-    => "10"
-
-_Since Picard 2.9_"""
+    => "10\""""
     ),
+    since='2.9',
 )
 def func_min(parser, _type, x, *args):
     return _extract(min, _type, x, *args)
@@ -2498,10 +2463,9 @@ Examples:
     => "10"
 
     $max(text,2,10)
-    => "2"
-
-_Since Picard 2.9_"""
+    => "2\""""
     ),
+    since='2.9',
 )
 def func_max(parser, _type, x, *args):
     return _extract(max, _type, x, *args)
