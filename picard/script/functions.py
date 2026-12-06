@@ -275,6 +275,7 @@ An empty or missing separator, or missing `search`/`replace`, returns `multi` un
         ScriptExample('$setmulti(test,a; b; a)\n$replacemulti(%test%,a,x)', result='x; b; x'),
         ScriptExample('$replacemulti(a|b|a,a,x,|)', result='x|b|x', description=EXAMPLE_SEPARATOR),
     ),
+    since='2.6.1',
 )
 def func_replacemulti(parser, multi, search, replace, separator=MULTI_VALUED_JOINER):
     if not multi or not search or replace is None or not separator:
@@ -1421,6 +1422,7 @@ If `start` or `end` is missing, empty, or not a valid integer, that end of the r
         ScriptExample('$substr(abcdef,1,3)', result='bc'),
         ScriptExample('$substr(abcdef,-2)', result='ef'),
     ),
+    since='2.3',
 )
 def func_substr(parser, text, start_index, end_index=None):
     try:
@@ -1450,6 +1452,7 @@ If `index` is missing, empty, not a valid integer, or out of range, an empty str
         ScriptExample('$getmulti(a; b; c,-1)', result='c'),
         ScriptExample('$getmulti(a|b|c,1,|)', result='b', description=EXAMPLE_SEPARATOR),
     ),
+    since='2.3',
 )
 def func_getmulti(parser, multi, item_index, separator=MULTI_VALUED_JOINER):
     if not item_index:
@@ -1478,6 +1481,7 @@ This function always returns an empty string."""
         ScriptExample('$foreach(a; b,$set(_t,%_t%%_loop_count%%_loop_value%))\n%_t%', result='1a2b'),
         ScriptExample('$foreach(a|b,$set(_t,%_t%%_loop_value%),|)\n%_t%', result='ab', description=EXAMPLE_SEPARATOR),
     ),
+    since='2.3',
 )
 def func_foreach(parser, multi, loop_code, separator=MULTI_VALUED_JOINER):
     multi_value = MultiValue(parser, multi, separator)
@@ -1502,6 +1506,7 @@ To prevent accidental infinite loops, the loop stops after 1000 runs.
 This function always returns an empty string."""
     ),
     examples=(ScriptExample('$set(_n,0)\n$while($lt(%_n%,3),$set(_n,$add(%_n%,1)))\n%_n%', result='3'),),
+    since='2.3',
 )
 def func_while(parser, condition, loop_code):
     if condition and loop_code:
@@ -1531,6 +1536,7 @@ Empty elements are kept."""
         ScriptExample('$map(a:x; b:y,$upper(%_loop_count%=%_loop_value%))', result='1=A:X; 2=B:Y'),
         ScriptExample('$map(a|b,$upper(%_loop_value%),|)', result='A|B', description=EXAMPLE_SEPARATOR),
     ),
+    since='2.3',
 )
 def func_map(parser, multi, loop_code, separator=MULTI_VALUED_JOINER):
     multi_value = MultiValue(parser, multi, separator)
@@ -1554,6 +1560,7 @@ def func_map(parser, multi, loop_code, separator=MULTI_VALUED_JOINER):
         ScriptExample('$join(a; b; c,-)', result='a-b-c'),
         ScriptExample('$join(a|b|c,-,|)', result='a-b-c', description=EXAMPLE_SEPARATOR),
     ),
+    since='2.3',
 )
 def func_join(parser, multi, join_phrase, separator=MULTI_VALUED_JOINER):
     join_phrase = str(join_phrase.eval(parser))
@@ -1580,6 +1587,7 @@ The following examples return all the artists in `%artists%` except the first
         ScriptExample('$setmulti(artists,A; B; C; D)\n$slice(%artists%,1,-1)', result='B; C'),
         ScriptExample('$slice(a|b|c|d,1,3,|)', result='b|c', description=EXAMPLE_SEPARATOR),
     ),
+    since='2.3',
 )
 def func_slice(parser, multi, start_index, end_index=None, separator=MULTI_VALUED_JOINER):
     try:
@@ -1616,6 +1624,7 @@ equivalent `%#d` and `%#m` on Windows); element length specifiers (e.g.
             description=N_('Returns the current year. The result depends on the current date, so it is not checked.'),
         ),
     ),
+    since='2.3',
 )
 def func_datetime(parser, format=None):
     # Handle case where format evaluates to ''
@@ -1640,6 +1649,7 @@ def func_datetime(parser, format=None):
         ScriptExample('$sortmulti(B; A; C)', result='A; B; C'),
         ScriptExample('$sortmulti(b|c|a,|)', result='a|b|c', description=EXAMPLE_SEPARATOR),
     ),
+    since='2.3.1',
 )
 def func_sortmulti(parser, multi, separator=MULTI_VALUED_JOINER):
     multi_value = MultiValue(parser, multi, separator)
@@ -1660,6 +1670,7 @@ This can be used with `$sortmulti` to sort in descending order."""
         ScriptExample('$reversemulti($sortmulti(B; A; C))', result='C; B; A'),
         ScriptExample('$reversemulti(a|b|c,|)', result='c|b|a', description=EXAMPLE_SEPARATOR),
     ),
+    since='2.3.1',
 )
 def func_reversemulti(parser, multi, separator=MULTI_VALUED_JOINER):
     multi_value = MultiValue(parser, multi, separator)
@@ -1684,6 +1695,7 @@ When ignoring case, if values differ only by case, the last one seen is kept."""
         ScriptExample('$setmulti(foo,a; A; B; b; a; b; A; B; cd)\n$unique(%foo%,1)', result='A; B; a; b; cd'),
         ScriptExample('$unique(a|A|b,,|)', result='A|b', description=EXAMPLE_SEPARATOR),
     ),
+    since='2.6.1',
 )
 def func_unique(parser, multi, case_sensitive="", separator=MULTI_VALUED_JOINER):
     multi_value = MultiValue(parser, multi, separator)
@@ -1705,6 +1717,7 @@ If `translate` is not empty, the name is translated into Picard's current langua
         ScriptExample('$countryname(fr)', result='France'),
         ScriptExample('$countryname(xx)', result=''),
     ),
+    since='2.7',
 )
 def func_countryname(parser, country_code, translate=""):
     name = RELEASE_COUNTRIES.get(country_code.strip().upper(), "")
