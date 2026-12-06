@@ -126,6 +126,13 @@ class DocTopic(ABC):
         """Return the (identifier, title) of the categories of the entries, none by default."""
         return []
 
+    def html_body(self, entry: DocEntry) -> str | None:
+        """Return the documentation of `entry` as HTML if the topic renders it itself, or None.
+
+        The HTML output renders the Markdown `body` of the entry otherwise.
+        """
+        return None
+
     def select(self, names: Iterable[str] = (), categories: Iterable[str] = ()) -> list[DocEntry]:
         """Return the entries called `names`, or all entries if `names` is empty.
 
@@ -162,6 +169,10 @@ class ScriptFunctionsTopic(DocTopic):
 
     def categories(self) -> list[tuple[str, str]]:
         return [(category.id, category.title) for category in ScriptFunctionCategory]
+
+    def html_body(self, entry: DocEntry) -> str | None:
+        # Same HTML as the script documentation of the GUI, which styles the examples
+        return dict(ext_point_script_functions)[entry.name].html_body()
 
     def normalize_name(self, name: str) -> str:
         # Functions are written with a leading '$' in scripts

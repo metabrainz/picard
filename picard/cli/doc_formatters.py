@@ -59,6 +59,9 @@ HTML_TEMPLATE = """<!DOCTYPE html>
 <title>{title}</title>
 <style>
 code {{ font-family: monospace; }}
+section.entry {{ margin-bottom: 2em; }}
+code.result {{ color: #008b8b; }}
+.origin, .category, .since {{ color: gray; }}
 </style>
 </head>
 <body>
@@ -126,8 +129,18 @@ def render_html(topic: DocTopic, entries: Sequence[DocEntry], output: CliOutput)
     """Render entries as a standalone HTML document."""
     if markdown is None:
         raise DocFormatError("the 'markdown' Python module is required for HTML output")
-    body = markdown(render_markdown(topic, entries, output))
-    return HTML_TEMPLATE.format(title=escape(topic.title), body=body)
+    sections = [f'<h1>{escape(topic.title)}</h1>']
+    for entry in entries:
+        title = f'<code>{escape(entry.title)}</code>' if entry.code_title else escape(entry.title)
+        # The title is plain text. The body is rendered by the topic, if it has its own HTML
+        body = topic.html_body(entry)
+        if body is None:
+            body = markdown(entry.body)
+        origin = f'\n<p class="origin"><em>{escape(entry.origin)}</em></p>' if entry.origin else ''
+        sections.append(
+            f'<section class="entry" id="{escape(entry.name)}">\n<h2>{title}</h2>\n{body}{origin}\n</section>'
+        )
+    return HTML_TEMPLATE.format(title=escape(topic.title), body='\n'.join(sections))
 
 
 def _render_inline(text: str, output: CliOutput) -> str:

@@ -408,6 +408,27 @@ class DocFormattersTest(PicardTestCase):
         self.assertIn('<a href="https://example.org/a">the docs</a>', text)
         self.assertIn('<h2>Beta</h2>', text)
 
+    @unittest.skipUnless(markdown, "markdown module missing")
+    def test_html_sections_and_entry_html(self):
+        output, _stdout, _stderr = _make_output()
+
+        class OwnHtmlTopic(FakeTopic):
+            def html_body(self, entry):
+                return '<p>Own HTML</p>' if entry.name == 'gamma' else None
+
+        entries = [
+            DocEntry('gamma', '$gamma()', 'From **body**.', True, 'Plugin: my_plugin', 'my_plugin'),
+            DocEntry('delta', 'Delta', 'Plain.'),
+        ]
+        text = render_html(OwnHtmlTopic(), entries, output)
+        self.assertIn(
+            '<section class="entry" id="gamma">\n<h2><code>$gamma()</code></h2>\n<p>Own HTML</p>\n'
+            '<p class="origin"><em>Plugin: my_plugin</em></p>\n</section>',
+            text,
+        )
+        self.assertNotIn('<strong>body</strong>', text)
+        self.assertIn('<section class="entry" id="delta">\n<h2>Delta</h2>\n<p>Plain.</p>\n</section>', text)
+
     def test_html_without_markdown_module(self):
         output, _stdout, _stderr = _make_output()
         with patch('picard.cli.doc_formatters.markdown', None):
@@ -615,6 +636,15 @@ class DocsCliTest(PicardTestCase):
                 stream.flush()
                 # "…" is in the signature, and 0x85 in cp1252
                 self.assertIn('$mod(x,y,…)', raw.getvalue().decode('utf-8'))
+
+    @unittest.skipUnless(markdown, "markdown module missing")
+    def test_show_html_example_classes(self):
+        result = _run_cli('docs', 'show', 'script-functions', '-n', '$mod', '-f', 'html', config_file=self.config_file)
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertIn('<pre><code class="script">$mod(34,20,6)</code>', result.stdout)
+        self.assertIn('<code class="result">⇒ "2"</code>', result.stdout)
+        title = _core_category('mod').category.title
+        self.assertIn(f'<div class="category">\n<p><em>Category: {title}</em></p>\n</div>', result.stdout)
 
     def test_show_script_variable(self):
         result = _run_cli(
