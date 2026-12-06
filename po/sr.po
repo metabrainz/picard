@@ -12,7 +12,7 @@ msgstr ""
 "Project-Id-Version: MusicBrainz\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
 "POT-Creation-Date: 2025-01-09 09:10+0100\n"
-"PO-Revision-Date: 2026-12-05 14:13+0000\n"
+"PO-Revision-Date: 2026-12-06 16:13+0000\n"
 "Last-Translator: eevan <ivan.pesic@gmail.com>\n"
 "Language-Team: Serbian <https://translations.metabrainz.org/projects/picard/"
 "2/app/sr/>\n"
@@ -27,75 +27,75 @@ msgstr ""
 
 #: picard/album.py:150
 msgid "Unmatched Files"
-msgstr ""
+msgstr "Неупарени фајлови"
 
 #: picard/album.py:516
 #, python-format
 msgid "Album %(id)s loaded: %(artist)s - %(album)s"
-msgstr ""
+msgstr "Учитан је албум %(id)s: %(artist)s - %(album)s"
 
 #: picard/album.py:573
 #, python-format
 msgid "Loading album %(id)s …"
-msgstr ""
+msgstr "Учитава се албум %(id)s …"
 
 #: picard/album.py:790
 msgid "[loading album information]"
-msgstr ""
+msgstr "[учитавање инфо о албуму]"
 
 #: picard/album.py:792
 #, python-format
 msgid "[could not load album %s]"
-msgstr ""
+msgstr "[не може да се учита албум %s]"
 
 #: picard/cluster.py:260
 #, python-format
 msgid "Cluster %(album)s identified!"
-msgstr ""
+msgstr "Препозната је скупина %(album)s!"
 
 #: picard/cluster.py:263
 #, python-format
 msgid "No matching releases for cluster %(album)s"
-msgstr ""
+msgstr "Нема одговарајућих издања за скупину %(album)s"
 
 #: picard/cluster.py:282
 #, python-format
 msgid "Looking up the metadata for cluster %(album)s…"
-msgstr ""
+msgstr "Траже се метаподаци за скупину %(album)s…"
 
 #: picard/cluster.py:338
 msgid "Unclustered Files"
-msgstr ""
+msgstr "Нездружени фајлови"
 
 #: picard/collection.py:78
 #, python-format
 msgid "Added %(count)i release to collection \"%(name)s\""
 msgid_plural "Added %(count)i releases to collection \"%(name)s\""
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
+msgstr[0] "Додато је %(count)i издање у колекцију „%(name)s“"
+msgstr[1] "Додата су %(count)i издања у колекцију „%(name)s“"
+msgstr[2] "Додато је %(count)i издања у колекцију „%(name)s“"
 
 #: picard/collection.py:86
 #, python-format
 msgid "Removed %(count)i release from collection \"%(name)s\""
 msgid_plural "Removed %(count)i releases from collection \"%(name)s\""
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
+msgstr[0] "Уклоњено је %(count)i издање из колекције „%(name)s“"
+msgstr[1] "Уклоњена су %(count)i издања из колекције „%(name)s“"
+msgstr[2] "Уклоњено је %(count)i издања из колекције „%(name)s“"
 
 #: picard/collection.py:97
 #, python-format
 msgid "Error while modifying collections: %(error)s"
-msgstr ""
+msgstr "Грешка приликом измене колекција: %(error)s"
 
 #: picard/collection.py:119
 #, python-format
 msgid "Error loading collections: %(error)s"
-msgstr ""
+msgstr "Грешка приликом учитавања колекција: %(error)s"
 
 #: picard/config_upgrade.py:84 picard/config_upgrade.py:97
 msgid "Various Artists file naming scheme removal"
-msgstr ""
+msgstr "Уклањање шеме именовања фајлова Разни уметници"
 
 #: picard/config_upgrade.py:85
 msgid ""
@@ -104,6 +104,10 @@ msgid ""
 "Your file naming scheme has automatically been merged with that of single "
 "artist albums."
 msgstr ""
+"Посебна шема именовања фајла за албуме са разним уметницима је уклоњена у "
+"овој верзији програма Picard.\n"
+"Ваша шема именовања фајла је аутоматски спојена са оном за албуме са једним "
+"уметником."
 
 #: picard/config_upgrade.py:98
 msgid ""
@@ -114,88 +118,96 @@ msgid ""
 "Do you want to remove it or merge it with your file naming scheme for single "
 "artist albums?"
 msgstr ""
+"Посебна шема именовања фајла за албуме са разним уметницима је уклоњена у "
+"овој верзији програма Picard.\n"
+"Тренутно не користе ову опцију, али имате дефинисану посебну шему за "
+"именовање фајла.\n"
+"Желите ли да је уклоните или спојите са вашом постојећом шемом за именовање "
+"фајла албума са једним уметником?"
 
 #: picard/config_upgrade.py:105
 msgid "Merge"
-msgstr ""
+msgstr "Споји"
 
 #: picard/config_upgrade.py:106 picard/ui/metadatabox.py:427
 #: picard/ui/options/interface_toolbar.py:100
 #: picard/ui/ui_options_interface_toolbar.py:80
 msgid "Remove"
-msgstr ""
+msgstr "Уклони"
 
 #: picard/config_upgrade.py:424
 msgid "Primary file naming script"
-msgstr ""
+msgstr "Примарна скрипта за именовање фајла"
 
 #: picard/file.py:220
 msgid ""
 "The file failed to parse, either the file is damaged or has an unsupported "
 "file format."
 msgstr ""
+"Фајл није могао да се парсира, или је оштећен, или се његов формат не "
+"подржава."
 
 #: picard/file.py:853
 #, python-format
 msgid "No matching tracks above the threshold for file '%(filename)s'"
-msgstr ""
+msgstr "Нема одговарајућих нумера изнад прага за фајл ’%(filename)s’"
 
 #: picard/file.py:855
 #, python-format
 msgid "File '%(filename)s' identified!"
-msgstr ""
+msgstr "Препознат је фајл ’%(filename)s’!"
 
 #: picard/file.py:867
 #, python-format
 msgid "No matching tracks for file '%(filename)s'"
-msgstr ""
+msgstr "Нема одговарајућих нумера за фајл ’%(filename)s’"
 
 #: picard/file.py:899
 #, python-format
 msgid "Looking up the metadata for file %(filename)s …"
-msgstr ""
+msgstr "Траже се метаподаци за фајл %(filename)s …"
 
 #: picard/log.py:67 picard/ui/options/renaming.py:256
 #: picard/ui/scripteditor.py:889 picard/ui/scripteditor.py:892
 #: picard/ui/scripteditor.py:1198 picard/ui/scripteditor.py:1426
 msgid "Error"
-msgstr ""
+msgstr "Грешка"
 
 #: picard/log.py:68
 msgid "Warning"
-msgstr ""
+msgstr "Упозорење"
 
 #: picard/log.py:69 picard/ui/infodialog.py:154 picard/ui/infodialog.py:365
 #: picard/ui/options/interface_toolbar.py:96
 msgid "Info"
-msgstr ""
+msgstr "Инфо"
 
 #: picard/log.py:70
 msgid "Debug"
-msgstr ""
+msgstr "Дибаг"
 
 #: picard/oauth.py:196
 msgid "Unexpected token revocation error"
-msgstr ""
+msgstr "Неочекивана грешка опозива жетона"
 
 #: picard/oauth.py:347 picard/oauth.py:374
 msgid "Unexpected authentication error"
-msgstr ""
+msgstr "Неочекиван грешка потврде идентитета"
 
 #: picard/oauth.py:386
 #, python-format
 msgid "Unexpected request error (HTTP code %s)"
-msgstr ""
+msgstr "Неочекивана грешка захтева (HTTP кôд %s)"
 
 #: picard/pluginmanager.py:271
 #, python-format
 msgid "Unable to load plugin '%s'"
-msgstr ""
+msgstr "Додатак ’%s’ не може да се учита"
 
 #: picard/pluginmanager.py:302
 #, python-format
 msgid "Failed loading plugin \"%(plugin)s\""
-msgstr ""
+msgstr "Није успело учитавање додатка „%(plugin)s“"
 
 #: picard/pluginmanager.py:349
 #, python-format
@@ -203,350 +215,353 @@ msgid ""
 "Plugin \"%(plugin)s\" from \"%(filename)s\" is not compatible with this "
 "version of Picard."
 msgstr ""
+"Додатак „%(plugin)s“ из „%(filename)s“ није компатибилан са овом верзијом "
+"програма Picard."
 
 #: picard/pluginmanager.py:354
 #, python-format
 msgid "Plugin \"%(plugin)s\" has an invalid API version string: %(error)s"
-msgstr ""
+msgstr "Додатак „%(plugin)s“ име неисправан стринг API верзије: %(error)s"
 
 #: picard/pluginmanager.py:360 picard/ui/options/plugins.py:431
 #: picard/ui/options/plugins.py:443 picard/ui/options/plugins.py:464
 #, python-format
 msgid "Plugin \"%(plugin)s\""
-msgstr ""
+msgstr "Додатак „%(plugin)s“"
 
 #: picard/pluginmanager.py:371
 #, python-format
 msgid "Failed loading zipped plugin \"%(plugin)s\" from \"%(filename)s\""
-msgstr ""
+msgstr "Није успело учитавање зипованог додатка „%(plugin)s“ из „%(filename)s“"
 
 #: picard/pluginmanager.py:512
 #, python-format
 msgid "Error loading plugins list: %(error)s"
-msgstr ""
+msgstr "Грешка при учитавању листе додатака: %(error)s"
 
 #: picard/profile.py:46 picard/ui/options/general.py:59
 #: picard/ui/ui_options_general.py:207
 msgid "General"
-msgstr ""
+msgstr "Опште"
 
 #: picard/profile.py:48
 msgid "Server address"
-msgstr ""
+msgstr "Адреса сервера"
 
 #: picard/profile.py:49
 msgid "Port"
-msgstr ""
+msgstr "Порт"
 
 #: picard/profile.py:50 picard/ui/ui_options_general.py:208
 msgid "Automatically scan all new files"
-msgstr ""
+msgstr "Аутоматски скенирај све нове фајлове"
 
 #: picard/profile.py:51 picard/ui/ui_options_general.py:209
 msgid "Automatically cluster all new files"
-msgstr ""
+msgstr "Аутоматски здружи све нове фајлове"
 
 #: picard/profile.py:52 picard/ui/ui_options_general.py:210
 msgid "Ignore MBIDs when loading new files"
-msgstr ""
+msgstr "Игнориши MBID вредности приликом учитавања нових фајлова"
 
 #: picard/profile.py:53 picard/ui/ui_options_general.py:212
 msgid "Check for plugin updates during startup"
-msgstr ""
+msgstr "Повери постојање нових верзија приликом покретања"
 
 #: picard/profile.py:54 picard/ui/ui_options_general.py:213
 msgid "Check for program updates during startup"
-msgstr ""
+msgstr "Провери постојање нових верзија програма приликом покретања"
 
 #: picard/profile.py:55
 msgid "Days between update checks"
-msgstr ""
+msgstr "Број дана између узастопних провера"
 
 #: picard/profile.py:56
 msgid "Updates to check"
-msgstr ""
+msgstr "Ажурирања за проверу"
 
 #: picard/profile.py:61 picard/ui/options/metadata.py:79
 #: picard/ui/ui_options_metadata.py:129
 msgid "Metadata"
-msgstr ""
+msgstr "Метаподаци"
 
 #: picard/profile.py:64
 msgid "Translate artist names"
-msgstr ""
+msgstr "Преводи имена уметника"
 
 #: picard/profile.py:65
 msgid "Translation locales"
-msgstr ""
+msgstr "Локалитети превода"
 
 #: picard/profile.py:66
 msgid "Translate artist names exception"
-msgstr ""
+msgstr "Изузетак превода имена уметника"
 
 #: picard/profile.py:67
 msgid "Translation script exceptions"
-msgstr ""
+msgstr "Изузеци скрипте за превод"
 
 #: picard/profile.py:68 picard/ui/ui_options_metadata.py:134
 msgid "Use standardized artist names"
-msgstr ""
+msgstr "Користи стандардизована имена уметника"
 
 #: picard/profile.py:69 picard/ui/ui_options_metadata.py:135
 msgid "Use standardized instrument and vocal credits"
-msgstr ""
+msgstr "Користи стандардизоване инструменталне и вокалне заслуге"
 
 #: picard/profile.py:70 picard/ui/ui_options_metadata.py:136
 msgid "Convert Unicode punctuation characters to ASCII"
-msgstr ""
+msgstr "Конвертуј Уникод интерпункцијске карактере у ASCII"
 
 #: picard/profile.py:71 picard/ui/ui_options_metadata.py:137
 msgid "Use release relationships"
-msgstr ""
+msgstr "Користи релације издања"
 
 #: picard/profile.py:72
 msgid "Use track and release relationships"
-msgstr ""
+msgstr "Користи релације нумере и издања"
 
 #: picard/profile.py:73 picard/ui/ui_options_metadata.py:139
 msgid "Guess track number and title from filename if empty"
-msgstr ""
+msgstr "Погађај број нумере и наслов из имена фајла ако су празни"
 
 #: picard/profile.py:74
 msgid "Various Artists name"
-msgstr ""
+msgstr "Име за Разне уметнике"
 
 #: picard/profile.py:75
 msgid "Standalone recordings name"
-msgstr ""
+msgstr "Име за самосталне снимке"
 
 #: picard/profile.py:78 picard/ui/ui_options_releases.py:110
 msgid "Preferred release types"
-msgstr ""
+msgstr "Пожељни типови издања"
 
 #: picard/profile.py:79 picard/ui/ui_options_releases.py:111
 msgid "Preferred release countries"
-msgstr ""
+msgstr "Пожељне земље издања"
 
 #: picard/profile.py:80 picard/ui/ui_options_releases.py:116
 msgid "Preferred medium formats"
-msgstr ""
+msgstr "Жељени формати медијума"
 
 #: picard/profile.py:83 picard/ui/ui_options_genres.py:119
 msgid "Use genres from MusicBrainz"
-msgstr ""
+msgstr "Користи жанрове са MusicBrainz"
 
 #: picard/profile.py:86 picard/ui/ui_options_genres.py:120
 msgid "Use only my genres"
-msgstr ""
+msgstr "Користи само моје жанрове"
 
 #: picard/profile.py:87
 msgid "Use album artist genres"
-msgstr ""
+msgstr "Користи жанрове уметника албума"
 
 #: picard/profile.py:88 picard/ui/ui_options_genres.py:122
 msgid "Use folksonomy tags as genre"
-msgstr ""
+msgstr "Користи колаборативне ознаке као жанр"
 
 #: picard/profile.py:89
 msgid "Minimal genre usage"
-msgstr ""
+msgstr "Минимална употреба жанрова"
 
 #: picard/profile.py:90
 msgid "Maximum number of genres"
-msgstr ""
+msgstr "Максимални број жанрова"
 
 #: picard/profile.py:91
 msgid "Join multiple genres with"
-msgstr ""
+msgstr "Споји више жанрова са"
 
 #: picard/profile.py:92
 msgid "Genres to include or exclude"
-msgstr ""
+msgstr "Жанрови који се укључују или искључују"
 
 #: picard/profile.py:95 picard/ui/ui_options_ratings.py:47
 msgid "Enable track ratings"
-msgstr ""
+msgstr "Укључи рангирање нумера"
 
 #: picard/profile.py:98
 msgid "Email to use when saving ratings"
-msgstr ""
+msgstr "И-мејл који се користи приликом чувања рангирања"
 
 #: picard/profile.py:99 picard/ui/ui_options_ratings.py:50
 msgid "Submit ratings to MusicBrainz"
-msgstr ""
+msgstr "Предај рангирања у MusicBrainz"
 
 #: picard/profile.py:104 picard/ui/options/tags.py:47
 msgid "Tags"
-msgstr ""
+msgstr "Ознаке"
 
 #: picard/profile.py:107
 msgid "Don't write tags"
-msgstr ""
+msgstr "Не уписуј ознаке"
 
 #: picard/profile.py:108 picard/ui/ui_options_tags.py:72
 msgid "Preserve timestamps of tagged files"
-msgstr ""
+msgstr "Задржи временске ознаке фајловима који се означавају"
 
 #: picard/profile.py:109 picard/ui/ui_options_tags.py:74
 msgid "Clear existing tags"
-msgstr ""
+msgstr "Обриши постојеће ознаке"
 
 #: picard/profile.py:110 picard/ui/ui_options_tags.py:75
 msgid "Keep embedded images when clearing tags"
-msgstr ""
+msgstr "Задржи уграђене слике приликом брисања ознака"
 
 #: picard/profile.py:111 picard/ui/ui_options_tags.py:76
 msgid "Remove ID3 tags from FLAC files"
-msgstr ""
+msgstr "Уклони ID3 ознаке из FLAC фајлова"
 
 #: picard/profile.py:112 picard/ui/ui_options_tags.py:77
 msgid "Remove APEv2 tags from MP3 files"
-msgstr ""
+msgstr "Уклони APEv2 ознаке из MP3 фајлова"
 
 #: picard/profile.py:113 picard/ui/ui_options_tags.py:78
 msgid "Fix missing seekpoints for FLAC files"
-msgstr ""
+msgstr "Поправи недостајуће тачке премотавања за FLAC фајлове"
 
 #: picard/profile.py:114
 msgid "Preserved tags list"
-msgstr ""
+msgstr "Листа ознака које се задржавају"
 
 #: picard/profile.py:117
 msgid "ID3v2 version to write"
-msgstr ""
+msgstr "ID3v2 верзија која се уписује"
 
 #: picard/profile.py:118 picard/ui/ui_options_tags_compatibility_id3.py:119
 msgid "ID3v2 text encoding"
-msgstr ""
+msgstr "Кодирање ID3v2 текста"
 
 #: picard/profile.py:119
 msgid "ID3v2.3 join character"
-msgstr ""
+msgstr "ID3v2.3 карактер спајања"
 
 #: picard/profile.py:120 picard/ui/ui_options_tags_compatibility_id3.py:125
 msgid "Save iTunes compatible grouping and work"
-msgstr ""
+msgstr "Чувај iTunes компатибилно груписање и дело"
 
 #: picard/profile.py:121
 msgid "Write ID3v1 tags"
-msgstr ""
+msgstr "Уписуј ID3v1 ознаке"
 
 #: picard/profile.py:124
 msgid "Save APEv2 tags to AAC"
-msgstr ""
+msgstr "Чувај APEv2 ознаке у AAC"
 
 #: picard/profile.py:125 picard/ui/ui_options_tags_compatibility_aac.py:49
 msgid "Remove APEv2 tags from AAC files"
-msgstr ""
+msgstr "Уклони APEv2 ознаке из AAC фајлова"
 
 #: picard/profile.py:128
 msgid "Save APEv2 tags to AC3"
-msgstr ""
+msgstr "Чувај APEv2 ознаке у AC3"
 
 #: picard/profile.py:129 picard/ui/ui_options_tags_compatibility_ac3.py:49
 msgid "Remove APEv2 tags from AC3 files"
-msgstr ""
+msgstr "Уклони APEv2 ознаке из AC3 фајлова"
 
 #: picard/profile.py:132
 msgid "Write RIFF INFO tags to WAVE files"
-msgstr ""
+msgstr "Уписуј RIFF INFO ознаке у WAVE фајлове"
 
 #: picard/profile.py:133 picard/ui/ui_options_tags_compatibility_wave.py:59
 msgid "Remove existing RIFF INFO tags from WAVE files"
-msgstr ""
+msgstr "Уклони постојеће RIFF INFO ознаке из WAVE фајлова"
 
 #: picard/profile.py:134 picard/ui/ui_options_tags_compatibility_wave.py:60
 msgid "RIFF INFO text encoding"
-msgstr ""
+msgstr "Кодирање RIFF INFO текста"
 
 #: picard/profile.py:139 picard/ui/options/cover.py:52
 msgid "Cover Art"
-msgstr ""
+msgstr "Омот"
 
 #: picard/profile.py:141 picard/ui/ui_options_cover.py:95
 msgid "Embed cover images into tags"
-msgstr ""
+msgstr "Уграђуј слике омота у ознаке"
 
 #: picard/profile.py:142 picard/ui/ui_options_cover.py:96
 msgid "Embed only a single front image"
-msgstr ""
+msgstr "Угради само једну предњу слику"
 
 #: picard/profile.py:143 picard/ui/ui_options_cover.py:97
 msgid "Save cover images as separate files"
-msgstr ""
+msgstr "Чувај слике омота као посебне фајлове"
 
 #: picard/profile.py:144
 msgid "File name for images"
-msgstr ""
+msgstr "Име фајла за слике"
 
 #: picard/profile.py:145
 msgid "Overwrite existing image files"
-msgstr ""
+msgstr "Препиши постојеће фајлове слика"
 
 #: picard/profile.py:146 picard/ui/ui_options_cover.py:100
 msgid "Save only a single front image as separate file"
-msgstr ""
+msgstr "Сачувај као посебни фајл само једну предњу слику"
 
 #: picard/profile.py:147 picard/ui/ui_options_cover.py:101
 msgid "Always use the primary image type as the file name for non-front images"
-msgstr ""
+msgstr "За име фајла слика које нису предње, увек користи примарни тип слике"
 
 #: picard/profile.py:148
 msgid "Cover art providers"
-msgstr ""
+msgstr "Пружаоци услуге омота"
 
 #: picard/profile.py:153 picard/ui/options/renaming.py:73
 msgid "File Naming"
-msgstr ""
+msgstr "Именовање фајла"
 
 #: picard/profile.py:156
 msgid "Move files"
-msgstr ""
+msgstr "Премести фајлове"
 
 #: picard/profile.py:157
 msgid "Destination directory"
-msgstr ""
+msgstr "Одредишни директоријум"
 
 #: picard/profile.py:158
 msgid "Move additional files"
-msgstr ""
+msgstr "Премести додатне фајлове"
 
 #: picard/profile.py:159
 msgid "Additional file patterns"
-msgstr ""
+msgstr "Додатни шаблони фајла"
 
 #: picard/profile.py:160 picard/ui/ui_options_renaming.py:154
 msgid "Delete empty directories"
-msgstr ""
+msgstr "Бриши празне директоријуме"
 
 #: picard/profile.py:161
 msgid "Rename files"
-msgstr ""
+msgstr "Промени називе фајлова"
 
 #: picard/profile.py:162
 msgid "Selected file naming script"
-msgstr ""
+msgstr "Изабрана скрипта за именовање фајла"
 
 #: picard/profile.py:165 picard/ui/ui_options_renaming_compat.py:89
 msgid "Replace non-ASCII characters"
-msgstr ""
+msgstr "Замени не-ASCII карактере"
 
 #: picard/profile.py:166 picard/ui/ui_options_renaming_compat.py:90
 #: picard/ui/ui_win_compat_dialog.py:191
 msgid "Windows compatibility"
-msgstr ""
+msgstr "Windows компатибилност"
 
 #: picard/profile.py:167
 msgid "Replacement characters used for Windows compatibility"
 msgstr ""
+"Карактери за замену који се користе за компатибилност са Windows системом"
 
 #: picard/profile.py:168 picard/ui/options/renaming_compat.py:143
 msgid "Windows long path support"
-msgstr ""
+msgstr "Windows подршка за дуге путање"
 
 #: picard/profile.py:169 picard/ui/ui_options_renaming_compat.py:93
 msgid "Replace spaces with underscores"
-msgstr ""
+msgstr "Замени размаке са подвлакама"
 
 #: picard/profile.py:170
 msgid "Replacement character to use for directory separators"
@@ -554,15 +569,15 @@ msgstr ""
 
 #: picard/profile.py:175 picard/ui/options/scripting.py:100
 msgid "Scripting"
-msgstr ""
+msgstr "Скриптовање"
 
 #: picard/profile.py:177
 msgid "Enable tagger scripts"
-msgstr ""
+msgstr "Укључи скрипте механизма за означавање"
 
 #: picard/profile.py:178
 msgid "Tagger scripts"
-msgstr ""
+msgstr "Скрипте механизма за означавање"
 
 #: picard/profile.py:183 picard/ui/options/interface.py:67
 msgid "User Interface"
@@ -570,19 +585,19 @@ msgstr ""
 
 #: picard/profile.py:186 picard/ui/ui_options_interface.py:119
 msgid "Show text labels under icons"
-msgstr ""
+msgstr "Прикажи текстуалне ознаке испод икона"
 
 #: picard/profile.py:187 picard/ui/ui_options_interface.py:120
 msgid "Show icons in menus"
-msgstr ""
+msgstr "Прикажи иконе у менијима"
 
 #: picard/profile.py:188
 msgid "User interface language"
-msgstr ""
+msgstr "Језик корисничког интерфејса"
 
 #: picard/profile.py:189
 msgid "User interface color theme"
-msgstr ""
+msgstr "Шема боја корисничког интерфејса"
 
 #: picard/profile.py:190 picard/ui/ui_options_interface.py:124
 msgid "Allow selection of multiple directories"
@@ -594,7 +609,7 @@ msgstr ""
 
 #: picard/profile.py:192
 msgid "Use advanced search syntax"
-msgstr ""
+msgstr "Користи напредну синтаксу претраживања"
 
 #: picard/profile.py:193
 msgid "Show a usage warning dialog when Picard starts"
@@ -614,27 +629,27 @@ msgstr ""
 
 #: picard/profile.py:197
 msgid "Begin browsing in a specific directory"
-msgstr ""
+msgstr "Започни прегледање у одређеном директоријуму"
 
 #: picard/profile.py:198
 msgid "Directory to begin browsing"
-msgstr ""
+msgstr "Директоријум почетка прегледања"
 
 #: picard/profile.py:201
 msgid "Colors to use for light theme"
-msgstr ""
+msgstr "Боје које се користе за светлу тему"
 
 #: picard/profile.py:202
 msgid "Colors to use for dark theme"
-msgstr ""
+msgstr "Боје које се користе за тамну тему"
 
 #: picard/profile.py:205
 msgid "Tags to show at the top"
-msgstr ""
+msgstr "Ознаке које се приказују на врху"
 
 #: picard/profile.py:208
 msgid "Layout of the tool bar"
-msgstr ""
+msgstr "Распоред алатне линије"
 
 #: picard/profile.py:213 picard/ui/options/advanced.py:44
 msgid "Advanced"
@@ -646,7 +661,7 @@ msgstr ""
 
 #: picard/profile.py:217 picard/ui/ui_options_advanced.py:143
 msgid "Ignore hidden files"
-msgstr ""
+msgstr "Игнориши скривене фајлове"
 
 #: picard/profile.py:218 picard/ui/ui_options_advanced.py:142
 msgid "Include sub-folders when adding files from folder"
@@ -678,11 +693,11 @@ msgstr ""
 
 #: picard/profile.py:233
 msgid "Tags to ignore for comparison"
-msgstr ""
+msgstr "Ознаке које се игноришу приликом поређења"
 
 #: picard/profile.py:236
 msgid "Use a web proxy server"
-msgstr ""
+msgstr "Користи веб прокси сервер"
 
 #: picard/profile.py:239
 msgid "type of proxy server"
@@ -690,19 +705,19 @@ msgstr ""
 
 #: picard/profile.py:240
 msgid "Proxy server address"
-msgstr ""
+msgstr "Адреса прокси сервера"
 
 #: picard/profile.py:241
 msgid "Proxy server port"
-msgstr ""
+msgstr "Порт прокси сервера"
 
 #: picard/profile.py:242
 msgid "Proxy username"
-msgstr ""
+msgstr "Прокси корисничко име"
 
 #: picard/profile.py:243
 msgid "Proxy password"
-msgstr ""
+msgstr "Лозинка проксија"
 
 #: picard/profile.py:244
 msgid "Request timeout in seconds"
@@ -710,15 +725,15 @@ msgstr ""
 
 #: picard/profile.py:245
 msgid "Browser integration"
-msgstr ""
+msgstr "Интеграција са прегледачем"
 
 #: picard/profile.py:248
 msgid "Default listening port"
-msgstr ""
+msgstr "Подразумевани порт на којем се слуша"
 
 #: picard/profile.py:249 picard/ui/ui_options_network.py:141
 msgid "Listen only on localhost"
-msgstr ""
+msgstr "Слушај само на localhost"
 
 #: picard/profile.py:252
 msgid "Minimal similarity for file lookups"
@@ -795,40 +810,40 @@ msgstr ""
 
 #: picard/tagger.py:1204
 msgid "All supported log files"
-msgstr ""
+msgstr "Сви подржани лог фајлови"
 
 #: picard/tagger.py:1205
 msgid "EAC / XLD / Whipper / fre:ac log files"
-msgstr ""
+msgstr "EAC / XLD / Whipper / fre:ac лог фајлови"
 
 #: picard/tagger.py:1206
 msgid "dBpoweramp log files"
-msgstr ""
+msgstr "dBpoweramp лог фајлови"
 
 #: picard/script/serializer.py:350 picard/tagger.py:1207
 #: picard/ui/coverartbox.py:613 picard/ui/mainwindow.py:1269
 #: picard/ui/options/maintenance.py:168 picard/ui/options/scripting.py:132
 msgid "All files"
-msgstr ""
+msgstr "Сви фајлови"
 
 #: picard/tagger.py:1233
 #, python-format
 msgid "Failed parsing ripping log \"%s\""
-msgstr ""
+msgstr "Није успело парсирање лога риповања „%s“"
 
 #: picard/track.py:133
 #, python-format
 msgid "Error line %(lineno)d: %(error)s"
-msgstr ""
+msgstr "Грешка у линији %(lineno)d: %(error)s"
 
 #: picard/track.py:398
 msgid "[loading recording information]"
-msgstr ""
+msgstr "[учитавају се информације о снимку]"
 
 #: picard/track.py:447
 #, python-format
 msgid "[could not load recording %s]"
-msgstr ""
+msgstr "[није могао да се учита снимак %s]"
 
 #: picard/acoustid/__init__.py:112
 #, python-format
@@ -853,24 +868,28 @@ msgstr ""
 #: picard/acoustid/manager.py:184
 msgid ""
 "AcoustID submission finished, but not all fingerprints have been submitted"
-msgstr ""
+msgstr "AcoustID предаја је завршена, али нису предати сви отисци"
 
 #: picard/acoustid/manager.py:186
 msgid "AcoustID submission finished successfully"
-msgstr ""
+msgstr "AcoustID предаја је успешно завршена"
 
 #: picard/acoustid/manager.py:197
 msgid ""
 "AcoustID submission failed permanently, maximum batch size reduced to zero"
 msgstr ""
+"AcoustID предаја је трајно неуспешна, максимална величина пакета је смањена "
+"на нулу"
 
 #: picard/acoustid/manager.py:199
 msgid "AcoustID submission failed permanently, probably too many retries"
 msgstr ""
+"AcoustID предаја је трајно неуспешна, вероватно је било сувише поновних "
+"покушаја"
 
 #: picard/acoustid/manager.py:209
 msgid "Submitting AcoustIDs …"
-msgstr ""
+msgstr "Предају се AcoustID вредности …"
 
 #: picard/acoustid/manager.py:239
 #, python-format
@@ -879,27 +898,27 @@ msgstr ""
 
 #: picard/browser/addrelease.py:145
 msgid "Add cluster as release"
-msgstr ""
+msgstr "Додај скупину као издање"
 
 #: picard/browser/addrelease.py:147
 msgid "Add cluster as release…"
-msgstr ""
+msgstr "Додај скупину као издање…"
 
 #: picard/browser/addrelease.py:155
 msgid "Add file as release"
-msgstr ""
+msgstr "Додај фајл као издање"
 
 #: picard/browser/addrelease.py:157
 msgid "Add file as release…"
-msgstr ""
+msgstr "Додај фајл као издање…"
 
 #: picard/browser/addrelease.py:165
 msgid "Add file as recording"
-msgstr ""
+msgstr "Додај фајл као снимак"
 
 #: picard/browser/addrelease.py:167
 msgid "Add file as recording…"
-msgstr ""
+msgstr "Додај фајл као снимак…"
 
 #: picard/coverart/__init__.py:101
 #, python-format
@@ -914,66 +933,68 @@ msgstr ""
 
 #: picard/coverart/utils.py:38
 msgid "Unknown"
-msgstr ""
+msgstr "Непознато"
 
 #: picard/coverart/providers/caa.py:71
 msgid "250 px"
-msgstr ""
+msgstr "250 px"
 
 #: picard/coverart/providers/caa.py:72
 msgid "500 px"
-msgstr ""
+msgstr "500 px"
 
 #: picard/coverart/providers/caa.py:73
 msgid "1200 px"
-msgstr ""
+msgstr "1200 px"
 
 #: picard/coverart/providers/caa.py:74
 msgid "Full size"
-msgstr ""
+msgstr "Пуна величина"
 
 #: picard/coverart/providers/caa.py:120
 msgid "Cover Art Archive"
-msgstr ""
+msgstr "Архива омота"
 
 #: picard/coverart/providers/caa.py:197
 msgid "Cover Art Archive: Release"
-msgstr ""
+msgstr "Архива омота: издање"
 
 #: picard/coverart/providers/caa_release_group.py:44
 msgid "Cover Art Archive: Release Group"
-msgstr ""
+msgstr "Архива омота: група издања"
 
 #: picard/coverart/providers/local.py:78
 msgid "Local Files"
-msgstr ""
+msgstr "Локални фајлови"
 
 #: picard/coverart/providers/urlrels.py:39
 msgid "Allowed Cover Art URLs"
-msgstr ""
+msgstr "Дозвољене URL адресе омота"
 
 #: picard/script/__init__.py:141
 msgid ""
 "This preset example file naming script does not require any special "
 "settings, tagging scripts or plugins."
 msgstr ""
+"Ова скрипта за именовање фајла унапред сачуваних подешавања за пример не "
+"захтева било каква посебна подешавања, скрипте за означавање или додатке."
 
 #: picard/script/__init__.py:145
 #, python-format
 msgid "Preset %(number)d: %(title)s"
-msgstr ""
+msgstr "Унапред сачувано подешавање %(number)d: %(title)s"
 
 #: picard/script/__init__.py:152
 msgid "Default file naming script"
-msgstr ""
+msgstr "Подразумевана скрипта за именовање фајла"
 
 #: picard/script/__init__.py:164
 msgid "[album artist]/[album]/[track #]. [title]"
-msgstr ""
+msgstr "[уметник албума]/[албум]/[# нумере]. [наслов]"
 
 #: picard/script/__init__.py:178
 msgid "[album artist]/[album]/[disc and track #] [artist] - [title]"
-msgstr ""
+msgstr "[уметник албума]/[албум]/[# диска и нумере] [уметник] - [наслов]"
 
 #: picard/script/functions.py:186
 msgid ""
@@ -2142,7 +2163,7 @@ msgstr ""
 #: picard/ui/cdlookup.py:72 picard/ui/itemviews.py:165
 #: picard/ui/mainwindow.py:1153 picard/util/tags.py:40
 msgid "Album"
-msgstr ""
+msgstr "Албум"
 
 #: picard/ui/cdlookup.py:72 picard/ui/itemviews.py:162
 #: picard/ui/mainwindow.py:1154 picard/ui/searchdialog/album.py:153
@@ -2168,11 +2189,11 @@ msgstr ""
 #: picard/ui/cdlookup.py:73 picard/ui/itemviews.py:170
 #: picard/ui/searchdialog/album.py:160 picard/util/tags.py:47
 msgid "Barcode"
-msgstr ""
+msgstr "Баркод"
 
 #: picard/ui/cdlookup.py:74
 msgid "Disambiguation"
-msgstr ""
+msgstr "Разликовање"
 
 #: picard/ui/collectionmenu.py:60
 msgid "Refresh List"
@@ -2439,17 +2460,17 @@ msgstr ""
 #, python-format
 msgid "%i image"
 msgid_plural "%i images"
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
+msgstr[0] "%i слика"
+msgstr[1] "%i слике"
+msgstr[2] "%i слика"
 
 #: picard/ui/item.py:144
 #, python-format
 msgid "%i image not in all tracks"
 msgid_plural "%i different images among tracks"
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
+msgstr[0] "%i слика није у свим нумерама"
+msgstr[1] "У нумерама су %i различите слике"
+msgstr[2] "У нумерама је %i различитих слика"
 
 #: picard/ui/itemviews.py:160 picard/util/tags.py:123
 msgid "Title"
@@ -2591,7 +2612,7 @@ msgstr ""
 
 #: picard/ui/itemviews.py:871
 msgid "Clusters"
-msgstr ""
+msgstr "Скупине"
 
 #: picard/ui/itemviews.py:881
 msgid "album view"
@@ -2739,6 +2760,9 @@ msgid ""
 "\"Search\" or \"Open in Browser\" from Picard, clicking the \"Tagger\" "
 "button on the web page loads the release into Picard."
 msgstr ""
+"Picard слуша на овом порту да би се интегрисао са вашим интернет "
+"прегледачем. Када у Picard-у извршите „Претражи“ или „Отвори у прегледачу“, "
+"клик на дугме „Означавач“ у веб страници учитава издање у Picard."
 
 #: picard/ui/mainwindow.py:427
 #, python-format
@@ -2805,7 +2829,7 @@ msgstr ""
 
 #: picard/ui/mainwindow.py:564
 msgid "Add files to the tagger"
-msgstr ""
+msgstr "Додај фајлове у означавач"
 
 #: picard/ui/mainwindow.py:572
 msgid "Add Fold&er…"
@@ -2813,7 +2837,7 @@ msgstr ""
 
 #: picard/ui/mainwindow.py:573
 msgid "Add a folder to the tagger"
-msgstr ""
+msgstr "Додај фолдер у означавач"
 
 #: picard/ui/mainwindow.py:575
 msgid "Ctrl+E"
@@ -3173,9 +3197,8 @@ msgid "Actions"
 msgstr "Акције"
 
 #: picard/ui/mainwindow.py:1155
-#, fuzzy
 msgid "Track"
-msgstr "Песме"
+msgstr "Нумера"
 
 #: picard/ui/mainwindow.py:1172
 msgid "&Advanced search"
@@ -3262,17 +3285,17 @@ msgstr ""
 #, python-format
 msgid "(different across %d item)"
 msgid_plural "(different across %d items)"
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
+msgstr[0] "(различито у %d ставки)"
+msgstr[1] "(различито у %d ставке)"
+msgstr[2] "(различито у %d ставки)"
 
 #: picard/ui/metadatabox.py:120
 #, python-format
 msgid "(missing from %d item)"
 msgid_plural "(missing from %d items)"
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
+msgstr[0] "(недостаје у %d ставки)"
+msgstr[1] "(недостаје у %d ставке)"
+msgstr[2] "(недостаје у %d ставки)"
 
 #: picard/ui/metadatabox.py:218
 msgid "metadata view"
@@ -3980,7 +4003,7 @@ msgstr ""
 
 #: picard/ui/ui_options_fingerprinting.py:101
 msgid "Ignore existing AcoustID fingerprints"
-msgstr ""
+msgstr "Игнориши постојеће AcoustID отиске"
 
 #: picard/ui/ui_options_fingerprinting.py:102
 msgid "Save AcoustID fingerprints to file tags"
@@ -4255,7 +4278,7 @@ msgstr ""
 
 #: picard/ui/ui_options_network.py:139
 msgid "Browser Integration"
-msgstr ""
+msgstr "Интеграција са прегледачем"
 
 #: picard/ui/ui_options_network.py:140
 msgid "Default listening port:"
@@ -4263,7 +4286,7 @@ msgstr ""
 
 #: picard/ui/options/plugins.py:226 picard/ui/ui_options_plugins.py:131
 msgid "Plugins"
-msgstr ""
+msgstr "Додаци"
 
 #: picard/ui/options/plugins.py:629 picard/ui/searchdialog/album.py:152
 #: picard/ui/searchdialog/artist.py:54 picard/ui/searchdialog/track.py:69
@@ -4385,33 +4408,35 @@ msgstr ""
 
 #: picard/ui/ui_options_script.py:119
 msgid "Enable Tagger Script(s)"
-msgstr ""
+msgstr "Укључи скрипте (скрипти) механизма за означавање"
 
 #: picard/ui/ui_options_script.py:120
 msgid ""
 "Tagger scripts that have been activated below will be executed automatically "
 "for each track of a release loaded from MusicBrainz."
 msgstr ""
+"Скрипте механизма за означавање које су активиране испод биће аутоматски "
+"извршене за сваку нумеру издања које се учита са MusicBrainz."
 
 #: picard/ui/ui_options_script.py:121
 msgid "Enter your tagger script here."
-msgstr ""
+msgstr "Унесите овде своју скрипту механизма за означавање."
 
 #: picard/ui/ui_options_script.py:122
 msgid "Move tagger script up"
-msgstr ""
+msgstr "Премести скрипту навише"
 
 #: picard/ui/ui_options_script.py:123
 msgid "Move tagger script down"
-msgstr ""
+msgstr "Премести скрипту наниже"
 
 #: picard/ui/ui_options_script.py:124 picard/ui/ui_options_script.py:125
 msgid "Add new tagger script"
-msgstr ""
+msgstr "Додај нову скрипту"
 
 #: picard/ui/ui_options_script.py:126
 msgid "Remove the selected tagger script"
-msgstr ""
+msgstr "Уклони изабране скрипте механизма за означавање"
 
 #: picard/ui/ui_options_script.py:127
 msgid "Remove tagger script"
@@ -4561,7 +4586,7 @@ msgstr ""
 
 #: picard/ui/ui_provider_options_caa.py:72
 msgid "Download only approved images"
-msgstr ""
+msgstr "Преузми само потврђене слике"
 
 #: picard/ui/ui_provider_options_local.py:53
 msgid "Local cover art files match the following regular expression:"
@@ -4933,7 +4958,7 @@ msgstr ""
 
 #: picard/ui/options/interface_toolbar.py:76
 msgid "Cluster"
-msgstr ""
+msgstr "Скупина"
 
 #: picard/ui/options/interface_toolbar.py:80
 msgid "Lookup"
@@ -5062,7 +5087,7 @@ msgstr ""
 
 #: picard/ui/options/matching.py:40
 msgid "Matching"
-msgstr ""
+msgstr "Подудара се"
 
 #: picard/ui/options/metadata.py:216
 msgid "{indent}{locale}"
@@ -5651,7 +5676,7 @@ msgstr ""
 
 #: picard/util/tags.py:68
 msgid "ISRC"
-msgstr ""
+msgstr "ISRC"
 
 #: picard/util/tags.py:69
 msgid "Key"
