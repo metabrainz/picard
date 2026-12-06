@@ -428,8 +428,8 @@ class DocsCliTest(PicardTestCase):
             'docs', 'show', 'script-functions', '$sortmulti', 'unique', '-f', 'markdown', config_file=self.config_file
         )
         self.assertEqual(0, result.returncode, result.stderr)
-        self.assertTrue(result.stdout.startswith('# Script functions\n\n## `$sortmulti(multi[,separator=; ])`\n'))
-        self.assertIn('## `$unique(multi[,case_sensitive[,separator=; ]])`', result.stdout)
+        self.assertTrue(result.stdout.startswith('# Script functions\n\n## `$sortmulti(multi[,separator])`\n'))
+        self.assertIn('## `$unique(multi[,case_sensitive[,separator]])`', result.stdout)
         self.assertNotIn('$cleanmulti', result.stdout)
 
     def test_show_script_variable(self):
