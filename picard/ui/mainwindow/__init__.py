@@ -74,7 +74,11 @@ from picard.cluster import (
 from picard.collection import load_user_collections
 from picard.config import (
     SettingConfigSection,
+    active_quick_menu_entries,
     get_config,
+    get_quick_menu_item,
+    get_quick_menu_value,
+    set_quick_menu_value,
 )
 from picard.const import (
     PLUGINS_BACKGROUND_CHECK_DELAY,
@@ -100,10 +104,6 @@ from picard.i18n import (
 from picard.item import (
     Item,
     MetadataItem,
-)
-from picard.options import (
-    Option,
-    get_option_title,
 )
 from picard.plugin3.manager.update_checker import PluginUpdateChecker
 from picard.script import get_file_naming_script_presets
@@ -383,6 +383,7 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
         if self.plugin_manager:
             signaler.plugin_tools_updated.connect(self._make_plugin_tools_menu)
             self.plugin_manager.plugin_state_changed.connect(self._make_plugin_tools_menu)
+            self.plugin_manager.plugin_state_changed.connect(self._on_plugin_state_changed)
             self.plugin_manager.refresh_updates_available.connect(self._update_statusbar_plugin_updates_available)
 
         # Initially set the plugin updates available status in the status bar.
@@ -2458,46 +2459,60 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
             except Exception as ex:
                 log.error("Error adding plugin action", exc_info=ex)
 
+    def _on_plugin_state_changed(self, _plugin):
+        """Rebuild quick settings after a plugin is enabled or disabled."""
+        self._make_quick_settings_menu()
+
     def _make_quick_settings_menu(self):
         """Update the quick settings submenu."""
+        menu = getattr(self, 'quick_settings_menu', None)
+        if menu is None:
+            return
         config = get_config()
-        quick_settings = [s for s in config.setting['quick_menu_items'] if Option.exists('setting', s)]
 
-        self.quick_settings_menu.clear()
-        self.quick_settings_menu.setEnabled(True)
+        menu.clear()
+        menu.setEnabled(True)
+        # Custom menu rows cover the action, so the popup itself has to allow
+        # tooltips. Plugin rows use them to name the plugin.
+        menu.setToolTipsVisible(True)
+        menu.setAttribute(QtCore.Qt.WidgetAttribute.WA_AlwaysShowToolTips)
 
-        if quick_settings:
-            # Sort by translated display title
-            for setting_id, title in sorted(
-                ((s, _(get_option_title(s))) for s in quick_settings),
-                key=lambda x: x[1],
-            ):
+        entries = active_quick_menu_entries(config)
+        if entries:
+            for entry in entries:
                 action = create_checkable_menu_item(
-                    self.menuBar(), self.quick_settings_menu, title, bool(config.setting[setting_id])
+                    self.menuBar(), menu, entry.label, entry.checked, tooltip=entry.tooltip
                 )
-                action.toggled.connect(partial(self._toggle_quick_setting, setting_id))
-                self.quick_settings_menu.addAction(action)
+                action.toggled.connect(partial(self._toggle_quick_setting, entry.key))
+                menu.addAction(action)
         else:
-            placeholder = QtGui.QAction(_("No quick settings configured"), self.quick_settings_menu)
+            placeholder = QtGui.QAction(_("No quick settings configured"), menu)
             placeholder.setMenuRole(QtGui.QAction.MenuRole.NoRole)
             placeholder.setEnabled(False)
-            self.quick_settings_menu.addAction(placeholder)
+            menu.addAction(placeholder)
 
-        self.quick_settings_menu.addSeparator()
-        edit_action = QtGui.QAction(_("Configure quick settings…"), self.quick_settings_menu)
+        menu.addSeparator()
+        edit_action = QtGui.QAction(_("Configure quick settings…"), menu)
         edit_action.setMenuRole(QtGui.QAction.MenuRole.NoRole)
         edit_action.triggered.connect(lambda: self.show_options('interface_quick_menu'))
-        self.quick_settings_menu.addAction(edit_action)
+        menu.addAction(edit_action)
 
     def _toggle_quick_setting(self, setting_id):
-        """Toggle the enabled state of the selected setting.
+        """Toggle the selected quick setting.
 
-        Args:
-            settingid (str): ID code of the setting to modify
+        Core keys are bare option names. Plugin keys are ``plugin.<uuid>/<name>``.
+        An active profile override is updated in place.
         """
+        # The menu row can outlive a plugin disable, which drops the registry
+        # entry before the menu is rebuilt. Ignore that click.
+        if get_quick_menu_item(setting_id) is None:
+            return
         config = get_config()
-        new_value = not config.setting[setting_id]
-        config.setting[setting_id] = new_value
+        current = get_quick_menu_value(config, setting_id)
+        if current is None:
+            return
+        new_value = not current
+        set_quick_menu_value(config, setting_id, new_value)
 
         if setting_id == 'enable_user_collections' and new_value:
             load_user_collections()

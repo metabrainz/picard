@@ -375,6 +375,28 @@ class TestPluginDisable(PicardTestCase):
         self.assertNotIn('picard.plugins.my-plugin', mock_api_cls._module_cache)
         self.assertNotIn('picard.plugins.my-plugin.sub', mock_api_cls._module_cache)
 
+    def test_disable_unregisters_quick_menu_section(self):
+        plugin = Plugin(
+            Path('/tmp'),
+            'quick-menu-plugin',
+            uuid='11111111-2222-3333-4444-555555555555',
+        )
+        plugin.state = PluginState.ENABLED
+        plugin._module = Mock()
+        plugin.module_name = 'picard.plugins.quick_menu_unregister_test'
+
+        with (
+            patch('picard.plugin3.plugin.unregister_module_extensions'),
+            patch('picard.plugin3.plugin.PluginApi') as mock_api_cls,
+            patch('picard.plugin3.plugin.unregister_quick_menu_section') as unregister,
+        ):
+            mock_api_cls._instances = {}
+            mock_api_cls._module_cache = {}
+            plugin.disable()
+
+        unregister.assert_called_once_with('plugin.11111111-2222-3333-4444-555555555555')
+        self.assertEqual(plugin.state, PluginState.DISABLED)
+
 
 class TestPluginSourceGitSync(PicardTestCase):
     def setUp(self):

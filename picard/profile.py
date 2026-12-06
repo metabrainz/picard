@@ -54,6 +54,19 @@ def setting_profile_key(name: str, section: str = 'setting') -> str:
 _PLUGIN_PROFILE_KEY_PREFIX = 'plugin.'
 
 
+def split_setting_profile_key(key: str) -> tuple[str, str]:
+    """Return ``(section, name)`` for a profile or quick-settings key.
+
+    Inverse of :func:`setting_profile_key`. Plugin keys ``plugin.<uuid>/name``
+    split into that section and name. Every other key is a core option in the
+    ``setting`` section.
+    """
+    if is_plugin_profile_key(key):
+        section, name = key.split('/', 1)
+        return section, name
+    return 'setting', key
+
+
 def profile_setting_names_lost_on_removal(key: str, value, global_value=None) -> list[str]:
     """Return what would be lost for good by removing a setting from a profile.
 

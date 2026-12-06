@@ -29,6 +29,7 @@ from picard import log
 from picard.config import (
     get_config,
     get_quick_menu_items,
+    merge_quick_menu_selection,
 )
 from picard.const.defaults import DEFAULT_QUICK_MENU_ITEMS
 from picard.extension_points.options_pages import register_options_page
@@ -60,10 +61,15 @@ class InterfaceQuickMenuOptionsPage(OptionsPage):
         super().__init__(parent=parent)
         self.ui = Ui_InterfaceQuickMenuOptionsPage()
         self.ui.setupUi(self)
+        # Keys last loaded or restored. save() keeps entries from this list
+        # that are not currently in the tree (a plugin is disabled or removed).
+        self.menu_items: list[str] = []
+        self._saved_items: list[str] = []
 
     def load(self):
         config = get_config()
-        self.menu_items = config.setting['quick_menu_items']
+        self._saved_items = list(config.setting['quick_menu_items'])
+        self.menu_items = list(self._saved_items)
         self._make_tree()
 
     def _make_child_item(self, name, title, checked):
@@ -92,9 +98,9 @@ class InterfaceQuickMenuOptionsPage(OptionsPage):
             )
             widget_item.setCheckState(0, QtCore.Qt.CheckState.Unchecked)
             for setting in group['options']:
-                checked = bool(self.menu_items and setting.name in self.menu_items)
+                checked = bool(self.menu_items and setting.key in self.menu_items)
                 expand = expand or checked
-                widget_item.addChild(self._make_child_item(setting.name, setting.title, checked))
+                widget_item.addChild(self._make_child_item(setting.key, setting.title, checked))
             added = False
             if parent:
                 # Find parent item
@@ -109,41 +115,67 @@ class InterfaceQuickMenuOptionsPage(OptionsPage):
             if not added:
                 self.ui.quick_menu_items.addTopLevelItem(widget_item)
             widget_item.setExpanded(expand)
+        self._refresh_group_check_states()
+
+    def _iter_option_items(self):
+        """Yield leaf option rows. Group nodes carry ItemIsAutoTristate."""
+
+        def walk(item):
+            if item.flags() & QtCore.Qt.ItemFlag.ItemIsAutoTristate:
+                for index in range(item.childCount()):
+                    yield from walk(item.child(index))
+                return
+            yield item
+
+        tree = self.ui.quick_menu_items
+        for index in range(tree.topLevelItemCount()):
+            yield from walk(tree.topLevelItem(index))
+
+    def _refresh_group_check_states(self):
+        """Set each group's tristate from its children.
+
+        Child check states are applied before the row is inserted, so a parent
+        that only contains subgroups (the Plugins node) would stay unchecked.
+        ItemIsAutoTristate is cleared while the group state is written because
+        setting a group's check state would otherwise overwrite its children.
+        """
+
+        def refresh(item):
+            if not (item.flags() & QtCore.Qt.ItemFlag.ItemIsAutoTristate):
+                return item.checkState(0)
+            states = [refresh(item.child(index)) for index in range(item.childCount())]
+            if not states or all(state == QtCore.Qt.CheckState.Unchecked for state in states):
+                state = QtCore.Qt.CheckState.Unchecked
+            elif all(state == QtCore.Qt.CheckState.Checked for state in states):
+                state = QtCore.Qt.CheckState.Checked
+            else:
+                state = QtCore.Qt.CheckState.PartiallyChecked
+            flags = item.flags()
+            item.setFlags(QtCore.Qt.ItemFlag.ItemIsEnabled | QtCore.Qt.ItemFlag.ItemIsUserCheckable)
+            item.setCheckState(0, state)
+            item.setFlags(flags)
+            return state
+
+        tree = self.ui.quick_menu_items
+        for index in range(tree.topLevelItemCount()):
+            refresh(tree.topLevelItem(index))
 
     def save(self):
         config = get_config()
-        config.setting['quick_menu_items'] = list(self._get_selected_options())
-
-    def _get_settings_from_children(self, parent_item, settings=None):
-        """Recursively get settings from child items.
-
-        Args:
-            parent_item (QtWidgets.QTreeWidgetItem): Parent item
-            settings (set): Set to add settings keys to
-        """
-        if settings is None:
-            settings = set()
-        for i in range(parent_item.childCount()):
-            item = parent_item.child(i)
-            if item.childCount():
-                self._get_settings_from_children(item, settings)
-            elif item.checkState(0) == QtCore.Qt.CheckState.Checked:
-                settings.add(item.data(0, QtCore.Qt.ItemDataRole.UserRole))
-
-    def _get_selected_options(self):
-        checked_items = set()
-        for i in range(self.ui.quick_menu_items.topLevelItemCount()):
-            tl_item = self.ui.quick_menu_items.topLevelItem(i)
-            for j in range(tl_item.childCount()):
-                item = tl_item.child(j)
-                if item.childCount():
-                    self._get_settings_from_children(item, checked_items)
-                elif item.checkState(0) == QtCore.Qt.CheckState.Checked:
-                    checked_items.add(item.data(0, QtCore.Qt.ItemDataRole.UserRole))
-        return checked_items
+        selected = [
+            item.data(0, QtCore.Qt.ItemDataRole.UserRole)
+            for item in self._iter_option_items()
+            if item.checkState(0) == QtCore.Qt.CheckState.Checked
+        ]
+        visible = {item.data(0, QtCore.Qt.ItemDataRole.UserRole) for item in self._iter_option_items()}
+        config.setting['quick_menu_items'] = merge_quick_menu_selection(list(self._saved_items), visible, selected)
 
     def restore_defaults(self):
-        self.menu_items = DEFAULT_QUICK_MENU_ITEMS
+        # Replace the saved baseline so pins for plugins that are not currently
+        # enabled are cleared too. They are not in the tree, and merging
+        # against the previous baseline would keep them.
+        self._saved_items = list(DEFAULT_QUICK_MENU_ITEMS)
+        self.menu_items = list(self._saved_items)
         self._make_tree()
 
 

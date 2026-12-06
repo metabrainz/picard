@@ -31,6 +31,7 @@ import time
 import types
 
 from picard import log
+from picard.config import unregister_quick_menu_section
 from picard.debug_opts import DebugOpt
 from picard.extension_points import unregister_module_extensions
 from picard.git.backend import (
@@ -759,6 +760,10 @@ class Plugin:
         if self._module is not None and hasattr(self._module, 'disable'):
             self._module.disable()
         unregister_module_extensions(self.plugin_id)
+        # Drop the live menu entries. Saved quick_menu_items keys stay so the
+        # toggles return when this plugin is enabled again.
+        if self.uuid:
+            unregister_quick_menu_section(f'plugin.{self.uuid}')
 
         # Cleanup API instance registry - find and remove by module reference
         for name, api in list(PluginApi._instances.items()):
