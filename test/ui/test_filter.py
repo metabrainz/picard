@@ -139,11 +139,13 @@ def test_filter_dialog_select_all_tracks_individual_selections(monkeypatch, qapp
     select_all.click()
     assert dialog.get_selected_tags() == {'artist', 'title'}
     assert select_all.checkState() == Qt.CheckState.Checked
+    assert not select_all.isTristate()
 
     dialog.checkboxes['artist'].click()
     assert select_all.checkState() == Qt.CheckState.PartiallyChecked
     dialog.checkboxes['title'].click()
     assert select_all.checkState() == Qt.CheckState.Unchecked
+    assert not select_all.isTristate()
 
     select_all.click()
     assert dialog.get_selected_tags() == {'artist', 'title'}
