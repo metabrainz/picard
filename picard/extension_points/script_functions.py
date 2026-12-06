@@ -226,6 +226,27 @@ class FunctionDocumentation(NamedTuple):
             html += f'\n<div class="since">\n{markdown(self.since.markdown())}\n</div>'
         return html.strip()
 
+    def fields(self) -> dict[str, object]:
+        """The documentation, as separate fields for tools which format it themselves."""
+        since = None
+        if self.since:
+            since = {'version': self.since.version, 'comment': _(self.since.comment) if self.since.comment else None}
+        examples = [
+            {
+                'script': example.script,
+                'result': example.result,
+                'description': _(example.description) if example.description else None,
+            }
+            for example in self.examples
+        ]
+        return {
+            'description': self.description,
+            'notes': list(self.notes),
+            'examples': examples,
+            'since': since,
+            'category': {'id': self.category.id, 'title': self.category.title},
+        }
+
 
 class FunctionRegistryItem:
     def __init__(

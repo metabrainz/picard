@@ -114,6 +114,7 @@ def render_json(topic: DocTopic, entries: Sequence[DocEntry], output: CliOutput)
                 'code_title': entry.code_title,
                 'origin': entry.origin,
                 'plugin_id': entry.plugin_id,
+                'fields': entry.fields,
             }
             for entry in entries
         ],

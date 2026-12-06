@@ -212,6 +212,10 @@ class ScriptFunctionDocumentationTest(PicardTestCase):
         self.assertEqual(
             (script_functions.ScriptExample('$somefunc()', result='x', description='described'),), parts.examples
         )
+        fields = parts.fields()
+        self.assertEqual({'version': '3.1', 'comment': 'some comment'}, fields['since'])
+        self.assertEqual([{'script': '$somefunc()', 'result': 'x', 'description': 'described'}], fields['examples'])
+        self.assertEqual({'id': parts.category.id, 'title': parts.category.title}, fields['category'])
 
     @patch('picard.extension_points.script_functions.ext_point_script_functions', ExtensionPoint(label='test_script'))
     def test_script_function_documentation_notes(self):
