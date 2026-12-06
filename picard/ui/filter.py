@@ -257,7 +257,6 @@ class FilterDialog(PicardDialog):
         header_layout.addItem(spacer)
 
         self.check_all_box = QtWidgets.QCheckBox(_('Select / clear all filters'))
-        self.check_all_box.setChecked(Filter.filterable_tags == self._selected_filters)
         self.check_all_box.clicked.connect(self._check_all_box_clicked)
         header_layout.addWidget(self.check_all_box)
         layout.addLayout(header_layout)
@@ -274,10 +273,12 @@ class FilterDialog(PicardDialog):
         for tag in sorted(Filter.filterable_tags, key=lambda t: ALL_TAGS.display_name(t).lower()):
             checkbox = QtWidgets.QCheckBox(ALL_TAGS.display_name(str(tag)), scroll_content)
             checkbox.setChecked(str(tag) in self._selected_filters)
+            checkbox.clicked.connect(self._update_check_all_box)
             checkbox.setToolTip(display_tag_tooltip(tag))
             scroll_layout.addWidget(checkbox)
             self.checkboxes[str(tag)] = checkbox
 
+        self._update_check_all_box()
         scroll_content.setLayout(scroll_layout)
         scroll.setWidget(scroll_content)
         layout.addWidget(scroll)
@@ -292,7 +293,17 @@ class FilterDialog(PicardDialog):
         button_box.helpRequested.connect(self.show_help)
         layout.addWidget(button_box)
 
+    def _update_check_all_box(self):
+        selected = len(self.get_selected_tags())
+        partial = 0 < selected < len(self.checkboxes)
+        self.check_all_box.setTristate(partial)
+        if partial:
+            self.check_all_box.setCheckState(QtCore.Qt.CheckState.PartiallyChecked)
+        else:
+            self.check_all_box.setChecked(bool(selected))
+
     def _check_all_box_clicked(self):
         state = self.check_all_box.checkState() == QtCore.Qt.CheckState.Checked
         for checkbox in self.checkboxes.values():
             checkbox.setChecked(state)
+        self._update_check_all_box()

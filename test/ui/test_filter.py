@@ -23,6 +23,9 @@
 from collections import namedtuple
 from unittest.mock import patch
 
+from PyQt6 import QtWidgets
+from PyQt6.QtCore import Qt
+
 from test.picardtestcase import (
     PicardTestCase,
     get_test_data_path,
@@ -40,6 +43,7 @@ from picard.tags.tagvar import (
 
 from picard.ui.filter import (
     Filter,
+    FilterDialog,
     StatusFilters,
 )
 from picard.ui.itemviews.basetreeview import BaseTreeView
@@ -122,6 +126,29 @@ class FilterTestTags(PicardTestCase):
             self.assertEqual(
                 button_text, expected_text, f"Filter list {selected_filters} should produce '{expected_text}'"
             )
+
+
+def test_filter_dialog_select_all_tracks_individual_selections(monkeypatch, qapp):
+    monkeypatch.setattr(Filter, 'filterable_tags', {'artist', 'title'})
+    monkeypatch.setattr('picard.ui.tagger_instance', lambda: qapp)
+    parent = QtWidgets.QWidget()
+    dialog = FilterDialog({'artist'}, parent)
+    select_all = dialog.check_all_box
+    assert select_all.checkState() == Qt.CheckState.PartiallyChecked
+
+    select_all.click()
+    assert dialog.get_selected_tags() == {'artist', 'title'}
+    assert select_all.checkState() == Qt.CheckState.Checked
+
+    dialog.checkboxes['artist'].click()
+    assert select_all.checkState() == Qt.CheckState.PartiallyChecked
+    dialog.checkboxes['title'].click()
+    assert select_all.checkState() == Qt.CheckState.Unchecked
+
+    select_all.click()
+    assert dialog.get_selected_tags() == {'artist', 'title'}
+    select_all.click()
+    assert dialog.get_selected_tags() == set()
 
 
 class StatusFiltersTest(PicardTestCase):
