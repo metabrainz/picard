@@ -23,7 +23,10 @@ import re
 
 from test.picardtestcase import PicardTestCase
 
-from picard.extension_points.script_functions import ext_point_script_functions
+from picard.extension_points.script_functions import (
+    ScriptExample,
+    ext_point_script_functions,
+)
 from picard.script.functions import (
     NOTE_MULTI,
     NOTE_MULTI_NO_SEPARATOR,
@@ -140,3 +143,27 @@ class FunctionArgumentNamingTest(PicardTestCase):
             if not {'name', 'multi', 'new', 'old'}.intersection(self._arguments(item.signature)):
                 with self.subTest(function=name):
                     self.assertEqual(item.notes, ())
+
+
+class ScriptExampleTest(PicardTestCase):
+    def test_source_joins_lines(self):
+        example = ScriptExample('$set(a,b)\n$get(a)')
+        self.assertEqual('$set(a,b)$get(a)', example.source)
+
+    def test_only_script_is_positional(self):
+        with self.assertRaises(TypeError):
+            ScriptExample('$upper(a)', 'A')
+
+    def test_is_immutable(self):
+        example = ScriptExample('$upper(a)', result='A')
+        with self.assertRaises(AttributeError):
+            example.result = 'B'
+
+    def test_markdown(self):
+        self.assertEqual('    $upper(a)', ScriptExample('$upper(a)').markdown())
+        self.assertEqual('    $upper(a)\n    => "A"', ScriptExample('$upper(a)', result='A').markdown())
+        self.assertEqual(
+            'Text\n\n    $set(a,b)\n    $get(a)\n    => "b"',
+            ScriptExample('$set(a,b)\n$get(a)', result='b', description='Text').markdown(),
+        )
+        self.assertEqual('    $get(a)\n    => ""', ScriptExample('$get(a)', result='').markdown())

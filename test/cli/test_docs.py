@@ -57,7 +57,10 @@ from picard.cli.docs import (
     cmd_show,
 )
 from picard.cli.output import CliOutput
-from picard.extension_points.script_functions import FunctionRegistryItem
+from picard.extension_points.script_functions import (
+    DEFAULT_CATEGORY,
+    FunctionRegistryItem,
+)
 from picard.tags.tagvar import TagVar
 
 
@@ -141,10 +144,10 @@ class ScriptFunctionsTopicTest(PicardTestCase):
         self.assertEqual(['alpha', 'frommodule', 'fromplugin', 'nodoc', 'zed'], [entry.name for entry in entries])
         alpha = entries[0]
         self.assertEqual('$alpha()', alpha.title)
-        self.assertEqual('First one.', alpha.body)
+        self.assertEqual(f'_Category: {DEFAULT_CATEGORY.title}_\n\nFirst one.', alpha.body)
         self.assertTrue(alpha.code_title)
         self.assertEqual('nodoc', entries[3].name)
-        self.assertEqual('', entries[3].body)
+        self.assertEqual(f'_Category: {DEFAULT_CATEGORY.title}_', entries[3].body)
 
     def test_origin(self):
         entries = {entry.name: entry for entry in self.topic.entries()}
