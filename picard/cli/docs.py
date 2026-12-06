@@ -146,6 +146,18 @@ def cmd_list(args, output):
     return ExitCode.SUCCESS
 
 
+def _use_utf8(stream) -> None:
+    """Make `stream` write UTF-8, whatever the locale.
+
+    Only the console format is meant for people, and follows the terminal. The
+    other formats are meant to be read by tools or saved in files, which expect
+    UTF-8 (the HTML document declares it), not the code page of the platform.
+    """
+    reconfigure = getattr(stream, 'reconfigure', None)
+    if reconfigure is not None:
+        reconfigure(encoding='utf-8')
+
+
 def cmd_show(args, output):
     """Render the documentation of a topic, to stdout or to a file."""
     # The rendering depends on the destination: colors only make sense on a terminal
@@ -165,6 +177,8 @@ def cmd_show(args, output):
         return ExitCode.ERROR
 
     if not args.output:
+        if args.format != 'console':
+            _use_utf8(output.stdout)
         output.print(text.rstrip('\n'))
         return ExitCode.SUCCESS
 

@@ -23,7 +23,11 @@ HeadlessTagger (a QCoreApplication), and only one Qt application may exist per
 process, so it cannot run alongside the suite's QApplication.
 """
 
-from io import StringIO
+from io import (
+    BytesIO,
+    StringIO,
+    TextIOWrapper,
+)
 import json
 import os
 from types import SimpleNamespace
@@ -570,6 +574,21 @@ class DocsCliTest(PicardTestCase):
         result = _run_cli('docs', 'list', 'script-functions', '-c', 'bogus', config_file=self.config_file)
         self.assertEqual(2, result.returncode)
         self.assertIn('invalid choice', result.stderr)
+
+    def test_show_machine_formats_are_utf8(self):
+        """json, markdown and html are written as UTF-8, even if the output uses another encoding"""
+        for output_format in ('json', 'markdown', 'html'):
+            if output_format == 'html' and markdown is None:
+                continue
+            with self.subTest(format=output_format):
+                raw = BytesIO()
+                stream = TextIOWrapper(raw, encoding='cp1252')
+                output = CliOutput(stdout=stream, stderr=StringIO(), color=False)
+                args = _args(topic='script-functions', names=['$mod'], format=output_format)
+                self.assertEqual(ExitCode.SUCCESS, cmd_show(args, output))
+                stream.flush()
+                # "…" is in the signature, and 0x85 in cp1252
+                self.assertIn('$mod(x,y,…)', raw.getvalue().decode('utf-8'))
 
     def test_show_script_variable(self):
         result = _run_cli(
