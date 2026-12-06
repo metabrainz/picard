@@ -43,7 +43,10 @@ import re
 
 from picard.const.countries import RELEASE_COUNTRIES
 from picard.const.language_names import LANGUAGE_NAMES
-from picard.extension_points.script_functions import script_function
+from picard.extension_points.script_functions import (
+    ScriptFunctionCategory as Category,
+    script_function,
+)
 from picard.i18n import (
     N_,
     gettext_countries,
@@ -88,6 +91,7 @@ def _compute_logic(operation, *args):
 
 
 @script_function(
+    category=Category.CONDITIONAL,
     eval_args=False,
     signature=N_("$if(condition,then[,else])"),
     documentation=N_("If `condition` is not empty, it returns `then`, otherwise it returns `else`."),
@@ -101,6 +105,7 @@ def func_if(parser, _if, _then, _else=None):
 
 
 @script_function(
+    category=Category.CONDITIONAL,
     eval_args=False,
     signature=N_("$if2(a1,a2,a3,…)"),
     documentation=N_("Returns first non empty argument."),
@@ -114,6 +119,7 @@ def func_if2(parser, *args):
 
 
 @script_function(
+    category=Category.MISCELLANEOUS,
     eval_args=False,
     documentation=N_("Does nothing (useful for comments or disabling a block of code)."),
 )
@@ -122,6 +128,7 @@ def func_noop(parser, *args):
 
 
 @script_function(
+    category=Category.TEXT,
     signature=N_("$left(text,number)"),
     documentation=N_(
         """Returns the `number` characters at the start of `text`.
@@ -139,6 +146,7 @@ def func_left(parser, text, length):
 
 
 @script_function(
+    category=Category.TEXT,
     signature=N_("$right(text,number)"),
     documentation=N_(
         """Returns the `number` characters at the end of `text`.
@@ -157,6 +165,7 @@ def func_right(parser, text, length):
 
 
 @script_function(
+    category=Category.TEXT,
     signature=N_("$lower(text)"),
     documentation=N_("Returns `text` in lower case."),
 )
@@ -165,6 +174,7 @@ def func_lower(parser, text):
 
 
 @script_function(
+    category=Category.TEXT,
     signature=N_("$upper(text)"),
     documentation=N_("Returns `text` in upper case."),
 )
@@ -173,6 +183,7 @@ def func_upper(parser, text):
 
 
 @script_function(
+    category=Category.TEXT,
     signature=N_("$pad(text,length,character)"),
     documentation=N_(
         "Pads the `text` to the `length` provided by adding as many copies of `character` as"
@@ -191,6 +202,7 @@ def func_pad(parser, text, length, character):
 
 
 @script_function(
+    category=Category.TEXT,
     signature=N_("$strip(text)"),
     documentation=N_(
         """Replaces all whitespace in `text` with a single space, and removes leading and trailing spaces.
@@ -202,6 +214,7 @@ def func_strip(parser, text):
 
 
 @script_function(
+    category=Category.TEXT,
     signature=N_("$replace(text,search,replace)"),
     documentation=N_(
         "Replaces occurrences of `search` in `text` with value of `replace` and returns the resulting string."
@@ -212,6 +225,7 @@ def func_replace(parser, text, old, new):
 
 
 @script_function(
+    category=Category.MULTI_VALUE,
     eval_args=False,
     signature=N_("$replacemulti(multi,search,replace[,separator=; ])"),
     notes=(NOTE_MULTI,),
@@ -240,6 +254,7 @@ def func_replacemulti(parser, multi, search, replace, separator=MULTI_VALUED_JOI
 
 
 @script_function(
+    category=Category.CONDITIONAL,
     signature=N_("$in(x,y)"),
     documentation=N_("Returns true, if `x` contains `y`."),
 )
@@ -251,6 +266,7 @@ def func_in(parser, text, needle):
 
 
 @script_function(
+    category=Category.CONDITIONAL,
     eval_args=False,
     signature=N_("$inmulti(multi,value[,separator=; ])"),
     notes=(NOTE_MULTI,),
@@ -271,6 +287,7 @@ def func_inmulti(parser, haystack, needle, separator=MULTI_VALUED_JOINER):
 
 
 @script_function(
+    category=Category.TEXT,
     signature=N_("$rreplace(text,pattern,replace)"),
     documentation=N_(
         "[Regular expression](https://docs.python.org/3/library/re.html#regular-expression-syntax) replace."
@@ -285,6 +302,7 @@ def func_rreplace(parser, text, old, new):
 
 
 @script_function(
+    category=Category.TEXT,
     signature=N_("$rsearch(text,pattern[,group])"),
     documentation=N_(
         """[Regular expression](https://docs.python.org/3/library/re.html#regular-expression-syntax) search.
@@ -336,6 +354,7 @@ def func_rsearch(parser, text, pattern, group=None):
 
 
 @script_function(
+    category=Category.TEXT,
     signature=N_("$num(number,length)"),
     documentation=N_(
         """Returns `number` formatted to `length` digits (maximum 20), padded with leading zeros.
@@ -356,6 +375,7 @@ def func_num(parser, text, length):
 
 
 @script_function(
+    category=Category.ASSIGNMENT,
     signature=N_("$unset(name)"),
     notes=(NOTE_NAME,),
     documentation=N_(
@@ -378,6 +398,7 @@ def func_unset(parser, name):
 
 
 @script_function(
+    category=Category.ASSIGNMENT,
     signature=N_("$delete(name)"),
     notes=(NOTE_NAME,),
     documentation=N_(
@@ -395,6 +416,7 @@ def func_delete(parser, name):
 
 
 @script_function(
+    category=Category.ASSIGNMENT,
     signature=N_("$set(name,value)"),
     notes=(NOTE_NAME,),
     documentation=N_(
@@ -416,6 +438,7 @@ def func_set(parser, name, value):
 
 
 @script_function(
+    category=Category.ASSIGNMENT,
     signature=N_("$setmulti(name,value[,separator=; ])"),
     notes=(NOTE_NAME,),
     documentation=N_(
@@ -436,6 +459,7 @@ def func_setmulti(parser, name, value, separator=MULTI_VALUED_JOINER):
 
 
 @script_function(
+    category=Category.TEXT,
     signature=N_("$get(name)"),
     notes=(NOTE_NAME,),
     documentation=N_("Returns the variable `name` (equivalent to `%name%`)."),
@@ -446,6 +470,7 @@ def func_get(parser, name):
 
 
 @script_function(
+    category=Category.TEXT,
     signature=N_("$get_new(name)"),
     notes=(NOTE_NAME,),
     documentation=N_(
@@ -474,6 +499,7 @@ def func_get_new(parser, name):
 
 
 @script_function(
+    category=Category.TEXT,
     signature=N_("$get_original(name)"),
     notes=(NOTE_NAME,),
     documentation=N_(
@@ -496,6 +522,7 @@ def func_get_original(parser, name):
 
 
 @script_function(
+    category=Category.ASSIGNMENT,
     signature=N_("$copy(new,old)"),
     notes=(NOTE_NEW_OLD,),
     documentation=N_(
@@ -514,6 +541,7 @@ def func_copy(parser, new, old):
 
 
 @script_function(
+    category=Category.ASSIGNMENT,
     signature=N_("$copymerge(new,old[,keep_duplicates])"),
     notes=(NOTE_NEW_OLD,),
     documentation=N_(
@@ -536,6 +564,7 @@ def func_copymerge(parser, new, old, keep_duplicates=False):
 
 
 @script_function(
+    category=Category.TEXT,
     signature=N_("$trim(text[,characters])"),
     documentation=N_(
         """Trims all leading and trailing whitespaces from `text`.
@@ -551,6 +580,7 @@ def func_trim(parser, text, characters=None):
 
 
 @script_function(
+    category=Category.MATHEMATICAL,
     documentation=N_(
         """Add `y` to `x`.
 Can be used with an arbitrary number of arguments.
@@ -559,7 +589,7 @@ Example:
 
     $add(x,y,z) = ((x + y) + z)
 """
-    )
+    ),
 )
 def func_add(parser, x, y, *args):
     try:
@@ -569,6 +599,7 @@ def func_add(parser, x, y, *args):
 
 
 @script_function(
+    category=Category.MATHEMATICAL,
     documentation=N_(
         """Subtracts `y` from `x`.
 Can be used with an arbitrary number of arguments.
@@ -577,7 +608,7 @@ Example:
 
     $sub(x,y,z) = ((x - y) - z)
 """
-    )
+    ),
 )
 def func_sub(parser, x, y, *args):
     try:
@@ -587,6 +618,7 @@ def func_sub(parser, x, y, *args):
 
 
 @script_function(
+    category=Category.MATHEMATICAL,
     documentation=N_(
         """Divides `x` by `y`, rounding the result down to an integer.
 Can be used with an arbitrary number of arguments.
@@ -595,7 +627,7 @@ Example:
 
     $div(x,y,z) = ((x / y) / z)
 """
-    )
+    ),
 )
 def func_div(parser, x, y, *args):
     try:
@@ -607,6 +639,7 @@ def func_div(parser, x, y, *args):
 
 
 @script_function(
+    category=Category.MATHEMATICAL,
     documentation=N_(
         """Returns the remainder of `x` divided by `y`.
 Can be used with an arbitrary number of arguments.
@@ -615,7 +648,7 @@ Example:
 
     $mod(x,y,z) = ((x % y) % z)
 """
-    )
+    ),
 )
 def func_mod(parser, x, y, *args):
     try:
@@ -625,6 +658,7 @@ def func_mod(parser, x, y, *args):
 
 
 @script_function(
+    category=Category.MATHEMATICAL,
     documentation=N_(
         """Multiplies `x` by `y`.
 Can be used with an arbitrary number of arguments.
@@ -643,6 +677,7 @@ def func_mul(parser, x, y, *args):
 
 
 @script_function(
+    category=Category.CONDITIONAL,
     documentation=N_(
         """Returns true if either `x` or `y` not empty.
 Can be used with an arbitrary number of arguments.
@@ -657,11 +692,12 @@ def func_or(parser, x, y, *args):
 
 
 @script_function(
+    category=Category.CONDITIONAL,
     documentation=N_(
         """Returns true if both `x` and `y` are not empty.
 Can be used with an arbitrary number of arguments.
 The result is true if **all** of the arguments are not empty."""
-    )
+    ),
 )
 def func_and(parser, x, y, *args):
     if _compute_logic(all, x, y, *args):
@@ -671,6 +707,7 @@ def func_and(parser, x, y, *args):
 
 
 @script_function(
+    category=Category.CONDITIONAL,
     documentation=N_("Returns true if `x` is empty."),
 )
 def func_not(parser, x):
@@ -681,6 +718,7 @@ def func_not(parser, x):
 
 
 @script_function(
+    category=Category.CONDITIONAL,
     documentation=N_("Returns true if `x` equals `y`."),
 )
 def func_eq(parser, x, y):
@@ -691,6 +729,7 @@ def func_eq(parser, x, y):
 
 
 @script_function(
+    category=Category.CONDITIONAL,
     documentation=N_("Returns true if `x` does not equal `y`."),
 )
 def func_ne(parser, x, y):
@@ -734,6 +773,7 @@ def _cmp(op, x, y, _type):
 
 
 @script_function(
+    category=Category.CONDITIONAL,
     signature=N_("$lt(x,y[,type])"),
     documentation=N_(
         """Returns true if `x` is less than `y` using the comparison specified in `type`.
@@ -752,6 +792,7 @@ def func_lt(parser, x, y, _type=None):
 
 
 @script_function(
+    category=Category.CONDITIONAL,
     signature=N_("$lte(x,y[,type])"),
     documentation=N_(
         """Returns true if `x` is less than or equal to `y` using the comparison specified in `type`.
@@ -770,6 +811,7 @@ def func_lte(parser, x, y, _type=None):
 
 
 @script_function(
+    category=Category.CONDITIONAL,
     signature=N_("$gt(x,y[,type])"),
     documentation=N_(
         """Returns true if `x` is greater than `y` using the comparison specified in `type`.
@@ -788,6 +830,7 @@ def func_gt(parser, x, y, _type=None):
 
 
 @script_function(
+    category=Category.CONDITIONAL,
     signature=N_("$gte(x,y[,type])"),
     documentation=N_(
         """Returns true if `x` is greater than or equal to `y` using the comparison specified in `type`.
@@ -806,6 +849,7 @@ def func_gte(parser, x, y, _type=None):
 
 
 @script_function(
+    category=Category.TEXT,
     signature=N_("$len(text)"),
     documentation=N_("Returns the number of characters in `text`."),
 )
@@ -814,6 +858,7 @@ def func_len(parser, text):
 
 
 @script_function(
+    category=Category.MULTI_VALUE,
     eval_args=False,
     signature=N_("$lenmulti(multi[,separator=; ])"),
     notes=(NOTE_MULTI,),
@@ -831,6 +876,7 @@ def func_lenmulti(parser, multi, separator=MULTI_VALUED_JOINER):
 
 
 @script_function(
+    category=Category.MULTI_VALUE,
     signature=N_("$performer([pattern[,join=, ]])"),
     documentation=N_(
         """Returns the performers where the performance type (e.g. "vocal") matches `pattern`, joined by `join`.
@@ -856,6 +902,7 @@ def func_performer(parser, pattern="", join=", "):
 
 
 @script_function(
+    category=Category.INFORMATION,
     eval_args=False,
     documentation=N_(
         """Returns the number of matched tracks within a release.
@@ -873,6 +920,7 @@ def func_matchedtracks(parser):
 
 
 @script_function(
+    category=Category.CONDITIONAL,
     documentation=N_(
         """Returns true if every track in the album is matched to a single file.
 **Only works in File Naming scripts.**"""
@@ -893,6 +941,7 @@ def func_is_complete(parser):
 
 
 @script_function(
+    category=Category.TEXT,
     signature=N_("$firstalphachar(text[,nonalpha=#])"),
     documentation=N_(
         """Returns the first character of `text`, in upper case.
@@ -913,6 +962,7 @@ def func_firstalphachar(parser, text, nonalpha="#"):
 
 
 @script_function(
+    category=Category.TEXT,
     signature=N_("$initials(text)"),
     documentation=N_(
         """Returns the first character of each word in `text`, if it is an alphabetic character.
@@ -925,6 +975,7 @@ def func_initials(parser, text):
 
 
 @script_function(
+    category=Category.TEXT,
     signature=N_("$firstwords(text,length)"),
     documentation=N_(
         """Truncates `text` to complete words, so that the result is at most `length` characters long.
@@ -951,6 +1002,7 @@ def func_firstwords(parser, text, length):
 
 
 @script_function(
+    category=Category.CONDITIONAL,
     signature=N_("$startswith(text,prefix)"),
     documentation=N_(
         """Returns true if `text` starts with `prefix`.
@@ -965,6 +1017,7 @@ def func_startswith(parser, text, prefix):
 
 
 @script_function(
+    category=Category.CONDITIONAL,
     signature=N_("$endswith(text,suffix)"),
     documentation=N_(
         """Returns true if `text` ends with `suffix`.
@@ -979,6 +1032,7 @@ def func_endswith(parser, text, suffix):
 
 
 @script_function(
+    category=Category.TEXT,
     signature=N_("$truncate(text,length)"),
     documentation=N_(
         """Truncates `text` to at most `length` characters, then removes trailing whitespace.
@@ -997,6 +1051,7 @@ def func_truncate(parser, text, length):
 
 
 @script_function(
+    category=Category.TEXT,
     signature=N_("$swapprefix(text,prefix1,prefix2,…)"),
     documentation=N_(
         """Moves the specified prefixes from the beginning to the end of `text`. Multiple
@@ -1022,6 +1077,7 @@ def func_swapprefix(parser, text, *prefixes):
 
 
 @script_function(
+    category=Category.TEXT,
     signature=N_("$delprefix(text,prefix1,prefix2,…)"),
     documentation=N_(
         """Deletes the specified prefixes from the beginning of `text`. Multiple
@@ -1063,6 +1119,7 @@ def _delete_prefix(parser, text, *prefixes):
 
 
 @script_function(
+    category=Category.CONDITIONAL,
     signature=N_("$eq_any(x,a1,a2,…)"),
     documentation=N_(
         """Returns true if `x` equals `a1` or `a2` or …
@@ -1077,6 +1134,7 @@ def func_eq_any(parser, x, *args):
 
 
 @script_function(
+    category=Category.CONDITIONAL,
     signature=N_("$ne_all(x,a1,a2,…)"),
     documentation=N_(
         """Returns true if `x` does not equal `a1` and `a2` and …
@@ -1091,6 +1149,7 @@ def func_ne_all(parser, x, *args):
 
 
 @script_function(
+    category=Category.CONDITIONAL,
     signature=N_("$eq_all(x,a1,a2,…)"),
     documentation=N_(
         """Returns true if `x` equals `a1` and `a2` and …
@@ -1111,6 +1170,7 @@ def func_eq_all(parser, x, *args):
 
 
 @script_function(
+    category=Category.CONDITIONAL,
     signature=N_("$ne_any(x,a1,a2,…)"),
     documentation=N_(
         """Returns true if `x` does not equal `a1` or `a2` or …
@@ -1128,6 +1188,7 @@ def func_ne_any(parser, x, *args):
 
 
 @script_function(
+    category=Category.TEXT,
     signature=N_("$title(text)"),
     documentation=N_(
         """Returns `text` in title case: the first character of every word is capitalized, and the other
@@ -1144,11 +1205,12 @@ def func_title(parser, text):
 
 
 @script_function(
+    category=Category.CONDITIONAL,
     documentation=N_(
         """Returns true, if the file processed is an audio file.
 
 _Since Picard 2.2_"""
-    )
+    ),
 )
 def func_is_audio(parser):
     if func_is_video(parser) == "1":
@@ -1158,11 +1220,12 @@ def func_is_audio(parser):
 
 
 @script_function(
+    category=Category.CONDITIONAL,
     documentation=N_(
         """Returns true, if the file processed is a video file.
 
 _Since Picard 2.2_"""
-    )
+    ),
 )
 def func_is_video(parser):
     if parser.context['~video'] and parser.context['~video'] != '0':
@@ -1172,6 +1235,7 @@ def func_is_video(parser):
 
 
 @script_function(
+    category=Category.TEXT,
     signature=N_("$find(haystack,needle)"),
     documentation=N_(
         """Finds the location of one string within another.
@@ -1191,6 +1255,7 @@ def func_find(parser, haystack, needle):
 
 
 @script_function(
+    category=Category.TEXT,
     signature=N_("$reverse(text)"),
     documentation=N_("Returns `text` in reverse order."),
 )
@@ -1199,6 +1264,7 @@ def func_reverse(parser, text):
 
 
 @script_function(
+    category=Category.TEXT,
     signature=N_("$substr(text,start[,end])"),
     documentation=N_(
         """Returns the substring beginning with the character at the `start` index, up to
@@ -1222,6 +1288,7 @@ def func_substr(parser, text, start_index, end_index=None):
 
 
 @script_function(
+    category=Category.MULTI_VALUE,
     eval_args=False,
     signature=N_("$getmulti(multi,index[,separator=; ])"),
     notes=(NOTE_MULTI,),
@@ -1239,6 +1306,7 @@ def func_getmulti(parser, multi, item_index, separator=MULTI_VALUED_JOINER):
 
 
 @script_function(
+    category=Category.LOOP,
     eval_args=False,
     signature=N_("$foreach(multi,code[,separator=; ])"),
     notes=(NOTE_MULTI,),
@@ -1261,6 +1329,7 @@ def func_foreach(parser, multi, loop_code, separator=MULTI_VALUED_JOINER):
 
 
 @script_function(
+    category=Category.LOOP,
     eval_args=False,
     signature=N_("$while(condition,code)"),
     documentation=N_(
@@ -1284,6 +1353,7 @@ def func_while(parser, condition, loop_code):
 
 
 @script_function(
+    category=Category.MULTI_VALUE,
     eval_args=False,
     signature=N_("$map(multi,code[,separator=; ])"),
     notes=(NOTE_MULTI,),
@@ -1317,6 +1387,7 @@ def func_map(parser, multi, loop_code, separator=MULTI_VALUED_JOINER):
 
 
 @script_function(
+    category=Category.MULTI_VALUE,
     eval_args=False,
     signature=N_("$join(multi,text[,separator=; ])"),
     notes=(NOTE_MULTI,),
@@ -1331,6 +1402,7 @@ def func_join(parser, multi, join_phrase, separator=MULTI_VALUED_JOINER):
 
 
 @script_function(
+    category=Category.MULTI_VALUE,
     eval_args=False,
     signature=N_("$slice(multi,start[,end[,separator=; ]])"),
     notes=(NOTE_MULTI,),
@@ -1366,6 +1438,7 @@ def func_slice(parser, multi, start_index, end_index=None, separator=MULTI_VALUE
 
 
 @script_function(
+    category=Category.INFORMATION,
     signature=N_("$datetime([format=%Y-%m-%d %H:%M:%S])"),
     documentation=N_(
         """Returns the current date and time in the specified `format`, which is based on
@@ -1392,6 +1465,7 @@ def func_datetime(parser, format=None):
 
 
 @script_function(
+    category=Category.MULTI_VALUE,
     eval_args=False,
     signature=N_("$sortmulti(multi[,separator=; ])"),
     notes=(NOTE_MULTI,),
@@ -1412,6 +1486,7 @@ def func_sortmulti(parser, multi, separator=MULTI_VALUED_JOINER):
 
 
 @script_function(
+    category=Category.MULTI_VALUE,
     eval_args=False,
     signature=N_("$reversemulti(multi[,separator=; ])"),
     notes=(NOTE_MULTI,),
@@ -1434,6 +1509,7 @@ def func_reversemulti(parser, multi, separator=MULTI_VALUED_JOINER):
 
 
 @script_function(
+    category=Category.MULTI_VALUE,
     eval_args=False,
     signature=N_("$unique(multi[,case_sensitive[,separator=; ]])"),
     notes=(NOTE_MULTI,),
@@ -1464,6 +1540,7 @@ def func_unique(parser, multi, case_sensitive="", separator=MULTI_VALUED_JOINER)
 
 
 @script_function(
+    category=Category.INFORMATION,
     signature=N_("$countryname(country_code[,translate])"),
     documentation=N_(
         """Returns the name of the country for the specified country code. If the country code is invalid an empty string will be returned.
@@ -1479,6 +1556,7 @@ def func_countryname(parser, country_code, translate=""):
 
 
 @script_function(
+    category=Category.INFORMATION,
     signature=N_("$languagename(language_code[,translate])"),
     documentation=N_(
         """Returns the name of the language for the specified three-character ISO 639-3 language code. If the language code is invalid an empty string will be returned.
@@ -1521,6 +1599,7 @@ def _split_date(date_to_parse, date_order="ymd"):
 
 
 @script_function(
+    category=Category.INFORMATION,
     signature=N_("$year(date[,date_order=ymd])"),
     documentation=N_(
         """Returns the year portion of the specified date.  The default order is "ymd".  This can be changed by specifying
@@ -1537,6 +1616,7 @@ def func_year(parser, date_to_parse, date_order='ymd'):
 
 
 @script_function(
+    category=Category.INFORMATION,
     signature=N_("$month(date[,date_order=ymd])"),
     documentation=N_(
         """Returns the month portion of the specified date.  The default order is "ymd".  This can be changed by specifying
@@ -1553,6 +1633,7 @@ def func_month(parser, date_to_parse, date_order='ymd'):
 
 
 @script_function(
+    category=Category.INFORMATION,
     signature=N_("$day(date[,date_order=ymd])"),
     documentation=N_(
         """Returns the day portion of the specified date.  The default order is "ymd".  This can be changed by specifying
@@ -1569,6 +1650,7 @@ def func_day(parser, date_to_parse, date_order='ymd'):
 
 
 @script_function(
+    category=Category.INFORMATION,
     signature=N_("$dateformat(date[,format=%Y-%m-%d[,date_order=ymd]])"),
     documentation=N_(
         """Returns the input date in the specified `format`, which is based on the standard
@@ -1604,6 +1686,7 @@ def func_dateformat(parser, date_to_parse, date_format=None, date_order='ymd'):
 
 
 @script_function(
+    category=Category.CONDITIONAL,
     eval_args=False,
     signature=N_("$is_multi(multi)"),
     notes=(NOTE_MULTI_NO_SEPARATOR,),
@@ -1625,6 +1708,7 @@ def func_is_multi(parser, multi):
 
 
 @script_function(
+    category=Category.MULTI_VALUE,
     signature=N_("$cleanmulti(name)"),
     notes=(NOTE_NAME,),
     documentation=N_(
@@ -1679,6 +1763,7 @@ def _filter_multi(parser, multi, pattern, separator, keep):
 
 
 @script_function(
+    category=Category.MULTI_VALUE,
     eval_args=False,
     signature=N_("$removemulti(multi[,pattern[,separator=; ]])"),
     notes=(NOTE_MULTI,),
@@ -1708,6 +1793,7 @@ def func_removemulti(parser, multi, pattern=None, separator=MULTI_VALUED_JOINER)
 
 
 @script_function(
+    category=Category.MULTI_VALUE,
     eval_args=False,
     signature=N_("$keepmulti(multi,pattern[,separator=; ])"),
     notes=(NOTE_MULTI,),
@@ -1783,6 +1869,7 @@ def _extract(_func, _type, *args):
 
 
 @script_function(
+    category=Category.INFORMATION,
     signature=N_("$min(type,x,…)"),
     documentation=N_(
         """Returns the minimum value using the comparison specified in `type`.
@@ -1807,6 +1894,7 @@ def func_min(parser, _type, x, *args):
 
 
 @script_function(
+    category=Category.INFORMATION,
     signature=N_("$max(type,x,…)"),
     documentation=N_(
         """Returns the maximum value using the comparison specified in `type`.

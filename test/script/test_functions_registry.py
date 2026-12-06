@@ -24,7 +24,9 @@ import re
 from test.picardtestcase import PicardTestCase
 
 from picard.extension_points.script_functions import (
+    DEFAULT_CATEGORY,
     ScriptExample,
+    ScriptFunctionCategory,
     ext_point_script_functions,
 )
 from picard.script.functions import (
@@ -41,6 +43,9 @@ CORE_MODULE = 'picard.script.functions'
 # Functions whose implementation accepts fewer arguments than the signature
 # documents: the missing arguments default to an empty string.
 LENIENT_MINIMUM = {'firstalphachar', 'initials', 'len'}
+
+# Core functions which really are in the default category
+MISCELLANEOUS_FUNCTIONS = {'noop'}
 
 SIGNATURE_RE = re.compile(r'^\$(?P<name>\w+)\((?P<args>.*)\)$', re.DOTALL)
 ELLIPSIS = {'…', '...'}
@@ -143,6 +148,22 @@ class FunctionArgumentNamingTest(PicardTestCase):
             if not {'name', 'multi', 'new', 'old'}.intersection(self._arguments(item.signature)):
                 with self.subTest(function=name):
                     self.assertEqual(item.notes, ())
+
+
+class FunctionCategoryTest(PicardTestCase):
+    def test_all_core_functions_have_a_category(self):
+        for name, item in sorted(
+            (name, item) for name, item in ext_point_script_functions if item.module == CORE_MODULE
+        ):
+            with self.subTest(function=name):
+                self.assertIsInstance(item.category, ScriptFunctionCategory)
+                # the core functions must choose their category
+                if name not in MISCELLANEOUS_FUNCTIONS:
+                    self.assertNotEqual(DEFAULT_CATEGORY, item.category)
+
+    def test_categories_have_unique_ids_and_titles(self):
+        self.assertEqual(len(ScriptFunctionCategory), len({category.id for category in ScriptFunctionCategory}))
+        self.assertEqual(len(ScriptFunctionCategory), len({category.title for category in ScriptFunctionCategory}))
 
 
 class ScriptExampleTest(PicardTestCase):
