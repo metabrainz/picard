@@ -32,7 +32,7 @@ class CliOutput:
 
     Provides:
     - Basic output: print, info, success, error, warning, nl
-    - Color helpers: bold, dim, red, green, yellow, blue, magenta, cyan
+    - Style helpers: bold, dim, italic, red, green, yellow, blue, magenta, cyan
     - Semantic display: d_name, d_version, d_url, d_path, d_command, etc.
     - User interaction: yesno prompts
     """
@@ -41,6 +41,7 @@ class CliOutput:
     RESET = '\033[0m'
     BOLD = '\033[1m'
     DIM = '\033[2m'
+    ITALIC = '\033[3m'
 
     # Colors with good contrast on both light and dark backgrounds
     RED = '\033[31m'
@@ -118,6 +119,10 @@ class CliOutput:
     def dim(self, text):
         """Make text dim/gray."""
         return self._colorize(text, self.DIM)
+
+    def italic(self, text):
+        """Make text italic."""
+        return self._colorize(text, self.ITALIC)
 
     def red(self, text):
         """Make text red."""

@@ -329,11 +329,11 @@ class DocFormattersTest(PicardTestCase):
             ('Plugin: my_plugin', 'my_plugin'), (data['entries'][0]['origin'], data['entries'][0]['plugin_id'])
         )
 
-    def test_origin_is_dimmed_in_console(self):
+    def test_origin_is_italic_in_console(self):
         output, _stdout, _stderr = _make_output(color=True)
         entries = [DocEntry('gamma', '$gamma()', 'From a plugin.', True, 'Plugin: my_plugin', 'my_plugin')]
         text = render_console(self.topic, entries, output, width=80)
-        self.assertIn(output.dim('Plugin: my_plugin'), text)
+        self.assertIn(output.italic('Plugin: my_plugin'), text)
 
     @unittest.skipUnless(markdown, "markdown module missing")
     def test_origin_in_html(self):
@@ -368,11 +368,24 @@ class DocFormattersTest(PicardTestCase):
         self.assertIn(output.cyan('x'), text)
         self.assertIn(output.cyan('\\$'), text)
         self.assertIn(output.dim('    $alpha(one)'), text)
-        # a line made only of emphasized text is dimmed, without its markers
-        self.assertIn(output.dim('Since Picard 9.9'), text)
+        # a line made only of emphasized text is italic, without its markers, unlike the dimmed code blocks
+        self.assertIn(output.italic('Since Picard 9.9'), text)
+        self.assertNotIn(output.dim('Since Picard 9.9'), text)
         self.assertNotIn('_Since', text)
         # non-code titles are not styled as commands
         self.assertIn(output.d_name('Beta'), text)
+
+    def test_console_keeps_list_items_apart(self):
+        output, _stdout, _stderr = _make_output(color=False)
+        entries = [
+            DocEntry(
+                'x', 'X', 'Intro:\n\n- `a`: first\n- `b`: a second item which is long enough to be wrapped\n\nEnd.'
+            )
+        ]
+        text = render_console(self.topic, entries, output, width=30)
+        self.assertEqual(
+            'X\n\nIntro:\n\n- `a`: first\n- `b`: a second item which is\n  long enough to be wrapped\n\nEnd.\n', text
+        )
 
     def test_console_reflows_paragraphs(self):
         output, _stdout, _stderr = _make_output(color=False)

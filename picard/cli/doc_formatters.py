@@ -82,6 +82,7 @@ _CODE_INDENT = '    '
 # Constructs that must not be broken across lines when wrapping a paragraph
 _UNBREAKABLE_RE = re.compile(r'`[^`]+`|\*\*.+?\*\*|\[[^\]]+\]\([^)]+\)')
 _NBSP = '\u00a0'
+_LIST_ITEM_MARKER = '- '
 MAX_WIDTH = 100
 # A line made only of emphasized text, e.g. "_Since Picard 2.8_"
 _EMPHASIS_LINE_RE = re.compile(r'^_(?P<text>[^_].*[^_]|[^_])_$')
@@ -160,10 +161,12 @@ def _render_inline(text: str, output: CliOutput) -> str:
     return _INLINE_RE.sub(replace, text)
 
 
-def _wrap(text: str, width: int) -> list[str]:
+def _wrap(text: str, width: int, subsequent_indent: str = '') -> list[str]:
     """Wrap a paragraph, keeping code spans, bold text and links on one line."""
     protected = _UNBREAKABLE_RE.sub(lambda match: match[0].replace(' ', _NBSP), text)
-    lines = textwrap.wrap(protected, width, break_long_words=False, break_on_hyphens=False)
+    lines = textwrap.wrap(
+        protected, width, subsequent_indent=subsequent_indent, break_long_words=False, break_on_hyphens=False
+    )
     return [line.replace(_NBSP, ' ') for line in lines]
 
 
@@ -172,8 +175,11 @@ def _render_paragraph(lines: list[str], output: CliOutput, width: int) -> list[s
     text = ' '.join(line.strip() for line in lines)
     emphasis = _EMPHASIS_LINE_RE.match(text)
     if emphasis and output.color:
-        return [output.dim(emphasis['text'])]
-    return [_render_inline(line, output) for line in _wrap(text, width)]
+        # Not dimmed, as the code blocks are
+        return [output.italic(emphasis['text'])]
+    # The lines of a list item are indented, after its "- "
+    indent = _LIST_ITEM_MARKER if text.startswith(_LIST_ITEM_MARKER) else ''
+    return [_render_inline(line, output) for line in _wrap(text, width, ' ' * len(indent))]
 
 
 def _render_body(body: str, output: CliOutput, width: int) -> str:
@@ -201,6 +207,9 @@ def _render_body(body: str, output: CliOutput, width: int) -> str:
         else:
             in_code = False
             if line.strip():
+                if line.startswith(_LIST_ITEM_MARKER):
+                    # each item is a paragraph of its own, without a blank line between items
+                    flush()
                 paragraph.append(line)
             else:
                 flush()
