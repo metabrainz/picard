@@ -128,6 +128,8 @@ class MPRIS2Service(QObject):
         player.playback_state_changed.connect(self.update_playback_state)
         player.volume_changed.connect(self.update_volume)
         player.playback_rate_changed.connect(self.update_playback_rate)
+        # The cover art URL depends on the state of the browser integration server
+        tagger_instance().listen_port_changed.connect(self._on_listen_port_changed)
 
         # Set initial values
         self.update_metadata(player.current_file)
@@ -155,6 +157,9 @@ class MPRIS2Service(QObject):
             self._playback_status = MPRIS2PlaybackStatus.Stopped
 
         self._emit_properties_changed({'PlaybackStatus': self._playback_status.value})
+
+    def _on_listen_port_changed(self, port: int):
+        self.update_metadata(self._player.current_file)
 
     def update_metadata(self, file: File | None):
         if not file:
