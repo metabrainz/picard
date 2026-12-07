@@ -43,8 +43,13 @@ from picard import (
     tagger_instance,
 )
 from picard.const import BROWSER_INTEGRATION_LOCALHOST
-from picard.const.sys import IS_SNAP
+from picard.const.sys import (
+    IS_FLATPAK,
+    IS_SNAP,
+)
+from picard.env import parse_bool_env
 from picard.file import File
+from picard.util.datahash import DataHash
 
 from .player import (
     MAX_PLAYBACK_RATE,
@@ -54,6 +59,17 @@ from .player import (
 
 
 MPRIS2_PLAYER_ID = 'picard' if IS_SNAP else PICARD_APP_ID
+
+
+def _use_http_art_url() -> bool:
+    """Whether cover art is served over HTTP instead of as a local file path.
+
+    Local temporary file paths are not valid outside of a sandbox, so this is
+    the default for Snap and Flatpak. Can be overridden with PICARD_MPRIS_USE_HTTP.
+    """
+    return parse_bool_env('PICARD_MPRIS_USE_HTTP', default=IS_SNAP or IS_FLATPAK)
+
+
 MPRIS2_DBUS_BUS_NAME = f'org.mpris.MediaPlayer2.{MPRIS2_PLAYER_ID}'
 MPRIS2_DBUS_OBJECT_PATH = '/org/mpris/MediaPlayer2'
 MPRIS2_DBUS_INTERFACE = 'org.mpris.MediaPlayer2'
@@ -112,6 +128,8 @@ class MPRIS2Service(QObject):
     See https://specifications.freedesktop.org/mpris/latest/index.html
     """
 
+    _sandbox_art_warned = False
+
     def __init__(self, bus: QDBusConnection, player: Player):
         QObject.__init__(self)
         self._bus = bus
@@ -161,6 +179,30 @@ class MPRIS2Service(QObject):
     def _on_listen_port_changed(self, port: int):
         self.update_metadata(self._player.current_file)
 
+    def _get_art_url(self, datahash: DataHash) -> str:
+        """Returns the URL of the cover art for MPRIS clients.
+
+        A local file is the simplest and fastest option. When it cannot be
+        used (see _use_http_art_url), the art is served by the browser
+        integration web server instead.
+        """
+        if _use_http_art_url():
+            browser_integration = getattr(tagger_instance(), 'browser_integration', None)
+            if browser_integration and browser_integration.is_running and browser_integration.port:
+                # The server listens either on the loopback address or on all
+                # interfaces, the loopback address always works for a local player.
+                return f'http://{BROWSER_INTEGRATION_LOCALHOST}:{browser_integration.port}/coverart/{datahash.hash}'
+            if not self._sandbox_art_warned:
+                log.warning(
+                    'MPRIS: cover art should be served over HTTP, but browser integration is not running. '
+                    'Cover art is shared as a local file path and is probably not accessible to MPRIS clients. '
+                    'Enable browser integration to fix this.'
+                )
+                self._sandbox_art_warned = True
+        if datahash.filename:
+            return QUrl.fromLocalFile(datahash.filename).toString()
+        return ''
+
     def update_metadata(self, file: File | None):
         if not file:
             self._metadata = {}
@@ -171,13 +213,7 @@ class MPRIS2Service(QObject):
         front_image = m.images.get_front_image()
         art_url = ''
         if front_image and front_image.datahash:
-            browser_integration = getattr(tagger_instance(), 'browser_integration', None)
-            if browser_integration and browser_integration.is_running and browser_integration.port:
-                # The server listens either on the loopback address or on all
-                # interfaces, the loopback address always works for a local player.
-                art_url = f'http://{BROWSER_INTEGRATION_LOCALHOST}:{browser_integration.port}/coverart/{front_image.datahash.hash}'
-            elif front_image.datahash.filename:
-                art_url = QUrl.fromLocalFile(front_image.datahash.filename).toString()
+            art_url = self._get_art_url(front_image.datahash)
         # See https://www.freedesktop.org/wiki/Specifications/mpris-spec/metadata/
         self._metadata = {
             'mpris:trackid': _get_mpris_id_for_file(file),

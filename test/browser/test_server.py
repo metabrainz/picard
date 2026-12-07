@@ -36,15 +36,11 @@ from picard.browser.server import (
 )
 from picard.const import METABRAINZ_OAUTH_SCOPES
 from picard.debug_opts import DebugOpt
-<<<<<<< HEAD
 from picard.oauth import (
     OAuthInvalidStateError,
     PendingAuthorization,
 )
-=======
-from picard.oauth import OAuthInvalidStateError
 from picard.util.datahash import DataHash
->>>>>>> 17eef39f3 (PICARD-3476: Serve cover art via browser server and use HTTP artUrl in MPRIS)
 
 
 class BrowserIntegrationTest(PicardTestCase):

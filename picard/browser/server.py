@@ -55,17 +55,12 @@ from picard.browser.ports import (
 from picard.config import get_config
 from picard.const import BROWSER_INTEGRATION_LOCALIP
 from picard.debug_opts import DebugOpt
-<<<<<<< HEAD
 from picard.oauth_redirect import receive_login_redirect
-from picard.util import mbid_validate
-=======
-from picard.mblogin import receive_login_redirect
 from picard.util import (
     imageinfo,
     mbid_validate,
 )
 from picard.util.datahash import DataHash
->>>>>>> 17eef39f3 (PICARD-3476: Serve cover art via browser server and use HTTP artUrl in MPRIS)
 from picard.util.thread import to_main
 
 
