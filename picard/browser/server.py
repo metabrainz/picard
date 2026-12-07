@@ -273,8 +273,9 @@ class RequestHandler(BaseHTTPRequestHandler):
         try:
             data = dh.data()
         except OSError:
-            log.error('%s: failed reading cover art %s', LOG_PREFIX, data_hash, exc_info=True)
-            self._response(500, 'Failed reading cover art.')
+            # The temporary file is gone, the cover art is not available anymore
+            log.warning('%s: failed reading cover art %s', LOG_PREFIX, data_hash, exc_info=True)
+            self._response(404, 'Cover art not found.')
             return
         try:
             content_type = imageinfo.identify(data).format_info.mime

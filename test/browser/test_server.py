@@ -253,3 +253,17 @@ class RequestHandlerCoverArtTest(PicardTestCase):
         handler = self._make_handler("/coverart/")
         handler._handle_get()
         self.assertEqual(handler.sent_status, 400)
+
+    def test_serve_coverart_unidentified_data_uses_octet_stream(self):
+        dh = DataHash(b"not an image at all")
+        handler = self._make_handler(f"/coverart/{dh.hash}")
+        handler._handle_get()
+        self.assertEqual(handler.sent_status, 200)
+        self.assertEqual(handler.sent_headers.get("content-type"), "application/octet-stream")
+
+    def test_serve_coverart_unreadable_file_returns_404(self):
+        dh = DataHash(b"cover art whose file will vanish")
+        handler = self._make_handler(f"/coverart/{dh.hash}")
+        with patch.object(DataHash, "data", side_effect=OSError("gone")):
+            handler._handle_get()
+        self.assertEqual(handler.sent_status, 404)
