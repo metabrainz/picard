@@ -3,7 +3,7 @@ from unittest.mock import MagicMock, patch
 
 from test.picardtestcase import PicardTestCase
 
-from picard.const import BROWSER_INTEGRATION_LOCALIP
+from picard.const import BROWSER_INTEGRATION_LOCALHOST
 from picard.util.datahash import DataHash
 
 from picard.ui.player.mpris import MPRIS2Service
@@ -41,7 +41,7 @@ class MPRISArtUrlTest(PicardTestCase):
             ),
         ):
             self.service.update_metadata(f)
-        expected_url = f'http://{BROWSER_INTEGRATION_LOCALIP}:8050/coverart/{self.dh.hash}'
+        expected_url = f'http://{BROWSER_INTEGRATION_LOCALHOST}:8050/coverart/{self.dh.hash}'
         self.assertEqual(self.service._metadata['mpris:artUrl'], expected_url)
 
     def test_art_url_falls_back_to_local_file_when_server_stopped(self):
