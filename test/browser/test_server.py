@@ -243,6 +243,7 @@ class RequestHandlerCoverArtTest(PicardTestCase):
         self.assertEqual(handler.sent_status, 200)
         self.assertEqual(handler.sent_headers.get("content-type"), "image/png")
         self.assertEqual(handler.wfile.getvalue(), png_bytes)
+        self.assertEqual(handler.sent_headers.get("x-content-type-options"), "nosniff")
 
     def test_serve_coverart_missing_hash_returns_404(self):
         handler = self._make_handler("/coverart/does-not-exist")

@@ -283,11 +283,13 @@ class RequestHandler(BaseHTTPRequestHandler):
             content_type = 'application/octet-stream'
         self._response(200, data, content_type)
 
-    def _response(self, code, content='', content_type='text/plain'):
+    def _response(self, code, content: str | bytes = '', content_type='text/plain'):
         self.server_version = SERVER_VERSION
         self.send_response(code)
         self.send_header('Content-Type', content_type)
         self.send_header('Cache-Control', 'max-age=0')
+        # Cover art bytes are untrusted, do not let browsers guess another type
+        self.send_header('X-Content-Type-Options', 'nosniff')
         origin = self.headers['origin']
         if _is_valid_origin(origin):
             self.send_header('Access-Control-Allow-Origin', clean_header(origin))
