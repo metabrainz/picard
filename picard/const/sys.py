@@ -31,6 +31,9 @@ IS_HAIKU: bool = sys.platform == 'haiku'
 # Detect whether running as a Snap package
 IS_SNAP: bool = IS_LINUX and os.getenv('SNAP_NAME', '') == 'picard'
 
+# Detect whether running as a Flatpak (this file exists in every Flatpak sandbox)
+IS_FLATPAK: bool = IS_LINUX and os.path.exists('/.flatpak-info')
+
 # These variables are set by pyinstaller if running from a packaged build
 # See http://pyinstaller.readthedocs.io/en/stable/runtime-information.html
 IS_FROZEN: bool = getattr(sys, 'frozen', False) and hasattr(sys, '_MEIPASS')
