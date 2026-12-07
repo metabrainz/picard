@@ -19,6 +19,7 @@
 
 from unittest.mock import (
     MagicMock,
+    call,
     patch,
 )
 
@@ -114,8 +115,8 @@ class WebServiceOAuthManagersTest(WebServiceTestCase):
         self.assertIs(mock, self.ws.oauth_manager_for(METABRAINZ_PROVIDER))
 
 
-class WebServiceOAuthRoutingTest(WebServiceTestCase):
-    """Which manager gives the token of an authenticated request."""
+class OAuthRoutingTestCase(WebServiceTestCase):
+    """A web service with a manager per provider, mocked, and the service of a second provider."""
 
     def setUp(self):
         super().setUp()
@@ -132,6 +133,26 @@ class WebServiceOAuthRoutingTest(WebServiceTestCase):
         with patch.object(self.ws, '_send_request') as send:
             self.ws._start_request(request)
         return request, send
+
+    def unauthorized(self, url):
+        """A 401 to a request sent before the user logged in."""
+        request = WSRequest(method='GET', url=url, handler=lambda *args: None, mblogin=True)
+        reply = MagicMock()
+        reply.error.return_value = QNetworkReply.NetworkError.AuthenticationRequiredError
+        reply.attribute.side_effect = lambda attr: {
+            QNetworkRequest.Attribute.HttpStatusCodeAttribute: 401,
+            QNetworkRequest.Attribute.HttpReasonPhraseAttribute: 'Unauthorized',
+        }.get(attr)
+        reply.url.return_value = QUrl(url)
+        reply.request.return_value.url.return_value = QUrl(url)
+        self.ws._active_requests[reply] = request
+        with patch.object(self.ws, 'add_request') as add_request:
+            self.ws._handle_reply(reply, request)
+        return request, add_request
+
+
+class WebServiceOAuthRoutingTest(OAuthRoutingTestCase):
+    """Which manager gives the token of an authenticated request."""
 
     def test_the_host_of_a_provider_is_authenticated_by_it(self):
         _request, send = self.start('https://auth.example.org/oauth2/userinfo')
@@ -155,22 +176,6 @@ class WebServiceOAuthRoutingTest(WebServiceTestCase):
         self.assertEqual(PICARD_SUPPORTED_AUTH_SCHEMES, set(_AUTH_SCHEME_PROVIDERS))
         self.assertIs(METABRAINZ_PROVIDER, _AUTH_SCHEME_PROVIDERS[AuthScheme.MEB_OAUTH2])
 
-    def unauthorized(self, url):
-        """A 401 to a request sent before the user logged in."""
-        request = WSRequest(method='GET', url=url, handler=lambda *args: None, mblogin=True)
-        reply = MagicMock()
-        reply.error.return_value = QNetworkReply.NetworkError.AuthenticationRequiredError
-        reply.attribute.side_effect = lambda attr: {
-            QNetworkRequest.Attribute.HttpStatusCodeAttribute: 401,
-            QNetworkRequest.Attribute.HttpReasonPhraseAttribute: 'Unauthorized',
-        }.get(attr)
-        reply.url.return_value = QUrl(url)
-        reply.request.return_value.url.return_value = QUrl(url)
-        self.ws._active_requests[reply] = request
-        with patch.object(self.ws, 'add_request') as add_request:
-            self.ws._handle_reply(reply, request)
-        return request, add_request
-
     def test_a_401_is_retried_if_the_user_logged_in_on_the_provider_of_the_request(self):
         self.metabrainz.is_authorized.return_value = False
         self.other.is_authorized.return_value = True
@@ -182,4 +187,48 @@ class WebServiceOAuthRoutingTest(WebServiceTestCase):
         self.other.is_authorized.return_value = True
         request, add_request = self.unauthorized('https://musicbrainz.org/ws/2/collection')
         add_request.assert_not_called()
-        self.assertIn(request, self.ws._awaiting_authorization)
+        self.assertIn(request, self.ws._awaiting_authorization['metabrainz'])
+
+
+class WebServiceAuthorizationQueuesTest(OAuthRoutingTestCase):
+    """The requests waiting for a login are kept, and answered, per provider."""
+
+    def setUp(self):
+        super().setUp()
+        self.metabrainz.is_authorized.return_value = False
+        self.other.is_authorized.return_value = False
+        self.required = MagicMock()
+        self.ws.authorization_required.connect(self.required)
+        self.mb_request, _ = self.unauthorized('https://musicbrainz.org/ws/2/collection')
+        self.other_request, _ = self.unauthorized('https://auth.example.org/oauth2/userinfo')
+
+    def test_each_request_waits_for_the_login_of_its_provider(self):
+        self.assertEqual([self.mb_request], self.ws._awaiting_authorization[METABRAINZ_PROVIDER.name])
+        self.assertEqual([self.other_request], self.ws._awaiting_authorization[OTHER_PROVIDER.name])
+
+    def test_each_login_is_asked_for_once_with_its_provider(self):
+        self.unauthorized('https://musicbrainz.org/ws/2/artist')
+        self.unauthorized('https://auth.example.org/oauth2/userinfo')
+        self.assertEqual([call(METABRAINZ_PROVIDER), call(OTHER_PROVIDER)], self.required.call_args_list)
+
+    def test_a_login_retries_only_its_requests(self):
+        with patch.object(self.ws, 'add_request') as add_request:
+            self.ws.retry_authorized_requests(OTHER_PROVIDER)
+        add_request.assert_called_once_with(self.other_request)
+        self.assertEqual([self.mb_request], self.ws._awaiting_authorization[METABRAINZ_PROVIDER.name])
+        self.assertEqual({METABRAINZ_PROVIDER.name}, self.ws._authorization_pending)
+
+    def test_declining_a_login_discards_only_its_requests(self):
+        with patch.object(self.ws, '_retry_without_auth') as retry:
+            self.ws.discard_authorized_requests(OTHER_PROVIDER)
+        retry.assert_called_once_with(self.other_request)
+        self.assertEqual([self.mb_request], self.ws._awaiting_authorization[METABRAINZ_PROVIDER.name])
+        self.assertEqual({METABRAINZ_PROVIDER.name}, self.ws._authorization_pending)
+
+    def test_the_login_is_asked_for_again_after_it_was_answered(self):
+        with patch.object(self.ws, 'add_request'):
+            self.ws.retry_authorized_requests(OTHER_PROVIDER)
+        self.unauthorized('https://auth.example.org/oauth2/userinfo')
+        self.assertEqual(
+            [call(METABRAINZ_PROVIDER), call(OTHER_PROVIDER), call(OTHER_PROVIDER)], self.required.call_args_list
+        )
