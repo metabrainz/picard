@@ -24,11 +24,13 @@ several formats.
 Usage:
     picard-cli docs list [TOPIC]
     picard-cli docs show TOPIC [-n NAME]... [-c CATEGORY]... [-f console|markdown|html|json] [-o FILE]
+                         [-l LOCALE]
 """
 
 from argparse import ArgumentParser
 import os
 
+from picard import log
 from picard.cli.base import ExitCode
 from picard.cli.doc_formatters import (
     FORMATTERS,
@@ -41,6 +43,11 @@ from picard.cli.doc_topics import (
 )
 from picard.cli.output import CliOutput
 from picard.cli.subcommand import Subcommand
+from picard.i18n import (
+    get_default_localedir,
+    has_translation,
+    setup_gettext,
+)
 
 
 class DocsSubcommand(Subcommand):
@@ -55,6 +62,7 @@ class DocsSubcommand(Subcommand):
                 'docs show script-functions -c loop',
                 'docs show script-variables -n album -n artist',
                 'docs show script-functions -f markdown -o functions.md',
+                'docs show script-functions -l fr -f markdown -o functions-fr.md',
             ),
         )
 
@@ -105,6 +113,12 @@ class DocsSubcommand(Subcommand):
             help="output format (default: console)",
         )
         _add_category_option(p_show, 'only show the entries of this category')
+        p_show.add_argument(
+            '-l',
+            '--locale',
+            metavar='LOCALE',
+            help="language of the documentation, e.g. 'fr' or 'pt_BR' (default: English)",
+        )
         p_show.add_argument('-o', '--output', metavar='FILE', help="output file (default: stdout)")
         p_show.set_defaults(run_command=_run_docs, handler=cmd_show)
 
@@ -196,6 +210,19 @@ def cmd_show(args, output):
     return ExitCode.SUCCESS
 
 
+def _setup_locale(locale_name, output) -> bool:
+    """Load the translations of `locale_name`, or return False after an error."""
+    # Accept BCP 47 tags (pt-BR) as well as the names of the translation files (pt_BR)
+    language = locale_name.replace('-', '_')
+    localedir = get_default_localedir()
+    # English is the language of the source strings, it has no translation to load
+    if language.split('_')[0] != 'en' and not has_translation(localedir, language):
+        output.error(f"No translation found for locale {locale_name!r}")
+        return False
+    setup_gettext(localedir, language, log.debug)
+    return True
+
+
 def _run_docs(args):
     """Initialize and run the docs CLI."""
     # Lazy imports: avoid loading heavy dependencies at parse time
@@ -212,6 +239,9 @@ def _run_docs(args):
     output = CliOutput(color=False if is_color_disabled(args) else None)
 
     try:
+        locale_name = getattr(args, 'locale', None)
+        if locale_name and not _setup_locale(locale_name, output):
+            return ExitCode.ERROR
         return args.handler(args, output)
     finally:
         app.run_cleanup()
