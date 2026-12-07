@@ -59,6 +59,7 @@ from picard.cli.doc_topics import (
     get_topic,
 )
 from picard.cli.docs import (
+    _setup_locale,
     cmd_list,
     cmd_show,
 )
@@ -520,6 +521,48 @@ class DocsCommandTest(PicardTestCase):
         self.assertIn('Cannot write file', stderr.getvalue())
 
 
+class DocsLocaleTest(PicardTestCase):
+    """Loading the translations for the --locale option."""
+
+    def setUp(self):
+        super().setUp()
+        self.localedir = self.mktmpdir()
+        # gettext only looks for the catalog file, its content is not read here
+        for language in ('fr', 'pt_BR'):
+            catalog_dir = os.path.join(self.localedir, language, 'LC_MESSAGES')
+            os.makedirs(catalog_dir)
+            open(os.path.join(catalog_dir, 'picard.mo'), 'wb').close()
+        patcher = patch('picard.cli.docs.get_default_localedir', return_value=self.localedir)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        patcher = patch('picard.cli.docs.setup_gettext')
+        self.setup_gettext = patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_known_locales(self):
+        for name, language in (('fr', 'fr'), ('pt_BR', 'pt_BR'), ('pt-BR', 'pt_BR')):
+            with self.subTest(locale=name):
+                self.setup_gettext.reset_mock()
+                output, _stdout, stderr = _make_output()
+                self.assertTrue(_setup_locale(name, output))
+                self.setup_gettext.assert_called_once()
+                self.assertEqual((self.localedir, language), self.setup_gettext.call_args.args[:2])
+                self.assertEqual('', stderr.getvalue())
+
+    def test_english_needs_no_catalog(self):
+        for name in ('en', 'en_GB', 'en-US'):
+            with self.subTest(locale=name):
+                output, _stdout, stderr = _make_output()
+                self.assertTrue(_setup_locale(name, output))
+                self.assertEqual('', stderr.getvalue())
+
+    def test_unknown_locale(self):
+        output, _stdout, stderr = _make_output()
+        self.assertFalse(_setup_locale('xx', output))
+        self.assertIn("No translation found for locale 'xx'", stderr.getvalue())
+        self.setup_gettext.assert_not_called()
+
+
 class DocsCommandCategoryTest(PicardTestCase):
     """The handlers with the real topics, selecting entries by category."""
 
@@ -665,6 +708,20 @@ class DocsCliTest(PicardTestCase):
         )
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertEqual('# Script variables\n\n## `%album%`\n\nThe title of the release.\n', result.stdout)
+
+    def test_show_unknown_locale(self):
+        result = _run_cli('docs', 'show', 'script-functions', '-n', '$mod', '-l', 'xx', config_file=self.config_file)
+        self.assertEqual(ExitCode.ERROR, result.returncode)
+        self.assertEqual('', result.stdout)
+        self.assertIn("No translation found for locale 'xx'", result.stderr)
+
+    def test_show_english_locale(self):
+        """English is the language of the source strings, with or without the option"""
+        args = ('docs', 'show', 'script-functions', '-n', '$mod', '-f', 'markdown')
+        default = _run_cli(*args, config_file=self.config_file)
+        english = _run_cli(*args, '--locale', 'en', config_file=self.config_file)
+        self.assertEqual(0, english.returncode, english.stderr)
+        self.assertEqual(default.stdout, english.stdout)
 
     def test_show_unknown_function(self):
         result = _run_cli('docs', 'show', 'script-functions', '-n', 'nosuchfunction', config_file=self.config_file)

@@ -106,8 +106,6 @@ from picard.const.appdirs import (
     sessions_folder,
 )
 from picard.const.sys import (
-    FROZEN_TEMP_PATH,
-    IS_FROZEN,
     IS_HAIKU,
     IS_MACOS,
     IS_WIN,
@@ -127,6 +125,7 @@ from picard.formats import DEFAULT_FORMATS
 from picard.formats.registry import FormatRegistry
 from picard.i18n import (
     N_,
+    get_default_localedir,
     gettext as _,
     setup_i18n,
 )
@@ -434,10 +433,7 @@ class Tagger(WorkspaceHost, QtWidgets.QApplication):
     def _init_gettext(self, config, localedir):
         """Initialize gettext"""
         if not localedir:
-            # Unfortunately we cannot use importlib.resources to access the data
-            # files, as gettext expects a path to a directory for localedir.
-            basedir = FROZEN_TEMP_PATH if IS_FROZEN else os.path.dirname(__file__)
-            localedir = os.path.join(basedir, 'locale')
+            localedir = get_default_localedir()
         setup_i18n(localedir, config.setting['ui_language'], log.debug)
 
     def _init_webservice(self):
