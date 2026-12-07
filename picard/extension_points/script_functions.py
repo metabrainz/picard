@@ -34,7 +34,10 @@
 
 
 from collections import namedtuple
-from collections.abc import Callable
+from collections.abc import (
+    Callable,
+    Sequence,
+)
 from dataclasses import (
     dataclass,
     field,
@@ -254,7 +257,7 @@ class FunctionRegistryItem:
         function: Callable,
         eval_args: bool,
         argcount: Bound | None,
-        documentation: str | None = None,
+        documentation: str | Sequence[str] | None = None,
         name: str | None = None,
         module: str | None = None,
         signature: str | None = None,
@@ -278,8 +281,19 @@ class FunctionRegistryItem:
         if module and module.startswith(PLUGIN_MODULE_PREFIX):
             self.plugin_id = module[PLUGIN_MODULE_PREFIX_LEN:]
 
+    @property
+    def documentation_paragraphs(self) -> tuple[str, ...]:
+        """Untranslated documentation, as a tuple of translatable strings."""
+        if not self.documentation:
+            return ()
+        if isinstance(self.documentation, str):
+            return (self.documentation,)
+        return tuple(self.documentation)
+
     def __repr__(self) -> str:
-        doc = f'"""{self.documentation}"""' if self.documentation else None
+        doc = None
+        if self.documentation:
+            doc = '"""%s"""' % '\n\n'.join(self.documentation_paragraphs)
         return (
             f'{self.__class__.__name__}({self.function}, {self.eval_args}, {self.argcount}, '
             f'{self.signature}, {doc}, {self.name}, {self.module})'
@@ -296,7 +310,8 @@ class FunctionRegistryItem:
 
     def documentation_parts(self) -> FunctionDocumentation:
         """Translated documentation, split into its parts."""
-        description = _(self.documentation).strip() if self.documentation else ''
+        # Each string is translated on its own, and they are joined as paragraphs
+        description = '\n\n'.join(_(text).strip() for text in self.documentation_paragraphs if text)
         notes = tuple(_(note) for note in self.notes)
         return FunctionDocumentation(description, notes, tuple(self.examples), self.since, self.category)
 
@@ -330,7 +345,7 @@ def register_script_function(
     name: str | None = None,
     eval_args: bool = True,
     check_argcount: bool = True,
-    documentation: str | None = None,
+    documentation: str | Sequence[str] | None = None,
     signature: str | None = None,
     notes: tuple[str, ...] = (),
     examples: tuple[ScriptExample, ...] = (),
@@ -344,6 +359,9 @@ def register_script_function(
     If ``check_argcount`` is ``False`` the number of arguments passed to the
     function will not be verified.
     If ``documentation`` is ``None``, ``function.__doc__`` will be used.
+    ``documentation`` can be a sequence of strings, each one is translated on its
+    own, and they are joined as paragraphs. It allows sharing a paragraph between
+    functions.
     ``notes`` are translatable paragraphs added to the documentation, they allow
     sharing the same explanation between functions.
     ``examples`` are shown after the documentation and checked by the tests.
@@ -352,6 +370,14 @@ def register_script_function(
 
     if not isinstance(category, ScriptFunctionCategory):
         raise TypeError(f"Script function category must be a ScriptFunctionCategory, not {category!r}")
+    if (
+        documentation is not None
+        and not isinstance(documentation, str)
+        and not all(isinstance(text, str) for text in documentation)
+    ):
+        raise TypeError(
+            f"Script function documentation must be a string or a sequence of strings, not {documentation!r}"
+        )
     for example in examples:
         if not isinstance(example, ScriptExample):
             raise TypeError(f"Script function examples must be ScriptExample instances, not {example!r}")
@@ -408,7 +434,7 @@ def script_function(
     eval_args: bool = True,
     check_argcount: bool = True,
     prefix: str = 'func_',
-    documentation: str | None = None,
+    documentation: str | Sequence[str] | None = None,
     signature: str | None = None,
     notes: tuple[str, ...] = (),
     examples: tuple[ScriptExample, ...] = (),

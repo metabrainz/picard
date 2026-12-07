@@ -243,6 +243,57 @@ class ScriptFunctionDocumentationTest(PicardTestCase):
         )
         self.assertEqual(script_function_documentation('nodoc', 'markdown'), f'`$nodoc()`\n\n{CATEGORY_MD}\n\nnote')
 
+    @patch('picard.extension_points.script_functions.ext_point_script_functions', ExtensionPoint(label='test_script'))
+    def test_script_function_documentation_sequence(self):
+        """a sequence of strings is documented as paragraphs, notes follow the first one"""
+
+        @script_function(documentation=('first', 'second\nline', '', 'third'), notes=('note',))
+        def func_somefunc(parser):
+            return "x"
+
+        @script_function(documentation=['only one'])
+        def func_onepara(parser):
+            return "x"
+
+        @script_function(documentation=())
+        def func_empty(parser):
+            """from the docstring"""
+            return "x"
+
+        self.assertEqual(
+            script_function_documentation('somefunc', 'markdown'),
+            f'`$somefunc()`\n\n{CATEGORY_MD}\n\nfirst\n\nnote\n\nsecond\nline\n\nthird',
+        )
+        self.assertEqual(
+            script_function_documentation('onepara', 'markdown'), f'`$onepara()`\n\n{CATEGORY_MD}\n\nonly one'
+        )
+        self.assertEqual(
+            script_function_documentation('empty', 'markdown'), f'`$empty()`\n\n{CATEGORY_MD}\n\nfrom the docstring'
+        )
+
+    @patch('picard.extension_points.script_functions.ext_point_script_functions', ExtensionPoint(label='test_script'))
+    def test_script_function_documentation_sequence_translated_separately(self):
+        """each string of a sequence is translated on its own"""
+        translations = {'first': 'premier', 'second': 'deuxième'}
+
+        @script_function(documentation=('first', 'second'))
+        def func_somefunc(parser):
+            return "x"
+
+        with patch.object(script_functions, '_', side_effect=lambda text: translations.get(text, text)):
+            self.assertEqual(
+                script_function_documentation('somefunc', 'markdown'),
+                f'`$somefunc()`\n\n{CATEGORY_MD}\n\npremier\n\ndeuxième',
+            )
+
+    @patch('picard.extension_points.script_functions.ext_point_script_functions', ExtensionPoint(label='test_script'))
+    def test_script_function_documentation_invalid_sequence(self):
+        def func_somefunc(parser):
+            return "x"
+
+        with self.assertRaisesRegex(TypeError, 'documentation'):
+            script_functions.register_script_function(func_somefunc, documentation=('text', 1))
+
     @unittest.skipUnless(markdown, "markdown module missing")
     @patch('picard.extension_points.script_functions.ext_point_script_functions', ExtensionPoint(label='test_script'))
     def test_script_function_documentation_nodoc_html(self):
