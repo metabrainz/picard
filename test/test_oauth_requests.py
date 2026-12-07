@@ -144,6 +144,33 @@ class AuthorizationUrlRequestTest(OAuthManagerTestCase):
         self.assertNotEqual(_query(self.authorize())['state'], _query(self.authorize())['state'])
 
 
+class ProviderAddressTest(OAuthManagerTestCase):
+    """The scheme and the port of the provider are those of the URLs the manager builds."""
+
+    def setUp(self):
+        super().setUp()
+        provider = OAuthProvider(
+            name='local',
+            host='127.0.0.1',
+            client_id='id',
+            storage=persist_storage('local'),
+            scheme='http',
+            port=8000,
+        )
+        self.manager = OAuthManager(webservice=None, provider=provider)
+        self.manager.webservice = self.webservice
+
+    def test_authorization_url(self):
+        with patch('picard.oauth.get_locale_bcp47', return_value=''):
+            url = self.manager.get_authorization_url('scope', MagicMock(), REDIRECT_URI)
+        self.assertTrue(url.startswith('http://127.0.0.1:8000/oauth2/authorize?'))
+
+    def test_token_request(self):
+        self.manager.set_refresh_token('refresh', 'scope')
+        self.manager.refresh_access_token(MagicMock())
+        self.assertEqual('http://127.0.0.1:8000/oauth2/token', self.sent()['url'].toString())
+
+
 class TokenRequestsTest(OAuthManagerTestCase):
     def assert_token_request(self, expected: dict[str, str]):
         sent = self.sent()

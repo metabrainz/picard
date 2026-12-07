@@ -139,6 +139,13 @@ class WebServiceOAuthRoutingTest(WebServiceTestCase):
         self.metabrainz.get_access_token.assert_not_called()
         send.assert_not_called()
 
+    def test_the_port_of_a_provider_is_part_of_its_address(self):
+        # Another service on the same host, on another port, is not the provider.
+        _request, send = self.start('https://auth.example.org:8443/oauth2/userinfo')
+        self.other.get_access_token.assert_not_called()
+        self.metabrainz.get_access_token.assert_not_called()
+        send.assert_called_once()
+
     def test_musicbrainz_is_authenticated_by_metabrainz(self):
         self.start('https://musicbrainz.org/ws/2/collection')
         self.metabrainz.get_access_token.assert_called_once()

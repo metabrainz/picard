@@ -41,6 +41,16 @@ class OAuthProviderTest(PicardTestCase):
         self.assertEqual('/oauth2/revoke', provider.revoke_path)
         self.assertEqual('/oauth2/userinfo', provider.userinfo_path)
 
+    def test_is_reached_over_https_by_default(self):
+        provider = OAuthProvider(name='example', host='example.org', client_id='id', storage=persist_storage('example'))
+        self.assertEqual(('https', 443), (provider.scheme, provider.port))
+
+    def test_an_unknown_scheme_is_refused(self):
+        with self.assertRaises(ValueError):
+            OAuthProvider(
+                name='example', host='example.org', client_id='id', storage=persist_storage('example'), scheme='ftp'
+            )
+
     def test_is_immutable(self):
         provider = OAuthProvider(name='example', host='example.org', client_id='id', storage=persist_storage('example'))
         with self.assertRaises(FrozenInstanceError):

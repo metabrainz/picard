@@ -418,17 +418,18 @@ _AUTH_SCHEME_PROVIDERS: dict[AuthScheme, OAuthProvider] = {
 }
 
 
-def _oauth_provider_for(host: str) -> OAuthProvider | None:
-    """The OAuth provider that authenticates the requests to ``host``, or None.
+def _oauth_provider_for(host: str, port: int) -> OAuthProvider | None:
+    """The OAuth provider that authenticates the requests to ``host`` on ``port``, or None.
 
-    That is the provider whose own host it is, among those of the external
-    services, or the provider of the authentication scheme the MusicBrainz
-    server at ``host`` accepts.
+    That is the provider whose own host and port they are, among those of the
+    external services, or the provider of the authentication scheme the
+    MusicBrainz server at ``host`` accepts.
     """
     for service in external_services():
         for credential in service.credentials:
-            if isinstance(credential, OAuth2Auth) and credential.provider.host == host:
-                return credential.provider
+            provider = credential.provider if isinstance(credential, OAuth2Auth) else None
+            if provider is not None and (provider.host, provider.port) == (host, port):
+                return provider
     scheme = server_usable_auth_scheme(host)
     if scheme is None:
         return None
@@ -639,7 +640,7 @@ class WebService(QtCore.QObject):
             # the registry) but authenticated OAuth calls such as the
             # /oauth2/userinfo request made during login target it, so it must
             # always carry the bearer token of that provider.
-            provider = _oauth_provider_for(request.host)
+            provider = _oauth_provider_for(request.host, request.port)
             if provider is None:
                 self._downgrade_to_unauthenticated(request)
             else:
@@ -838,7 +839,7 @@ class WebService(QtCore.QObject):
                 response_code,
             )
             if request.mblogin and response_code == 401:
-                provider = _oauth_provider_for(request.host)
+                provider = _oauth_provider_for(request.host, request.port)
                 if not request.has_auth and provider is not None and self.oauth_manager_for(provider).is_authorized():
                     # User has since logged in (e.g. this is a stale request
                     # that was in-flight before authorization completed).

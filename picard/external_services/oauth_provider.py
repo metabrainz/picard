@@ -53,7 +53,8 @@ def persist_storage(prefix: str) -> OAuthStorage:
 class OAuthProvider:
     """An OAuth 2.0 authorization server (authorization code flow with PKCE) and Picard's registration on it.
 
-    The server is always reached over HTTPS, on the default port.
+    The server is reached over HTTPS, on the default port, unless ``scheme``
+    and ``port`` say otherwise (e.g. a local server, to test a service).
 
     This is configuration only: it holds no state and does no I/O. A service
     that needs the user to log in refers to a provider. There is one
@@ -71,3 +72,9 @@ class OAuthProvider:
     token_path: str = '/oauth2/token'
     revoke_path: str = '/oauth2/revoke'
     userinfo_path: str = '/oauth2/userinfo'
+    scheme: str = 'https'
+    port: int = 443
+
+    def __post_init__(self):
+        if self.scheme not in {'http', 'https'}:
+            raise ValueError(f"OAuth provider {self.name!r}: unsupported scheme {self.scheme!r}")

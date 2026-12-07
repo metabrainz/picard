@@ -245,9 +245,10 @@ class OAuthManager(QObject):
     def url(self, path=None, params=None):
         return build_qurl(
             self.provider.host,
-            443,
+            self.provider.port,
             path=path,
             queryargs=params,
+            scheme=self.provider.scheme,
         )
 
     @staticmethod

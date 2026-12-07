@@ -148,12 +148,23 @@ def throttle(interval: float | int) -> Callable:
     return decorator
 
 
+_DEFAULT_PORTS = {'http': 80, 'https': 443}
+
+
 def build_qurl(
-    host: str, port: int = 80, path: str | None = None, queryargs: Mapping[str, Any] | None = None
+    host: str,
+    port: int = 80,
+    path: str | None = None,
+    queryargs: Mapping[str, Any] | None = None,
+    scheme: str | None = None,
 ) -> QtCore.QUrl:
     """
     Builds and returns a QUrl object from `host`, `port` and `path` and
     automatically enables HTTPS if necessary.
+
+    `scheme` ('http' or 'https') is used as is when given; the port is then
+    left out of the URL if it is the default one of the scheme. Without it,
+    the scheme is guessed from the port and the host.
 
     Encoded query arguments can be provided in `queryargs`, a
     dictionary mapping field names to values.
@@ -161,7 +172,13 @@ def build_qurl(
     url = QtCore.QUrl()
     url.setHost(host)
 
-    if port == 443 or host in MUSICBRAINZ_SERVERS:
+    if scheme is not None:
+        if scheme not in _DEFAULT_PORTS:
+            raise ValueError(f"Unsupported scheme {scheme!r}")
+        url.setScheme(scheme)
+        if port != _DEFAULT_PORTS[scheme]:
+            url.setPort(port)
+    elif port == 443 or host in MUSICBRAINZ_SERVERS:
         url.setScheme('https')
     elif port == 80:
         url.setScheme('http')
