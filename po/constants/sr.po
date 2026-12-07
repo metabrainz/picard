@@ -8,7 +8,7 @@ msgstr ""
 "Project-Id-Version: picard 2.9.1\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
 "POT-Creation-Date: 2026-11-26 15:16+0100\n"
-"PO-Revision-Date: 2026-12-05 21:13+0000\n"
+"PO-Revision-Date: 2026-12-07 06:13+0000\n"
 "Last-Translator: eevan <ivan.pesic@gmail.com>\n"
 "Language-Team: Serbian <https://translations.metabrainz.org/projects/picard/"
 "3/constants/sr/>\n"
@@ -4373,7 +4373,7 @@ msgstr ""
 
 #: picard/const/tags.py:155
 msgid "Album"
-msgstr ""
+msgstr "Албум"
 
 #: picard/const/tags.py:156
 msgid "The title of the release."
@@ -4482,7 +4482,7 @@ msgstr ""
 
 #: picard/const/tags.py:250
 msgid "Barcode"
-msgstr ""
+msgstr "Баркод"
 
 #: picard/const/tags.py:251
 msgid "The barcode assigned to the release."
