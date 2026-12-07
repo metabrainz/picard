@@ -105,7 +105,7 @@ class WebServiceAuthorizationTest(PicardTestCase):
         self.ws._handle_reply(reply, request)
 
         self.assertIn(request, self.ws._awaiting_authorization['metabrainz'])
-        self.assertIn('metabrainz', self.ws._authorization_pending)
+        self.assertIn('metabrainz', self.ws._awaiting_authorization)
 
     def test_401_mblogin_emits_signal_once(self):
         """The authorization_required signal should only be emitted once
@@ -157,7 +157,6 @@ class WebServiceAuthorizationTest(PicardTestCase):
             requests.append(request)
 
         self.ws._awaiting_authorization = {'metabrainz': list(requests)}
-        self.ws._authorization_pending = {'metabrainz'}
 
         with patch.object(self.ws, 'add_request') as mock_add_request:
             self.ws.retry_authorized_requests()
@@ -166,7 +165,7 @@ class WebServiceAuthorizationTest(PicardTestCase):
         for i, request in enumerate(requests):
             self.assertEqual(mock_add_request.call_args_list[i][0][0], request)
         self.assertEqual({}, self.ws._awaiting_authorization)
-        self.assertEqual(set(), self.ws._authorization_pending)
+        self.assertNotIn('metabrainz', self.ws._awaiting_authorization)
 
     def test_discard_authorized_requests_retries_get_without_auth(self):
         """Declining auth should retry GET requests without user-specific inc params."""
@@ -178,13 +177,12 @@ class WebServiceAuthorizationTest(PicardTestCase):
             requests.append(request)
 
         self.ws._awaiting_authorization = {'metabrainz': list(requests)}
-        self.ws._authorization_pending = {'metabrainz'}
 
         with patch.object(self.ws, 'add_request') as mock_add_request:
             self.ws.discard_authorized_requests()
 
         self.assertEqual({}, self.ws._awaiting_authorization)
-        self.assertEqual(set(), self.ws._authorization_pending)
+        self.assertNotIn('metabrainz', self.ws._awaiting_authorization)
         # GET requests should be retried without auth
         self.assertEqual(mock_add_request.call_count, 3)
         for request in requests:
@@ -211,7 +209,6 @@ class WebServiceAuthorizationTest(PicardTestCase):
         )
 
         self.ws._awaiting_authorization = {'metabrainz': [request]}
-        self.ws._authorization_pending = {'metabrainz'}
 
         self.ws.discard_authorized_requests()
 
@@ -269,12 +266,11 @@ class WebServiceAuthorizationTest(PicardTestCase):
         """Calling stop() should clear the authorization queue."""
         request = self._make_mblogin_request()
         self.ws._awaiting_authorization = {'metabrainz': [request]}
-        self.ws._authorization_pending = {'metabrainz'}
 
         self.ws.stop()
 
         self.assertEqual({}, self.ws._awaiting_authorization)
-        self.assertEqual(set(), self.ws._authorization_pending)
+        self.assertNotIn('metabrainz', self.ws._awaiting_authorization)
 
     def test_401_stale_request_retried_immediately_if_now_authorized(self):
         """A 401 on a request that had no token should be retried immediately
@@ -299,7 +295,7 @@ class WebServiceAuthorizationTest(PicardTestCase):
         # Should be retried immediately, NOT queued
         mock_add_request.assert_called_once_with(request)
         self.assertEqual(len(self.ws._awaiting_authorization.get('metabrainz', [])), 0)
-        self.assertEqual(set(), self.ws._authorization_pending)
+        self.assertNotIn('metabrainz', self.ws._awaiting_authorization)
 
     def test_401_with_auth_token_queued_even_if_authorized(self):
         """A 401 on a request that DID have a token should be queued
@@ -346,7 +342,6 @@ class WebServiceAuthorizationTest(PicardTestCase):
             url='http://musicbrainz.org/ws/2/release/new',
         )
         self.ws._active_requests[reply] = new_request
-        self.ws._authorization_pending = {'metabrainz'}  # already pending
 
         self.ws._handle_reply(reply, new_request)
 
@@ -366,7 +361,6 @@ class WebServiceAuthorizationTest(PicardTestCase):
         )
 
         self.ws._awaiting_authorization = {'metabrainz': [request]}
-        self.ws._authorization_pending = {'metabrainz'}
 
         with patch.object(self.ws, 'add_request') as mock_add_request:
             self.ws.discard_authorized_requests()

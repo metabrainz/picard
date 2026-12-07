@@ -216,14 +216,14 @@ class WebServiceAuthorizationQueuesTest(OAuthRoutingTestCase):
             self.ws.retry_authorized_requests(OTHER_PROVIDER)
         add_request.assert_called_once_with(self.other_request)
         self.assertEqual([self.mb_request], self.ws._awaiting_authorization[METABRAINZ_PROVIDER.name])
-        self.assertEqual({METABRAINZ_PROVIDER.name}, self.ws._authorization_pending)
+        self.assertEqual([METABRAINZ_PROVIDER.name], list(self.ws._awaiting_authorization))
 
     def test_declining_a_login_discards_only_its_requests(self):
         with patch.object(self.ws, '_retry_without_auth') as retry:
             self.ws.discard_authorized_requests(OTHER_PROVIDER)
         retry.assert_called_once_with(self.other_request)
         self.assertEqual([self.mb_request], self.ws._awaiting_authorization[METABRAINZ_PROVIDER.name])
-        self.assertEqual({METABRAINZ_PROVIDER.name}, self.ws._authorization_pending)
+        self.assertEqual([METABRAINZ_PROVIDER.name], list(self.ws._awaiting_authorization))
 
     def test_the_login_is_asked_for_again_after_it_was_answered(self):
         with patch.object(self.ws, 'add_request'):

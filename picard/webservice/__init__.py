@@ -528,10 +528,10 @@ class WebService(QtCore.QObject):
         self.num_pending_web_requests = 0
         self._notify_on_cancel = False
         # The requests that got a 401, waiting for the user to log in, by name
-        # of the provider they have to log in on: each login is asked for once,
-        # and answered by retrying or discarding only the requests waiting for it.
+        # of the provider they have to log in on. A provider is in it from the
+        # first of its requests until its login is answered (see
+        # _await_authorization).
         self._awaiting_authorization: dict[str, list[WSRequest]] = {}
-        self._authorization_pending: set[str] = set()
 
     def _init_timers(self):
         self._timer_run_next_task = QtCore.QTimer(self)
@@ -846,22 +846,8 @@ class WebService(QtCore.QObject):
                     log.debug("Retrying %s with updated authorization", display_reply_url)
                     self.add_request(request)
                 else:
-                    # Queue the request for retry after authorization and
-                    # signal that user authorization is needed, but only once.
                     log.debug("Authorization required for %s", display_reply_url)
-                    # A request that no provider claims is waited for on MetaBrainz, as it always was.
-                    login_provider = provider or METABRAINZ_PROVIDER
-                    awaiting = self._awaiting_authorization.setdefault(login_provider.name, [])
-                    if len(awaiting) >= MAX_PENDING_AUTHORIZATION_REQUESTS:
-                        # Drop the oldest request to prevent unbounded growth
-                        dropped = awaiting.pop(0)
-                        log.debug("Authorization queue full, dropping %s", dropped.url().toString())
-                        if dropped.handler is not None:
-                            dropped.handler(b'', _AuthorizationErrorReply(dropped), error)
-                    awaiting.append(request)
-                    if login_provider.name not in self._authorization_pending:
-                        self._authorization_pending.add(login_provider.name)
-                        self.authorization_required.emit(login_provider)
+                    self._await_authorization(request, provider, error)
 
             elif not request.max_retries_reached() and (
                 response_code in {429, 503}
@@ -1048,9 +1034,32 @@ class WebService(QtCore.QObject):
         if not self._timer_count_pending_requests.isActive():
             self._timer_count_pending_requests.start(0)
 
+    def _await_authorization(
+        self, request: WSRequest, provider: OAuthProvider | None, error: QNetworkReply.NetworkError
+    ) -> None:
+        """Keep ``request``, which got a 401, until the user has answered the login on ``provider``.
+
+        The login is asked for once, with ``authorization_required``, when the
+        first request of a provider waits; it is answered by
+        :meth:`retry_authorized_requests` or :meth:`discard_authorized_requests`.
+        The oldest request is dropped when too many wait.
+        """
+        # A request that no provider claims is waited for on MetaBrainz, as it always was.
+        login_provider = provider or METABRAINZ_PROVIDER
+        asked = login_provider.name in self._awaiting_authorization
+        awaiting = self._awaiting_authorization.setdefault(login_provider.name, [])
+        if len(awaiting) >= MAX_PENDING_AUTHORIZATION_REQUESTS:
+            # Drop the oldest request to prevent unbounded growth
+            dropped = awaiting.pop(0)
+            log.debug("Authorization queue full, dropping %s", dropped.url().toString())
+            if dropped.handler is not None:
+                dropped.handler(b'', _AuthorizationErrorReply(dropped), error)
+        awaiting.append(request)
+        if not asked:
+            self.authorization_required.emit(login_provider)
+
     def _take_awaiting_authorization(self, provider: OAuthProvider) -> list[WSRequest]:
         """The requests waiting for a login on ``provider``, which are no longer waiting."""
-        self._authorization_pending.discard(provider.name)
         return self._awaiting_authorization.pop(provider.name, [])
 
     def retry_authorized_requests(self, provider: OAuthProvider = METABRAINZ_PROVIDER):

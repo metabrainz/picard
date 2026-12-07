@@ -345,13 +345,11 @@ request = MagicMock()
 request.method = 'POST'
 request.handler = lambda data, reply, error: handled.append(error)
 ws._awaiting_authorization = {METABRAINZ_PROVIDER.name: [request]}
-ws._authorization_pending = {METABRAINZ_PROVIDER.name}
 ws.authorization_required.emit(METABRAINZ_PROVIDER)
 
 app.run_until_idle(timeout=10)
 assert handled == [QNetworkReply.NetworkError.AuthenticationRequiredError], handled
 assert ws._awaiting_authorization == {}, ws._awaiting_authorization
-assert not ws._authorization_pending
 app.run_cleanup()
 print('AUTHORIZATION_OK')
 """
