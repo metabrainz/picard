@@ -19,7 +19,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: MusicBrainz\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-07 13:38+0100\n"
+"POT-Creation-Date: 2026-12-07 15:52+0100\n"
 "PO-Revision-Date: 2026-10-09 05:31+0000\n"
 "Last-Translator: Philipp Wolfer <ph.wolfer@gmail.com>\n"
 "Language-Team: Dutch <https://translations.metabrainz.org/projects/picard/3/"
@@ -1222,24 +1222,24 @@ msgid_plural "(missing from %d items)"
 msgstr[0] "(ontbreekt bij %d nummer)"
 msgstr[1] "(ontbreekt bij %d nummers)"
 
-#: picard/tagger.py:492
+#: picard/tagger.py:488
 msgid "Git backend not available"
 msgstr "Git-backend niet beschikbaar"
 
-#: picard/tagger.py:494
+#: picard/tagger.py:490
 msgid "Disabled by command line parameter"
 msgstr "Door opdrachtregelparameter uitgeschakeld"
 
-#: picard/tagger.py:715
+#: picard/tagger.py:711
 msgid "No free port to receive the authorization from the browser"
 msgstr ""
 
-#: picard/tagger.py:768 picard/ui/mainwindow/__init__.py:1631
+#: picard/tagger.py:764 picard/ui/mainwindow/__init__.py:1631
 #: picard/ui/mainwindow/__init__.py:1657
 msgid "Failed to load session"
 msgstr "Sessie laden mislukt"
 
-#: picard/tagger.py:769 picard/ui/mainwindow/__init__.py:1632
+#: picard/tagger.py:765 picard/ui/mainwindow/__init__.py:1632
 #: picard/ui/mainwindow/__init__.py:1658
 #, python-format
 msgid ""
@@ -1251,7 +1251,7 @@ msgstr ""
 "\n"
 "%(error)s"
 
-#: picard/tagger.py:812
+#: picard/tagger.py:808
 #, python-brace-format
 msgid ""
 "The following plugins have been blacklisted and disabled:\n"
@@ -1268,15 +1268,15 @@ msgstr ""
 "Deze plug-ins bevatten mogelijk beveiligingskwetsbaarheden of kwaadaardige "
 "code. Ze zijn automatisch uitgeschakeld om je te beschermen."
 
-#: picard/tagger.py:817
+#: picard/tagger.py:813
 msgid "Blacklisted Plugins Detected"
 msgstr "Plug-in op blokkeerlijst gedetecteerd"
 
-#: picard/tagger.py:824
+#: picard/tagger.py:820
 msgid "Plugin Initialization Failed"
 msgstr "Plug-in initialiseren mislukt"
 
-#: picard/tagger.py:825
+#: picard/tagger.py:821
 #, python-brace-format
 msgid ""
 "The following plugins failed to load and have been disabled:\n"
@@ -1287,11 +1287,11 @@ msgstr ""
 "\n"
 "{plugin_list}"
 
-#: picard/tagger.py:943
+#: picard/tagger.py:939
 msgid "CD Lookup Error"
 msgstr "Fout bij opzoeken van de cd"
 
-#: picard/tagger.py:943
+#: picard/tagger.py:939
 #, python-format
 msgid ""
 "Error while reading CD:\n"
@@ -1302,33 +1302,33 @@ msgstr ""
 "\n"
 "%s"
 
-#: picard/tagger.py:963
+#: picard/tagger.py:959
 msgid "All supported log files"
 msgstr "Alle ondersteunde logboekbestanden"
 
-#: picard/tagger.py:964
+#: picard/tagger.py:960
 msgid "EAC / XLD / Whipper / fre:ac log files"
 msgstr "EAC-/XLD-/Whipper-/fre:ac-logboekbestanden"
 
-#: picard/tagger.py:965
+#: picard/tagger.py:961
 msgid "dBpoweramp log files"
 msgstr "dBpoweramp-logboekbestanden"
 
-#: picard/tagger.py:966
+#: picard/tagger.py:962
 msgid "SCSI TOC file"
 msgstr "SCSI-TOC-bestand"
 
-#: picard/script/serializer.py:391 picard/tagger.py:967
+#: picard/script/serializer.py:391 picard/tagger.py:963
 #: picard/ui/coverartbox/__init__.py:524 picard/ui/mainwindow/__init__.py:1363
 #: picard/ui/options/maintenance.py:212 picard/ui/options/scripting.py:133
 msgid "All files"
 msgstr "Alle bestanden"
 
-#: picard/tagger.py:986
+#: picard/tagger.py:982
 msgid "Lookup Error"
 msgstr "Opzoekfout"
 
-#: picard/tagger.py:992
+#: picard/tagger.py:988
 msgid "Looking up disc from tags…"
 msgstr "Medium wordt in tags opgezocht"
 
@@ -1635,58 +1635,58 @@ msgstr "Mediuminformatie uit tags parseren mislukt: %s"
 msgid "Failed parsing ripping log \"%s\""
 msgstr "Het logboek ‘%s’ kon niet worden gelezen"
 
-#: picard/extension_points/script_functions.py:79
+#: picard/extension_points/script_functions.py:82
 msgid "Assignment"
 msgstr ""
 
-#: picard/extension_points/script_functions.py:80
+#: picard/extension_points/script_functions.py:83
 #, fuzzy
 #| msgid "Label"
 msgid "Text"
 msgstr "Platenmaatschappij"
 
-#: picard/extension_points/script_functions.py:81
+#: picard/extension_points/script_functions.py:84
 #, fuzzy
 #| msgid "Value"
 msgid "Multi-Value"
 msgstr "Waarde"
 
-#: picard/extension_points/script_functions.py:82
+#: picard/extension_points/script_functions.py:85
 msgid "Mathematical"
 msgstr ""
 
-#: picard/extension_points/script_functions.py:83
+#: picard/extension_points/script_functions.py:86
 #, fuzzy
 #| msgid "Cantonese (Traditional)"
 msgid "Conditional"
 msgstr "Kantonees (traditioneel)"
 
-#: picard/extension_points/script_functions.py:84
+#: picard/extension_points/script_functions.py:87
 #: picard/ui/widgets/plugindetailswidget.py:130
 #: picard/ui/widgets/pluginlistwidget.py:681
 msgid "Information"
 msgstr "Informatie"
 
-#: picard/extension_points/script_functions.py:85
+#: picard/extension_points/script_functions.py:88
 msgid "Loop"
 msgstr ""
 
-#: picard/extension_points/script_functions.py:86 picard/ui/columns.py:57
+#: picard/extension_points/script_functions.py:89 picard/ui/columns.py:57
 #: picard/ui/forms/ui_options_interface.py:111
 msgid "Miscellaneous"
 msgstr "Diversen"
 
-#: picard/extension_points/script_functions.py:169
+#: picard/extension_points/script_functions.py:172
 #, python-brace-format
 msgid "Since Picard {version}"
 msgstr ""
 
-#: picard/extension_points/script_functions.py:201
+#: picard/extension_points/script_functions.py:204
 #, python-brace-format
 msgid "Category: {category}"
 msgstr ""
 
-#: picard/extension_points/script_functions.py:205
+#: picard/extension_points/script_functions.py:208
 #, fuzzy
 #| msgid "Examples:"
 msgid "Example:"
@@ -1863,15 +1863,15 @@ msgstr "[uitgaveartiest]/[uitgave]/[nummer]. [titel]"
 msgid "[album artist]/[album]/[disc and track #] [artist] - [title]"
 msgstr "[uitgaveartiest]/[uitgave]/[medium en nummer] [artiest] - [titel]"
 
-#: picard/script/functions.py:75
+#: picard/script/functions.py:85
 msgid "`name` is the variable name, written without percent signs (%)."
 msgstr ""
 
-#: picard/script/functions.py:76
+#: picard/script/functions.py:86
 msgid "`new` and `old` are variable names, written without percent signs (%)."
 msgstr ""
 
-#: picard/script/functions.py:78
+#: picard/script/functions.py:88
 #, fuzzy
 #| msgid ""
 #| "Gets the element at `index` from the multi-value tag `name`. A literal "
@@ -1892,11 +1892,7 @@ msgstr ""
 "tekenreeks opgeven met de derde parameter (als je deze parameter niet "
 "opgeeft, wordt “; ” gebruikt)."
 
-#: picard/script/functions.py:83
-msgid "A literal value, with `|` as `separator`."
-msgstr ""
-
-#: picard/script/functions.py:85
+#: picard/script/functions.py:93
 msgid ""
 "`multi` is a multi-value, usually a variable written as `%name%`. A literal "
 "value representing a multi-value can be used instead: it is split on a "
@@ -1904,12 +1900,177 @@ msgid ""
 msgstr ""
 
 #: picard/script/functions.py:102
+msgid "A literal value, with `|` as `separator`."
+msgstr ""
+
+#: picard/script/functions.py:108
+msgid ""
+"`type` controls how the values are compared:\n"
+"\n"
+"- `int`: compare as whole numbers\n"
+"- `float`: compare as decimal numbers\n"
+"- `text`: compare as text (case-sensitive)\n"
+"- `nocase`: compare as text (case-insensitive)\n"
+"- `auto` (default): try `int`, then `float`, then `text`\n"
+"\n"
+"If `type` is unknown, or if `int`/`float` is requested but a value cannot be "
+"converted, the result is false (empty string)."
+msgstr ""
+
+#: picard/script/functions.py:120
+msgid ""
+"`type` controls how values are compared: `int`, `float`, `text` (case-"
+"sensitive), `nocase` (case-insensitive), or `auto` (default).\n"
+"`auto` tries `int`, then `float`, then `text`."
+msgstr ""
+
+#: picard/script/functions.py:125
+msgid ""
+"`type` is required, but you can leave it empty to use `auto`.\n"
+"You can pass two or more values. Multi-value arguments are expanded "
+"automatically.\n"
+"If the values cannot be compared using the requested numeric type, or if "
+"`type` is unknown, an empty string is returned."
+msgstr ""
+
+#: picard/script/functions.py:130
+msgid "Can be used with two or more arguments."
+msgstr ""
+
+#: picard/script/functions.py:132
+msgid ""
+"Can be used with two or more arguments.\n"
+"If any argument is not a valid integer, an empty string is returned."
+msgstr ""
+
+#: picard/script/functions.py:135
+msgid ""
+"Can be used with two or more arguments.\n"
+"If any argument is not a valid integer, or if you divide by zero, an empty "
+"string is returned."
+msgstr ""
+
+#: picard/script/functions.py:138
+#, fuzzy
+#| msgid "File naming &scripts"
+msgid "**Only works in File Naming scripts.**"
+msgstr "Bestandsnamenscripts"
+
+#: picard/script/functions.py:140
+#, fuzzy, python-format
+#| msgid ""
+#| "Returns the current date and time in the specified `format`, which is "
+#| "based on\n"
+#| "    the standard Python `strftime` [format codes](https://strftime.org/). "
+#| "If no\n"
+#| "    `format` is specified the date/time will be returned in the form\n"
+#| "    `2020-02-05 14:26:32`.\n"
+#| "Note: Platform-specific formatting codes should be avoided to help ensure "
+#| "the\n"
+#| "    portability of scripts across the different platforms.  These codes "
+#| "include:\n"
+#| "    remove zero-padding (e.g. `%-d` and `%-m` on Linux or macOS, and "
+#| "their\n"
+#| "    equivalent `%#d` and `%#m` on Windows); element length specifiers "
+#| "(e.g.\n"
+#| "    `%3Y`); and hanging '%' at the end of the format string."
+msgid ""
+"Note: Platform-specific formatting codes should be avoided to help ensure "
+"the\n"
+"portability of scripts across the different platforms. These codes include:\n"
+"remove zero-padding (e.g. `%-d` and `%-m` on Linux or macOS, and their\n"
+"equivalent `%#d` and `%#m` on Windows); element length specifiers (e.g.\n"
+"`%3Y`); and hanging '%' at the end of the format string."
+msgstr ""
+"Retourneert de huidige datum en tijd in de opgegeven `notatie`, die is "
+"gebaseerd op de standaard [strftime-codes](https://strftime.org/) van "
+"Python. Als de notatie niet wordt opgegeven, wordt de notatie `2020-02-05 "
+"14:26:32` gebruikt.\n"
+"\n"
+"Opmerking: het gebruik van platformspecifieke codes wordt afgeraden, zodat "
+"scripts op meerdere platformen kunnen worden gebruikt. Dit zijn "
+"bijvoorbeeld:\n"
+"- Het verwijderen van voorloopnullen (bijv. `%-d` en `%-m op Linux of macOS "
+"en `%#d` en `%#m` op Windows).\n"
+"- Aanwijzers voor de lengte van elementen (bijvoorbeeld `%3Y`)\n"
+"- Het plaatsen van `%` aan het einde van de notatiecode."
+
+#: picard/script/functions.py:147
+msgid ""
+"Matching is case-sensitive.\n"
+"If no prefixes are given, \"A\" and \"The\" are used by default.\n"
+"Leading and trailing whitespace is removed from `text`."
+msgstr ""
+
+#: picard/script/functions.py:152
+msgid ""
+"`date_order` can be `ymd` (default), `mdy`, or `dmy`, where `y` is the year, "
+"`m` is the month and `d` is the day of the month. The date is split on any "
+"non-digit characters.\n"
+"This function does not check whether the date is real. If the requested part "
+"is missing, an empty string is returned."
+msgstr ""
+
+#: picard/script/functions.py:157
+msgid "If `length` is not a valid integer, an empty string is returned."
+msgstr ""
+
+#: picard/script/functions.py:158
+msgid "If no comparison values are given, the result is false (empty string)."
+msgstr ""
+
+#: picard/script/functions.py:159
+msgid "If no comparison values are given, the result is true (1)."
+msgstr ""
+
+#: picard/script/functions.py:161
+#, fuzzy
+#| msgid ""
+#| "Returns the name of the country for the specified country code. If the "
+#| "country code is invalid an empty string will be returned.\n"
+#| "If `translate` is not blank, the output will be translated into the "
+#| "current locale language.\n"
+msgid ""
+"The code is not case-sensitive.\n"
+"If the code is not recognized, an empty string is returned.\n"
+"If `translate` is not empty, the name is translated into Picard's current "
+"language."
+msgstr ""
+"Retourneert de naam van het land dat bij de opgegeven landcode past. Als de "
+"landcode ongeldig is, wordt een lege tekenreeks geretourneerd.\n"
+"Als `vertalen` niet leeg is, wordt de uitvoer vertaald naar de huidige "
+"ingestelde taal.\n"
+
+#: picard/script/functions.py:165
+#, fuzzy
+#| msgid ""
+#| "Replaces all whitespace in `text` with a single space, and removes "
+#| "leading and trailing spaces.\n"
+#| "Whitespace characters include multiple consecutive spaces, and various "
+#| "other unicode characters."
+msgid ""
+"Whitespace includes spaces, tabs, line breaks, and other Unicode whitespace "
+"characters."
+msgstr ""
+"Vervangt alle witruimte in `tekst` door een enkele spatie en verwijdert "
+"spaties aan het begin en het einde van de tekenreeks. Met witruimte worden "
+"meerdere spaties achter elkaar en verschillende soorten Unicodetekens "
+"bedoeld."
+
+#: picard/script/functions.py:167
+msgid ""
+"Before each run, the current element is stored in `_loop_value` and the "
+"current count (starting at 1) is stored in `_loop_count`.\n"
+"You can use `%_loop_value%` and `%_loop_count%` inside `code`."
+msgstr ""
+
+#: picard/script/functions.py:184
 #, fuzzy
 #| msgid "$if(if,then[,else])"
 msgid "$if(condition,then[,else])"
 msgstr "$if(als,dan[,anders])"
 
-#: picard/script/functions.py:104
+#: picard/script/functions.py:186
 msgid ""
 "If `condition` is not empty, returns `then`. Otherwise, returns `else`.\n"
 "\n"
@@ -1919,19 +2080,19 @@ msgid ""
 "functions conditionally."
 msgstr ""
 
-#: picard/script/functions.py:127
+#: picard/script/functions.py:209
 #, fuzzy
 #| msgid "$if2(a1,a2,a3,…)"
 msgid "$if2(value1,value2,…)"
 msgstr "$if2(a1,a2,a3,…)"
 
-#: picard/script/functions.py:129
+#: picard/script/functions.py:211
 msgid ""
 "Returns the first argument that is not empty. If all arguments are empty, "
 "returns an empty string."
 msgstr ""
 
-#: picard/script/functions.py:144
+#: picard/script/functions.py:226
 #, fuzzy
 #| msgid "Does nothing (useful for comments or disabling a block of code)."
 msgid ""
@@ -1941,11 +2102,11 @@ msgstr ""
 "Doet niets (handig om commentaar toe te voegen of een stuk code uit te "
 "schakelen)."
 
-#: picard/script/functions.py:152
+#: picard/script/functions.py:234
 msgid "$left(text,number)"
 msgstr "$left(tekst,aantal)"
 
-#: picard/script/functions.py:154
+#: picard/script/functions.py:236
 msgid ""
 "Returns the first `number` characters from `text`.\n"
 "The start is the first character in reading order, so it is displayed on the "
@@ -1958,11 +2119,11 @@ msgid ""
 "length of `text`, an empty string is returned."
 msgstr ""
 
-#: picard/script/functions.py:175
+#: picard/script/functions.py:257
 msgid "$right(text,number)"
 msgstr "$right(tekst,aantal)"
 
-#: picard/script/functions.py:177
+#: picard/script/functions.py:259
 msgid ""
 "Returns the last `number` characters from `text`.\n"
 "The end is the last character in reading order, so it is displayed on the "
@@ -1975,50 +2136,52 @@ msgid ""
 "length of `text`, an empty string is returned."
 msgstr ""
 
-#: picard/script/functions.py:199
+#: picard/script/functions.py:281
 msgid "$lower(text)"
 msgstr "$lower(tekst)"
 
-#: picard/script/functions.py:200
+#: picard/script/functions.py:282
 #, fuzzy
 #| msgid "Returns `text` in lower case."
 msgid "Returns `text` with all letters converted to lower case."
 msgstr "Retourneert `tekst` in kleine letters."
 
-#: picard/script/functions.py:208
+#: picard/script/functions.py:290
 msgid "$upper(text)"
 msgstr "$upper(tekst)"
 
-#: picard/script/functions.py:209
+#: picard/script/functions.py:291
 #, fuzzy
 #| msgid "Returns `text` in upper case."
 msgid "Returns `text` with all letters converted to upper case."
 msgstr "Retourneert `tekst` in hoofdletters."
 
-#: picard/script/functions.py:217
+#: picard/script/functions.py:299
 #, fuzzy
 #| msgid "$pad(text,length,char)"
 msgid "$pad(text,length,character)"
 msgstr "$pad(tekst,lengte,teken)"
 
-#: picard/script/functions.py:219
+#: picard/script/functions.py:301
 msgid ""
 "Adds copies of `character` to the beginning of `text`, one for each "
-"character missing to reach `length`.\n"
-"\n"
+"character missing to reach `length`."
+msgstr ""
+
+#: picard/script/functions.py:303
+msgid ""
 "`length` is limited to 1000 characters.\n"
 "`character` is expected to be a single character. A longer value is added in "
 "full for each missing character, so the result is longer than `length` (for "
 "example, `$pad(abc,5,xy)` returns `xyxyabc`: two characters are missing, so "
-"`xy` is added twice).\n"
-"If `length` is not a valid integer, an empty string is returned."
+"`xy` is added twice)."
 msgstr ""
 
-#: picard/script/functions.py:240
+#: picard/script/functions.py:323
 msgid "$strip(text)"
 msgstr "$strip(tekst)"
 
-#: picard/script/functions.py:242
+#: picard/script/functions.py:325
 #, fuzzy
 #| msgid ""
 #| "Replaces all whitespace in `text` with a single space, and removes "
@@ -2027,21 +2190,18 @@ msgstr "$strip(tekst)"
 #| "other unicode characters."
 msgid ""
 "Replaces all whitespace in `text` with a single space, and removes spaces "
-"from the beginning and end.\n"
-"\n"
-"Whitespace includes spaces, tabs, line breaks, and other Unicode whitespace "
-"characters."
+"from the beginning and end."
 msgstr ""
 "Vervangt alle witruimte in `tekst` door een enkele spatie en verwijdert "
 "spaties aan het begin en het einde van de tekenreeks. Met witruimte worden "
 "meerdere spaties achter elkaar en verschillende soorten Unicodetekens "
 "bedoeld."
 
-#: picard/script/functions.py:254
+#: picard/script/functions.py:336
 msgid "$replace(text,search,replace)"
 msgstr "$replace(tekst,trefwoord,vervanging)"
 
-#: picard/script/functions.py:255
+#: picard/script/functions.py:337
 #, fuzzy
 #| msgid ""
 #| "Replaces occurrences of `search` in `text` with value of `replace` and "
@@ -2053,13 +2213,13 @@ msgstr ""
 "Vervangt exemplaren van `trefwoord` in `tekst` met de waarde van "
 "`vervanging` en retourneert de tekenreeks die dit oplevert."
 
-#: picard/script/functions.py:265
+#: picard/script/functions.py:347
 #, fuzzy
 #| msgid "$replacemulti(name,search,replace[,separator=; ])"
 msgid "$replacemulti(multi,search,replace[,separator])"
 msgstr "$replacemulti(naam,trefwoord,vervanging[,scheidingsteken=; ])"
 
-#: picard/script/functions.py:268
+#: picard/script/functions.py:350
 msgid ""
 "Replaces each element in the multi-value `multi` that exactly matches "
 "`search` with `replace`, and returns the resulting multi-value.\n"
@@ -2070,25 +2230,25 @@ msgid ""
 "`multi` unchanged."
 msgstr ""
 
-#: picard/script/functions.py:296
+#: picard/script/functions.py:378
 #, fuzzy
 #| msgid "$right(text,number)"
 msgid "$in(text,substring)"
 msgstr "$right(tekst,aantal)"
 
-#: picard/script/functions.py:297
+#: picard/script/functions.py:379
 msgid ""
 "Returns true (1) if `text` contains `substring`, otherwise returns an empty "
 "string."
 msgstr ""
 
-#: picard/script/functions.py:309
+#: picard/script/functions.py:391
 #, fuzzy
 #| msgid "$setmulti(name,value[,separator=; ])"
 msgid "$inmulti(multi,value[,separator])"
 msgstr "$setmulti(naam,waarde,[scheidingsteken=; ])"
 
-#: picard/script/functions.py:312
+#: picard/script/functions.py:394
 #, fuzzy
 #| msgid ""
 #| "Returns true if multi-value variable `x` contains exactly `y` as one of "
@@ -2106,11 +2266,11 @@ msgstr ""
 "\n"
 "_Sinds Picard 1.0_"
 
-#: picard/script/functions.py:335
+#: picard/script/functions.py:417
 msgid "$rreplace(text,pattern,replace)"
 msgstr "$rreplace(tekst,patroon,vervanging)"
 
-#: picard/script/functions.py:337
+#: picard/script/functions.py:419
 #, fuzzy
 #| msgid ""
 #| "`$rsearch(text,pattern)`\n"
@@ -2131,11 +2291,11 @@ msgstr ""
 "re.html#regular-expression-syntax).\n"
 "    Deze functie retourneert de eerste overeenkomende groep."
 
-#: picard/script/functions.py:352
+#: picard/script/functions.py:434
 msgid "$rsearch(text,pattern[,group])"
 msgstr "$rsearch(tekst,patroon[,groep])"
 
-#: picard/script/functions.py:354
+#: picard/script/functions.py:436
 msgid ""
 "Searches `text` using the [regular expression](https://docs.python.org/3/"
 "library/re.html#regular-expression-syntax) `pattern` and returns a matching "
@@ -2153,30 +2313,34 @@ msgid ""
 "the requested group does not exist, an empty string is returned."
 msgstr ""
 
-#: picard/script/functions.py:371
+#: picard/script/functions.py:453
 msgid "`group` parameter added in Picard 3.0"
 msgstr ""
 
-#: picard/script/functions.py:399
+#: picard/script/functions.py:481
 msgid "$num(number,length)"
 msgstr "$num(getal,lengte)"
 
-#: picard/script/functions.py:401
+#: picard/script/functions.py:483
+#, fuzzy
+#| msgid "Returns `number` formatted to `length` digits (maximum 20)."
 msgid ""
 "Returns `number` formatted as a number with at least `length` digits, adding "
-"leading zeros if needed.\n"
-"\n"
+"leading zeros if needed."
+msgstr "Retourneert `getal`, aangevuld tot `lengte` tekens (maximaal twintig)."
+
+#: picard/script/functions.py:485
+msgid ""
 "`length` is limited to 20 digits.\n"
 "If `number` is not a valid integer, it is treated as 0.\n"
-"If `length` is negative, no padding is added.\n"
-"If `length` is not a valid integer, an empty string is returned."
+"If `length` is negative, no padding is added."
 msgstr ""
 
-#: picard/script/functions.py:427
+#: picard/script/functions.py:510
 msgid "$unset(name)"
 msgstr "$unset(naam)"
 
-#: picard/script/functions.py:430
+#: picard/script/functions.py:513
 #, fuzzy
 #| msgid ""
 #| "Unsets the variable `name`.\n"
@@ -2195,11 +2359,11 @@ msgstr ""
 "‘performer:\\*’, ‘comment:\\*’ en ‘lyrics:\\*’).\n"
 "Voorbeeld: `$unset(performer:*)` maakt alle ‘performertags’ leeg."
 
-#: picard/script/functions.py:452
+#: picard/script/functions.py:535
 msgid "$delete(name)"
 msgstr "$delete(naam)"
 
-#: picard/script/functions.py:455
+#: picard/script/functions.py:538
 #, fuzzy
 #| msgid ""
 #| "Unsets the variable `name` and marks the tag for deletion.\n"
@@ -2225,11 +2389,11 @@ msgstr ""
 "\n"
 "_Sinds Picard 2.1_"
 
-#: picard/script/functions.py:469
+#: picard/script/functions.py:552
 msgid "$set(name,value)"
 msgstr "$set(naam,waarde)"
 
-#: picard/script/functions.py:472
+#: picard/script/functions.py:555
 #, fuzzy, python-format
 #| msgid ""
 #| "Sets the variable `name` to `value`.\n"
@@ -2257,17 +2421,17 @@ msgstr ""
 "er een laag streepje voor zetten: met `%iets%` wordt er een tag ‘iets’ "
 "opgeslagen; met `%_iets%` wordt er geen tag opgeslagen."
 
-#: picard/script/functions.py:483
+#: picard/script/functions.py:566
 msgid "An empty value unsets the variable."
 msgstr ""
 
-#: picard/script/functions.py:497
+#: picard/script/functions.py:580
 #, fuzzy
 #| msgid "$setmulti(name,value[,separator=; ])"
 msgid "$setmulti(name,value[,separator])"
 msgstr "$setmulti(naam,waarde,[scheidingsteken=; ])"
 
-#: picard/script/functions.py:500
+#: picard/script/functions.py:583
 msgid ""
 "Sets the variable `name` to `value` as a multi-value tag.\n"
 "\n"
@@ -2276,11 +2440,11 @@ msgid ""
 "separate values."
 msgstr ""
 
-#: picard/script/functions.py:513
+#: picard/script/functions.py:596
 msgid "$get(name)"
 msgstr "$get(naam)"
 
-#: picard/script/functions.py:516
+#: picard/script/functions.py:599
 #, python-format
 msgid ""
 "Returns the value of the variable `name`. This is the same as writing "
@@ -2291,15 +2455,15 @@ msgid ""
 "value is used as the name to look up."
 msgstr ""
 
-#: picard/script/functions.py:525
+#: picard/script/functions.py:608
 msgid "`%a%` is `b`, so this returns the value of the variable `b`."
 msgstr ""
 
-#: picard/script/functions.py:536
+#: picard/script/functions.py:619
 msgid "$get_new(name)"
 msgstr "$get_new(naam)"
 
-#: picard/script/functions.py:539
+#: picard/script/functions.py:622
 #, fuzzy
 #| msgid ""
 #| "Returns the value of the variable `name` from the new metadata only\n"
@@ -2357,17 +2521,17 @@ msgstr ""
 "\n"
 "_Sinds Picard 3.0_"
 
-#: picard/script/functions.py:550
+#: picard/script/functions.py:633
 msgid ""
 "Set the composer from other fields only if MusicBrainz did not provide one, "
 "regardless of what composer tag the file originally had."
 msgstr ""
 
-#: picard/script/functions.py:563
+#: picard/script/functions.py:646
 msgid "$get_original(name)"
 msgstr "$get_original(naam)"
 
-#: picard/script/functions.py:566
+#: picard/script/functions.py:649
 #, fuzzy
 #| msgid ""
 #| "Returns the value of the variable `name` from the file's original "
@@ -2405,11 +2569,11 @@ msgstr ""
 "\n"
 "_Sinds Picard 3.0_"
 
-#: picard/script/functions.py:582
+#: picard/script/functions.py:665
 msgid "$copy(new,old)"
 msgstr "$copy(nieuw,oud)"
 
-#: picard/script/functions.py:585
+#: picard/script/functions.py:668
 #, fuzzy, python-format
 #| msgid ""
 #| "Copies metadata from variable `old` to `new`.\n"
@@ -2429,11 +2593,11 @@ msgstr ""
 "\n"
 "_Sinds Picard 0.9_"
 
-#: picard/script/functions.py:601
+#: picard/script/functions.py:684
 msgid "$copymerge(new,old[,keep_duplicates])"
 msgstr "$copymerge(nieuw,oud[,keep_duplicates])"
 
-#: picard/script/functions.py:604
+#: picard/script/functions.py:687
 msgid ""
 "Merges the values from variable `old` into variable `new`.\n"
 "\n"
@@ -2446,191 +2610,173 @@ msgid ""
 "duplicates are kept."
 msgstr ""
 
-#: picard/script/functions.py:616
+#: picard/script/functions.py:699
 msgid "Keep the duplicates."
 msgstr ""
 
-#: picard/script/functions.py:632
+#: picard/script/functions.py:715
 #, fuzzy
 #| msgid "$trim(text[,char])"
 msgid "$trim(text[,characters])"
 msgstr "$trim(tekst[,teken])"
 
-#: picard/script/functions.py:634
+#: picard/script/functions.py:717
+#, fuzzy
+#| msgid "Returns the last `number` characters from `text`."
+msgid "Removes leading and trailing characters from `text`."
+msgstr "Retourneert het laatste `aantal` tekens van `tekst`."
+
+#: picard/script/functions.py:719
 #, fuzzy
 #| msgid ""
 #| "Trims all leading and trailing whitespaces from `text`.\n"
 #| "    The optional second parameter `char` specifies the character to trim."
 msgid ""
-"Removes leading and trailing characters from `text`.\n"
-"\n"
 "The optional second parameter `characters` specifies the characters to trim "
 "instead of whitespaces.\n"
 "Each of them is removed from both ends of `text`, whatever their order in "
-"`characters`.\n"
-"\n"
-"If `characters` is not given, whitespace is removed.\n"
-"Whitespace includes spaces, tabs, line breaks, and other Unicode whitespace "
-"characters."
+"`characters`."
 msgstr ""
 "Verwijdert alle witruimte voor en na `tekst`. Met de optionele tweede "
 "parameter `teken` kan je een specifiek teken laten verwijderen."
 
-#: picard/script/functions.py:656
+#: picard/script/functions.py:722
+msgid "If `characters` is not given, whitespace is removed."
+msgstr ""
+
+#: picard/script/functions.py:739
 msgid "$add(x,y,…)"
 msgstr ""
 
-#: picard/script/functions.py:658
-msgid ""
-"Adds numbers together.\n"
-"\n"
-"Can be used with two or more arguments.\n"
-"If any argument is not a valid integer, an empty string is returned."
+#: picard/script/functions.py:741
+msgid "Adds numbers together."
 msgstr ""
 
-#: picard/script/functions.py:663
+#: picard/script/functions.py:744
 msgid "This is `1 + 2 + 3`."
 msgstr ""
 
-#: picard/script/functions.py:674
+#: picard/script/functions.py:755
 msgid "$sub(x,y,…)"
 msgstr ""
 
-#: picard/script/functions.py:676
-msgid ""
-"Subtracts numbers in order.\n"
-"\n"
-"Can be used with two or more arguments.\n"
-"If any argument is not a valid integer, an empty string is returned."
+#: picard/script/functions.py:757
+msgid "Subtracts numbers in order."
 msgstr ""
 
-#: picard/script/functions.py:681
+#: picard/script/functions.py:760
 msgid "This is `10 - 3 - 2`."
 msgstr ""
 
-#: picard/script/functions.py:692
+#: picard/script/functions.py:771
 #, fuzzy
 #| msgid "$in(x,y)"
 msgid "$div(x,y,…)"
 msgstr "$in(x,y)"
 
-#: picard/script/functions.py:694
-msgid ""
-"Divides numbers in order and returns the integer result (rounded down).\n"
-"\n"
-"Can be used with two or more arguments.\n"
-"If any argument is not a valid integer, or if you divide by zero, an empty "
-"string is returned."
+#: picard/script/functions.py:773
+msgid "Divides numbers in order and returns the integer result (rounded down)."
 msgstr ""
 
-#: picard/script/functions.py:699
+#: picard/script/functions.py:776
 msgid "This is `(10 / 3) / 2`, so `3 / 2`."
 msgstr ""
 
-#: picard/script/functions.py:712
+#: picard/script/functions.py:789
 msgid "$mod(x,y,…)"
 msgstr ""
 
-#: picard/script/functions.py:714
-msgid ""
-"Returns the remainder after dividing numbers in order.\n"
-"\n"
-"Can be used with two or more arguments.\n"
-"If any argument is not a valid integer, or if you divide by zero, an empty "
-"string is returned."
+#: picard/script/functions.py:791
+msgid "Returns the remainder after dividing numbers in order."
 msgstr ""
 
-#: picard/script/functions.py:719
+#: picard/script/functions.py:794
 msgid "This is `((34 % 20) % 6)`, so `14 % 6`."
 msgstr ""
 
-#: picard/script/functions.py:730
+#: picard/script/functions.py:805
 #, fuzzy
 #| msgid "$ne_all(x,a1,a2,…)"
 msgid "$mul(x,y,…)"
 msgstr "$ne_all(x,a1,a2,…)"
 
-#: picard/script/functions.py:732
-msgid ""
-"Multiplies numbers together.\n"
-"\n"
-"Can be used with two or more arguments.\n"
-"If any argument is not a valid integer, an empty string is returned."
+#: picard/script/functions.py:807
+msgid "Multiplies numbers together."
 msgstr ""
 
-#: picard/script/functions.py:737
+#: picard/script/functions.py:810
 msgid "This is `2 * 3 * 4`."
 msgstr ""
 
-#: picard/script/functions.py:748
+#: picard/script/functions.py:821
 #, fuzzy
 #| msgid "$in(x,y)"
 msgid "$or(x,y,…)"
 msgstr "$in(x,y)"
 
-#: picard/script/functions.py:750
+#: picard/script/functions.py:823
+#, fuzzy
+#| msgid "Returns true if `x` does not equal `y`."
 msgid ""
 "Returns true (1) if any argument is not empty. Otherwise returns an empty "
-"string.\n"
-"\n"
-"Can be used with two or more arguments."
-msgstr ""
+"string."
+msgstr "Retourneert waar als `x` niet gelijk is aan `y`."
 
-#: picard/script/functions.py:768
+#: picard/script/functions.py:840
 #, fuzzy
 #| msgid "$in(x,y)"
 msgid "$and(x,y,…)"
 msgstr "$in(x,y)"
 
-#: picard/script/functions.py:770
+#: picard/script/functions.py:842
+#, fuzzy
+#| msgid "Returns true if `x` does not equal `y`."
 msgid ""
 "Returns true (1) if all arguments are not empty. Otherwise returns an empty "
-"string.\n"
-"\n"
-"Can be used with two or more arguments."
-msgstr ""
+"string."
+msgstr "Retourneert waar als `x` niet gelijk is aan `y`."
 
-#: picard/script/functions.py:788
+#: picard/script/functions.py:859
 msgid "$not(x)"
 msgstr ""
 
-#: picard/script/functions.py:789
+#: picard/script/functions.py:860
 msgid "Returns true (1) if `x` is empty. Otherwise returns an empty string."
 msgstr ""
 
-#: picard/script/functions.py:791
+#: picard/script/functions.py:862
 msgid "Only an empty value is false: `0` is not empty."
 msgstr ""
 
-#: picard/script/functions.py:792
+#: picard/script/functions.py:863
 msgid "A variable which is not set is empty."
 msgstr ""
 
-#: picard/script/functions.py:804
+#: picard/script/functions.py:875
 #, fuzzy
 #| msgid "$in(x,y)"
 msgid "$eq(x,y)"
 msgstr "$in(x,y)"
 
-#: picard/script/functions.py:805
+#: picard/script/functions.py:876
 msgid ""
 "Returns true (1) if `x` is exactly equal to `y`. Otherwise returns an empty "
 "string."
 msgstr ""
 
-#: picard/script/functions.py:808 picard/script/functions.py:823
+#: picard/script/functions.py:879 picard/script/functions.py:894
 #, fuzzy
 #| msgid "Move additional files (case insensitive):"
 msgid "The comparison is case-sensitive."
 msgstr "Verplaats ook deze bestanden (niet hoofdlettergevoelig):"
 
-#: picard/script/functions.py:820
+#: picard/script/functions.py:891
 #, fuzzy
 #| msgid "$in(x,y)"
 msgid "$ne(x,y)"
 msgstr "$in(x,y)"
 
-#: picard/script/functions.py:821
+#: picard/script/functions.py:892
 #, fuzzy
 #| msgid "Returns true if `x` does not equal `y`."
 msgid ""
@@ -2638,131 +2784,94 @@ msgid ""
 "string."
 msgstr "Retourneert waar als `x` niet gelijk is aan `y`."
 
-#: picard/script/functions.py:869
+#: picard/script/functions.py:940
 msgid "$lt(x,y[,type])"
 msgstr "$lt(x,y[,type])"
 
-#: picard/script/functions.py:871
+#: picard/script/functions.py:942
+#, fuzzy
+#| msgid "Returns true if `x` does not equal `y`."
 msgid ""
-"Returns true (1) if `x` is less than `y`. Otherwise returns an empty "
-"string.\n"
-"\n"
-"`type` controls how the values are compared:\n"
-"\n"
-"- `int`: compare as whole numbers\n"
-"- `float`: compare as decimal numbers\n"
-"- `text`: compare as text (case-sensitive)\n"
-"- `nocase`: compare as text (case-insensitive)\n"
-"- `auto` (default): try `int`, then `float`, then `text`\n"
-"\n"
-"If `type` is unknown, or if `int`/`float` is requested but a value cannot be "
-"converted, the result is false (empty string)."
-msgstr ""
+"Returns true (1) if `x` is less than `y`. Otherwise returns an empty string."
+msgstr "Retourneert waar als `x` niet gelijk is aan `y`."
 
-#: picard/script/functions.py:885 picard/script/functions.py:910
+#: picard/script/functions.py:947 picard/script/functions.py:963
 msgid "Compare as text: \"10\" is before \"2\"."
 msgstr ""
 
-#: picard/script/functions.py:894
+#: picard/script/functions.py:956
 msgid "$lte(x,y[,type])"
 msgstr "$lte(x,y[,type])"
 
-#: picard/script/functions.py:896
+#: picard/script/functions.py:958
+#, fuzzy
+#| msgid "Returns true if `x` does not equal `y`."
 msgid ""
 "Returns true (1) if `x` is less than or equal to `y`. Otherwise returns an "
-"empty string.\n"
-"\n"
-"`type` controls how the values are compared:\n"
-"\n"
-"- `int`: compare as whole numbers\n"
-"- `float`: compare as decimal numbers\n"
-"- `text`: compare as text (case-sensitive)\n"
-"- `nocase`: compare as text (case-insensitive)\n"
-"- `auto` (default): try `int`, then `float`, then `text`\n"
-"\n"
-"If `type` is unknown, or if `int`/`float` is requested but a value cannot be "
-"converted, the result is false (empty string)."
-msgstr ""
+"empty string."
+msgstr "Retourneert waar als `x` niet gelijk is aan `y`."
 
-#: picard/script/functions.py:919
+#: picard/script/functions.py:972
 msgid "$gt(x,y[,type])"
 msgstr "$gt(x,y[,type])"
 
-#: picard/script/functions.py:921
+#: picard/script/functions.py:974
+#, fuzzy
+#| msgid "Returns true if `x` does not equal `y`."
 msgid ""
 "Returns true (1) if `x` is greater than `y`. Otherwise returns an empty "
-"string.\n"
-"\n"
-"`type` controls how the values are compared:\n"
-"\n"
-"- `int`: compare as whole numbers\n"
-"- `float`: compare as decimal numbers\n"
-"- `text`: compare as text (case-sensitive)\n"
-"- `nocase`: compare as text (case-insensitive)\n"
-"- `auto` (default): try `int`, then `float`, then `text`\n"
-"\n"
-"If `type` is unknown, or if `int`/`float` is requested but a value cannot be "
-"converted, the result is false (empty string)."
-msgstr ""
+"string."
+msgstr "Retourneert waar als `x` niet gelijk is aan `y`."
 
-#: picard/script/functions.py:935
+#: picard/script/functions.py:979
 msgid "Compare as text: \"10\" is before \"9\"."
 msgstr ""
 
-#: picard/script/functions.py:944
+#: picard/script/functions.py:988
 msgid "$gte(x,y[,type])"
 msgstr "$gte(x,y[,type])"
 
-#: picard/script/functions.py:946
+#: picard/script/functions.py:990
+#, fuzzy
+#| msgid "Returns true if `x` does not equal `y`."
 msgid ""
 "Returns true (1) if `x` is greater than or equal to `y`. Otherwise returns "
-"an empty string.\n"
-"\n"
-"`type` controls how the values are compared:\n"
-"\n"
-"- `int`: compare as whole numbers\n"
-"- `float`: compare as decimal numbers\n"
-"- `text`: compare as text (case-sensitive)\n"
-"- `nocase`: compare as text (case-insensitive)\n"
-"- `auto` (default): try `int`, then `float`, then `text`\n"
-"\n"
-"If `type` is unknown, or if `int`/`float` is requested but a value cannot be "
-"converted, the result is false (empty string)."
-msgstr ""
+"an empty string."
+msgstr "Retourneert waar als `x` niet gelijk is aan `y`."
 
-#: picard/script/functions.py:959
+#: picard/script/functions.py:994
 #, fuzzy
 #| msgid "Returns `text` in lower case."
 msgid "Compare as text, ignoring case."
 msgstr "Retourneert `tekst` in kleine letters."
 
-#: picard/script/functions.py:969
+#: picard/script/functions.py:1004
 msgid "$len(text)"
 msgstr "$len(tekst)"
 
-#: picard/script/functions.py:970
+#: picard/script/functions.py:1005
 msgid "Returns the number of characters in `text`."
 msgstr "Retourneert het aantal tekens in `tekst`."
 
-#: picard/script/functions.py:979
+#: picard/script/functions.py:1014
 #, fuzzy
 #| msgid "$lenmulti(name[,separator=; ])"
 msgid "$lenmulti(multi[,separator])"
 msgstr "$lenmulti(naam[,scheidingsteken= ; ])"
 
-#: picard/script/functions.py:981
+#: picard/script/functions.py:1016
 #, fuzzy
 #| msgid "Returns the number of characters in `text`."
 msgid "Returns the number of elements in the multi-value `multi`."
 msgstr "Retourneert het aantal tekens in `tekst`."
 
-#: picard/script/functions.py:993
+#: picard/script/functions.py:1028
 #, fuzzy
 #| msgid "$performer([pattern[,join=, ]])"
 msgid "$performer([pattern[,join]])"
 msgstr "$performer(patroon=\"\"[,scheidingsteken])"
 
-#: picard/script/functions.py:995
+#: picard/script/functions.py:1030
 #, fuzzy
 #| msgid ""
 #| "Returns the performers where the performance type (e.g. \"vocal\") "
@@ -2798,49 +2907,44 @@ msgstr ""
 "\n"
 "_Sinds Picard 0.10_"
 
-#: picard/script/functions.py:1008
+#: picard/script/functions.py:1043
 msgid "Without slashes, `pattern` matches anywhere in the performance type."
 msgstr ""
 
-#: picard/script/functions.py:1013
+#: picard/script/functions.py:1048
 msgid ""
 "A regular expression can match the whole performance type: \"bass guitar\" "
 "is ignored."
 msgstr ""
 
-#: picard/script/functions.py:1037
+#: picard/script/functions.py:1072
+#, fuzzy
+#| msgid ""
+#| "Returns true if every track in the album is matched to a single file.\n"
+#| "**Only works in File Naming scripts.**"
+msgid "Returns the number of tracks in the release that are matched to files."
+msgstr ""
+"Retourneert waar als elk nummer op de uitgave aan één bestand is gekoppeld.\n"
+"**Deze functie werkt alleen met scripts voor bestandsnamen.**"
+
+#: picard/script/functions.py:1088
 #, fuzzy
 #| msgid ""
 #| "Returns true if every track in the album is matched to a single file.\n"
 #| "**Only works in File Naming scripts.**"
 msgid ""
-"Returns the number of tracks in the release that are matched to files.\n"
-"\n"
-"**Only works in File Naming scripts.**"
+"Returns true (1) if every track in the album is matched to a single file."
 msgstr ""
 "Retourneert waar als elk nummer op de uitgave aan één bestand is gekoppeld.\n"
 "**Deze functie werkt alleen met scripts voor bestandsnamen.**"
 
-#: picard/script/functions.py:1054
-#, fuzzy
-#| msgid ""
-#| "Returns true if every track in the album is matched to a single file.\n"
-#| "**Only works in File Naming scripts.**"
-msgid ""
-"Returns true (1) if every track in the album is matched to a single file.\n"
-"\n"
-"**Only works in File Naming scripts.**"
-msgstr ""
-"Retourneert waar als elk nummer op de uitgave aan één bestand is gekoppeld.\n"
-"**Deze functie werkt alleen met scripts voor bestandsnamen.**"
-
-#: picard/script/functions.py:1075
+#: picard/script/functions.py:1108
 #, fuzzy
 #| msgid "$firstalphachar(text[,nonalpha=#])"
 msgid "$firstalphachar(text[,nonalpha])"
 msgstr "$firstalphachar(tekst[,niet-alfa=#])"
 
-#: picard/script/functions.py:1077
+#: picard/script/functions.py:1110
 #, fuzzy
 #| msgid ""
 #| "Returns the first character of `text`.\n"
@@ -2864,11 +2968,11 @@ msgstr ""
 "\n"
 "_Sinds Picard 0.12_"
 
-#: picard/script/functions.py:1101
+#: picard/script/functions.py:1134
 msgid "$initials(text)"
 msgstr "$initials(tekst)"
 
-#: picard/script/functions.py:1103
+#: picard/script/functions.py:1136
 #, fuzzy
 #| msgid ""
 #| "Returns the first character of each word in `text`, if it is an "
@@ -2885,26 +2989,28 @@ msgstr ""
 "\n"
 "_Sinds Picard 0.12_"
 
-#: picard/script/functions.py:1116
+#: picard/script/functions.py:1149
 msgid "$firstwords(text,length)"
 msgstr "$firstwords(tekst,lengte)"
 
-#: picard/script/functions.py:1118
+#: picard/script/functions.py:1151
 msgid ""
 "Shortens `text` to whole words, so the result is no longer than `length` "
-"characters.\n"
-"\n"
-"If `length` is positive, the result is taken from the beginning of `text`.\n"
-"If `length` is negative, that many characters are removed from the end, and "
-"any cut-off word at the new end is also removed.\n"
-"If `length` is not a valid integer, an empty string is returned."
+"characters."
 msgstr ""
 
-#: picard/script/functions.py:1148
+#: picard/script/functions.py:1153
+msgid ""
+"If `length` is positive, the result is taken from the beginning of `text`.\n"
+"If `length` is negative, that many characters are removed from the end, and "
+"any cut-off word at the new end is also removed."
+msgstr ""
+
+#: picard/script/functions.py:1182
 msgid "$startswith(text,prefix)"
 msgstr "$startswith(tekst,prefix)"
 
-#: picard/script/functions.py:1149
+#: picard/script/functions.py:1183
 #, fuzzy
 #| msgid ""
 #| "Returns true if `text` starts with `prefix`.\n"
@@ -2918,11 +3024,11 @@ msgstr ""
 "\n"
 "_Sinds Picard 1.4_"
 
-#: picard/script/functions.py:1160
+#: picard/script/functions.py:1194
 msgid "$endswith(text,suffix)"
 msgstr "$endswith(tekst,suffix)"
 
-#: picard/script/functions.py:1161
+#: picard/script/functions.py:1195
 #, fuzzy
 #| msgid ""
 #| "Returns true if `text` ends with `suffix`.\n"
@@ -2936,11 +3042,11 @@ msgstr ""
 "\n"
 "_Sinds Picard 1.4_"
 
-#: picard/script/functions.py:1172
+#: picard/script/functions.py:1206
 msgid "$truncate(text,length)"
 msgstr "$truncate(tekst,lengte)"
 
-#: picard/script/functions.py:1174
+#: picard/script/functions.py:1208
 msgid ""
 "Shortens `text` to at most `length` characters.\n"
 "\n"
@@ -2950,113 +3056,127 @@ msgid ""
 "If `length` is not a valid integer, `text` is returned unchanged."
 msgstr ""
 
-#: picard/script/functions.py:1196
+#: picard/script/functions.py:1230
 #, fuzzy
 #| msgid "$swapprefix(text,prefix1,prefix2,…)"
 msgid "$swapprefix(text[,prefix1,prefix2,…])"
 msgstr "$swapprefix(tekst,prefix1,prefix2,…)"
 
-#: picard/script/functions.py:1198
-msgid ""
-"Moves a matching prefix from the beginning of `text` to the end.\n"
-"\n"
-"If `text` starts with one of the listed prefixes followed by a space, that "
-"prefix is moved to the end (for example, \"The Artist\" becomes \"Artist, "
-"The\").\n"
-"Matching is case-sensitive.\n"
-"If no prefixes are given, \"A\" and \"The\" are used by default.\n"
-"Leading and trailing whitespace is removed from `text`."
+#: picard/script/functions.py:1232
+msgid "Moves a matching prefix from the beginning of `text` to the end."
 msgstr ""
 
-#: picard/script/functions.py:1206
+#: picard/script/functions.py:1234
+msgid ""
+"If `text` starts with one of the listed prefixes followed by a space, that "
+"prefix is moved to the end (for example, \"The Artist\" becomes \"Artist, "
+"The\")."
+msgstr ""
+
+#: picard/script/functions.py:1240
 msgid "previously as a plugin since Picard 0.13"
 msgstr ""
 
-#: picard/script/functions.py:1219
+#: picard/script/functions.py:1253
 #, fuzzy
 #| msgid "$delprefix(text,prefix1,prefix2,…)"
 msgid "$delprefix(text[,prefix1,prefix2,…])"
 msgstr "$delprefix(tekst,prefix1,prefix2,…)"
 
-#: picard/script/functions.py:1221
-msgid ""
-"Removes a matching prefix from the beginning of `text`.\n"
-"\n"
-"If `text` starts with one of the listed prefixes followed by a space, that "
-"prefix is removed.\n"
-"Matching is case-sensitive.\n"
-"If no prefixes are given, \"A\" and \"The\" are used by default.\n"
-"Leading and trailing whitespace is removed from `text`."
+#: picard/script/functions.py:1255
+msgid "Removes a matching prefix from the beginning of `text`."
 msgstr ""
 
-#: picard/script/functions.py:1258
+#: picard/script/functions.py:1256
+msgid ""
+"If `text` starts with one of the listed prefixes followed by a space, that "
+"prefix is removed."
+msgstr ""
+
+#: picard/script/functions.py:1289
 msgid "$eq_any(x,a1,a2,…)"
 msgstr "$eq_any(x,a1,a2,…)"
 
-#: picard/script/functions.py:1260
+#: picard/script/functions.py:1291
+#, fuzzy
+#| msgid "Returns true if `x` does not equal `y`."
 msgid ""
 "Returns true (1) if `x` is equal to any one of `a1`, `a2`, and so on. "
-"Otherwise returns an empty string.\n"
-"\n"
+"Otherwise returns an empty string."
+msgstr "Retourneert waar als `x` niet gelijk is aan `y`."
+
+#: picard/script/functions.py:1292
+msgid ""
 "This is the same as checking equality against each value with `$or($eq(x,a1),"
-"$eq(x,a2),…)`.\n"
-"If no comparison values are given, the result is false (empty string)."
+"$eq(x,a2),…)`."
 msgstr ""
 
-#: picard/script/functions.py:1277
+#: picard/script/functions.py:1307
 msgid "$ne_all(x,a1,a2,…)"
 msgstr "$ne_all(x,a1,a2,…)"
 
-#: picard/script/functions.py:1279
+#: picard/script/functions.py:1309
+#, fuzzy
+#| msgid "Returns true if `x` does not equal `y`."
 msgid ""
 "Returns true (1) if `x` is not equal to any of `a1`, `a2`, and so on. "
-"Otherwise returns an empty string.\n"
-"\n"
+"Otherwise returns an empty string."
+msgstr "Retourneert waar als `x` niet gelijk is aan `y`."
+
+#: picard/script/functions.py:1310
+msgid ""
 "This is the same as checking inequality against each value with "
-"`$and($ne(x,a1),$ne(x,a2),…)`.\n"
-"If no comparison values are given, the result is true (1)."
+"`$and($ne(x,a1),$ne(x,a2),…)`."
 msgstr ""
 
-#: picard/script/functions.py:1296
+#: picard/script/functions.py:1325
 msgid "$eq_all(x,a1,a2,…)"
 msgstr "$eq_all(x,a1,a2,…)"
 
-#: picard/script/functions.py:1298
+#: picard/script/functions.py:1328
+#, fuzzy
+#| msgid "Returns true if `x` does not equal `y`."
 msgid ""
 "Returns true (1) if `x` is equal to every value (`a1`, `a2`, and so on). "
-"Otherwise returns an empty string.\n"
-"\n"
+"Otherwise returns an empty string."
+msgstr "Retourneert waar als `x` niet gelijk is aan `y`."
+
+#: picard/script/functions.py:1330
+msgid ""
 "This is the same as checking equality against each value with "
-"`$and($eq(x,a1),$eq(x,a2),…)`.\n"
-"If no comparison values are given, the result is true (1)."
+"`$and($eq(x,a1),$eq(x,a2),…)`."
 msgstr ""
 
-#: picard/script/functions.py:1317
+#: picard/script/functions.py:1347
 msgid "$ne_any(x,a1,a2,…)"
 msgstr "$ne_any(x,a1,a2,…)"
 
-#: picard/script/functions.py:1319
+#: picard/script/functions.py:1350
+#, fuzzy
+#| msgid "Returns true if `x` does not equal `y`."
 msgid ""
 "Returns true (1) if `x` is different from at least one of `a1`, `a2`, and so "
-"on. Otherwise returns an empty string.\n"
-"\n"
+"on. Otherwise returns an empty string."
+msgstr "Retourneert waar als `x` niet gelijk is aan `y`."
+
+#: picard/script/functions.py:1352
+msgid ""
 "This is the same as checking inequality against each value with "
-"`$or($ne(x,a1),$ne(x,a2),…)`.\n"
-"If no comparison values are given, the result is false (empty string)."
+"`$or($ne(x,a1),$ne(x,a2),…)`."
 msgstr ""
 
-#: picard/script/functions.py:1335
+#: picard/script/functions.py:1366
 msgid "$title(text)"
 msgstr "$title(tekst)"
 
-#: picard/script/functions.py:1337
+#: picard/script/functions.py:1368
 msgid ""
 "Returns `text` with the first letter of every word capitalized.\n"
 "\n"
 "Other characters are left unchanged."
 msgstr ""
 
-#: picard/script/functions.py:1354
+#: picard/script/functions.py:1385
 #, fuzzy
 #| msgid ""
 #| "Returns true, if the file processed is an audio file.\n"
@@ -3070,7 +3190,7 @@ msgstr ""
 "\n"
 "_Sinds Picard 2.2_"
 
-#: picard/script/functions.py:1368
+#: picard/script/functions.py:1399
 #, fuzzy
 #| msgid ""
 #| "Returns true, if the file processed is a video file.\n"
@@ -3084,11 +3204,11 @@ msgstr ""
 "\n"
 "_Sinds Picard 2.2_"
 
-#: picard/script/functions.py:1381
+#: picard/script/functions.py:1412
 msgid "$find(haystack,needle)"
 msgstr "$find(hooiberg,naald)"
 
-#: picard/script/functions.py:1383
+#: picard/script/functions.py:1414
 #, fuzzy
 #| msgid ""
 #| "Finds the location of one string within another.\n"
@@ -3118,21 +3238,21 @@ msgstr ""
 "Let op: vóór Picard 2.3.2 werd “-1” geretourneerd als `naald` niet werd "
 "gevonden."
 
-#: picard/script/functions.py:1405
+#: picard/script/functions.py:1436
 msgid "$reverse(text)"
 msgstr "$reverse(tekst)"
 
-#: picard/script/functions.py:1406
+#: picard/script/functions.py:1437
 #, fuzzy
 #| msgid "Returns `text` in reverse order."
 msgid "Returns `text` with its characters in reverse order."
 msgstr "Retourneert de tekst in omgekeerde volgorde."
 
-#: picard/script/functions.py:1414
+#: picard/script/functions.py:1445
 msgid "$substr(text,start[,end])"
 msgstr "$substr(tekst,begin[,eind])"
 
-#: picard/script/functions.py:1416
+#: picard/script/functions.py:1447
 #, fuzzy
 #| msgid ""
 #| "Returns the substring beginning with the character at the `start` index, "
@@ -3157,13 +3277,13 @@ msgstr ""
 "terug geteld. Als `begin` of `eind` leeg wordt gelaten, wordt het begin "
 "respectievelijk het einde van de lijst gebruikt."
 
-#: picard/script/functions.py:1442
+#: picard/script/functions.py:1473
 #, fuzzy
 #| msgid "$getmulti(name,index[,separator=; ])"
 msgid "$getmulti(multi,index[,separator])"
 msgstr "$getmulti(naam,index[,scheidingsteken=; ])"
 
-#: picard/script/functions.py:1445
+#: picard/script/functions.py:1476
 msgid ""
 "Returns the element at position `index` from the multi-value `multi`.\n"
 "\n"
@@ -3172,27 +3292,27 @@ msgid ""
 "string is returned."
 msgstr ""
 
-#: picard/script/functions.py:1471
+#: picard/script/functions.py:1502
 #, fuzzy
 #| msgid "$foreach(name,code[,separator=; ])"
 msgid "$foreach(multi,code[,separator])"
 msgstr "$foreach(naam,code[,scheidingsteken=; ])"
 
-#: picard/script/functions.py:1474
-msgid ""
-"Runs `code` once for each element in the multi-value `multi`.\n"
-"\n"
-"Before each run, the current element is stored in `_loop_value` and the "
-"current count (starting at 1) is stored in `_loop_count`.\n"
-"You can use `%_loop_value%` and `%_loop_count%` inside `code`.\n"
-"This function always returns an empty string."
+#: picard/script/functions.py:1505
+#, fuzzy
+#| msgid "Returns the number of characters in `text`."
+msgid "Runs `code` once for each element in the multi-value `multi`."
+msgstr "Retourneert het aantal tekens in `tekst`."
+
+#: picard/script/functions.py:1507
+msgid "This function always returns an empty string."
 msgstr ""
 
-#: picard/script/functions.py:1500
+#: picard/script/functions.py:1531
 msgid "$while(condition,code)"
 msgstr "$while(voorwaarde,code)"
 
-#: picard/script/functions.py:1502
+#: picard/script/functions.py:1533
 msgid ""
 "Runs `code` repeatedly as long as `condition` is not empty.\n"
 "\n"
@@ -3202,30 +3322,29 @@ msgid ""
 "This function always returns an empty string."
 msgstr ""
 
-#: picard/script/functions.py:1526
+#: picard/script/functions.py:1557
 #, fuzzy
 #| msgid "$map(name,code[,separator=; ])"
 msgid "$map(multi,code[,separator])"
 msgstr "$map(naam,code[,scheidingsteken=; ])"
 
-#: picard/script/functions.py:1529
+#: picard/script/functions.py:1561
 msgid ""
 "Runs `code` for each element in the multi-value `multi`, and returns a new "
-"multi-value containing the results.\n"
-"\n"
-"Before each run, the current element is stored in `_loop_value` and the "
-"current count (starting at 1) is stored in `_loop_count`.\n"
-"You can use `%_loop_value%` and `%_loop_count%` inside `code`.\n"
-"Empty elements are kept."
+"multi-value containing the results."
 msgstr ""
 
-#: picard/script/functions.py:1556
+#: picard/script/functions.py:1564
+msgid "Empty elements are kept."
+msgstr ""
+
+#: picard/script/functions.py:1587
 #, fuzzy
 #| msgid "$join(name,text[,separator=; ])"
 msgid "$join(multi,text[,separator])"
 msgstr "$join(naam,tekst[,scheidingsteken=; ])"
 
-#: picard/script/functions.py:1558
+#: picard/script/functions.py:1589
 #, fuzzy
 #| msgid ""
 #| "Joins all elements in `name`, placing `text` between each element, and "
@@ -3237,13 +3356,13 @@ msgstr ""
 "Voegt alle elementen van `naam` samen met `tekst` tussen de elementen in, en "
 "retourneert het resultaat als tekenreeks."
 
-#: picard/script/functions.py:1574
+#: picard/script/functions.py:1605
 #, fuzzy
 #| msgid "$slice(name,start,end[,separator=; ])"
 msgid "$slice(multi,start[,end[,separator]])"
 msgstr "$slice(naam,begin,eind[,scheidingsteken=; ])"
 
-#: picard/script/functions.py:1577
+#: picard/script/functions.py:1608
 #, fuzzy
 #| msgid ""
 #| "Returns a multi-value variable containing the elements between the "
@@ -3300,13 +3419,13 @@ msgstr ""
 "    $setmulti(supporting_artists,$slice(%artists%,1))\n"
 "    $setmulti(supporting_artists,$slice(%artists%,1,-1)\n"
 
-#: picard/script/functions.py:1607
+#: picard/script/functions.py:1638
 #, fuzzy
 #| msgid "$datetime([format=%Y-%m-%d %H:%M:%S])"
 msgid "$datetime([format])"
 msgstr "$datetime([notatie=%Y-%m-%d %H:%M:%S])"
 
-#: picard/script/functions.py:1609
+#: picard/script/functions.py:1641
 #, fuzzy, python-format
 #| msgid ""
 #| "Returns the current date and time in the specified `format`, which is "
@@ -3332,14 +3451,7 @@ msgid ""
 "If `format` is missing or empty, the default format `%Y-%m-%d %H:%M:%S` is "
 "used.\n"
 "In a script, each `%` of `format` must be escaped as `\\%`, otherwise it is "
-"read as the start of a variable (e.g. `\\%Y-\\%m-\\%d`).\n"
-"\n"
-"Note: Platform-specific formatting codes should be avoided to help ensure "
-"the\n"
-"portability of scripts across the different platforms. These codes include:\n"
-"remove zero-padding (e.g. `%-d` and `%-m` on Linux or macOS, and their\n"
-"equivalent `%#d` and `%#m` on Windows); element length specifiers (e.g.\n"
-"`%3Y`); and hanging '%' at the end of the format string."
+"read as the start of a variable (e.g. `\\%Y-\\%m-\\%d`)."
 msgstr ""
 "Retourneert de huidige datum en tijd in de opgegeven `notatie`, die is "
 "gebaseerd op de standaard [strftime-codes](https://strftime.org/) van "
@@ -3354,19 +3466,19 @@ msgstr ""
 "- Aanwijzers voor de lengte van elementen (bijvoorbeeld `%3Y`)\n"
 "- Het plaatsen van `%` aan het einde van de notatiecode."
 
-#: picard/script/functions.py:1624
+#: picard/script/functions.py:1652
 msgid ""
 "Returns the current year. The result depends on the current date, so it is "
 "not checked."
 msgstr ""
 
-#: picard/script/functions.py:1643
+#: picard/script/functions.py:1671
 #, fuzzy
 #| msgid "$sortmulti(name[,separator=; ])"
 msgid "$sortmulti(multi[,separator])"
 msgstr "$sortmulti(naam[,scheidingsteken= ; ])"
 
-#: picard/script/functions.py:1646
+#: picard/script/functions.py:1674
 #, fuzzy
 #| msgid ""
 #| "Returns a copy of the multi-value tag `name` with the elements sorted in "
@@ -3390,13 +3502,13 @@ msgstr ""
 "\n"
 "Resultaat: A; B; C\n"
 
-#: picard/script/functions.py:1662
+#: picard/script/functions.py:1690
 #, fuzzy
 #| msgid "$reversemulti(name[,separator=; ])"
 msgid "$reversemulti(multi[,separator])"
 msgstr "$reversemulti(naam[,scheidingsteken= ; ])"
 
-#: picard/script/functions.py:1665
+#: picard/script/functions.py:1693
 #, fuzzy
 #| msgid ""
 #| "Returns a copy of the multi-value tag `name` with the elements in reverse "
@@ -3428,13 +3540,13 @@ msgstr ""
 "\n"
 "Resultaat: C; B; A\n"
 
-#: picard/script/functions.py:1683
+#: picard/script/functions.py:1711
 #, fuzzy
 #| msgid "$unique(name[,case_sensitive[,separator=; ]])"
 msgid "$unique(multi[,case_sensitive[,separator]])"
 msgstr "$unique(naam[,hoofdlettergevoelig[,scheidingsteken=; ]])"
 
-#: picard/script/functions.py:1686
+#: picard/script/functions.py:1714
 msgid ""
 "Returns a copy of the multi-value `multi` with duplicate elements removed.\n"
 "\n"
@@ -3445,115 +3557,69 @@ msgid ""
 "When ignoring case, if values differ only by case, the last one seen is kept."
 msgstr ""
 
-#: picard/script/functions.py:1709
+#: picard/script/functions.py:1737
 msgid "$countryname(country_code[,translate])"
 msgstr "$countryname(landcode[,vertalen])"
 
-#: picard/script/functions.py:1711
-#, fuzzy
-#| msgid ""
-#| "Returns the name of the country for the specified country code. If the "
-#| "country code is invalid an empty string will be returned.\n"
-#| "If `translate` is not blank, the output will be translated into the "
-#| "current locale language.\n"
-msgid ""
-"Returns the country name for the given two-letter country code. The code is "
-"not case-sensitive.\n"
-"\n"
-"If the code is not recognized, an empty string is returned.\n"
-"If `translate` is not empty, the name is translated into Picard's current "
-"language."
+#: picard/script/functions.py:1739
+msgid "Returns the country name for the given two-letter country code."
 msgstr ""
-"Retourneert de naam van het land dat bij de opgegeven landcode past. Als de "
-"landcode ongeldig is, wordt een lege tekenreeks geretourneerd.\n"
-"Als `vertalen` niet leeg is, wordt de uitvoer vertaald naar de huidige "
-"ingestelde taal.\n"
 
-#: picard/script/functions.py:1731
+#: picard/script/functions.py:1757
 #, fuzzy
 #| msgid "$countryname(country_code[,translate])"
 msgid "$languagename(language_code[,translate])"
 msgstr "$countryname(landcode[,vertalen])"
 
-#: picard/script/functions.py:1733
-#, fuzzy
-#| msgid ""
-#| "Returns the name of the country for the specified country code. If the "
-#| "country code is invalid an empty string will be returned.\n"
-#| "If `translate` is not blank, the output will be translated into the "
-#| "current locale language.\n"
+#: picard/script/functions.py:1760
 msgid ""
 "Returns the language name for the given three-letter ISO 639-3 language "
-"code. The code is not case-sensitive.\n"
-"\n"
-"If the code is not recognized, an empty string is returned.\n"
-"The returned name is in English.\n"
-"If `translate` is not empty, the name is translated into Picard's current "
-"language."
+"code. The returned name is in English."
 msgstr ""
-"Retourneert de naam van het land dat bij de opgegeven landcode past. Als de "
-"landcode ongeldig is, wordt een lege tekenreeks geretourneerd.\n"
-"Als `vertalen` niet leeg is, wordt de uitvoer vertaald naar de huidige "
-"ingestelde taal.\n"
 
-#: picard/script/functions.py:1779
+#: picard/script/functions.py:1804
 #, fuzzy
 #| msgid "$year(date[,date_order=ymd])"
 msgid "$year(date[,date_order])"
 msgstr "$year(datum[,datumvolgorde=ymd])"
 
-#: picard/script/functions.py:1781
-msgid ""
-"Returns the year part of `date`.\n"
-"\n"
-"`date_order` can be `ymd` (default), `mdy`, or `dmy`, where `y` is the year, "
-"`m` is the month and `d` is the day of the month. The date is split on any "
-"non-digit characters.\n"
-"This function does not check whether the date is real. If no year is found, "
-"an empty string is returned."
-msgstr ""
+#: picard/script/functions.py:1806
+#, fuzzy
+#| msgid "Returns the number of characters in `text`."
+msgid "Returns the year part of `date`."
+msgstr "Retourneert het aantal tekens in `tekst`."
 
-#: picard/script/functions.py:1795
+#: picard/script/functions.py:1818
 #, fuzzy
 #| msgid "$month(date[,date_order=ymd])"
 msgid "$month(date[,date_order])"
 msgstr "$month(datum[,datumvolgorde=ymd])"
 
-#: picard/script/functions.py:1797
-msgid ""
-"Returns the month part of `date`.\n"
-"\n"
-"`date_order` can be `ymd` (default), `mdy`, or `dmy`, where `y` is the year, "
-"`m` is the month and `d` is the day of the month. The date is split on any "
-"non-digit characters.\n"
-"This function does not check whether the date is real. If no month is found, "
-"an empty string is returned."
-msgstr ""
+#: picard/script/functions.py:1820
+#, fuzzy
+#| msgid "Returns the number of characters in `text`."
+msgid "Returns the month part of `date`."
+msgstr "Retourneert het aantal tekens in `tekst`."
 
-#: picard/script/functions.py:1811
+#: picard/script/functions.py:1832
 #, fuzzy
 #| msgid "$day(date[,date_order=ymd])"
 msgid "$day(date[,date_order])"
 msgstr "$day(datum[,datumvolgorde=ymd])"
 
-#: picard/script/functions.py:1813
-msgid ""
-"Returns the day part of `date`.\n"
-"\n"
-"`date_order` can be `ymd` (default), `mdy`, or `dmy`, where `y` is the year, "
-"`m` is the month and `d` is the day of the month. The date is split on any "
-"non-digit characters.\n"
-"This function does not check whether the date is real. If no day is found, "
-"an empty string is returned."
-msgstr ""
+#: picard/script/functions.py:1834
+#, fuzzy
+#| msgid "Returns the last `number` characters from `text`."
+msgid "Returns the day part of `date`."
+msgstr "Retourneert het laatste `aantal` tekens van `tekst`."
 
-#: picard/script/functions.py:1827
+#: picard/script/functions.py:1846
 #, fuzzy
 #| msgid "$dateformat(date[,format=%Y-%m-%d[,date_order=ymd]])"
 msgid "$dateformat(date[,format[,date_order]])"
 msgstr "$dateformat(datum,[notatie=%Y-%m-%d[,datumvolgorde=ymd]])"
 
-#: picard/script/functions.py:1829
+#: picard/script/functions.py:1849
 #, fuzzy, python-format
 #| msgid ""
 #| "Returns the input date in the specified `format`, which is based on the "
@@ -3589,14 +3655,7 @@ msgid ""
 "`mdy`, or `dmy`, where `y` is the year, `m` is the month and `d` is the day "
 "of the month.\n"
 "\n"
-"If the date or format is invalid, an empty string is returned.\n"
-"\n"
-"Note: Platform-specific formatting codes should be avoided to help ensure "
-"the\n"
-"portability of scripts across the different platforms. These codes include:\n"
-"remove zero-padding (e.g. `%-d` and `%-m` on Linux or macOS, and their\n"
-"equivalent `%#d` and `%#m` on Windows); element length specifiers (e.g.\n"
-"`%3Y`); and hanging '%' at the end of the format string."
+"If the date or format is invalid, an empty string is returned."
 msgstr ""
 "Retourneert de opgegeven datum in de opgegeven `notatie`, die is gebaseerd "
 "op de standaard [strftime-codes](https://strftime.org/) van Python. Als de "
@@ -3616,31 +3675,31 @@ msgstr ""
 "\n"
 "_Sinds Picard 2.7_"
 
-#: picard/script/functions.py:1847
+#: picard/script/functions.py:1863
 msgid "The date is read as day, month, year."
 msgstr ""
 
-#: picard/script/functions.py:1852
+#: picard/script/functions.py:1868
 msgid "The date is read as month, day, year."
 msgstr ""
 
-#: picard/script/functions.py:1875
+#: picard/script/functions.py:1891
 #, fuzzy
 #| msgid "$is_multi(name)"
 msgid "$is_multi(multi)"
 msgstr "$is_multi(naam)"
 
-#: picard/script/functions.py:1878
+#: picard/script/functions.py:1894
 msgid ""
 "Returns true (1) if `multi` is a multi-value with more than one element. "
 "Otherwise returns an empty string."
 msgstr ""
 
-#: picard/script/functions.py:1893
+#: picard/script/functions.py:1909
 msgid "$cleanmulti(name)"
 msgstr "$cleanmulti(naam)"
 
-#: picard/script/functions.py:1896
+#: picard/script/functions.py:1912
 msgid ""
 "Removes all empty elements from the multi-value variable `name`.\n"
 "\n"
@@ -3648,17 +3707,17 @@ msgid ""
 "If you want to keep the original variable unchanged, use `$removemulti`."
 msgstr ""
 
-#: picard/script/functions.py:1905
+#: picard/script/functions.py:1921
 msgid "Remove the empty element from `test`, which then has three elements."
 msgstr ""
 
-#: picard/script/functions.py:1949
+#: picard/script/functions.py:1965
 #, fuzzy
 #| msgid "$reversemulti(name[,separator=; ])"
 msgid "$removemulti(multi[,pattern[,separator]])"
 msgstr "$reversemulti(naam[,scheidingsteken= ; ])"
 
-#: picard/script/functions.py:1952
+#: picard/script/functions.py:1968
 msgid ""
 "Returns a copy of the multi-value `multi` with elements that match `pattern` "
 "removed.\n"
@@ -3673,27 +3732,27 @@ msgid ""
 "The original variable is not changed."
 msgstr ""
 
-#: picard/script/functions.py:1965
+#: picard/script/functions.py:1981
 #, fuzzy
 #| msgid "Remove the profile"
 msgid "Remove the empty elements."
 msgstr "Verwijder het profiel"
 
-#: picard/script/functions.py:1970
+#: picard/script/functions.py:1986
 msgid "Remove the elements which are exactly \"a\"."
 msgstr ""
 
-#: picard/script/functions.py:1975
+#: picard/script/functions.py:1991
 msgid "Remove the elements containing \"b\", ignoring case."
 msgstr ""
 
-#: picard/script/functions.py:1989
+#: picard/script/functions.py:2005
 #, fuzzy
 #| msgid "$lenmulti(name[,separator=; ])"
 msgid "$keepmulti(multi,pattern[,separator])"
 msgstr "$lenmulti(naam[,scheidingsteken= ; ])"
 
-#: picard/script/functions.py:1992
+#: picard/script/functions.py:2008
 msgid ""
 "Returns a copy of the multi-value `multi` containing only elements that "
 "match `pattern`.\n"
@@ -3708,50 +3767,28 @@ msgid ""
 "The original variable is not changed."
 msgstr ""
 
-#: picard/script/functions.py:2004
+#: picard/script/functions.py:2020
 msgid "Keep only the elements which are exactly \"a\" or \"b\"."
 msgstr ""
 
-#: picard/script/functions.py:2009
+#: picard/script/functions.py:2025
 msgid "Keep only the elements containing \"a\"."
 msgstr ""
 
-#: picard/script/functions.py:2070
+#: picard/script/functions.py:2086
 msgid "$min(type,x,…)"
 msgstr "$min(type,x,…)"
 
-#: picard/script/functions.py:2072
-msgid ""
-"Returns the smallest value from the given arguments.\n"
-"\n"
-"`type` controls how values are compared: `int`, `float`, `text` (case-"
-"sensitive), `nocase` (case-insensitive), or `auto` (default).\n"
-"`auto` tries `int`, then `float`, then `text`.\n"
-"\n"
-"`type` is required, but you can leave it empty to use `auto`.\n"
-"You can pass two or more values. Multi-value arguments are expanded "
-"automatically.\n"
-"If the values cannot be compared using the requested numeric type, or if "
-"`type` is unknown, an empty string is returned."
+#: picard/script/functions.py:2088
+msgid "Returns the smallest value from the given arguments."
 msgstr ""
 
-#: picard/script/functions.py:2093
+#: picard/script/functions.py:2104
 msgid "$max(type,x,…)"
 msgstr "$max(type,x,…)"
 
-#: picard/script/functions.py:2095
-msgid ""
-"Returns the largest value from the given arguments.\n"
-"\n"
-"`type` controls how values are compared: `int`, `float`, `text` (case-"
-"sensitive), `nocase` (case-insensitive), or `auto` (default).\n"
-"`auto` tries `int`, then `float`, then `text`.\n"
-"\n"
-"`type` is required, but you can leave it empty to use `auto`.\n"
-"You can pass two or more values. Multi-value arguments are expanded "
-"automatically.\n"
-"If the values cannot be compared using the requested numeric type, or if "
-"`type` is unknown, an empty string is returned."
+#: picard/script/functions.py:2106
+msgid "Returns the largest value from the given arguments."
 msgstr ""
 
 #: picard/script/serializer.py:227
@@ -10866,6 +10903,26 @@ msgstr ""
 
 #, fuzzy
 #~| msgid ""
+#~| "Returns the name of the country for the specified country code. If the "
+#~| "country code is invalid an empty string will be returned.\n"
+#~| "If `translate` is not blank, the output will be translated into the "
+#~| "current locale language.\n"
+#~ msgid ""
+#~ "Returns the language name for the given three-letter ISO 639-3 language "
+#~ "code. The code is not case-sensitive.\n"
+#~ "\n"
+#~ "If the code is not recognized, an empty string is returned.\n"
+#~ "The returned name is in English.\n"
+#~ "If `translate` is not empty, the name is translated into Picard's current "
+#~ "language."
+#~ msgstr ""
+#~ "Retourneert de naam van het land dat bij de opgegeven landcode past. Als "
+#~ "de landcode ongeldig is, wordt een lege tekenreeks geretourneerd.\n"
+#~ "Als `vertalen` niet leeg is, wordt de uitvoer vertaald naar de huidige "
+#~ "ingestelde taal.\n"
+
+#, fuzzy
+#~| msgid ""
 #~| "If `if` is not empty, it returns `then`, otherwise it returns `else`."
 #~ msgid ""
 #~ "If `condition` is not empty, it returns `then`, otherwise it returns "
@@ -10879,9 +10936,6 @@ msgstr ""
 
 #~ msgid "Returns the first `number` characters from `text`."
 #~ msgstr "Retourneert het eerste `aantal` tekens van `tekst`."
-
-#~ msgid "Returns the last `number` characters from `text`."
-#~ msgstr "Retourneert het laatste `aantal` tekens van `tekst`."
 
 #, fuzzy
 #~| msgid ""
@@ -10977,10 +11031,6 @@ msgstr ""
 #~ "    $rsearch(disc: /5,disc: \\(\\\\d+\\)?/\\\\d+,1) => \"\"\n"
 #~ "\n"
 #~ "_groepsparameter sinds Picard 3.0_"
-
-#~ msgid "Returns `number` formatted to `length` digits (maximum 20)."
-#~ msgstr ""
-#~ "Retourneert `getal`, aangevuld tot `lengte` tekens (maximaal twintig)."
 
 #, fuzzy, python-format
 #~| msgid ""
