@@ -30,9 +30,15 @@ from abc import (
     abstractmethod,
 )
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import (
+    dataclass,
+    field,
+)
 
-from picard.extension_points.script_functions import ext_point_script_functions
+from picard.extension_points.script_functions import (
+    ScriptFunctionCategory,
+    ext_point_script_functions,
+)
 from picard.i18n import gettext as _
 from picard.script import script_function_names
 from picard.tags.docs import (
@@ -53,6 +59,9 @@ class DocEntry:
         origin: Where the entry comes from, as shown to the user (for example
             "Plugin: my_plugin"), or an empty string for Picard itself.
         plugin_id: Identifier of the plugin providing the entry, if any.
+        category: Identifier of the category of the entry, if the topic has categories.
+        fields: The documentation split into separate fields, for tools which
+            format it themselves. ``body`` is the same documentation, formatted.
     """
 
     name: str
@@ -61,6 +70,8 @@ class DocEntry:
     code_title: bool = False
     origin: str = ''
     plugin_id: str | None = None
+    category: str | None = None
+    fields: dict[str, object] = field(default_factory=dict)
 
 
 # Module of the script functions provided by Picard itself
@@ -111,16 +122,31 @@ class DocTopic(ABC):
         """Return the entry name matching a name given by the user."""
         return name
 
-    def select(self, names: Iterable[str] = ()) -> list[DocEntry]:
+    def categories(self) -> list[tuple[str, str]]:
+        """Return the (identifier, title) of the categories of the entries, none by default."""
+        return []
+
+    def html_body(self, entry: DocEntry) -> str | None:
+        """Return the documentation of `entry` as HTML if the topic renders it itself, or None.
+
+        The HTML output renders the Markdown `body` of the entry otherwise.
+        """
+        return None
+
+    def select(self, names: Iterable[str] = (), categories: Iterable[str] = ()) -> list[DocEntry]:
         """Return the entries called `names`, or all entries if `names` is empty.
 
         The entries are returned in the order of the topic, whatever the order
-        of `names`. Duplicate names are ignored.
+        of `names`. Duplicate names are ignored. If `categories` are given, only
+        the entries of these categories are selected, and `names` must be among them.
 
         Raises:
             DocNotFoundError: if one or more names do not exist.
         """
         entries = self.entries()
+        categories = set(categories)
+        if categories:
+            entries = [entry for entry in entries if entry.category in categories]
         wanted = {self.normalize_name(name) for name in names}
         if not wanted:
             return entries
@@ -141,6 +167,13 @@ class ScriptFunctionsTopic(DocTopic):
             help='scripting functions, as shown in the script editor',
         )
 
+    def categories(self) -> list[tuple[str, str]]:
+        return [(category.id, category.title) for category in ScriptFunctionCategory]
+
+    def html_body(self, entry: DocEntry) -> str | None:
+        # Same HTML as the script documentation of the GUI, which styles the examples
+        return dict(ext_point_script_functions)[entry.name].html_body()
+
     def normalize_name(self, name: str) -> str:
         # Functions are written with a leading '$' in scripts
         return name.removeprefix('$')
@@ -156,6 +189,8 @@ class ScriptFunctionsTopic(DocTopic):
                 code_title=True,
                 origin=function_origin(functions[name]),
                 plugin_id=functions[name].plugin_id,
+                category=functions[name].category.id,
+                fields=functions[name].documentation_parts().fields(),
             )
             for name in script_function_names(functions)
         ]

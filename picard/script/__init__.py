@@ -131,16 +131,19 @@ def script_function_documentation(name, fmt, functions=None, postprocessor=None)
         )
 
 
-def script_function_names(functions=None):
+def script_function_names(functions=None, category=None):
+    """Names of the script functions, sorted. Only those of `category` if it is given."""
     if functions is None:
         functions = dict(script_functions.ext_point_script_functions)
-    yield from sorted(functions)
+    for name in sorted(functions):
+        if category is None or functions[name].category == category:
+            yield name
 
 
-def script_function_documentation_all(fmt='markdown', pre='', post='', postprocessor=None):
+def script_function_documentation_all(fmt='markdown', pre='', post='', postprocessor=None, category=None):
     functions = dict(script_functions.ext_point_script_functions)
     doc_elements = []
-    for name in script_function_names(functions):
+    for name in script_function_names(functions, category):
         doc_element = script_function_documentation(name, fmt, functions=functions, postprocessor=postprocessor)
         if doc_element:
             doc_elements.append(pre + doc_element + post)

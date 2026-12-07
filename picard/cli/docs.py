@@ -23,7 +23,7 @@ several formats.
 
 Usage:
     picard-cli docs list [TOPIC]
-    picard-cli docs show TOPIC [NAME ...] [-f console|markdown|html|json] [-o FILE]
+    picard-cli docs show TOPIC [-n NAME]... [-c CATEGORY]... [-f console|markdown|html|json] [-o FILE]
 """
 
 from argparse import ArgumentParser
@@ -51,8 +51,9 @@ class DocsSubcommand(Subcommand):
             examples=(
                 'docs list',
                 'docs show script-functions',
-                'docs show script-functions sortmulti unique',
-                'docs show script-variables album artist',
+                'docs show script-functions -n sortmulti -n unique',
+                'docs show script-functions -c loop',
+                'docs show script-variables -n album -n artist',
                 'docs show script-functions -f markdown -o functions.md',
             ),
         )
@@ -77,6 +78,7 @@ class DocsSubcommand(Subcommand):
             metavar='TOPIC',
             help="list the entries of this topic (topics: %s)" % ', '.join(topic_names),
         )
+        _add_category_option(p_list, 'only list the entries of this category')
         p_list.set_defaults(run_command=_run_docs, handler=cmd_list)
 
         # --- show ---
@@ -88,10 +90,12 @@ class DocsSubcommand(Subcommand):
             help="documentation topic (%s)" % ', '.join(topic_names),
         )
         p_show.add_argument(
-            'names',
-            nargs='*',
+            '-n',
+            '--name',
+            dest='names',
+            action='append',
             metavar='NAME',
-            help="only show these entries (default: all)",
+            help="only show this entry, can be repeated (default: all)",
         )
         p_show.add_argument(
             '-f',
@@ -100,8 +104,30 @@ class DocsSubcommand(Subcommand):
             default='console',
             help="output format (default: console)",
         )
+        _add_category_option(p_show, 'only show the entries of this category')
         p_show.add_argument('-o', '--output', metavar='FILE', help="output file (default: stdout)")
         p_show.set_defaults(run_command=_run_docs, handler=cmd_show)
+
+
+def _add_category_option(parser: ArgumentParser, help_text: str) -> None:
+    categories = [category for topic in DOC_TOPICS for category, _title in topic.categories()]
+    parser.add_argument(
+        '-c',
+        '--category',
+        action='append',
+        choices=categories,
+        metavar='CATEGORY',
+        help="%s, can be repeated (categories: %s)" % (help_text, ', '.join(categories)),
+    )
+
+
+def _select(topic, args, output):
+    """Return the entries of `topic` selected by the arguments, or None after an error."""
+    categories = args.category or ()
+    if categories and not topic.categories():
+        output.error(f"The {topic.name} topic has no categories")
+        return None
+    return topic.select(getattr(args, 'names', None) or (), categories)
 
 
 def cmd_list(args, output):
@@ -112,9 +138,24 @@ def cmd_list(args, output):
             output.print(f"{output.d_name(topic.name.ljust(width))}  {topic.help}")
         return ExitCode.SUCCESS
 
-    for entry in get_topic(args.topic).entries():
+    entries = _select(get_topic(args.topic), args, output)
+    if entries is None:
+        return ExitCode.ERROR
+    for entry in entries:
         output.print(entry.name)
     return ExitCode.SUCCESS
+
+
+def _use_utf8(stream) -> None:
+    """Make `stream` write UTF-8, whatever the locale.
+
+    Only the console format is meant for people, and follows the terminal. The
+    other formats are meant to be read by tools or saved in files, which expect
+    UTF-8 (the HTML document declares it), not the code page of the platform.
+    """
+    reconfigure = getattr(stream, 'reconfigure', None)
+    if reconfigure is not None:
+        reconfigure(encoding='utf-8')
 
 
 def cmd_show(args, output):
@@ -124,7 +165,9 @@ def cmd_show(args, output):
 
     topic = get_topic(args.topic)
     try:
-        entries = topic.select(args.names)
+        entries = _select(topic, args, output)
+        if entries is None:
+            return ExitCode.ERROR
         text = FORMATTERS[args.format](topic, entries, render_output)
     except DocNotFoundError as e:
         output.error(f"No such {topic.name} entry: {', '.join(e.names)}")
@@ -134,6 +177,8 @@ def cmd_show(args, output):
         return ExitCode.ERROR
 
     if not args.output:
+        if args.format != 'console':
+            _use_utf8(output.stdout)
         output.print(text.rstrip('\n'))
         return ExitCode.SUCCESS
 

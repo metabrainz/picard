@@ -59,6 +59,9 @@ HTML_TEMPLATE = """<!DOCTYPE html>
 <title>{title}</title>
 <style>
 code {{ font-family: monospace; }}
+section.entry {{ margin-bottom: 2em; }}
+code.result {{ color: #008b8b; }}
+.origin, .category, .since {{ color: gray; }}
 </style>
 </head>
 <body>
@@ -79,6 +82,7 @@ _CODE_INDENT = '    '
 # Constructs that must not be broken across lines when wrapping a paragraph
 _UNBREAKABLE_RE = re.compile(r'`[^`]+`|\*\*.+?\*\*|\[[^\]]+\]\([^)]+\)')
 _NBSP = '\u00a0'
+_LIST_ITEM_MARKER = '- '
 MAX_WIDTH = 100
 # A line made only of emphasized text, e.g. "_Since Picard 2.8_"
 _EMPHASIS_LINE_RE = re.compile(r'^_(?P<text>[^_].*[^_]|[^_])_$')
@@ -114,6 +118,7 @@ def render_json(topic: DocTopic, entries: Sequence[DocEntry], output: CliOutput)
                 'code_title': entry.code_title,
                 'origin': entry.origin,
                 'plugin_id': entry.plugin_id,
+                'fields': entry.fields,
             }
             for entry in entries
         ],
@@ -125,8 +130,18 @@ def render_html(topic: DocTopic, entries: Sequence[DocEntry], output: CliOutput)
     """Render entries as a standalone HTML document."""
     if markdown is None:
         raise DocFormatError("the 'markdown' Python module is required for HTML output")
-    body = markdown(render_markdown(topic, entries, output))
-    return HTML_TEMPLATE.format(title=escape(topic.title), body=body)
+    sections = [f'<h1>{escape(topic.title)}</h1>']
+    for entry in entries:
+        title = f'<code>{escape(entry.title)}</code>' if entry.code_title else escape(entry.title)
+        # The title is plain text. The body is rendered by the topic, if it has its own HTML
+        body = topic.html_body(entry)
+        if body is None:
+            body = markdown(entry.body)
+        origin = f'\n<p class="origin"><em>{escape(entry.origin)}</em></p>' if entry.origin else ''
+        sections.append(
+            f'<section class="entry" id="{escape(entry.name)}">\n<h2>{title}</h2>\n{body}{origin}\n</section>'
+        )
+    return HTML_TEMPLATE.format(title=escape(topic.title), body='\n'.join(sections))
 
 
 def _render_inline(text: str, output: CliOutput) -> str:
@@ -146,10 +161,12 @@ def _render_inline(text: str, output: CliOutput) -> str:
     return _INLINE_RE.sub(replace, text)
 
 
-def _wrap(text: str, width: int) -> list[str]:
+def _wrap(text: str, width: int, subsequent_indent: str = '') -> list[str]:
     """Wrap a paragraph, keeping code spans, bold text and links on one line."""
     protected = _UNBREAKABLE_RE.sub(lambda match: match[0].replace(' ', _NBSP), text)
-    lines = textwrap.wrap(protected, width, break_long_words=False, break_on_hyphens=False)
+    lines = textwrap.wrap(
+        protected, width, subsequent_indent=subsequent_indent, break_long_words=False, break_on_hyphens=False
+    )
     return [line.replace(_NBSP, ' ') for line in lines]
 
 
@@ -158,8 +175,11 @@ def _render_paragraph(lines: list[str], output: CliOutput, width: int) -> list[s
     text = ' '.join(line.strip() for line in lines)
     emphasis = _EMPHASIS_LINE_RE.match(text)
     if emphasis and output.color:
-        return [output.dim(emphasis['text'])]
-    return [_render_inline(line, output) for line in _wrap(text, width)]
+        # Not dimmed, as the code blocks are
+        return [output.italic(emphasis['text'])]
+    # The lines of a list item are indented, after its "- "
+    indent = _LIST_ITEM_MARKER if text.startswith(_LIST_ITEM_MARKER) else ''
+    return [_render_inline(line, output) for line in _wrap(text, width, ' ' * len(indent))]
 
 
 def _render_body(body: str, output: CliOutput, width: int) -> str:
@@ -187,6 +207,9 @@ def _render_body(body: str, output: CliOutput, width: int) -> str:
         else:
             in_code = False
             if line.strip():
+                if line.startswith(_LIST_ITEM_MARKER):
+                    # each item is a paragraph of its own, without a blank line between items
+                    flush()
                 paragraph.append(line)
             else:
                 flush()

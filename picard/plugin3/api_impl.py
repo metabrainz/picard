@@ -21,6 +21,7 @@
 from collections.abc import (
     Callable,
     Collection,
+    Iterable,
 )
 from functools import (
     partial,
@@ -105,7 +106,12 @@ from picard.extension_points.metadata_tag_actions import (
 )
 from picard.extension_points.options_pages import register_options_page
 from picard.extension_points.plugin_tools_menu import register_tools_menu_action
-from picard.extension_points.script_functions import register_script_function
+from picard.extension_points.script_functions import (
+    DEFAULT_CATEGORY,
+    ScriptExample,
+    ScriptFunctionCategory,
+    register_script_function,
+)
 from picard.extension_points.script_variables import (
     register_script_variable,
     unregister_all_script_variables,
@@ -1432,6 +1438,8 @@ class PluginApi:
         check_argcount: bool = True,
         documentation: str | None = None,
         signature: str | None = None,
+        examples: Iterable[ScriptExample] = (),
+        category: ScriptFunctionCategory = DEFAULT_CATEGORY,
     ) -> None:
         """Register a custom tagger script function.
 
@@ -1456,6 +1464,16 @@ class PluginApi:
             documentation: Optional help text shown for the function.
             signature: Optional signature string shown in the documentation
                 (e.g. ``"$my_func(arg1,arg2)"``).
+            examples: Optional examples of use, shown after the documentation.
+                Each one is a ``ScriptExample(script, result=..., description=...)``:
+                ``script`` is the example script (several lines are joined
+                before evaluation), ``result`` is its expected output, or
+                ``None`` if it is not shown, and ``description`` is an optional
+                text shown before the example. Neither ``script`` nor
+                ``result`` are translated, and ``description`` is shown as is,
+                so pass it already translated (e.g. with ``api.tr()``).
+            category: ``ScriptFunctionCategory`` of the function, used to group
+                the documentation (default: ``MISCELLANEOUS``).
 
         Example:
             def my_script_func(parser, arg1, arg2):
@@ -1467,11 +1485,22 @@ class PluginApi:
                     name="my_func",  # Optional: defaults to function name
                     documentation="Combines two arguments with a dash",
                     signature="$my_func(arg1,arg2)",
+                    examples=(ScriptExample("$my_func(a,b)", result="a-b"),),
+                    category=ScriptFunctionCategory.TEXT,
                 )
 
             # Usage in scripts: $my_func(value1,value2)
         """
-        return register_script_function(function, name, eval_args, check_argcount, documentation, signature)
+        return register_script_function(
+            function,
+            name,
+            eval_args,
+            check_argcount,
+            documentation,
+            signature,
+            examples=tuple(examples),
+            category=category,
+        )
 
     def register_script_variable(
         self,

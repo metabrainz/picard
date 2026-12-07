@@ -32,6 +32,7 @@ import unittest
 from unittest.mock import patch
 
 from test.picardtestcase import PicardTestCase
+from test.script.helpers import OTHER_CATEGORY
 
 from picard.const.defaults import (
     DEFAULT_FILE_NAMING_FORMAT,
@@ -39,6 +40,7 @@ from picard.const.defaults import (
 )
 from picard.extension_points import script_functions
 from picard.extension_points.script_functions import (
+    DEFAULT_CATEGORY,
     FunctionRegistryItem,
     script_function,
 )
@@ -49,6 +51,7 @@ from picard.script import (
     get_file_naming_script_presets,
     script_function_documentation,
     script_function_documentation_all,
+    script_function_names,
 )
 
 
@@ -56,6 +59,11 @@ try:
     from markdown import markdown  # type: ignore[unresolved-import]
 except ImportError:
     markdown = None
+
+
+# The category shown for the functions which don't have one
+CATEGORY_MD = f'_Category: {DEFAULT_CATEGORY.title}_'
+CATEGORY_HTML = f'<div class="category">\n<p><em>Category: {DEFAULT_CATEGORY.title}</em></p>\n</div>'
 
 
 class ScriptFunctionDocumentationTest(PicardTestCase):
@@ -78,7 +86,7 @@ class ScriptFunctionDocumentationTest(PicardTestCase):
             return ""
 
         doc = script_function_documentation('nodocfunc', 'markdown')
-        self.assertEqual(doc, '`$nodocfunc()`')
+        self.assertEqual(doc, f'`$nodocfunc()`\n\n{CATEGORY_MD}')
 
     @patch('picard.extension_points.script_functions.ext_point_script_functions', ExtensionPoint(label='test_script'))
     def test_script_function_documentation_title_and_body(self):
@@ -95,14 +103,119 @@ class ScriptFunctionDocumentationTest(PicardTestCase):
         functions = dict(script_functions.ext_point_script_functions)
         somefunc = functions['somefunc']
         self.assertEqual(somefunc.markdown_title(), '`$somefunc()`')
-        self.assertEqual(somefunc.markdown_body(), 'some doc')
+        self.assertEqual(somefunc.markdown_body(), f'{CATEGORY_MD}\n\nsome doc')
         self.assertEqual(somefunc.markdowndoc(), f'{somefunc.markdown_title()}\n\n{somefunc.markdown_body()}')
         nodoc = functions['nodocfunc']
         self.assertEqual(nodoc.markdown_title(), '`$nodocfunc()`')
-        self.assertEqual(nodoc.markdown_body(), '')
+        self.assertEqual(nodoc.markdown_body(), CATEGORY_MD)
         nosignature = FunctionRegistryItem(lambda parser: '', True, None, documentation='only doc')
         self.assertEqual(nosignature.markdown_title(), '')
-        self.assertEqual(nosignature.markdowndoc(), 'only doc')
+        self.assertEqual(nosignature.markdowndoc(), f'{CATEGORY_MD}\n\nonly doc')
+
+    @patch('picard.extension_points.script_functions.ext_point_script_functions', ExtensionPoint(label='test_script'))
+    def test_script_function_documentation_examples(self):
+        """examples follow the documentation, the "Since" line is last"""
+
+        @script_function(
+            documentation='some doc',
+            examples=(script_functions.ScriptExample('$somefunc()', result='x'),),
+            since='3.1',
+        )
+        def func_somefunc(parser):
+            return "x"
+
+        @script_function(
+            documentation='other doc',
+            examples=(
+                script_functions.ScriptExample('$otherfunc(1)', result='x', description='first'),
+                script_functions.ScriptExample('$otherfunc(2)'),
+            ),
+        )
+        def func_otherfunc(parser):
+            return "x"
+
+        functions = dict(script_functions.ext_point_script_functions)
+        self.assertEqual(
+            f'{CATEGORY_MD}\n\nsome doc\n\nExample:\n\n    $somefunc()\n    => "x"\n\n_Since Picard 3.1_',
+            functions['somefunc'].markdown_body(),
+        )
+        self.assertEqual(
+            f'{CATEGORY_MD}\n\nother doc\n\nExamples:\n\nfirst\n\n    $otherfunc(1)\n    => "x"\n\n    $otherfunc(2)',
+            functions['otherfunc'].markdown_body(),
+        )
+
+    @unittest.skipUnless(script_functions.markdown, "markdown module missing")
+    @patch('picard.extension_points.script_functions.ext_point_script_functions', ExtensionPoint(label='test_script'))
+    def test_script_function_htmldoc_examples(self):
+        """in HTML, the examples are not rendered from Markdown: the result has its own class"""
+
+        @script_function(
+            documentation='some doc',
+            examples=(
+                script_functions.ScriptExample('$somefunc(<a>)', result='x & y', description='described'),
+                script_functions.ScriptExample('$somefunc(b)'),
+            ),
+            since='3.1',
+        )
+        def func_somefunc(parser, a):
+            return "x"
+
+        html = dict(script_functions.ext_point_script_functions)['somefunc'].htmldoc()
+        self.assertEqual(
+            f'<p><code>$somefunc(a)</code></p>\n{CATEGORY_HTML}\n'
+            '<p>some doc</p>\n'
+            '<div class="examples">\n<p>Examples:</p>\n'
+            '<div class="example">\n<div class="description"><p>described</p></div>\n'
+            '<pre><code class="script">$somefunc(&lt;a&gt;)</code>\n<code class="result">⇒ "x &amp; y"</code></pre>\n</div>\n'
+            '<div class="example">\n<pre><code class="script">$somefunc(b)</code></pre>\n</div>\n'
+            '</div>\n'
+            '<div class="since">\n<p><em>Since Picard 3.1</em></p>\n</div>',
+            html,
+        )
+
+    @patch('picard.extension_points.script_functions.ext_point_script_functions', ExtensionPoint(label='test_script'))
+    def test_script_function_examples_title_is_plural_aware(self):
+        """the title of the examples is translated with the number of examples, as translations may have several plural forms"""
+
+        @script_function(
+            documentation='some doc',
+            examples=(script_functions.ScriptExample('$somefunc()'), script_functions.ScriptExample('$somefunc(1)')),
+        )
+        def func_somefunc(parser, a=''):
+            return "x"
+
+        item = dict(script_functions.ext_point_script_functions)['somefunc']
+        with patch(
+            'picard.extension_points.script_functions.ngettext',
+            side_effect=lambda singular, plural, n: f'{singular}|{plural}|{n}',
+        ):
+            self.assertIn('\n\nExample:|Examples:|2\n\n', item.markdown_body())
+
+    @patch('picard.extension_points.script_functions.ext_point_script_functions', ExtensionPoint(label='test_script'))
+    def test_script_function_documentation_parts(self):
+        """the documentation is available as separate parts"""
+
+        @script_function(
+            documentation='first\n\nsecond',
+            notes=('some note',),
+            since=script_functions.Since('3.1', 'some comment'),
+            examples=(script_functions.ScriptExample('$somefunc()', result='x', description='described'),),
+        )
+        def func_somefunc(parser):
+            return "x"
+
+        parts = dict(script_functions.ext_point_script_functions)['somefunc'].documentation_parts()
+        self.assertEqual('first\n\nsecond', parts.description)
+        self.assertEqual(('some note',), parts.notes)
+        self.assertEqual('_Since Picard 3.1, some comment_', parts.since.markdown())
+        self.assertEqual('_only a comment_', script_functions.Since(comment='only a comment').markdown())
+        self.assertEqual(
+            (script_functions.ScriptExample('$somefunc()', result='x', description='described'),), parts.examples
+        )
+        fields = parts.fields()
+        self.assertEqual({'version': '3.1', 'comment': 'some comment'}, fields['since'])
+        self.assertEqual([{'script': '$somefunc()', 'result': 'x', 'description': 'described'}], fields['examples'])
+        self.assertEqual({'id': parts.category.id, 'title': parts.category.title}, fields['category'])
 
     @patch('picard.extension_points.script_functions.ext_point_script_functions', ExtensionPoint(label='test_script'))
     def test_script_function_documentation_notes(self):
@@ -122,13 +235,13 @@ class ScriptFunctionDocumentationTest(PicardTestCase):
 
         self.assertEqual(
             script_function_documentation('somefunc', 'markdown'),
-            '`$somefunc()`\n\nfirst\nparagraph\n\nnote 1\n\nnote 2\n\nsecond paragraph',
+            f'`$somefunc()`\n\n{CATEGORY_MD}\n\nfirst\nparagraph\n\nnote 1\n\nnote 2\n\nsecond paragraph',
         )
         self.assertEqual(
             script_function_documentation('onepara', 'markdown'),
-            '`$onepara()`\n\nonly one paragraph\n\nnote',
+            f'`$onepara()`\n\n{CATEGORY_MD}\n\nonly one paragraph\n\nnote',
         )
-        self.assertEqual(script_function_documentation('nodoc', 'markdown'), '`$nodoc()`\n\nnote')
+        self.assertEqual(script_function_documentation('nodoc', 'markdown'), f'`$nodoc()`\n\n{CATEGORY_MD}\n\nnote')
 
     @unittest.skipUnless(markdown, "markdown module missing")
     @patch('picard.extension_points.script_functions.ext_point_script_functions', ExtensionPoint(label='test_script'))
@@ -140,13 +253,13 @@ class ScriptFunctionDocumentationTest(PicardTestCase):
             return ""
 
         doc = script_function_documentation('nodocfunc', 'html')
-        self.assertEqual(doc, '<p><code>$nodocfunc()</code></p>')
+        self.assertEqual(doc, f'<p><code>$nodocfunc()</code></p>\n{CATEGORY_HTML}')
 
     @patch('picard.extension_points.script_functions.ext_point_script_functions', ExtensionPoint(label='test_script'))
     def test_script_function_documentation(self):
         """test script_function_documentation() with a function with documentation"""
         # the documentation used to test includes backquotes
-        expected_doc = '`$somefunc()`\n\nsome doc'
+        expected_doc = f'`$somefunc()`\n\n{CATEGORY_MD}\n\nsome doc'
 
         @script_function(documentation='some doc')
         def func_somefunc(parser):
@@ -166,7 +279,7 @@ class ScriptFunctionDocumentationTest(PicardTestCase):
         pre, post = markdown('`XXX`').split('XXX')
 
         # the documentation used to test includes backquotes
-        expected_doc = '<p><code>$somefunc()</code></p>\n<p>some doc</p>'
+        expected_doc = f'<p><code>$somefunc()</code></p>\n{CATEGORY_HTML}\n<p>some doc</p>'
 
         @script_function(documentation='some doc')
         def func_somefunc(parser):
@@ -195,7 +308,42 @@ class ScriptFunctionDocumentationTest(PicardTestCase):
             return "x"
 
         docall = script_function_documentation_all()
-        self.assertEqual(docall, '`$somefunc1()`\n\nsomedoc1\n`$somefunc2()`\n\nsomedoc2')
+        self.assertEqual(
+            docall,
+            f'`$somefunc1()`\n\n{CATEGORY_MD}\n\nsomedoc1\n`$somefunc2()`\n\n{CATEGORY_MD}\n\nsomedoc2',
+        )
+
+    @patch('picard.extension_points.script_functions.ext_point_script_functions', ExtensionPoint(label='test_script'))
+    def test_script_function_category(self):
+        """the category is shown first, functions without one are in the "Miscellaneous" category"""
+
+        text = OTHER_CATEGORY
+
+        @script_function(documentation='doc a', category=text)
+        def func_a(parser):
+            return ""
+
+        @script_function(documentation='doc b', category=text)
+        def func_b(parser):
+            return ""
+
+        @script_function(documentation='doc c')
+        def func_c(parser):
+            return ""
+
+        self.assertEqual(
+            f'_Category: {text.title}_\n\ndoc a', dict(script_functions.ext_point_script_functions)['a'].markdown_body()
+        )
+        self.assertEqual(
+            f'{CATEGORY_MD}\n\ndoc c', dict(script_functions.ext_point_script_functions)['c'].markdown_body()
+        )
+        self.assertEqual(['a', 'b', 'c'], list(script_function_names()))
+        self.assertEqual(['a', 'b'], list(script_function_names(category=text)))
+        self.assertEqual(['c'], list(script_function_names(category=DEFAULT_CATEGORY)))
+        self.assertEqual(
+            f'`$a()`\n\n_Category: {text.title}_\n\ndoc a\n`$b()`\n\n_Category: {text.title}_\n\ndoc b',
+            script_function_documentation_all(category=text),
+        )
 
     @unittest.skipUnless(markdown, "markdown module missing")
     @patch('picard.extension_points.script_functions.ext_point_script_functions', ExtensionPoint(label='test_script'))
