@@ -12,7 +12,7 @@ msgstr ""
 "Project-Id-Version: MusicBrainz\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
 "POT-Creation-Date: 2026-12-07 15:52+0100\n"
-"PO-Revision-Date: 2026-12-07 06:13+0000\n"
+"PO-Revision-Date: 2026-12-07 17:54+0000\n"
 "Last-Translator: eevan <ivan.pesic@gmail.com>\n"
 "Language-Team: Serbian <https://translations.metabrainz.org/projects/picard/"
 "3/app/sr/>\n"
@@ -1628,57 +1628,55 @@ msgstr "Није успело парсирање лога риповања „%s
 
 #: picard/extension_points/script_functions.py:82
 msgid "Assignment"
-msgstr ""
+msgstr "Додела"
 
 #: picard/extension_points/script_functions.py:83
-#, fuzzy
-#| msgid "Label"
 msgid "Text"
-msgstr "Издавачка кућа"
+msgstr "Текст"
 
 #: picard/extension_points/script_functions.py:84
 msgid "Multi-Value"
-msgstr ""
+msgstr "Вишеструка вредност"
 
 #: picard/extension_points/script_functions.py:85
 msgid "Mathematical"
-msgstr ""
+msgstr "Математички"
 
 #: picard/extension_points/script_functions.py:86
 msgid "Conditional"
-msgstr ""
+msgstr "Условни"
 
 #: picard/extension_points/script_functions.py:87
 #: picard/ui/widgets/plugindetailswidget.py:130
 #: picard/ui/widgets/pluginlistwidget.py:681
 msgid "Information"
-msgstr ""
+msgstr "Информациони"
 
 #: picard/extension_points/script_functions.py:88
 msgid "Loop"
-msgstr ""
+msgstr "Петља"
 
 #: picard/extension_points/script_functions.py:89 picard/ui/columns.py:57
 #: picard/ui/forms/ui_options_interface.py:111
 msgid "Miscellaneous"
-msgstr ""
+msgstr "Разно"
 
 #: picard/extension_points/script_functions.py:172
 #, python-brace-format
 msgid "Since Picard {version}"
-msgstr ""
+msgstr "Од Picard {version}"
 
 #: picard/extension_points/script_functions.py:204
 #, python-brace-format
 msgid "Category: {category}"
-msgstr ""
+msgstr "Категорија: {category}"
 
 #: picard/extension_points/script_functions.py:208
 msgid "Example:"
 msgid_plural "Examples:"
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
+msgstr[0] "Пример:"
+msgstr[1] "Примера:"
+msgstr[2] "Примера:"
 
 #: picard/formats/apev2.py:112
 msgid "APEv2 (Monkey's Audio, WavPack)"
@@ -1862,11 +1860,6 @@ msgstr ""
 "`ново` и `старо` су имена променљивих, исписана без знакова за проценат (%)."
 
 #: picard/script/functions.py:88
-#, fuzzy
-#| msgid ""
-#| "`multi` is a multi-value, usually a variable written as `%name%`. A "
-#| "literal value is also accepted and is split on `separator` (or \"; \" if "
-#| "not passed)."
 msgid ""
 "`multi` is a multi-value, usually a variable written as `%name%`. A literal "
 "value representing a multi-value can be used instead: it is split on "
@@ -1874,27 +1867,24 @@ msgid ""
 "make a proper multi-value."
 msgstr ""
 "`мулти` је вишеструка вредност, обично променљива исписана као `%име%`. "
-"Такође се прихвата и дословна вредност, и дели се на `граничник` карактерима "
-"(ии на „; “ ако се не проследи)."
+"Уместо њега може да се користи и дословна вишеструка вредност; она се дели "
+"на `граничник` карактерима (или на тачка запети након које следи размак, „; "
+"“, ако се не проследи) тако да се формира исправна вишеструка вредност."
 
 #: picard/script/functions.py:93
-#, fuzzy
-#| msgid ""
-#| "`multi` is a multi-value, usually a variable written as `%name%`. A "
-#| "literal value is also accepted and is split on `separator` (or \"; \" if "
-#| "not passed)."
 msgid ""
 "`multi` is a multi-value, usually a variable written as `%name%`. A literal "
 "value representing a multi-value can be used instead: it is split on a "
 "semicolon followed by a space, \"; \", to make a proper multi-value."
 msgstr ""
 "`мулти` је вишеструка вредност, обично променљива исписана као `%име%`. "
-"Такође се прихвата и дословна вредност, и дели се на `граничник` карактерима "
-"(ии на „; “ ако се не проследи)."
+"Уместо њега може да се користи и дословна вишеструка вредност; она се дели "
+"на тачка запети након које следи размак, „; “, тако да се формира исправна "
+"вишеструка вредност."
 
 #: picard/script/functions.py:102
 msgid "A literal value, with `|` as `separator`."
-msgstr ""
+msgstr "Дословна вредност, са `|` као `separator`."
 
 #: picard/script/functions.py:108
 msgid ""
@@ -1909,6 +1899,16 @@ msgid ""
 "If `type` is unknown, or if `int`/`float` is requested but a value cannot be "
 "converted, the result is false (empty string)."
 msgstr ""
+"`тип` контролише како се вредности пореде:\n"
+"\n"
+"- `int`: поређење као да су цели бројеви\n"
+"- `float`: поређење као да су децимални бројеви\n"
+"- `text`: поређење као да су текст (уз разликовање величине слова)\n"
+"- `nocase`: поређење као да су text (без разликовања величине слова)\n"
+"- `auto` (подразумевано): покушава `int`, затим `float`, па онда `text`\n"
+"\n"
+"If `type` is unknown, or if `int`/`float` is requested but a value cannot be "
+"converted, the result is false (empty string)."
 
 #: picard/script/functions.py:120
 msgid ""
@@ -1916,6 +1916,10 @@ msgid ""
 "sensitive), `nocase` (case-insensitive), or `auto` (default).\n"
 "`auto` tries `int`, then `float`, then `text`."
 msgstr ""
+"`тип` контролише како се вредности пореде: `int`, `float`, `text` (уз "
+"разликовање величине слова), `nocase` (без разликовања величине слова), или "
+"`auto` (подразумевано).\n"
+"`auto` покушава `int`, затим `float`, па онда `text`."
 
 #: picard/script/functions.py:125
 msgid ""
@@ -1925,16 +1929,24 @@ msgid ""
 "If the values cannot be compared using the requested numeric type, or if "
 "`type` is unknown, an empty string is returned."
 msgstr ""
+"`тип` је обавезан, али можете да га оставите празним ако желите да користите "
+"`auto`.\n"
+"Можете да проследите две или више вредности. Аргументи вишеструке вредности "
+"се аутоматски развијају.\n"
+"Ако вредности не могу да се пореде захтеваним нумеричким типом, или ако "
+"`тип` није познат, враћа се празан стринг."
 
 #: picard/script/functions.py:130
 msgid "Can be used with two or more arguments."
-msgstr ""
+msgstr "Може да се користи са два или више аргумената."
 
 #: picard/script/functions.py:132
 msgid ""
 "Can be used with two or more arguments.\n"
 "If any argument is not a valid integer, an empty string is returned."
 msgstr ""
+"Може да се користи са два или више аргумената.\n"
+"Ако било који аргумент није исправан цео број, враћа се празан стринг."
 
 #: picard/script/functions.py:135
 msgid ""
@@ -1942,10 +1954,13 @@ msgid ""
 "If any argument is not a valid integer, or if you divide by zero, an empty "
 "string is returned."
 msgstr ""
+"Може да се користи са два или више аргумената.\n"
+"Ако било који аргумент није исправан цео број, или ако поделите нулом, враћа "
+"се празан стринг."
 
 #: picard/script/functions.py:138
 msgid "**Only works in File Naming scripts.**"
-msgstr ""
+msgstr "**Функционише само у скриптама за именовање фајла.**"
 
 #: picard/script/functions.py:140
 #, python-format
@@ -1957,6 +1972,12 @@ msgid ""
 "equivalent `%#d` and `%#m` on Windows); element length specifiers (e.g.\n"
 "`%3Y`); and hanging '%' at the end of the format string."
 msgstr ""
+"Напомена: требало би да се избегавају кодови за форматирање који су\n"
+"специфични за платформу јер се тако помаже обезбеђивање преносивост\n"
+"скрипти на различите платформе. Ови кодови су: уклањање допуне нулом\n"
+"(нпр. `%-d` и `%-m` на Linux или macOS, и њихов еквивалент `%#d` и `%#m`\n"
+"на Windows); спецификатори дужине елемента (нпр. `%3Y`); и висеће '%' на\n"
+"крају стринга за форматирање."
 
 #: picard/script/functions.py:147
 msgid ""
@@ -1964,6 +1985,9 @@ msgid ""
 "If no prefixes are given, \"A\" and \"The\" are used by default.\n"
 "Leading and trailing whitespace is removed from `text`."
 msgstr ""
+"Упаривање прави разлику у величини слова.\n"
+"Ако се не наведу префикси, подразумевано се користе „A“ и „The“.\n"
+"Из `текст` се уклања празан простор са почетка и са краја."
 
 #: picard/script/functions.py:152
 msgid ""
@@ -1973,18 +1997,24 @@ msgid ""
 "This function does not check whether the date is real. If the requested part "
 "is missing, an empty string is returned."
 msgstr ""
+"`редослед_датума` може да буде `ymd` (подразумевано), `mdy`, или `dmy`, при "
+"чему је `y` година, `m` је месец и `d` дан у месецу. Датум се дели на било "
+"којим карактерима који нису цифра.\n"
+"Ова функција не проверава да ли датум стваран. Ако тражени део недостаје, "
+"враћа се празан стринг."
 
 #: picard/script/functions.py:157
 msgid "If `length` is not a valid integer, an empty string is returned."
-msgstr ""
+msgstr "Ако `дужина` није исправан цео број, враћа се празан стринг."
 
 #: picard/script/functions.py:158
 msgid "If no comparison values are given, the result is false (empty string)."
 msgstr ""
+"Ако се не наведу вредности за поређење, резултат је false (празан стринг)."
 
 #: picard/script/functions.py:159
 msgid "If no comparison values are given, the result is true (1)."
-msgstr ""
+msgstr "Ако се не наведу вредности за поређење, резултат је true (1)."
 
 #: picard/script/functions.py:161
 msgid ""
@@ -1993,22 +2023,17 @@ msgid ""
 "If `translate` is not empty, the name is translated into Picard's current "
 "language."
 msgstr ""
+"Кôд не разликује величину слова.\n"
+"Ако се кôд не препозна, враћа се празан стринг.\n"
+"Ако `преведи` није празно, име се преводи на тренутни језик програма Picard."
 
 #: picard/script/functions.py:165
-#, fuzzy
-#| msgid ""
-#| "Replaces all whitespace in `text` with a single space, and removes "
-#| "leading and trailing spaces.\n"
-#| "Whitespace characters include multiple consecutive spaces, and various "
-#| "other unicode characters."
 msgid ""
 "Whitespace includes spaces, tabs, line breaks, and other Unicode whitespace "
 "characters."
 msgstr ""
-"Замењује сав празан простор и `текст` једим размаком, и уклања водећи и "
-"празан простор на крају.\n"
-"Карактери празног простора подразумевају више узастопних размака и разних "
-"других уникод карактера."
+"Празан простор подразумева размаке, табулаторе, преломе линија и остале "
+"Уникод карактере празног простора."
 
 #: picard/script/functions.py:167
 msgid ""
@@ -2016,6 +2041,9 @@ msgid ""
 "current count (starting at 1) is stored in `_loop_count`.\n"
 "You can use `%_loop_value%` and `%_loop_count%` inside `code`."
 msgstr ""
+"Пре сваког покретања, текући елемент се смешта у `_loop_value` и текући број "
+"(који почиње од 1) се смешта у `_loop_count`.\n"
+"Унутар `code` можете да употребите `%_loop_value%` и `%_loop_count%`."
 
 #: picard/script/functions.py:184
 msgid "$if(condition,then[,else])"
@@ -2030,26 +2058,32 @@ msgid ""
 "In addition to returning a value, `then` and `else` can also run other "
 "functions conditionally."
 msgstr ""
+"Ако `услов` није празан, враћа `онда`. У супротном враћа `иначе`.\n"
+"\n"
+"Ако `иначе` није наведено, третира се као празан стринг.\n"
+"\n"
+"Уз враћање вредности, `онда` и `иначе` такође могу и условно да изврше "
+"остале функције."
 
 #: picard/script/functions.py:209
-#, fuzzy
-#| msgid "$if2(a1,a2,a3,…)"
 msgid "$if2(value1,value2,…)"
-msgstr "$if2(a1,a2,a3,…)"
+msgstr "$if2(вредност1,вредност2,…)"
 
 #: picard/script/functions.py:211
 msgid ""
 "Returns the first argument that is not empty. If all arguments are empty, "
 "returns an empty string."
 msgstr ""
+"Враћа први аргумент који није празан. Ако су сви аргументи празни, враћа "
+"празан стринг."
 
 #: picard/script/functions.py:226
-#, fuzzy
-#| msgid "Does nothing (useful for comments or disabling a block of code)."
 msgid ""
 "Does nothing and returns an empty string. Useful for comments or for "
 "disabling a block of code."
-msgstr "Не ради ништа (корисни за коментаре или за искључивање блока кода)."
+msgstr ""
+"Не ради ништа и враћа празан стринг. Корисно је за коментаре или за "
+"искључивање блока кода."
 
 #: picard/script/functions.py:234
 msgid "$left(text,number)"
