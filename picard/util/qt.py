@@ -36,7 +36,10 @@ from collections.abc import (
 from contextlib import contextmanager
 from functools import wraps
 from time import monotonic
-from typing import Any
+from typing import (
+    Any,
+    Literal,
+)
 
 from PyQt6 import (
     QtCore,
@@ -148,6 +151,8 @@ def throttle(interval: float | int) -> Callable:
     return decorator
 
 
+UrlScheme = Literal['https', 'http']
+
 _DEFAULT_PORTS = {'http': 80, 'https': 443}
 
 
@@ -156,7 +161,7 @@ def build_qurl(
     port: int = 80,
     path: str | None = None,
     queryargs: Mapping[str, Any] | None = None,
-    scheme: str | None = None,
+    scheme: UrlScheme | None = None,
 ) -> QtCore.QUrl:
     """
     Builds and returns a QUrl object from `host`, `port` and `path` and

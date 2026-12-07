@@ -22,6 +22,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from picard.config import get_config
+from picard.util.qt import UrlScheme
 
 
 @dataclass(frozen=True)
@@ -72,7 +73,7 @@ class OAuthProvider:
     token_path: str = '/oauth2/token'
     revoke_path: str = '/oauth2/revoke'
     userinfo_path: str = '/oauth2/userinfo'
-    scheme: str = 'https'
+    scheme: UrlScheme = 'https'
     port: int = 443
 
     def __post_init__(self):
