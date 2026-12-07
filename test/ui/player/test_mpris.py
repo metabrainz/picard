@@ -50,3 +50,9 @@ class MPRISArtUrlTest(PicardTestCase):
         with patch('picard.ui.player.mpris._get_mpris_id_for_file', return_value='/org/musicbrainz/Picard/Track/1'):
             self.service.update_metadata(f)
         self.assertTrue(self.service._metadata['mpris:artUrl'].startswith('file://'))
+
+    def test_metadata_refreshed_when_listen_port_changes(self):
+        self.service._player = SimpleNamespace(current_file=None)
+        self.service.update_metadata = MagicMock()
+        self.service._on_listen_port_changed(8050)
+        self.service.update_metadata.assert_called_once_with(None)
