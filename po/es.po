@@ -34,7 +34,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: MusicBrainz\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-01 18:43+0100\n"
+"POT-Creation-Date: 2026-12-07 13:38+0100\n"
 "PO-Revision-Date: 2026-11-16 12:13+0000\n"
 "Last-Translator: Hitsuji777 <quimera-morena6z@icloud.com>\n"
 "Language-Team: Spanish <https://translations.metabrainz.org/projects/picard/"
@@ -1560,7 +1560,7 @@ msgid ""
 "This authentication request is no longer valid. Please try signing in again."
 msgstr ""
 
-#: picard/cli/doc_topics.py:74 picard/ui/widgets/scriptdocumentation.py:142
+#: picard/cli/doc_topics.py:85 picard/ui/widgets/scriptdocumentation.py:146
 #, python-brace-format
 msgid "Plugin: {plugin_name}"
 msgstr "Plugin: {plugin_name}"
@@ -1663,6 +1663,64 @@ msgstr ""
 #, python-format
 msgid "Failed parsing ripping log \"%s\""
 msgstr ""
+
+#: picard/extension_points/script_functions.py:79
+msgid "Assignment"
+msgstr ""
+
+#: picard/extension_points/script_functions.py:80
+#, fuzzy
+#| msgid "Label"
+msgid "Text"
+msgstr "Discográfica"
+
+#: picard/extension_points/script_functions.py:81
+#, fuzzy
+#| msgid "Value"
+msgid "Multi-Value"
+msgstr "Valor"
+
+#: picard/extension_points/script_functions.py:82
+msgid "Mathematical"
+msgstr ""
+
+#: picard/extension_points/script_functions.py:83
+#, fuzzy
+#| msgid "Chinese (Taiwan)"
+msgid "Conditional"
+msgstr "Chino (Taiwan)"
+
+#: picard/extension_points/script_functions.py:84
+#: picard/ui/widgets/plugindetailswidget.py:130
+#: picard/ui/widgets/pluginlistwidget.py:681
+msgid "Information"
+msgstr ""
+
+#: picard/extension_points/script_functions.py:85
+msgid "Loop"
+msgstr ""
+
+#: picard/extension_points/script_functions.py:86 picard/ui/columns.py:57
+#: picard/ui/forms/ui_options_interface.py:111
+msgid "Miscellaneous"
+msgstr "Misceláneo"
+
+#: picard/extension_points/script_functions.py:169
+#, python-brace-format
+msgid "Since Picard {version}"
+msgstr ""
+
+#: picard/extension_points/script_functions.py:201
+#, python-brace-format
+msgid "Category: {category}"
+msgstr ""
+
+#: picard/extension_points/script_functions.py:205
+#, fuzzy
+msgid "Example:"
+msgid_plural "Examples:"
+msgstr[0] "Ejemplos:"
+msgstr[1] "Ejemplos:"
 
 #: picard/formats/apev2.py:112
 msgid "APEv2 (Monkey's Audio, WavPack)"
@@ -1807,598 +1865,703 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: picard/script/__init__.py:188
+#: picard/script/__init__.py:191
 msgid ""
 "This preset example file naming script does not require any special "
 "settings, tagging scripts or plugins."
 msgstr ""
 
-#: picard/script/__init__.py:193
+#: picard/script/__init__.py:196
 #, python-format
 msgid "Preset %(number)d: %(title)s"
 msgstr "Preset %(number)d: %(title)s"
 
-#: picard/script/__init__.py:200
+#: picard/script/__init__.py:203
 msgid "Default file naming script"
 msgstr ""
 
-#: picard/script/__init__.py:212
+#: picard/script/__init__.py:215
 msgid "[album artist]/[album]/[track #]. [title]"
 msgstr ""
 
-#: picard/script/__init__.py:224
+#: picard/script/__init__.py:227
 msgid "[album artist]/[album]/[disc and track #] [artist] - [title]"
 msgstr ""
 
-#: picard/script/functions.py:70
+#: picard/script/functions.py:75
 msgid "`name` is the variable name, written without percent signs (%)."
 msgstr ""
 
-#: picard/script/functions.py:71
+#: picard/script/functions.py:76
 msgid "`new` and `old` are variable names, written without percent signs (%)."
 msgstr ""
 
-#: picard/script/functions.py:73
+#: picard/script/functions.py:78
 msgid ""
 "`multi` is a multi-value, usually a variable written as `%name%`. A literal "
-"value is also accepted and is split on `separator` (or \"; \" if not passed)."
+"value representing a multi-value can be used instead: it is split on "
+"`separator` (or a semicolon followed by a space, \"; \", if not passed) to "
+"make a proper multi-value."
 msgstr ""
 
-#: picard/script/functions.py:77
+#: picard/script/functions.py:83
+msgid "A literal value, with `|` as `separator`."
+msgstr ""
+
+#: picard/script/functions.py:85
 msgid ""
 "`multi` is a multi-value, usually a variable written as `%name%`. A literal "
-"value is also accepted and is split on \"; \"."
+"value representing a multi-value can be used instead: it is split on a "
+"semicolon followed by a space, \"; \", to make a proper multi-value."
 msgstr ""
 
-#: picard/script/functions.py:92
+#: picard/script/functions.py:102
 msgid "$if(condition,then[,else])"
 msgstr ""
 
-#: picard/script/functions.py:93
-#, fuzzy
-#| msgid ""
-#| "`$if(if,then,else)`\n"
-#| "\n"
-#| "If `if` is not empty, it returns `then`, otherwise it returns `else`."
+#: picard/script/functions.py:104
 msgid ""
-"If `condition` is not empty, it returns `then`, otherwise it returns `else`."
-msgstr ""
-"`$if(if,then,else)`\n"
+"If `condition` is not empty, returns `then`. Otherwise, returns `else`.\n"
 "\n"
-"Si `if` no está vacío, devuelve \"then\", de lo contrario devuelve \"else\"."
-
-#: picard/script/functions.py:105
-msgid "$if2(a1,a2,a3,…)"
-msgstr ""
-
-#: picard/script/functions.py:106
-#, fuzzy
-#| msgid ""
-#| "`$if2(a1,a2,a3,…)`\n"
-#| "\n"
-#| "Returns first non empty argument."
-msgid "Returns first non empty argument."
-msgstr ""
-"`$if2(a1,a2,a3,…)`\n"
+"If `else` is not given, it is treated as an empty string.\n"
 "\n"
-"Devuelve el primer argumento no vacío."
+"In addition to returning a value, `then` and `else` can also run other "
+"functions conditionally."
+msgstr ""
 
-#: picard/script/functions.py:118
+#: picard/script/functions.py:127
+msgid "$if2(value1,value2,…)"
+msgstr ""
+
+#: picard/script/functions.py:129
+msgid ""
+"Returns the first argument that is not empty. If all arguments are empty, "
+"returns an empty string."
+msgstr ""
+
+#: picard/script/functions.py:144
 #, fuzzy
 #| msgid ""
 #| "`$noop(…)`\n"
 #| "\n"
 #| "Does nothing (useful for comments or disabling a block of code)."
-msgid "Does nothing (useful for comments or disabling a block of code)."
+msgid ""
+"Does nothing and returns an empty string. Useful for comments or for "
+"disabling a block of code."
 msgstr ""
 "`$noop(…)`\n"
 "\n"
 "No hace nada (útil para los comentarios o para desactivar un bloque de "
 "código)."
 
-#: picard/script/functions.py:125
+#: picard/script/functions.py:152
 msgid "$left(text,number)"
 msgstr ""
 
-#: picard/script/functions.py:126
-#, fuzzy
-#| msgid ""
-#| "`$left(text,number)`\n"
-#| "\n"
-#| "Returns the first `number` characters from `text`."
-msgid "Returns the first `number` characters from `text`."
-msgstr ""
-"`$left(text,number)`\n"
+#: picard/script/functions.py:154
+msgid ""
+"Returns the first `number` characters from `text`.\n"
+"The start is the first character in reading order, so it is displayed on the "
+"right\n"
+"for right-to-left scripts, despite the name of the function.\n"
 "\n"
-"Devuelve los primeros \"number\" caracteres de \"text\"."
+"If `number` is less than 0, it counts from the end instead (for example, "
+"`$left(abcd,-1)` returns `abc`).\n"
+"If `number` is not a valid integer, or is a negative number larger than the "
+"length of `text`, an empty string is returned."
+msgstr ""
 
-#: picard/script/functions.py:136
+#: picard/script/functions.py:175
 msgid "$right(text,number)"
 msgstr ""
 
-#: picard/script/functions.py:137
-#, fuzzy
-#| msgid ""
-#| "`$right(text,number)`\n"
-#| "\n"
-#| "Returns the last `number` characters from `text`."
-msgid "Returns the last `number` characters from `text`."
-msgstr ""
-"`$left(text,number)`\n"
+#: picard/script/functions.py:177
+msgid ""
+"Returns the last `number` characters from `text`.\n"
+"The end is the last character in reading order, so it is displayed on the "
+"left\n"
+"for right-to-left scripts, despite the name of the function.\n"
 "\n"
-"Devuelve los primeros \"number\" caracteres de \"text\"."
+"If `number` is less than 0, it removes that many characters from the start "
+"instead (for example, `$right(abcd,-1)` returns `bcd`).\n"
+"If `number` is not a valid integer, or is a negative number larger than the "
+"length of `text`, an empty string is returned."
+msgstr ""
 
-#: picard/script/functions.py:147
+#: picard/script/functions.py:199
 msgid "$lower(text)"
 msgstr ""
 
-#: picard/script/functions.py:148
-msgid "Returns `text` in lower case."
+#: picard/script/functions.py:200
+msgid "Returns `text` with all letters converted to lower case."
 msgstr ""
 
-#: picard/script/functions.py:155
+#: picard/script/functions.py:208
 msgid "$upper(text)"
 msgstr ""
 
-#: picard/script/functions.py:156
-msgid "Returns `text` in upper case."
+#: picard/script/functions.py:209
+msgid "Returns `text` with all letters converted to upper case."
 msgstr ""
 
-#: picard/script/functions.py:163
+#: picard/script/functions.py:217
 msgid "$pad(text,length,character)"
 msgstr ""
 
-#: picard/script/functions.py:165
+#: picard/script/functions.py:219
 msgid ""
-"Pads the `text` to the `length` provided by adding as many copies of "
-"`character` as needed to the **beginning** of the string. `length` is "
-"limited to 1000 characters."
+"Adds copies of `character` to the beginning of `text`, one for each "
+"character missing to reach `length`.\n"
+"\n"
+"`length` is limited to 1000 characters.\n"
+"`character` is expected to be a single character. A longer value is added in "
+"full for each missing character, so the result is longer than `length` (for "
+"example, `$pad(abc,5,xy)` returns `xyxyabc`: two characters are missing, so "
+"`xy` is added twice).\n"
+"If `length` is not a valid integer, an empty string is returned."
 msgstr ""
 
-#: picard/script/functions.py:178
+#: picard/script/functions.py:240
 msgid "$strip(text)"
 msgstr ""
 
-#: picard/script/functions.py:180
+#: picard/script/functions.py:242
 msgid ""
-"Replaces all whitespace in `text` with a single space, and removes leading "
-"and trailing spaces.\n"
-"Whitespace characters include multiple consecutive spaces, and various other "
-"unicode characters."
+"Replaces all whitespace in `text` with a single space, and removes spaces "
+"from the beginning and end.\n"
+"\n"
+"Whitespace includes spaces, tabs, line breaks, and other Unicode whitespace "
+"characters."
 msgstr ""
 
-#: picard/script/functions.py:189
+#: picard/script/functions.py:254
 msgid "$replace(text,search,replace)"
 msgstr ""
 
-#: picard/script/functions.py:191
+#: picard/script/functions.py:255
 msgid ""
-"Replaces occurrences of `search` in `text` with value of `replace` and "
-"returns the resulting string."
+"Replaces every occurrence of `search` in `text` with `replace`, and returns "
+"the result."
 msgstr ""
 
-#: picard/script/functions.py:200
+#: picard/script/functions.py:265
 #, fuzzy
-msgid "$replacemulti(multi,search,replace[,separator=; ])"
+msgid "$replacemulti(multi,search,replace[,separator])"
 msgstr "$map(name,code[,separator=; ])"
 
-#: picard/script/functions.py:203
-#, python-format
+#: picard/script/functions.py:268
 msgid ""
-"Replaces occurrences of `search` with `replace` in the multi-value `multi`.\n"
-"Empty elements are automatically removed.\n"
+"Replaces each element in the multi-value `multi` that exactly matches "
+"`search` with `replace`, and returns the resulting multi-value.\n"
 "\n"
-"Example:\n"
+"Empty elements are kept.\n"
 "\n"
-"    $replacemulti(%genre%,Idm,IDM)\n"
+"An empty or missing separator, or missing `search`/`replace`, returns "
+"`multi` unchanged."
 msgstr ""
 
-#: picard/script/functions.py:227
-msgid "$in(x,y)"
+#: picard/script/functions.py:296
+msgid "$in(text,substring)"
 msgstr ""
 
-#: picard/script/functions.py:228
-msgid "Returns true, if `x` contains `y`."
+#: picard/script/functions.py:297
+msgid ""
+"Returns true (1) if `text` contains `substring`, otherwise returns an empty "
+"string."
 msgstr ""
 
-#: picard/script/functions.py:239
+#: picard/script/functions.py:309
 #, fuzzy
-msgid "$inmulti(multi,value[,separator=; ])"
+msgid "$inmulti(multi,value[,separator])"
 msgstr "$map(name,code[,separator=; ])"
 
-#: picard/script/functions.py:242
+#: picard/script/functions.py:312
 msgid ""
-"Returns true if the multi-value `multi` contains exactly `value` as one of "
-"its elements.\n"
+"Returns true (1) if the multi-value `multi` contains an element that exactly "
+"matches `value`, otherwise returns an empty string.\n"
 "\n"
-"_Since Picard 1.0_"
-msgstr ""
-
-#: picard/script/functions.py:258
-msgid "$rreplace(text,pattern,replace)"
-msgstr ""
-
-#: picard/script/functions.py:260
-msgid ""
-"[Regular expression](https://docs.python.org/3/library/re.html#regular-"
-"expression-syntax) replace."
-msgstr ""
-
-#: picard/script/functions.py:271
-msgid "$rsearch(text,pattern[,group])"
-msgstr ""
-
-#: picard/script/functions.py:273
-msgid ""
-"[Regular expression](https://docs.python.org/3/library/re.html#regular-"
-"expression-syntax) search.\n"
-"\n"
-"If the optional `group` parameter is not provided or is empty, return the "
-"first\n"
-"capture group which matched something (including the empty string) or the\n"
-"entire match.\n"
-"\n"
-"If `group` is an integer, return the capture group in the position matching "
-"this integer.\n"
-"Otherwise, return the capture group named `group`, sans surrounding "
-"whitespace.\n"
-"\n"
-"Examples:\n"
-"\n"
-"    $rsearch(disc: 1,disc: \\(\\\\d+\\)) => \"1\"\n"
-"    $rsearch(disc: 2,\\(\\\\w+\\): \\(\\\\d+\\),1) => \"disc\"\n"
-"    $rsearch(disc: 3,\\(\\\\w+\\): \\(\\\\d+\\),2) => \"3\"\n"
-"    $rsearch(disc: 4,disc: \\(?P<disc>\\\\d+\\),disc) => \"4\"\n"
-"    $rsearch(disc: none,disc\\(: \\\\d+\\)?) => \"disc\"\n"
-"    $rsearch(disc: /5,disc: \\(\\\\d+\\)?/\\\\d+,1) => \"\"\n"
-"\n"
-"_group parameter since Picard 3.0_"
-msgstr ""
-
-#: picard/script/functions.py:319
-msgid "$num(number,length)"
-msgstr ""
-
-#: picard/script/functions.py:320
-msgid "Returns `number` formatted to `length` digits (maximum 20)."
+"The comparison is case-sensitive."
 msgstr ""
 
 #: picard/script/functions.py:335
+msgid "$rreplace(text,pattern,replace)"
+msgstr ""
+
+#: picard/script/functions.py:337
+msgid ""
+"Replaces matches of the [regular expression](https://docs.python.org/3/"
+"library/re.html#regular-expression-syntax) `pattern` in `text` with "
+"`replace`.\n"
+"\n"
+"If `pattern` is not a valid regular expression, `text` is returned unchanged."
+msgstr ""
+
+#: picard/script/functions.py:352
+msgid "$rsearch(text,pattern[,group])"
+msgstr ""
+
+#: picard/script/functions.py:354
+msgid ""
+"Searches `text` using the [regular expression](https://docs.python.org/3/"
+"library/re.html#regular-expression-syntax) `pattern` and returns a matching "
+"part.\n"
+"\n"
+"If `group` is not given or is empty, returns the first capture group that "
+"matched something (including an empty match), or the whole match if there "
+"are no capture groups.\n"
+"\n"
+"If `group` is an integer, return the capture group in the position matching "
+"this integer.\n"
+"If `group` is a name, returns the named capture group with that name.\n"
+"\n"
+"If `pattern` is not a valid regular expression, if it does not match, or if "
+"the requested group does not exist, an empty string is returned."
+msgstr ""
+
+#: picard/script/functions.py:371
+msgid "`group` parameter added in Picard 3.0"
+msgstr ""
+
+#: picard/script/functions.py:399
+msgid "$num(number,length)"
+msgstr ""
+
+#: picard/script/functions.py:401
+msgid ""
+"Returns `number` formatted as a number with at least `length` digits, adding "
+"leading zeros if needed.\n"
+"\n"
+"`length` is limited to 20 digits.\n"
+"If `number` is not a valid integer, it is treated as 0.\n"
+"If `length` is negative, no padding is added.\n"
+"If `length` is not a valid integer, an empty string is returned."
+msgstr ""
+
+#: picard/script/functions.py:427
 msgid "$unset(name)"
 msgstr ""
 
-#: picard/script/functions.py:338
+#: picard/script/functions.py:430
 msgid ""
-"Unsets the variable `name`.\n"
-"Allows for wildcards to unset certain tags (works with \"performer:\\*\", "
-"\"comment:\\*\", and \"lyrics:\\*\").\n"
-"For example `$unset(performer:*)` would unset all performer tags."
+"Removes the variable `name`, so it no longer has a value.\n"
+"\n"
+"Wildcards are supported for some tag families: `performer:*`, `comment:*`, "
+"and `lyrics:*`.\n"
+"For example, `$unset(performer:*)` unsets all performer tags."
 msgstr ""
 
-#: picard/script/functions.py:357
+#: picard/script/functions.py:452
 msgid "$delete(name)"
 msgstr ""
 
-#: picard/script/functions.py:360
+#: picard/script/functions.py:455
 msgid ""
 "Unsets the variable `name` and marks the tag for deletion.\n"
-"This is similar to `$unset(name)` but also marks the tag for deletion. E.g.\n"
-"running `$delete(genre)` will actually remove the genre tag from a file "
-"when\n"
-"saving.\n"
 "\n"
-"_Since Picard 2.1_"
+"This is like `$unset(name)`, but it also tells Picard to remove the tag from "
+"the file when saving.\n"
+"For example, `$delete(genre)` removes the genre tag from the file."
 msgstr ""
 
-#: picard/script/functions.py:374
+#: picard/script/functions.py:469
 msgid "$set(name,value)"
 msgstr ""
 
-#: picard/script/functions.py:377
+#: picard/script/functions.py:472
 #, python-format
 msgid ""
 "Sets the variable `name` to `value`.\n"
 "\n"
-"Note: To create a variable which can be used for the file naming string, "
-"but\n"
-"which will not be written as a tag in the file, prefix the variable name\n"
-"with an underscore. `%something%` will create a \"something\" tag;\n"
-"`%_something%` will not."
+"If `value` is empty, the variable is unset (same as `$unset(name)`).\n"
+"\n"
+"To create a variable that can be used in file naming but will not be written "
+"as a tag, start its name with an underscore.\n"
+"For example, `%something%` creates a \"something\" tag, but `%_something%` "
+"does not."
 msgstr ""
 
-#: picard/script/functions.py:394
-msgid "$setmulti(name,value[,separator=; ])"
+#: picard/script/functions.py:483
+msgid "An empty value unsets the variable."
 msgstr ""
 
-#: picard/script/functions.py:397
-#, python-format
+#: picard/script/functions.py:497
+#, fuzzy
+msgid "$setmulti(name,value[,separator])"
+msgstr "$map(name,code[,separator=; ])"
+
+#: picard/script/functions.py:500
 msgid ""
-"Sets the variable `name` to `value`, using the separator (or \"; \" if not "
-"passed)\n"
-"to coerce the value back into a proper multi-value. This can be used to\n"
-"operate on multi-values as a string, and then set them back as proper\n"
-"multi-values.\n"
+"Sets the variable `name` to `value` as a multi-value tag.\n"
 "\n"
-"Example:\n"
-"\n"
-"    $setmulti(genre,$lower(%genre%))\n"
-"\n"
-"_Since Picard 1.0_"
+"The text in `value` is split using `separator` (or \"; \" if not given), so "
+"you can work on a multi-value as plain text and then store it back as "
+"separate values."
 msgstr ""
 
-#: picard/script/functions.py:414
+#: picard/script/functions.py:513
 #, fuzzy
 #| msgid "Vietnamese"
 msgid "$get(name)"
 msgstr "Vietnamita"
 
-#: picard/script/functions.py:416
-msgid "Returns the variable `name` (equivalent to `%name%`)."
+#: picard/script/functions.py:516
+#, python-format
+msgid ""
+"Returns the value of the variable `name`. This is the same as writing "
+"`%name%`.\n"
+"\n"
+"If `name` does not exist, an empty string is returned.\n"
+"If `name` contains another variable (for example `%other%`), that variable's "
+"value is used as the name to look up."
 msgstr ""
 
-#: picard/script/functions.py:424
+#: picard/script/functions.py:525
+msgid "`%a%` is `b`, so this returns the value of the variable `b`."
+msgstr ""
+
+#: picard/script/functions.py:536
 #, fuzzy
 #| msgid "Vietnamese"
 msgid "$get_new(name)"
 msgstr "Vietnamita"
 
-#: picard/script/functions.py:427
+#: picard/script/functions.py:539
 msgid ""
-"Returns the value of the variable `name` from the new metadata only\n"
-"(from MusicBrainz or set by a script), ignoring values that only exist in "
-"the\n"
-"file's original tags.\n"
+"Returns the value of the variable `name` from the new metadata only (from "
+"MusicBrainz or set by a script).\n"
 "\n"
-"This is useful to check whether MusicBrainz actually provided a specific "
-"tag.\n"
-"When a file is matched to a track, `%name%` may return a value from the "
-"file's\n"
-"existing tags even if MusicBrainz did not provide one. `$get_new` only "
-"returns\n"
-"the value if it was set by MusicBrainz or by a script.\n"
+"Values that exist only in the file's original tags are ignored.\n"
 "\n"
-"Example:\n"
-"\n"
-"    $if($get_new(composer),,$set(composer,$if2(%lyricist%,%writer%,"
-"%arranger%)))\n"
-"\n"
-"This sets the composer from other fields only if MusicBrainz did not provide "
-"one,\n"
-"regardless of what composer tag the file originally had.\n"
-"\n"
-"_Since Picard 3.0_"
+"This is useful when you need to know whether MusicBrainz (or a script) "
+"actually provided a value.\n"
+"If a file is matched to a track, `%name%` may still return a value from the "
+"file's existing tags even when MusicBrainz did not provide one."
 msgstr ""
 
-#: picard/script/functions.py:452
+#: picard/script/functions.py:550
+msgid ""
+"Set the composer from other fields only if MusicBrainz did not provide one, "
+"regardless of what composer tag the file originally had."
+msgstr ""
+
+#: picard/script/functions.py:563
 #, fuzzy
 #| msgid "Vietnamese"
 msgid "$get_original(name)"
 msgstr "Vietnamita"
 
-#: picard/script/functions.py:455
+#: picard/script/functions.py:566
 msgid ""
-"Returns the value of the variable `name` from the file's original metadata\n"
-"only, ignoring values from MusicBrainz or scripts.\n"
+"Returns the value of the variable `name` from the file's original metadata "
+"only.\n"
 "\n"
-"This is useful to access the file's existing tag values regardless of what\n"
-"MusicBrainz has provided.\n"
+"Values from MusicBrainz or from scripts are ignored.\n"
 "\n"
-"Example:\n"
-"\n"
-"    $set(comment,Original artist was: $get_original(artist))\n"
-"\n"
-"_Since Picard 3.0_"
+"This is useful when you want to use the file's existing tag value, no matter "
+"what MusicBrainz provided."
 msgstr ""
 
-#: picard/script/functions.py:474
+#: picard/script/functions.py:582
 msgid "$copy(new,old)"
 msgstr ""
 
-#: picard/script/functions.py:477
+#: picard/script/functions.py:585
 #, python-format
 msgid ""
-"Copies metadata from variable `old` to `new`.\n"
-"The difference between `$set(new,%old%)` is that `$copy(new,old)` copies\n"
-"multi-value variables without flattening them.\n"
+"Copies the value of variable `old` to variable `new`.\n"
 "\n"
-"_Since Picard 0.9_"
+"Unlike `$set(new,%old%)`, this keeps multi-value tags as separate values "
+"instead of flattening them into one string."
 msgstr ""
 
-#: picard/script/functions.py:492
+#: picard/script/functions.py:601
 msgid "$copymerge(new,old[,keep_duplicates])"
-msgstr ""
-
-#: picard/script/functions.py:495
-msgid ""
-"Merges metadata from variable `old` into `new`, removing duplicates and\n"
-"appending to the end, so retaining the original ordering. Like `$copy`, "
-"this\n"
-"will also copy multi-valued variables without flattening them.\n"
-"\n"
-"If `keep_duplicates` is set, then the duplicates will not be removed from "
-"the result.\n"
-"\n"
-"_Since Picard 1.0_"
-msgstr ""
-
-#: picard/script/functions.py:514
-msgid "$trim(text[,characters])"
-msgstr ""
-
-#: picard/script/functions.py:516
-msgid ""
-"Trims all leading and trailing whitespaces from `text`.\n"
-"The optional second parameter `characters` specifies the characters to trim "
-"instead of whitespaces:\n"
-"each of them is removed from both ends of `text`, whatever their order in "
-"`characters`."
-msgstr ""
-
-#: picard/script/functions.py:530
-msgid ""
-"Add `y` to `x`.\n"
-"Can be used with an arbitrary number of arguments.\n"
-"\n"
-"Example:\n"
-"\n"
-"    $add(x,y,z) = ((x + y) + z)\n"
-msgstr ""
-
-#: picard/script/functions.py:548
-msgid ""
-"Subtracts `y` from `x`.\n"
-"Can be used with an arbitrary number of arguments.\n"
-"\n"
-"Example:\n"
-"\n"
-"    $sub(x,y,z) = ((x - y) - z)\n"
-msgstr ""
-
-#: picard/script/functions.py:566
-msgid ""
-"Divides `x` by `y`.\n"
-"Can be used with an arbitrary number of arguments.\n"
-"\n"
-"Example:\n"
-"\n"
-"    $div(x,y,z) = ((x / y) / z)\n"
-msgstr ""
-
-#: picard/script/functions.py:586
-msgid ""
-"Returns the remainder of `x` divided by `y`.\n"
-"Can be used with an arbitrary number of arguments.\n"
-"\n"
-"Example:\n"
-"\n"
-"    $mod(x,y,z) = ((x % y) % z)\n"
 msgstr ""
 
 #: picard/script/functions.py:604
 msgid ""
-"Multiplies `x` by `y`.\n"
-"Can be used with an arbitrary number of arguments.\n"
+"Merges the values from variable `old` into variable `new`.\n"
 "\n"
-"Example:\n"
+"The values from `old` are added to the end of `new`, and duplicates are "
+"removed while keeping the original order.\n"
+"Like `$copy`, this keeps multi-value tags as separate values. Both `new` and "
+"`old` are handled as multi-value variables.\n"
 "\n"
-"    $mul(x,y,z) = ((x * y) * z)\n"
+"If `keep_duplicates` is set to any non-empty value (including \"0\"), "
+"duplicates are kept."
 msgstr ""
 
-#: picard/script/functions.py:622
+#: picard/script/functions.py:616
+msgid "Keep the duplicates."
+msgstr ""
+
+#: picard/script/functions.py:632
+msgid "$trim(text[,characters])"
+msgstr ""
+
+#: picard/script/functions.py:634
 msgid ""
-"Returns true if either `x` or `y` not empty.\n"
-"Can be used with an arbitrary number of arguments.\n"
-"The result is true if **any** of the arguments is not empty."
+"Removes leading and trailing characters from `text`.\n"
+"\n"
+"The optional second parameter `characters` specifies the characters to trim "
+"instead of whitespaces.\n"
+"Each of them is removed from both ends of `text`, whatever their order in "
+"`characters`.\n"
+"\n"
+"If `characters` is not given, whitespace is removed.\n"
+"Whitespace includes spaces, tabs, line breaks, and other Unicode whitespace "
+"characters."
 msgstr ""
 
-#: picard/script/functions.py:636
+#: picard/script/functions.py:656
+msgid "$add(x,y,…)"
+msgstr ""
+
+#: picard/script/functions.py:658
 msgid ""
-"Returns true if both `x` and `y` are not empty.\n"
-"Can be used with an arbitrary number of arguments.\n"
-"The result is true if **all** of the arguments are not empty."
+"Adds numbers together.\n"
+"\n"
+"Can be used with two or more arguments.\n"
+"If any argument is not a valid integer, an empty string is returned."
 msgstr ""
 
-#: picard/script/functions.py:649
-msgid "Returns true if `x` is empty."
+#: picard/script/functions.py:663
+msgid "This is `1 + 2 + 3`."
 msgstr ""
 
-#: picard/script/functions.py:659
-msgid "Returns true if `x` equals `y`."
+#: picard/script/functions.py:674
+msgid "$sub(x,y,…)"
 msgstr ""
 
-#: picard/script/functions.py:669
-msgid "Returns true if `x` does not equal `y`."
+#: picard/script/functions.py:676
+msgid ""
+"Subtracts numbers in order.\n"
+"\n"
+"Can be used with two or more arguments.\n"
+"If any argument is not a valid integer, an empty string is returned."
+msgstr ""
+
+#: picard/script/functions.py:681
+msgid "This is `10 - 3 - 2`."
+msgstr ""
+
+#: picard/script/functions.py:692
+msgid "$div(x,y,…)"
+msgstr ""
+
+#: picard/script/functions.py:694
+msgid ""
+"Divides numbers in order and returns the integer result (rounded down).\n"
+"\n"
+"Can be used with two or more arguments.\n"
+"If any argument is not a valid integer, or if you divide by zero, an empty "
+"string is returned."
+msgstr ""
+
+#: picard/script/functions.py:699
+msgid "This is `(10 / 3) / 2`, so `3 / 2`."
 msgstr ""
 
 #: picard/script/functions.py:712
-msgid "$lt(x,y[,type])"
+msgid "$mod(x,y,…)"
 msgstr ""
 
 #: picard/script/functions.py:714
 msgid ""
-"Returns true if `x` is less than `y` using the comparison specified in "
-"`type`.\n"
-"Possible values of `type` are \"int\" (integer), \"float\" (floating point), "
-"\"text\"\n"
-"(case-sensitive text), \"nocase\" (case-insensitive text) and \"auto\" "
-"(automatically\n"
-"determine the type of arguments provided), with \"auto\" used as the "
-"default\n"
-"comparison method if `type` is not specified.  The \"auto\" type will use "
-"the\n"
-"first type that applies to both arguments in the following order of "
-"preference:\n"
-"\"int\", \"float\" and \"text\"."
+"Returns the remainder after dividing numbers in order.\n"
+"\n"
+"Can be used with two or more arguments.\n"
+"If any argument is not a valid integer, or if you divide by zero, an empty "
+"string is returned."
 msgstr ""
 
-#: picard/script/functions.py:728
-msgid "$lte(x,y[,type])"
+#: picard/script/functions.py:719
+msgid "This is `((34 % 20) % 6)`, so `14 % 6`."
 msgstr ""
 
 #: picard/script/functions.py:730
-msgid ""
-"Returns true if `x` is less than or equal to `y` using the comparison "
-"specified in `type`.\n"
-"Possible values of `type` are \"int\" (integer), \"float\" (floating point), "
-"\"text\"\n"
-"(case-sensitive text), \"nocase\" (case-insensitive text) and \"auto\" "
-"(automatically\n"
-"determine the type of arguments provided), with \"auto\" used as the "
-"default\n"
-"comparison method if `type` is not specified.  The \"auto\" type will use "
-"the\n"
-"first type that applies to both arguments in the following order of "
-"preference:\n"
-"\"int\", \"float\" and \"text\"."
+msgid "$mul(x,y,…)"
 msgstr ""
 
-#: picard/script/functions.py:744
+#: picard/script/functions.py:732
+msgid ""
+"Multiplies numbers together.\n"
+"\n"
+"Can be used with two or more arguments.\n"
+"If any argument is not a valid integer, an empty string is returned."
+msgstr ""
+
+#: picard/script/functions.py:737
+msgid "This is `2 * 3 * 4`."
+msgstr ""
+
+#: picard/script/functions.py:748
+msgid "$or(x,y,…)"
+msgstr ""
+
+#: picard/script/functions.py:750
+msgid ""
+"Returns true (1) if any argument is not empty. Otherwise returns an empty "
+"string.\n"
+"\n"
+"Can be used with two or more arguments."
+msgstr ""
+
+#: picard/script/functions.py:768
+msgid "$and(x,y,…)"
+msgstr ""
+
+#: picard/script/functions.py:770
+msgid ""
+"Returns true (1) if all arguments are not empty. Otherwise returns an empty "
+"string.\n"
+"\n"
+"Can be used with two or more arguments."
+msgstr ""
+
+#: picard/script/functions.py:788
+msgid "$not(x)"
+msgstr ""
+
+#: picard/script/functions.py:789
+msgid "Returns true (1) if `x` is empty. Otherwise returns an empty string."
+msgstr ""
+
+#: picard/script/functions.py:791
+msgid "Only an empty value is false: `0` is not empty."
+msgstr ""
+
+#: picard/script/functions.py:792
+msgid "A variable which is not set is empty."
+msgstr ""
+
+#: picard/script/functions.py:804
+msgid "$eq(x,y)"
+msgstr ""
+
+#: picard/script/functions.py:805
+msgid ""
+"Returns true (1) if `x` is exactly equal to `y`. Otherwise returns an empty "
+"string."
+msgstr ""
+
+#: picard/script/functions.py:808 picard/script/functions.py:823
+#, fuzzy
+#| msgid "Move additional files (case insensitive):"
+msgid "The comparison is case-sensitive."
+msgstr "Mover archivos adicionales (no distingue mayúsculas y minúsculas):"
+
+#: picard/script/functions.py:820
+msgid "$ne(x,y)"
+msgstr ""
+
+#: picard/script/functions.py:821
+msgid ""
+"Returns true (1) if `x` is not equal to `y`. Otherwise returns an empty "
+"string."
+msgstr ""
+
+#: picard/script/functions.py:869
+msgid "$lt(x,y[,type])"
+msgstr ""
+
+#: picard/script/functions.py:871
+msgid ""
+"Returns true (1) if `x` is less than `y`. Otherwise returns an empty "
+"string.\n"
+"\n"
+"`type` controls how the values are compared:\n"
+"\n"
+"- `int`: compare as whole numbers\n"
+"- `float`: compare as decimal numbers\n"
+"- `text`: compare as text (case-sensitive)\n"
+"- `nocase`: compare as text (case-insensitive)\n"
+"- `auto` (default): try `int`, then `float`, then `text`\n"
+"\n"
+"If `type` is unknown, or if `int`/`float` is requested but a value cannot be "
+"converted, the result is false (empty string)."
+msgstr ""
+
+#: picard/script/functions.py:885 picard/script/functions.py:910
+msgid "Compare as text: \"10\" is before \"2\"."
+msgstr ""
+
+#: picard/script/functions.py:894
+msgid "$lte(x,y[,type])"
+msgstr ""
+
+#: picard/script/functions.py:896
+msgid ""
+"Returns true (1) if `x` is less than or equal to `y`. Otherwise returns an "
+"empty string.\n"
+"\n"
+"`type` controls how the values are compared:\n"
+"\n"
+"- `int`: compare as whole numbers\n"
+"- `float`: compare as decimal numbers\n"
+"- `text`: compare as text (case-sensitive)\n"
+"- `nocase`: compare as text (case-insensitive)\n"
+"- `auto` (default): try `int`, then `float`, then `text`\n"
+"\n"
+"If `type` is unknown, or if `int`/`float` is requested but a value cannot be "
+"converted, the result is false (empty string)."
+msgstr ""
+
+#: picard/script/functions.py:919
 msgid "$gt(x,y[,type])"
 msgstr ""
 
-#: picard/script/functions.py:746
+#: picard/script/functions.py:921
 msgid ""
-"Returns true if `x` is greater than `y` using the comparison specified in "
-"`type`.\n"
-"Possible values of `type` are \"int\" (integer), \"float\" (floating point), "
-"\"text\"\n"
-"(case-sensitive text), \"nocase\" (case-insensitive text) and \"auto\" "
-"(automatically\n"
-"determine the type of arguments provided), with \"auto\" used as the "
-"default\n"
-"comparison method if `type` is not specified.  The \"auto\" type will use "
-"the\n"
-"first type that applies to both arguments in the following order of "
-"preference:\n"
-"\"int\", \"float\" and \"text\"."
+"Returns true (1) if `x` is greater than `y`. Otherwise returns an empty "
+"string.\n"
+"\n"
+"`type` controls how the values are compared:\n"
+"\n"
+"- `int`: compare as whole numbers\n"
+"- `float`: compare as decimal numbers\n"
+"- `text`: compare as text (case-sensitive)\n"
+"- `nocase`: compare as text (case-insensitive)\n"
+"- `auto` (default): try `int`, then `float`, then `text`\n"
+"\n"
+"If `type` is unknown, or if `int`/`float` is requested but a value cannot be "
+"converted, the result is false (empty string)."
 msgstr ""
 
-#: picard/script/functions.py:760
+#: picard/script/functions.py:935
+msgid "Compare as text: \"10\" is before \"9\"."
+msgstr ""
+
+#: picard/script/functions.py:944
 msgid "$gte(x,y[,type])"
 msgstr ""
 
-#: picard/script/functions.py:762
+#: picard/script/functions.py:946
 msgid ""
-"Returns true if `x` is greater than or equal to `y` using the comparison "
-"specified in `type`.\n"
-"Possible values of `type` are \"int\" (integer), \"float\" (floating point), "
-"\"text\"\n"
-"(case-sensitive text), \"nocase\" (case-insensitive text) and \"auto\" "
-"(automatically\n"
-"determine the type of arguments provided), with \"auto\" used as the "
-"default\n"
-"comparison method if `type` is not specified.  The \"auto\" type will use "
-"the\n"
-"first type that applies to both arguments in the following order of "
-"preference:\n"
-"\"int\", \"float\" and \"text\"."
+"Returns true (1) if `x` is greater than or equal to `y`. Otherwise returns "
+"an empty string.\n"
+"\n"
+"`type` controls how the values are compared:\n"
+"\n"
+"- `int`: compare as whole numbers\n"
+"- `float`: compare as decimal numbers\n"
+"- `text`: compare as text (case-sensitive)\n"
+"- `nocase`: compare as text (case-insensitive)\n"
+"- `auto` (default): try `int`, then `float`, then `text`\n"
+"\n"
+"If `type` is unknown, or if `int`/`float` is requested but a value cannot be "
+"converted, the result is false (empty string)."
 msgstr ""
 
-#: picard/script/functions.py:776
+#: picard/script/functions.py:959
+msgid "Compare as text, ignoring case."
+msgstr ""
+
+#: picard/script/functions.py:969
 msgid "$len(text)"
 msgstr ""
 
-#: picard/script/functions.py:777
+#: picard/script/functions.py:970
 #, fuzzy
 #| msgid ""
 #| "`$left(text,number)`\n"
@@ -2410,704 +2573,693 @@ msgstr ""
 "\n"
 "Devuelve los primeros \"number\" caracteres de \"text\"."
 
-#: picard/script/functions.py:785
+#: picard/script/functions.py:979
 #, fuzzy
-msgid "$lenmulti(multi[,separator=; ])"
+msgid "$lenmulti(multi[,separator])"
 msgstr "$map(name,code[,separator=; ])"
 
-#: picard/script/functions.py:788
-msgid ""
-"Returns the number of elements in the multi-value `multi`.\n"
+#: picard/script/functions.py:981
+#, fuzzy
+#| msgid ""
+#| "`$left(text,number)`\n"
+#| "\n"
+#| "Returns the first `number` characters from `text`."
+msgid "Returns the number of elements in the multi-value `multi`."
+msgstr ""
+"`$left(text,number)`\n"
 "\n"
-"Example:\n"
-"\n"
-"    $lenmulti(One; Two; Three) = 3\n"
+"Devuelve los primeros \"number\" caracteres de \"text\"."
+
+#: picard/script/functions.py:993
+msgid "$performer([pattern[,join]])"
 msgstr ""
 
-#: picard/script/functions.py:801
-msgid "$performer([pattern[,join=, ]])"
-msgstr ""
-
-#: picard/script/functions.py:803
+#: picard/script/functions.py:995
 msgid ""
-"Returns the performers where the performance type (e.g. \"vocal\") matches "
-"`pattern`, joined by `join`.\n"
-"You can specify a regular expression in the format `/pattern/flags`. `flags` "
-"are optional. Currently\n"
-"the only supported flag is \"i\" (ignore case). For example `$performer(/"
-"^guitars?$/i)` matches the\n"
-"performance type \"guitar\" or \"Guitars\", but not e.g. \"bass guitar\".\n"
+"Returns the performers whose performance type matches `pattern`, joined "
+"together with `join`.\n"
+"If `join` is not given, the performers are joined with \", \".\n"
 "\n"
-"_Since Picard 0.10_"
-msgstr ""
-
-#: picard/script/functions.py:828
-msgid ""
-"Returns the number of matched tracks within a release.\n"
-"**Only works in File Naming scripts.**\n"
+"You can use a regular expression in the form `/pattern/flags`. `flags` is "
+"optional.\n"
+"Currently the only supported flag is `i` (ignore case).\n"
 "\n"
-"_Since Picard 0.12_"
+"For example, `$performer(/^guitars?\\$/i)` matches \"guitar\" or "
+"\"Guitars\", but not \"bass guitar\".\n"
+"In a script, `$` must be escaped as `\\$`."
 msgstr ""
 
-#: picard/script/functions.py:844
+#: picard/script/functions.py:1008
+msgid "Without slashes, `pattern` matches anywhere in the performance type."
+msgstr ""
+
+#: picard/script/functions.py:1013
 msgid ""
-"Returns true if every track in the album is matched to a single file.\n"
+"A regular expression can match the whole performance type: \"bass guitar\" "
+"is ignored."
+msgstr ""
+
+#: picard/script/functions.py:1037
+msgid ""
+"Returns the number of tracks in the release that are matched to files.\n"
+"\n"
 "**Only works in File Naming scripts.**"
 msgstr ""
 
-#: picard/script/functions.py:863
-msgid "$firstalphachar(text[,nonalpha=#])"
-msgstr ""
-
-#: picard/script/functions.py:865
+#: picard/script/functions.py:1054
 msgid ""
-"Returns the first character of `text`.\n"
-"If `text` does not begin with an alphabetic character, then `nonalpha` is "
-"returned instead. If `nonalpha` is not\n"
-"specified, the default value \"#\" will be used.\n"
+"Returns true (1) if every track in the album is matched to a single file.\n"
 "\n"
-"_Since Picard 0.12_"
+"**Only works in File Naming scripts.**"
 msgstr ""
 
-#: picard/script/functions.py:883
+#: picard/script/functions.py:1075
+msgid "$firstalphachar(text[,nonalpha])"
+msgstr ""
+
+#: picard/script/functions.py:1077
+msgid ""
+"Returns the first character of `text`, converted to upper case if it is a "
+"letter.\n"
+"\n"
+"If `text` is empty or its first character is not a letter, `nonalpha` is "
+"returned instead.\n"
+"If `nonalpha` is not given, \"#\" is used."
+msgstr ""
+
+#: picard/script/functions.py:1101
 msgid "$initials(text)"
 msgstr ""
 
-#: picard/script/functions.py:885
+#: picard/script/functions.py:1103
 msgid ""
-"Returns the first character of each word in `text`, if it is an alphabetic "
-"character.\n"
+"Returns the first letter of each word in `text`.\n"
 "\n"
-"_Since Picard 0.12_"
-msgstr ""
-
-#: picard/script/functions.py:895
-msgid "$firstwords(text,length)"
-msgstr ""
-
-#: picard/script/functions.py:897
-msgid ""
-"Like `$truncate()` except that it will only return the complete words from "
-"`text` which fit within `length` characters.\n"
-"\n"
-"_Since Picard 0.12_"
-msgstr ""
-
-#: picard/script/functions.py:919
-msgid "$startswith(text,prefix)"
-msgstr ""
-
-#: picard/script/functions.py:921
-msgid ""
-"Returns true if `text` starts with `prefix`.\n"
-"\n"
-"_Since Picard 1.4_"
-msgstr ""
-
-#: picard/script/functions.py:933
-msgid "$endswith(text,suffix)"
-msgstr ""
-
-#: picard/script/functions.py:935
-msgid ""
-"Returns true if `text` ends with `suffix`.\n"
-"\n"
-"_Since Picard 1.4_"
-msgstr ""
-
-#: picard/script/functions.py:947
-msgid "$truncate(text,length)"
-msgstr ""
-
-#: picard/script/functions.py:949
-msgid ""
-"Truncate `text` to `length`.\n"
-"\n"
-"_Since Picard 0.12_"
-msgstr ""
-
-#: picard/script/functions.py:963
-msgid "$swapprefix(text,prefix1,prefix2,…)"
-msgstr ""
-
-#: picard/script/functions.py:965
-msgid ""
-"Moves the specified prefixes from the beginning to the end of `text`. "
-"Multiple\n"
-"prefixes can be specified as separate parameters. If no prefix is specified "
-"'A'\n"
-"and 'The' are used by default.\n"
-"\n"
-"Example:\n"
-"\n"
-"    $swapprefix(%albumartist%,A,An,The,La,Le,Les,Un,Une)\n"
-"\n"
-"_Since Picard 1.3, previously as a plugin since Picard 0.13_"
-msgstr ""
-
-#: picard/script/functions.py:986
-msgid "$delprefix(text,prefix1,prefix2,…)"
-msgstr ""
-
-#: picard/script/functions.py:988
-msgid ""
-"Deletes the specified prefixes from the beginning of `text`. Multiple\n"
-"prefixes can be specified as separate parameters.  If no prefix is specified "
-"'A'\n"
-"and 'The' are used by default.\n"
-"\n"
-"Example:\n"
-"\n"
-"    $delprefix(%albumartist%,A,An,The,La,Le,Les,Un,Une)\n"
-"\n"
-"_Since Picard 1.3_"
-msgstr ""
-
-#: picard/script/functions.py:1025
-msgid "$eq_any(x,a1,a2,…)"
-msgstr ""
-
-#: picard/script/functions.py:1027
-msgid ""
-"Returns true if `x` equals `a1` or `a2` or …\n"
-"Functionally equivalent to `$or($eq(x,a1),$eq(x,a2),…)`.\n"
-"Functionally equivalent to the eq2 plugin."
-msgstr ""
-
-#: picard/script/functions.py:1038
-msgid "$ne_all(x,a1,a2,…)"
-msgstr ""
-
-#: picard/script/functions.py:1040
-msgid ""
-"Returns true if `x` does not equal `a1` and `a2` and …\n"
-"Functionally equivalent to `$and($ne(x,a1),$ne(x,a2),…)`.\n"
-"Functionally equivalent to the ne2 plugin."
-msgstr ""
-
-#: picard/script/functions.py:1051
-msgid "$eq_all(x,a1,a2,…)"
-msgstr ""
-
-#: picard/script/functions.py:1053
-msgid ""
-"Returns true if `x` equals `a1` and `a2` and …\n"
-"Functionally equivalent to `$and($eq(x,a1),$eq(x,a2),…)`.\n"
-"\n"
-"Example:\n"
-"\n"
-"    $if($eq_all(%albumartist%,%artist%,Justin Bieber),$set(engineer,Meat "
-"Loaf))\n"
-msgstr ""
-
-#: picard/script/functions.py:1070
-msgid "$ne_any(x,a1,a2,…)"
-msgstr ""
-
-#: picard/script/functions.py:1072
-#, python-format
-msgid ""
-"Returns true if `x` does not equal `a1` or `a2` or …\n"
-"Functionally equivalent to `$or($ne(x,a1),$ne(x,a2),…)`.\n"
-"\n"
-"Example:\n"
-"\n"
-"    $if($ne_any(%albumartist%,%trackartist%,%composer%),$set(lyricist,"
-"%composer%))\n"
-msgstr ""
-
-#: picard/script/functions.py:1086
-msgid "$title(text)"
-msgstr ""
-
-#: picard/script/functions.py:1088
-msgid ""
-"Returns `text` in title case (first character in every word capitalized).\n"
-"\n"
-"Example:\n"
-"\n"
-"    $set(album,$title(%album%))\n"
-"_Since Picard 2.1_"
-msgstr ""
-
-#: picard/script/functions.py:1102
-msgid ""
-"Returns true, if the file processed is an audio file.\n"
-"\n"
-"_Since Picard 2.2_"
+"Only alphabetic characters are kept."
 msgstr ""
 
 #: picard/script/functions.py:1116
+msgid "$firstwords(text,length)"
+msgstr ""
+
+#: picard/script/functions.py:1118
 msgid ""
-"Returns true, if the file processed is a video file.\n"
+"Shortens `text` to whole words, so the result is no longer than `length` "
+"characters.\n"
 "\n"
-"_Since Picard 2.2_"
-msgstr ""
-
-#: picard/script/functions.py:1129
-msgid "$find(haystack,needle)"
-msgstr ""
-
-#: picard/script/functions.py:1131
-msgid ""
-"Finds the location of one string within another.\n"
-"Returns the index of the first occurrence of `needle` in `haystack`, or \"\" "
-"if `needle` was not found.\n"
-"\n"
-"_Since Picard 2.3_\n"
-"\n"
-"Note that prior to Picard 2.3.2 `$find` returned \"-1\" if `needle` was not "
-"found."
-msgstr ""
-
-#: picard/script/functions.py:1147
-msgid "$reverse(text)"
+"If `length` is positive, the result is taken from the beginning of `text`.\n"
+"If `length` is negative, that many characters are removed from the end, and "
+"any cut-off word at the new end is also removed.\n"
+"If `length` is not a valid integer, an empty string is returned."
 msgstr ""
 
 #: picard/script/functions.py:1148
-msgid "Returns `text` in reverse order."
+msgid "$startswith(text,prefix)"
 msgstr ""
 
-#: picard/script/functions.py:1155
-msgid "$substr(text,start[,end])"
-msgstr ""
-
-#: picard/script/functions.py:1157
+#: picard/script/functions.py:1149
 msgid ""
-"Returns the substring beginning with the character at the `start` index, up "
-"to\n"
-"(but not including) the character at the `end` index. Indexes are\n"
-"zero-based. Negative numbers will be counted back from the end of the\n"
-"string. If the `start` or `end` indexes are left blank, they will default "
-"to\n"
-"the start and end of the string respectively."
+"Returns true (1) if `text` starts with `prefix`. Otherwise returns an empty "
+"string."
 msgstr ""
 
-#: picard/script/functions.py:1178
-#, fuzzy
-msgid "$getmulti(multi,index[,separator=; ])"
-msgstr "$map(name,code[,separator=; ])"
-
-#: picard/script/functions.py:1180
-msgid "Gets the element at `index` from the multi-value `multi`."
+#: picard/script/functions.py:1160
+msgid "$endswith(text,suffix)"
 msgstr ""
 
-#: picard/script/functions.py:1195
-#, fuzzy
-msgid "$foreach(multi,code[,separator=; ])"
-msgstr "$map(name,code[,separator=; ])"
+#: picard/script/functions.py:1161
+msgid ""
+"Returns true (1) if `text` ends with `suffix`. Otherwise returns an empty "
+"string."
+msgstr ""
+
+#: picard/script/functions.py:1172
+msgid "$truncate(text,length)"
+msgstr ""
+
+#: picard/script/functions.py:1174
+msgid ""
+"Shortens `text` to at most `length` characters.\n"
+"\n"
+"Any spaces at the end of the result are removed.\n"
+"If `length` is negative, that many characters are removed from the end "
+"instead.\n"
+"If `length` is not a valid integer, `text` is returned unchanged."
+msgstr ""
+
+#: picard/script/functions.py:1196
+msgid "$swapprefix(text[,prefix1,prefix2,…])"
+msgstr ""
 
 #: picard/script/functions.py:1198
 msgid ""
-"Iterates over each element found in the multi-value `multi`, executing\n"
-"`code`. For each loop, the element value is first stored in the tag\n"
-"`_loop_value` and the count is stored in the tag `_loop_count`. This allows\n"
-"the element or count value to be accessed within the `code` script."
+"Moves a matching prefix from the beginning of `text` to the end.\n"
+"\n"
+"If `text` starts with one of the listed prefixes followed by a space, that "
+"prefix is moved to the end (for example, \"The Artist\" becomes \"Artist, "
+"The\").\n"
+"Matching is case-sensitive.\n"
+"If no prefixes are given, \"A\" and \"The\" are used by default.\n"
+"Leading and trailing whitespace is removed from `text`."
 msgstr ""
 
-#: picard/script/functions.py:1217
-msgid "$while(condition,code)"
+#: picard/script/functions.py:1206
+msgid "previously as a plugin since Picard 0.13"
 msgstr ""
 
 #: picard/script/functions.py:1219
-msgid ""
-"Standard 'while' loop. Executes `code` repeatedly until `condition` no "
-"longer\n"
-"evaluates to `True`. For each loop, the count is stored in the tag\n"
-"`_loop_count`. This allows the count value to be accessed within the `code`\n"
-"script. The function limits the maximum number of iterations to 1000 as a\n"
-"safeguard against accidentally creating an infinite loop."
+msgid "$delprefix(text[,prefix1,prefix2,…])"
 msgstr ""
 
-#: picard/script/functions.py:1240
+#: picard/script/functions.py:1221
+msgid ""
+"Removes a matching prefix from the beginning of `text`.\n"
+"\n"
+"If `text` starts with one of the listed prefixes followed by a space, that "
+"prefix is removed.\n"
+"Matching is case-sensitive.\n"
+"If no prefixes are given, \"A\" and \"The\" are used by default.\n"
+"Leading and trailing whitespace is removed from `text`."
+msgstr ""
+
+#: picard/script/functions.py:1258
+msgid "$eq_any(x,a1,a2,…)"
+msgstr ""
+
+#: picard/script/functions.py:1260
+msgid ""
+"Returns true (1) if `x` is equal to any one of `a1`, `a2`, and so on. "
+"Otherwise returns an empty string.\n"
+"\n"
+"This is the same as checking equality against each value with `$or($eq(x,a1),"
+"$eq(x,a2),…)`.\n"
+"If no comparison values are given, the result is false (empty string)."
+msgstr ""
+
+#: picard/script/functions.py:1277
+msgid "$ne_all(x,a1,a2,…)"
+msgstr ""
+
+#: picard/script/functions.py:1279
+msgid ""
+"Returns true (1) if `x` is not equal to any of `a1`, `a2`, and so on. "
+"Otherwise returns an empty string.\n"
+"\n"
+"This is the same as checking inequality against each value with "
+"`$and($ne(x,a1),$ne(x,a2),…)`.\n"
+"If no comparison values are given, the result is true (1)."
+msgstr ""
+
+#: picard/script/functions.py:1296
+msgid "$eq_all(x,a1,a2,…)"
+msgstr ""
+
+#: picard/script/functions.py:1298
+msgid ""
+"Returns true (1) if `x` is equal to every value (`a1`, `a2`, and so on). "
+"Otherwise returns an empty string.\n"
+"\n"
+"This is the same as checking equality against each value with "
+"`$and($eq(x,a1),$eq(x,a2),…)`.\n"
+"If no comparison values are given, the result is true (1)."
+msgstr ""
+
+#: picard/script/functions.py:1317
+msgid "$ne_any(x,a1,a2,…)"
+msgstr ""
+
+#: picard/script/functions.py:1319
+msgid ""
+"Returns true (1) if `x` is different from at least one of `a1`, `a2`, and so "
+"on. Otherwise returns an empty string.\n"
+"\n"
+"This is the same as checking inequality against each value with "
+"`$or($ne(x,a1),$ne(x,a2),…)`.\n"
+"If no comparison values are given, the result is false (empty string)."
+msgstr ""
+
+#: picard/script/functions.py:1335
+msgid "$title(text)"
+msgstr ""
+
+#: picard/script/functions.py:1337
+msgid ""
+"Returns `text` with the first letter of every word capitalized.\n"
+"\n"
+"Other characters are left unchanged."
+msgstr ""
+
+#: picard/script/functions.py:1354
+msgid ""
+"Returns true (1) if the file being processed is an audio file. Otherwise "
+"returns an empty string."
+msgstr ""
+
+#: picard/script/functions.py:1368
+msgid ""
+"Returns true (1) if the file being processed is a video file. Otherwise "
+"returns an empty string."
+msgstr ""
+
+#: picard/script/functions.py:1381
+msgid "$find(haystack,needle)"
+msgstr ""
+
+#: picard/script/functions.py:1383
+msgid ""
+"Returns the position of the first occurrence of `needle` within `haystack`.\n"
+"\n"
+"Positions start at 0. If `needle` is not found, an empty string is "
+"returned.\n"
+"If `needle` is empty, 0 is returned.\n"
+"\n"
+"Note: before Picard 2.3.2, this function returned \"-1\" when `needle` was "
+"not found."
+msgstr ""
+
+#: picard/script/functions.py:1405
+msgid "$reverse(text)"
+msgstr ""
+
+#: picard/script/functions.py:1406
 #, fuzzy
-msgid "$map(multi,code[,separator=; ])"
+#| msgid ""
+#| "`$left(text,number)`\n"
+#| "\n"
+#| "Returns the first `number` characters from `text`."
+msgid "Returns `text` with its characters in reverse order."
+msgstr ""
+"`$left(text,number)`\n"
+"\n"
+"Devuelve los primeros \"number\" caracteres de \"text\"."
+
+#: picard/script/functions.py:1414
+msgid "$substr(text,start[,end])"
+msgstr ""
+
+#: picard/script/functions.py:1416
+msgid ""
+"Returns part of `text` from index `start` up to (but not including) index "
+"`end`.\n"
+"\n"
+"Indexes start at 0. Negative numbers count from the end of the string.\n"
+"If `start` or `end` is missing, empty, or not a valid integer, that end of "
+"the range defaults to the start or end of the string respectively."
+msgstr ""
+
+#: picard/script/functions.py:1442
+#, fuzzy
+msgid "$getmulti(multi,index[,separator])"
 msgstr "$map(name,code[,separator=; ])"
 
-#: picard/script/functions.py:1243
+#: picard/script/functions.py:1445
 msgid ""
-"Iterates over each element found in the multi-value `multi` and updates the\n"
-"value of the element to the value returned by `code`, returning the updated\n"
-"multi-value tag. For each loop, the element value is first stored in the "
-"tag\n"
-"`_loop_value` and the count is stored in the tag `_loop_count`. This allows\n"
-"the element or count value to be accessed within the `code` script.\n"
+"Returns the element at position `index` from the multi-value `multi`.\n"
 "\n"
-"Empty elements are automatically removed.\n"
-"\n"
-"Example:\n"
-"\n"
-"    $map(First:A; Second:B,$upper(%_loop_count%=%_loop_value%))\n"
-"\n"
-"Result: 1=FIRST:A; 2=SECOND:B\n"
+"Indexes start at 0. Negative numbers count from the end of the list.\n"
+"If `index` is missing, empty, not a valid integer, or out of range, an empty "
+"string is returned."
 msgstr ""
 
-#: picard/script/functions.py:1273
+#: picard/script/functions.py:1471
 #, fuzzy
-msgid "$join(multi,text[,separator=; ])"
+msgid "$foreach(multi,code[,separator])"
 msgstr "$map(name,code[,separator=; ])"
 
-#: picard/script/functions.py:1276
+#: picard/script/functions.py:1474
 msgid ""
-"Joins all elements in `multi`, placing `text` between each element, and "
-"returns the result as a string."
+"Runs `code` once for each element in the multi-value `multi`.\n"
+"\n"
+"Before each run, the current element is stored in `_loop_value` and the "
+"current count (starting at 1) is stored in `_loop_count`.\n"
+"You can use `%_loop_value%` and `%_loop_count%` inside `code`.\n"
+"This function always returns an empty string."
 msgstr ""
 
-#: picard/script/functions.py:1287
+#: picard/script/functions.py:1500
+msgid "$while(condition,code)"
+msgstr ""
+
+#: picard/script/functions.py:1502
+msgid ""
+"Runs `code` repeatedly as long as `condition` is not empty.\n"
+"\n"
+"Before each run, the loop count (starting at 1) is stored in `_loop_count`, "
+"so you can use `%_loop_count%` inside `code`.\n"
+"To prevent accidental infinite loops, the loop stops after 1000 runs.\n"
+"This function always returns an empty string."
+msgstr ""
+
+#: picard/script/functions.py:1526
 #, fuzzy
-msgid "$slice(multi,start[,end[,separator=; ]])"
+msgid "$map(multi,code[,separator])"
 msgstr "$map(name,code[,separator=; ])"
 
-#: picard/script/functions.py:1290
+#: picard/script/functions.py:1529
 msgid ""
-"Returns a multi-value variable containing the elements between the `start` "
-"and\n"
-"`end` indexes from the multi-value `multi`. Indexes are\n"
-"zero based. Negative numbers will be counted back from the end of the list.\n"
-"If the `start` or `end` indexes are left blank, they will default to the\n"
-"start and end of the list respectively.\n"
+"Runs `code` for each element in the multi-value `multi`, and returns a new "
+"multi-value containing the results.\n"
 "\n"
-"The following example will create a multi-value variable with all artists\n"
-"in `%artists%` except the first, which can be used to create a \"feat.\" "
-"list.\n"
-"\n"
-"Examples:\n"
-"\n"
-"    $setmulti(supporting_artists,$slice(%artists%,1))\n"
-"    $setmulti(supporting_artists,$slice(%artists%,1,-1))\n"
+"Before each run, the current element is stored in `_loop_value` and the "
+"current count (starting at 1) is stored in `_loop_count`.\n"
+"You can use `%_loop_value%` and `%_loop_count%` inside `code`.\n"
+"Empty elements are kept."
 msgstr ""
 
-#: picard/script/functions.py:1320
+#: picard/script/functions.py:1556
+#, fuzzy
+msgid "$join(multi,text[,separator])"
+msgstr "$map(name,code[,separator=; ])"
+
+#: picard/script/functions.py:1558
+msgid ""
+"Joins all elements in `multi` into a single string, placing `text` between "
+"each element."
+msgstr ""
+
+#: picard/script/functions.py:1574
+#, fuzzy
+msgid "$slice(multi,start[,end[,separator]])"
+msgstr "$map(name,code[,separator=; ])"
+
+#: picard/script/functions.py:1577
+msgid ""
+"Returns a multi-value containing elements from `multi` starting at `start` "
+"and going up to (but not including) `end`.\n"
+"\n"
+"Indexes start at 0. Negative numbers count from the end of the list.\n"
+"If `start` or `end` is missing, empty, or not a valid integer, that end of "
+"the range defaults to the start or end of the list respectively.\n"
+"\n"
+"The following examples return all the artists in `%artists%` except the "
+"first\n"
+"(and the last one for the second example), which can be used to create a "
+"\"feat.\" list."
+msgstr ""
+
+#: picard/script/functions.py:1607
+msgid "$datetime([format])"
+msgstr ""
+
+#: picard/script/functions.py:1609
 #, python-format
-msgid "$datetime([format=%Y-%m-%d %H:%M:%S])"
-msgstr ""
-
-#: picard/script/functions.py:1322
-#, python-format
 msgid ""
-"Returns the current date and time in the specified `format`, which is based "
-"on\n"
-"the standard Python `strftime` [format codes](https://strftime.org/). If no\n"
-"`format` is specified the date/time will be returned in the form\n"
-"`2020-02-05 14:26:32`.\n"
+"Returns the current date and time as text.\n"
+"\n"
+"If `format` is given, it uses Python `strftime` [format codes](https://"
+"strftime.org/).\n"
+"If `format` is missing or empty, the default format `%Y-%m-%d %H:%M:%S` is "
+"used.\n"
+"In a script, each `%` of `format` must be escaped as `\\%`, otherwise it is "
+"read as the start of a variable (e.g. `\\%Y-\\%m-\\%d`).\n"
 "\n"
 "Note: Platform-specific formatting codes should be avoided to help ensure "
 "the\n"
-"portability of scripts across the different platforms.  These codes "
-"include:\n"
+"portability of scripts across the different platforms. These codes include:\n"
 "remove zero-padding (e.g. `%-d` and `%-m` on Linux or macOS, and their\n"
 "equivalent `%#d` and `%#m` on Windows); element length specifiers (e.g.\n"
 "`%3Y`); and hanging '%' at the end of the format string."
 msgstr ""
 
-#: picard/script/functions.py:1347
-#, fuzzy
-msgid "$sortmulti(multi[,separator=; ])"
-msgstr "$map(name,code[,separator=; ])"
-
-#: picard/script/functions.py:1350
+#: picard/script/functions.py:1624
 msgid ""
-"Returns a copy of the multi-value `multi` with the elements sorted in "
-"ascending order.\n"
-"\n"
-"Example:\n"
-"\n"
-"    $sortmulti(B; A; C)\n"
-"\n"
-"Result: A; B; C\n"
+"Returns the current year. The result depends on the current date, so it is "
+"not checked."
 msgstr ""
 
-#: picard/script/functions.py:1367
+#: picard/script/functions.py:1643
 #, fuzzy
-msgid "$reversemulti(multi[,separator=; ])"
+msgid "$sortmulti(multi[,separator])"
 msgstr "$map(name,code[,separator=; ])"
 
-#: picard/script/functions.py:1370
+#: picard/script/functions.py:1646
 msgid ""
-"Returns a copy of the multi-value `multi` with the elements in reverse "
+"Returns a copy of the multi-value `multi` with its elements sorted in "
+"ascending (alphabetical) order."
+msgstr ""
+
+#: picard/script/functions.py:1662
+#, fuzzy
+msgid "$reversemulti(multi[,separator])"
+msgstr "$map(name,code[,separator=; ])"
+
+#: picard/script/functions.py:1665
+msgid ""
+"Returns a copy of the multi-value `multi` with its elements in reverse "
 "order.\n"
-"This can be used in conjunction with the `$sortmulti` function to sort in\n"
-"descending order.\n"
 "\n"
-"Example:\n"
-"\n"
-"    $reversemulti($sortmulti(B; A; C))\n"
-"\n"
-"Result: C; B; A\n"
+"This can be used with `$sortmulti` to sort in descending order."
 msgstr ""
 
-#: picard/script/functions.py:1389
-msgid "$unique(multi[,case_sensitive[,separator=; ]])"
-msgstr ""
+#: picard/script/functions.py:1683
+#, fuzzy
+msgid "$unique(multi[,case_sensitive[,separator]])"
+msgstr "$map(name,code[,separator=; ])"
 
-#: picard/script/functions.py:1392
-#, python-format
+#: picard/script/functions.py:1686
 msgid ""
-"Returns a copy of the multi-value `multi` with no duplicate elements.\n"
-"By default, a case-insensitive comparison of the elements is performed.\n"
+"Returns a copy of the multi-value `multi` with duplicate elements removed.\n"
 "\n"
-"Examples:\n"
+"The result is sorted in ascending order.\n"
+"By default, comparisons ignore case. If `case_sensitive` is not empty, "
+"comparisons are case-sensitive.\n"
 "\n"
-"    $setmulti(foo,a; A; B; b; cd; Cd; cD; CD; a; A; b)\n"
-"    $unique(%foo%)\n"
-"\n"
-"Result: A; CD; b\n"
-"\n"
-"    $setmulti(foo,a; A; B; b; a; b; A; B; cd)\n"
-"    $unique(%foo%,True)\n"
-"\n"
-"Result: A; B; a; b; cd\n"
+"When ignoring case, if values differ only by case, the last one seen is kept."
 msgstr ""
 
-#: picard/script/functions.py:1417
+#: picard/script/functions.py:1709
 msgid "$countryname(country_code[,translate])"
 msgstr ""
 
-#: picard/script/functions.py:1419
+#: picard/script/functions.py:1711
 msgid ""
-"Returns the name of the country for the specified country code. If the "
-"country code is invalid an empty string will be returned.\n"
-"If `translate` is not blank, the output will be translated into the current "
-"locale language.\n"
+"Returns the country name for the given two-letter country code. The code is "
+"not case-sensitive.\n"
+"\n"
+"If the code is not recognized, an empty string is returned.\n"
+"If `translate` is not empty, the name is translated into Picard's current "
+"language."
 msgstr ""
 
-#: picard/script/functions.py:1432
+#: picard/script/functions.py:1731
 msgid "$languagename(language_code[,translate])"
 msgstr ""
 
-#: picard/script/functions.py:1434
+#: picard/script/functions.py:1733
 msgid ""
-"Returns the name of the language for the specified three-character ISO 639-3 "
-"language code. If the language code is invalid an empty string will be "
-"returned.\n"
-"The returned name is in English. For example, `$languagename(fra)` returns "
-"`French`.\n"
-"If `translate` is not blank, that English name is translated into the "
-"current locale language.\n"
+"Returns the language name for the given three-letter ISO 639-3 language "
+"code. The code is not case-sensitive.\n"
 "\n"
-"_Since Picard 3.1_"
+"If the code is not recognized, an empty string is returned.\n"
+"The returned name is in English.\n"
+"If `translate` is not empty, the name is translated into Picard's current "
+"language."
 msgstr ""
 
-#: picard/script/functions.py:1474
-msgid "$year(date[,date_order=ymd])"
+#: picard/script/functions.py:1779
+msgid "$year(date[,date_order])"
 msgstr ""
 
-#: picard/script/functions.py:1476
+#: picard/script/functions.py:1781
 msgid ""
-"Returns the year portion of the specified date.  The default order is "
-"\"ymd\".  This can be changed by specifying\n"
-"either \"dmy\" or \"mdy\".  If the date is invalid an empty string will be "
-"returned.\n"
+"Returns the year part of `date`.\n"
 "\n"
-"_Since Picard 2.7_"
+"`date_order` can be `ymd` (default), `mdy`, or `dmy`, where `y` is the year, "
+"`m` is the month and `d` is the day of the month. The date is split on any "
+"non-digit characters.\n"
+"This function does not check whether the date is real. If no year is found, "
+"an empty string is returned."
 msgstr ""
 
-#: picard/script/functions.py:1487
-msgid "$month(date[,date_order=ymd])"
+#: picard/script/functions.py:1795
+msgid "$month(date[,date_order])"
 msgstr ""
 
-#: picard/script/functions.py:1489
+#: picard/script/functions.py:1797
 msgid ""
-"Returns the month portion of the specified date.  The default order is "
-"\"ymd\".  This can be changed by specifying\n"
-"either \"dmy\" or \"mdy\".  If the date is invalid an empty string will be "
-"returned.\n"
+"Returns the month part of `date`.\n"
 "\n"
-"_Since Picard 2.7_"
+"`date_order` can be `ymd` (default), `mdy`, or `dmy`, where `y` is the year, "
+"`m` is the month and `d` is the day of the month. The date is split on any "
+"non-digit characters.\n"
+"This function does not check whether the date is real. If no month is found, "
+"an empty string is returned."
 msgstr ""
 
-#: picard/script/functions.py:1500
-msgid "$day(date[,date_order=ymd])"
+#: picard/script/functions.py:1811
+msgid "$day(date[,date_order])"
 msgstr ""
 
-#: picard/script/functions.py:1502
+#: picard/script/functions.py:1813
 msgid ""
-"Returns the day portion of the specified date.  The default order is "
-"\"ymd\".  This can be changed by specifying\n"
-"either \"dmy\" or \"mdy\".  If the date is invalid an empty string will be "
-"returned.\n"
+"Returns the day part of `date`.\n"
 "\n"
-"_Since Picard 2.7_"
+"`date_order` can be `ymd` (default), `mdy`, or `dmy`, where `y` is the year, "
+"`m` is the month and `d` is the day of the month. The date is split on any "
+"non-digit characters.\n"
+"This function does not check whether the date is real. If no day is found, "
+"an empty string is returned."
 msgstr ""
 
-#: picard/script/functions.py:1513
+#: picard/script/functions.py:1827
+msgid "$dateformat(date[,format[,date_order]])"
+msgstr ""
+
+#: picard/script/functions.py:1829
 #, python-format
-msgid "$dateformat(date[,format=%Y-%m-%d[,date_order=ymd]])"
-msgstr ""
-
-#: picard/script/functions.py:1515
-#, python-format
 msgid ""
-"Returns the input date in the specified `format`, which is based on the "
-"standard\n"
-"Python `strftime` [format codes](https://strftime.org/). If no `format` is\n"
-"specified the date will be returned in the form `2020-02-05`.  If the date "
-"or\n"
-"format are invalid an empty string will be returned.\n"
+"Returns `date` formatted using `format`.\n"
 "\n"
-"The default order for the input date is \"ymd\".  This can be changed by "
-"specifying\n"
-"either \"dmy\" or \"mdy\".\n"
+"`format` uses Python `strftime` [format codes](https://strftime.org/). If "
+"`format` is missing or empty, `%Y-%m-%d` is used.\n"
+"In a script, each `%` of `format` must be escaped as `\\%`, otherwise it is "
+"read as the start of a variable (e.g. `\\%Y-\\%m-\\%d`).\n"
+"`date_order` tells Picard how to read the input date: `ymd` (default), "
+"`mdy`, or `dmy`, where `y` is the year, `m` is the month and `d` is the day "
+"of the month.\n"
+"\n"
+"If the date or format is invalid, an empty string is returned.\n"
 "\n"
 "Note: Platform-specific formatting codes should be avoided to help ensure "
 "the\n"
-"portability of scripts across the different platforms.  These codes "
-"include:\n"
+"portability of scripts across the different platforms. These codes include:\n"
 "remove zero-padding (e.g. `%-d` and `%-m` on Linux or macOS, and their\n"
 "equivalent `%#d` and `%#m` on Windows); element length specifiers (e.g.\n"
-"`%3Y`); and hanging '%' at the end of the format string.\n"
-"\n"
-"_Since Picard 2.7_"
+"`%3Y`); and hanging '%' at the end of the format string."
 msgstr ""
 
-#: picard/script/functions.py:1549
+#: picard/script/functions.py:1847
+msgid "The date is read as day, month, year."
+msgstr ""
+
+#: picard/script/functions.py:1852
+msgid "The date is read as month, day, year."
+msgstr ""
+
+#: picard/script/functions.py:1875
 msgid "$is_multi(multi)"
 msgstr ""
 
-#: picard/script/functions.py:1552
+#: picard/script/functions.py:1878
 msgid ""
-"Returns '1' if the argument is a multi-value tag and there are more than one "
-"elements, otherwise an empty string.\n"
-"\n"
-"Example:\n"
-"\n"
-"    $is_multi(%artists%)\n"
-"\n"
-"Result: 1 if there is more than one artist, otherwise \"\".\n"
-"\n"
-"_Since Picard 2.7_"
+"Returns true (1) if `multi` is a multi-value with more than one element. "
+"Otherwise returns an empty string."
 msgstr ""
 
-#: picard/script/functions.py:1569
+#: picard/script/functions.py:1893
 msgid "$cleanmulti(name)"
 msgstr ""
 
-#: picard/script/functions.py:1572
+#: picard/script/functions.py:1896
 msgid ""
-"Removes all empty string elements from the multi-value variable.\n"
-"The original variable is updated.\n"
-"Use `$removemulti` to get a copy without empty elements and leave the "
-"original variable unchanged.\n"
+"Removes all empty elements from the multi-value variable `name`.\n"
 "\n"
-"Example:\n"
-"\n"
-"    $setmulti(test,one; ; two; three)\n"
-"    $cleanmulti(test)\n"
-"\n"
-"Result: Returns \"\" and sets the value of 'test' to [\"one\", \"two\", "
-"\"three\"].\n"
-"\n"
-"_Since Picard 2.8_"
+"The variable is updated in place, and the function returns an empty string.\n"
+"If you want to keep the original variable unchanged, use `$removemulti`."
 msgstr ""
 
-#: picard/script/functions.py:1624
-msgid "$removemulti(multi[,pattern[,separator=; ]])"
+#: picard/script/functions.py:1905
+msgid "Remove the empty element from `test`, which then has three elements."
 msgstr ""
 
-#: picard/script/functions.py:1627
-#, python-format
-msgid ""
-"Returns a copy of the multi-value `multi` without the elements matching the\n"
-"[regular expression](https://docs.python.org/3/library/re.html#regular-"
-"expression-syntax) `pattern`.\n"
-"If `pattern` is omitted or empty, the empty elements are removed.\n"
-"The pattern can match anywhere in an element, use `^` and `\\$` to match the "
-"whole element.\n"
-"Use `\\(?i\\)` at the start of the pattern for a case-insensitive match.\n"
-"An invalid pattern removes nothing. The original variable is not updated.\n"
-"\n"
-"Examples:\n"
-"\n"
-"    $setmulti(genre,Pop; ; Rock; Pop Punk; Jazz)\n"
-"    $removemulti(%genre%)\n"
-"    $removemulti(%genre%,^Pop\\$)\n"
-"    $removemulti(%genre%,\\(?i\\)pop)\n"
-"\n"
-"Results: \"Pop; Rock; Pop Punk; Jazz\", \"; Rock; Pop Punk; Jazz\" and \"; "
-"Rock; Jazz\"\n"
-"\n"
-"_Since Picard 3.1_"
-msgstr ""
-
-#: picard/script/functions.py:1653
+#: picard/script/functions.py:1949
 #, fuzzy
-msgid "$keepmulti(multi,pattern[,separator=; ])"
+msgid "$removemulti(multi[,pattern[,separator]])"
 msgstr "$map(name,code[,separator=; ])"
 
-#: picard/script/functions.py:1656
-#, python-format
+#: picard/script/functions.py:1952
 msgid ""
-"Returns a copy of the multi-value `multi` with only the elements matching "
-"the\n"
-"[regular expression](https://docs.python.org/3/library/re.html#regular-"
-"expression-syntax) `pattern`.\n"
-"The pattern can match anywhere in an element, use `^` and `\\$` to match the "
+"Returns a copy of the multi-value `multi` with elements that match `pattern` "
+"removed.\n"
+"\n"
+"`pattern` is a [regular expression](https://docs.python.org/3/library/"
+"re.html#regular-expression-syntax).\n"
+"If `pattern` is missing or empty, empty elements are removed.\n"
+"The pattern can match anywhere in an element; use `^` and `$` to match the "
 "whole element.\n"
-"Use `\\(?i\\)` at the start of the pattern for a case-insensitive match.\n"
-"An empty or invalid pattern keeps everything. The original variable is not "
-"updated.\n"
-"\n"
-"Examples:\n"
-"\n"
-"    $setmulti(genre,Pop; Rock; Pop Punk; Jazz)\n"
-"    $keepmulti(%genre%,^\\(Rock|Jazz\\)\\$)\n"
-"    $keepmulti(%genre%,Pop)\n"
-"\n"
-"Results: \"Rock; Jazz\" and \"Pop; Pop Punk\"\n"
-"\n"
-"_Since Picard 3.1_"
+"Use `(?i)` at the start of the pattern for case-insensitive matching.\n"
+"If `pattern` is not a valid regular expression, nothing is removed.\n"
+"The original variable is not changed."
 msgstr ""
 
-#: picard/script/functions.py:1727
+#: picard/script/functions.py:1965
+#, fuzzy
+#| msgid "Remove profile"
+msgid "Remove the empty elements."
+msgstr "Eliminar perfil"
+
+#: picard/script/functions.py:1970
+msgid "Remove the elements which are exactly \"a\"."
+msgstr ""
+
+#: picard/script/functions.py:1975
+msgid "Remove the elements containing \"b\", ignoring case."
+msgstr ""
+
+#: picard/script/functions.py:1989
+#, fuzzy
+msgid "$keepmulti(multi,pattern[,separator])"
+msgstr "$map(name,code[,separator=; ])"
+
+#: picard/script/functions.py:1992
+msgid ""
+"Returns a copy of the multi-value `multi` containing only elements that "
+"match `pattern`.\n"
+"\n"
+"`pattern` is a [regular expression](https://docs.python.org/3/library/"
+"re.html#regular-expression-syntax).\n"
+"The pattern can match anywhere in an element; use `^` and `$` to match the "
+"whole element.\n"
+"Use `(?i)` at the start of the pattern for case-insensitive matching.\n"
+"If `pattern` is empty or not a valid regular expression, everything is "
+"kept.\n"
+"The original variable is not changed."
+msgstr ""
+
+#: picard/script/functions.py:2004
+msgid "Keep only the elements which are exactly \"a\" or \"b\"."
+msgstr ""
+
+#: picard/script/functions.py:2009
+msgid "Keep only the elements containing \"a\"."
+msgstr ""
+
+#: picard/script/functions.py:2070
 msgid "$min(type,x,…)"
 msgstr ""
 
-#: picard/script/functions.py:1729
+#: picard/script/functions.py:2072
 msgid ""
-"Returns the minimum value using the comparison specified in `type`.\n"
+"Returns the smallest value from the given arguments.\n"
 "\n"
-"Possible values of `type` are \"int\" (integer), \"float\" (floating point), "
-"\"text\"\n"
-"(case-sensitive text), \"nocase\" (case-insensitive text) and \"auto\" "
-"(automatically\n"
-"determine the type of arguments provided), with \"auto\" used as the "
-"default\n"
-"comparison method if `type` is not specified.  The \"auto\" type will use "
-"the\n"
-"first type that applies to both arguments in the following order of "
-"preference:\n"
-"\"int\", \"float\" and \"text\".\n"
+"`type` controls how values are compared: `int`, `float`, `text` (case-"
+"sensitive), `nocase` (case-insensitive), or `auto` (default).\n"
+"`auto` tries `int`, then `float`, then `text`.\n"
 "\n"
-"Can be used with an arbitrary number of arguments.  Multi-value arguments\n"
-"will be expanded automatically.\n"
-"\n"
-"_Since Picard 2.9_"
+"`type` is required, but you can leave it empty to use `auto`.\n"
+"You can pass two or more values. Multi-value arguments are expanded "
+"automatically.\n"
+"If the values cannot be compared using the requested numeric type, or if "
+"`type` is unknown, an empty string is returned."
 msgstr ""
 
-#: picard/script/functions.py:1749
+#: picard/script/functions.py:2093
 msgid "$max(type,x,…)"
 msgstr ""
 
-#: picard/script/functions.py:1751
+#: picard/script/functions.py:2095
 msgid ""
-"Returns the maximum value using the comparison specified in `type`.\n"
+"Returns the largest value from the given arguments.\n"
 "\n"
-"Possible values of `type` are \"int\" (integer), \"float\" (floating point), "
-"\"text\"\n"
-"(case-sensitive text), \"nocase\" (case-insensitive text) and \"auto\" "
-"(automatically\n"
-"determine the type of arguments provided), with \"auto\" used as the "
-"default\n"
-"comparison method if `type` is not specified.  The \"auto\" type will use "
-"the\n"
-"first type that applies to both arguments in the following order of "
-"preference:\n"
-"\"int\", \"float\" and \"text\".\n"
+"`type` controls how values are compared: `int`, `float`, `text` (case-"
+"sensitive), `nocase` (case-insensitive), or `auto` (default).\n"
+"`auto` tries `int`, then `float`, then `text`.\n"
 "\n"
-"Can be used with an arbitrary number of arguments.  Multi-value arguments\n"
-"will be expanded automatically.\n"
-"\n"
-"_Since Picard 2.9_"
+"`type` is required, but you can leave it empty to use `auto`.\n"
+"You can pass two or more values. Multi-value arguments are expanded "
+"automatically.\n"
+"If the values cannot be compared using the requested numeric type, or if "
+"`type` is unknown, an empty string is returned."
 msgstr ""
 
 #: picard/script/serializer.py:227
@@ -3578,7 +3730,7 @@ msgstr "Etiqueta añadida"
 
 #: picard/ui/colors.py:58 picard/ui/colors.py:59 picard/ui/colors.py:60
 #: picard/ui/options/tags.py:51 picard/ui/widgets/refselector.py:61
-#: picard/ui/widgets/scriptdocumentation.py:257
+#: picard/ui/widgets/scriptdocumentation.py:261
 msgid "Tags"
 msgstr "Etiquetas"
 
@@ -3659,10 +3811,6 @@ msgstr "Archivos"
 #: picard/ui/columns.py:56
 msgid "Image Items"
 msgstr ""
-
-#: picard/ui/columns.py:57 picard/ui/forms/ui_options_interface.py:111
-msgid "Miscellaneous"
-msgstr "Misceláneo"
 
 #: picard/ui/columns.py:58
 #, fuzzy
@@ -6284,7 +6432,7 @@ msgid "Windows-1252"
 msgstr "Windows-1252"
 
 #: picard/ui/forms/ui_passworddialog.py:67
-#: picard/ui/mainwindow/__init__.py:2124
+#: picard/ui/mainwindow/__init__.py:2132
 msgid "Authentication Required"
 msgstr "Se precisa autenticación"
 
@@ -6553,91 +6701,91 @@ msgstr "Portada existente"
 msgid "Existing cover art already embedded into tags"
 msgstr ""
 
-#: picard/ui/itemviews/__init__.py:388
+#: picard/ui/itemviews/__init__.py:389
 msgid "Bad match"
 msgstr "Mala coincidencia"
 
-#: picard/ui/itemviews/__init__.py:389
+#: picard/ui/itemviews/__init__.py:390
 msgid "Poor match"
 msgstr "Coincidencia pésima"
 
-#: picard/ui/itemviews/__init__.py:390
+#: picard/ui/itemviews/__init__.py:391
 msgid "Ok match"
 msgstr "Coincidencia normal"
 
-#: picard/ui/itemviews/__init__.py:391
+#: picard/ui/itemviews/__init__.py:392
 msgid "Good match"
 msgstr "Buena coincidencia"
 
-#: picard/ui/itemviews/__init__.py:392
+#: picard/ui/itemviews/__init__.py:393
 msgid "Great match"
 msgstr "Coincidencia muy buena"
 
-#: picard/ui/itemviews/__init__.py:393
+#: picard/ui/itemviews/__init__.py:394
 msgid "Excellent match"
 msgstr "Coincidencia excelente"
 
-#: picard/ui/itemviews/__init__.py:471
+#: picard/ui/itemviews/__init__.py:495
 #: picard/ui/itemviews/custom_columns/shared.py:154
 msgid "File view"
 msgstr "Vista de archivos"
 
-#: picard/ui/itemviews/__init__.py:472
+#: picard/ui/itemviews/__init__.py:496
 msgid "Contains unmatched files and clusters"
 msgstr "Contiene ficheros sin agrupar"
 
-#: picard/ui/itemviews/__init__.py:503
+#: picard/ui/itemviews/__init__.py:527
 #: picard/ui/itemviews/custom_columns/shared.py:155
 msgid "Album view"
 msgstr "Vista de álbumes"
 
-#: picard/ui/itemviews/__init__.py:504
+#: picard/ui/itemviews/__init__.py:528
 msgid "Contains albums and matched files"
 msgstr "Contiene álbumes y archivos agrupados"
 
-#: picard/ui/itemviews/__init__.py:758
+#: picard/ui/itemviews/__init__.py:782
 msgid "Processing error(s): See the Errors tab in the Album Info dialog"
 msgstr ""
 
-#: picard/ui/itemviews/__init__.py:768
+#: picard/ui/itemviews/__init__.py:792
 msgid "Album modified and complete"
 msgstr "Álbum modificado y completo"
 
-#: picard/ui/itemviews/__init__.py:771
+#: picard/ui/itemviews/__init__.py:795
 msgid "Album unchanged and complete"
 msgstr "Álbum no modificado y completo"
 
-#: picard/ui/itemviews/__init__.py:774
+#: picard/ui/itemviews/__init__.py:798
 msgid "Album modified"
 msgstr "Álbum modificado"
 
-#: picard/ui/itemviews/__init__.py:777
+#: picard/ui/itemviews/__init__.py:801
 msgid "Album unchanged"
 msgstr "Álbum no modificado"
 
-#: picard/ui/itemviews/__init__.py:781
+#: picard/ui/itemviews/__init__.py:805
 #, fuzzy
 #| msgid "Album modified"
 msgid "Album is modified"
 msgstr "Álbum modificado"
 
-#: picard/ui/itemviews/__init__.py:781
+#: picard/ui/itemviews/__init__.py:805
 msgid "Album is unchanged"
 msgstr "El álbum no ha cambiado"
 
-#: picard/ui/itemviews/__init__.py:784
+#: picard/ui/itemviews/__init__.py:808
 msgid "Album is complete"
 msgstr "El álbum está completo"
 
-#: picard/ui/itemviews/__init__.py:784
+#: picard/ui/itemviews/__init__.py:808
 msgid "Album is incomplete"
 msgstr "El álbum está incompleto"
 
-#: picard/ui/itemviews/__init__.py:826
+#: picard/ui/itemviews/__init__.py:850
 msgid "There are no files matched to this track"
 msgstr ""
 
-#: picard/ui/itemviews/__init__.py:828
+#: picard/ui/itemviews/__init__.py:852
 #, fuzzy, python-format
 #| msgid "Unmatched Files"
 msgid "%i matched file"
@@ -6645,50 +6793,50 @@ msgid_plural "%i matched files"
 msgstr[0] "Archivos desagrupados"
 msgstr[1] "Archivos desagrupados"
 
-#: picard/ui/itemviews/__init__.py:863
+#: picard/ui/itemviews/__init__.py:887
 msgid "Processing error(s): See the Errors tab in the Track Info dialog"
 msgstr ""
 
-#: picard/ui/itemviews/__init__.py:934
+#: picard/ui/itemviews/__init__.py:958
 msgid "File not found"
 msgstr ""
 
-#: picard/ui/itemviews/__init__.py:937
+#: picard/ui/itemviews/__init__.py:961
 msgid "File permission error"
 msgstr ""
 
-#: picard/ui/itemviews/__init__.py:940
+#: picard/ui/itemviews/__init__.py:964
 msgid "Processing error(s): See the Errors tab in the File Info dialog"
 msgstr ""
 
-#: picard/ui/itemviews/__init__.py:949
+#: picard/ui/itemviews/__init__.py:973
 #, python-format
 msgid "%(match)s: track saved, but the file length differs from MusicBrainz"
 msgstr ""
 
-#: picard/ui/itemviews/__init__.py:953
+#: picard/ui/itemviews/__init__.py:977
 #, fuzzy, python-format
 #| msgid "Track saved"
 msgid "%(match)s: track saved"
 msgstr "Pista guardada"
 
-#: picard/ui/itemviews/__init__.py:955
+#: picard/ui/itemviews/__init__.py:979
 msgid "Track saved"
 msgstr "Pista guardada"
 
-#: picard/ui/itemviews/__init__.py:959 picard/ui/itemviews/__init__.py:966
+#: picard/ui/itemviews/__init__.py:983 picard/ui/itemviews/__init__.py:990
 msgid "Pending"
 msgstr "Pendiente"
 
-#: picard/ui/itemviews/__init__.py:977
+#: picard/ui/itemviews/__init__.py:1001
 msgid "Fingerprint has already been submitted"
 msgstr "La huella dactilar ya ha sido enviada"
 
-#: picard/ui/itemviews/__init__.py:980
+#: picard/ui/itemviews/__init__.py:1004
 msgid "Unsubmitted fingerprint"
 msgstr "Huella dactilar no enviada"
 
-#: picard/ui/itemviews/__init__.py:984
+#: picard/ui/itemviews/__init__.py:1008
 msgid ""
 "No fingerprint was calculated for this file, use \"Scan\" or \"Generate "
 "AcoustID Fingerprints\" to calculate the fingerprint."
@@ -7393,11 +7541,11 @@ msgstr "Cargando sesión desde \"%(path)s\"…"
 msgid "Session loaded from \"%(path)s\""
 msgstr "Sesión cargada desde \"%(path)s\""
 
-#: picard/ui/mainwindow/__init__.py:1740
+#: picard/ui/mainwindow/__init__.py:1741
 msgid "Configuration Required"
 msgstr "Se necesita configuración"
 
-#: picard/ui/mainwindow/__init__.py:1741
+#: picard/ui/mainwindow/__init__.py:1742
 msgid ""
 "Audio fingerprinting is not yet configured. Would you like to configure it "
 "now?"
@@ -7405,109 +7553,109 @@ msgstr ""
 "El sistema de huellas digitales de audio no está configurado. ¿Quiere "
 "configurarlo ahora?"
 
-#: picard/ui/mainwindow/__init__.py:1873
+#: picard/ui/mainwindow/__init__.py:1874
 msgid "Browser integration not enabled"
 msgstr ""
 
-#: picard/ui/mainwindow/__init__.py:1875
+#: picard/ui/mainwindow/__init__.py:1876
 msgid ""
 "Submitting releases to MusicBrainz requires the browser integration to be "
 "enabled. Do you want to enable the browser integration now?"
 msgstr ""
 
-#: picard/ui/mainwindow/__init__.py:1990
+#: picard/ui/mainwindow/__init__.py:1998
 #, python-format
 msgid "%(filename)s (error: %(error)s)"
 msgstr "%(filename)s (error: %(error)s)"
 
-#: picard/ui/mainwindow/__init__.py:1996
+#: picard/ui/mainwindow/__init__.py:2004
 #, python-format
 msgid "%(filename)s"
 msgstr "%(filename)s"
 
-#: picard/ui/mainwindow/__init__.py:2005
+#: picard/ui/mainwindow/__init__.py:2013
 #, python-format
 msgid "%(filename)s (%(similarity)d%%) (error: %(error)s)"
 msgstr "%(filename)s (%(similarity)d%%) (error: %(error)s)"
 
-#: picard/ui/mainwindow/__init__.py:2012
+#: picard/ui/mainwindow/__init__.py:2020
 #, python-format
 msgid "%(filename)s (%(similarity)d%%)"
 msgstr "%(filename)s (%(similarity)d%%)"
 
-#: picard/ui/mainwindow/__init__.py:2108
+#: picard/ui/mainwindow/__init__.py:2116
 #, fuzzy
 #| msgid "Enable track ratings"
 msgid "personal ratings"
 msgstr "Activar puntuaciones de pistas"
 
-#: picard/ui/mainwindow/__init__.py:2110
+#: picard/ui/mainwindow/__init__.py:2118
 #, fuzzy
 #| msgid "Collections"
 msgid "collections"
 msgstr "Colecciones"
 
-#: picard/ui/mainwindow/__init__.py:2112
+#: picard/ui/mainwindow/__init__.py:2120
 #, fuzzy
 msgid "personal genres/tags"
 msgstr "Uso mínimo del género:"
 
-#: picard/ui/mainwindow/__init__.py:2116
+#: picard/ui/mainwindow/__init__.py:2124
 msgid "Your current settings require logging in to MusicBrainz to access:"
 msgstr ""
 
-#: picard/ui/mainwindow/__init__.py:2120
+#: picard/ui/mainwindow/__init__.py:2128
 msgid "A feature you are using requires logging in to MusicBrainz."
 msgstr ""
 
-#: picard/ui/mainwindow/__init__.py:2121
+#: picard/ui/mainwindow/__init__.py:2129
 msgid "Would you like to log in now?"
 msgstr ""
 
-#: picard/ui/mainwindow/__init__.py:2131
+#: picard/ui/mainwindow/__init__.py:2139
 msgid "Waiting for MusicBrainz authentication…"
 msgstr ""
 
-#: picard/ui/mainwindow/__init__.py:2137
+#: picard/ui/mainwindow/__init__.py:2145
 #, fuzzy
 #| msgid "MusicBrainz Recording Id"
 msgid "MusicBrainz authentication declined"
 msgstr "Código de grabación en MusicBrainz"
 
-#: picard/ui/mainwindow/__init__.py:2145
+#: picard/ui/mainwindow/__init__.py:2153
 msgid "Successfully authenticated with MusicBrainz"
 msgstr ""
 
-#: picard/ui/mainwindow/__init__.py:2151
+#: picard/ui/mainwindow/__init__.py:2159
 #, python-format
 msgid "MusicBrainz authentication failed: %(error)s"
 msgstr ""
 
-#: picard/ui/mainwindow/__init__.py:2158
+#: picard/ui/mainwindow/__init__.py:2166
 msgid "Authentication failed"
 msgstr ""
 
-#: picard/ui/mainwindow/__init__.py:2159 picard/ui/options/general.py:131
+#: picard/ui/mainwindow/__init__.py:2167 picard/ui/options/general.py:131
 #, python-format
 msgid "Login failed: %s"
 msgstr ""
 
-#: picard/ui/mainwindow/__init__.py:2406
+#: picard/ui/mainwindow/__init__.py:2414
 #, fuzzy
 msgid "No profiles configured"
 msgstr "Mover archivo abajo"
 
-#: picard/ui/mainwindow/__init__.py:2412
+#: picard/ui/mainwindow/__init__.py:2420
 msgid "Configure profiles…"
 msgstr "Configurar perfiles…"
 
-#: picard/ui/mainwindow/__init__.py:2481
+#: picard/ui/mainwindow/__init__.py:2489
 #, fuzzy
 #| msgid "Encoder Settings"
 msgid "No quick settings configured"
 msgstr "Configuración del codificador"
 
-#: picard/ui/mainwindow/__init__.py:2487
+#: picard/ui/mainwindow/__init__.py:2495
 #, fuzzy
 #| msgid "Encoder Settings"
 msgid "Configure quick settings…"
@@ -9757,11 +9905,6 @@ msgstr "Última actualización:"
 msgid "Uninstall"
 msgstr "Desinstalar complemento"
 
-#: picard/ui/widgets/plugindetailswidget.py:130
-#: picard/ui/widgets/pluginlistwidget.py:681
-msgid "Information"
-msgstr ""
-
 #: picard/ui/widgets/plugindetailswidget.py:158
 #, fuzzy
 #| msgid "New version available"
@@ -10109,32 +10252,32 @@ msgstr "Recomendación: <b>{ref}</b> ({description})"
 msgid "Use the default ref (usually main/master branch)"
 msgstr ""
 
-#: picard/ui/widgets/scriptdocumentation.py:218
+#: picard/ui/widgets/scriptdocumentation.py:222
 msgid "Find:"
 msgstr "Buscar:"
 
-#: picard/ui/widgets/scriptdocumentation.py:235
+#: picard/ui/widgets/scriptdocumentation.py:239
 msgid "Find previous"
 msgstr "Buscar el anterior"
 
-#: picard/ui/widgets/scriptdocumentation.py:242
+#: picard/ui/widgets/scriptdocumentation.py:246
 msgid "Find next"
 msgstr "Buscar el siguiente"
 
-#: picard/ui/widgets/scriptdocumentation.py:256
+#: picard/ui/widgets/scriptdocumentation.py:260
 msgid "Functions"
 msgstr "Funciones"
 
-#: picard/ui/widgets/scriptdocumentation.py:271
+#: picard/ui/widgets/scriptdocumentation.py:275
 msgid "Open Scripting Documentation in your browser"
 msgstr "Abrir documentación de scripting en el navegador"
 
-#: picard/ui/widgets/scriptdocumentation.py:301
+#: picard/ui/widgets/scriptdocumentation.py:305
 #, python-brace-format
 msgid "({item} of {total})"
 msgstr "({item} de {total})"
 
-#: picard/ui/widgets/scriptdocumentation.py:303
+#: picard/ui/widgets/scriptdocumentation.py:307
 msgid "(not found)"
 msgstr "(no encontrado)"
 
@@ -10324,6 +10467,53 @@ msgstr ""
 "Error lanzando navegador de web:\n"
 "\n"
 "%s"
+
+#, fuzzy
+#~| msgid ""
+#~| "`$if(if,then,else)`\n"
+#~| "\n"
+#~| "If `if` is not empty, it returns `then`, otherwise it returns `else`."
+#~ msgid ""
+#~ "If `condition` is not empty, it returns `then`, otherwise it returns "
+#~ "`else`."
+#~ msgstr ""
+#~ "`$if(if,then,else)`\n"
+#~ "\n"
+#~ "Si `if` no está vacío, devuelve \"then\", de lo contrario devuelve "
+#~ "\"else\"."
+
+#, fuzzy
+#~| msgid ""
+#~| "`$if2(a1,a2,a3,…)`\n"
+#~| "\n"
+#~| "Returns first non empty argument."
+#~ msgid "Returns first non empty argument."
+#~ msgstr ""
+#~ "`$if2(a1,a2,a3,…)`\n"
+#~ "\n"
+#~ "Devuelve el primer argumento no vacío."
+
+#, fuzzy
+#~| msgid ""
+#~| "`$left(text,number)`\n"
+#~| "\n"
+#~| "Returns the first `number` characters from `text`."
+#~ msgid "Returns the first `number` characters from `text`."
+#~ msgstr ""
+#~ "`$left(text,number)`\n"
+#~ "\n"
+#~ "Devuelve los primeros \"number\" caracteres de \"text\"."
+
+#, fuzzy
+#~| msgid ""
+#~| "`$right(text,number)`\n"
+#~| "\n"
+#~| "Returns the last `number` characters from `text`."
+#~ msgid "Returns the last `number` characters from `text`."
+#~ msgstr ""
+#~ "`$left(text,number)`\n"
+#~ "\n"
+#~ "Devuelve los primeros \"number\" caracteres de \"text\"."
 
 #~ msgid "Confirm quit if unsaved changes"
 #~ msgstr "Confirmar salida si hay cambios sin guardar"
@@ -10603,11 +10793,6 @@ msgstr ""
 #~| msgid "Play selected files"
 #~ msgid "Play select files"
 #~ msgstr "Reproducir los archivos seleccionados"
-
-#, fuzzy
-#~| msgid "Label"
-#~ msgid "TextLabel"
-#~ msgstr "Discográfica"
 
 #, fuzzy
 #~| msgid "Embed cover images into tags"
@@ -14180,11 +14365,6 @@ msgstr ""
 #, fuzzy
 #~ msgid "Cantonese"
 #~ msgstr "Aragonés"
-
-#, fuzzy
-#~| msgid "Chinese (Taiwan)"
-#~ msgid "Cantonese (Traditional)"
-#~ msgstr "Chino (Taiwan)"
 
 #~ msgid "Chinese"
 #~ msgstr "Chino"
