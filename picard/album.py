@@ -69,6 +69,7 @@ from picard.collection import add_release_to_user_collections
 from picard.config import get_config
 from picard.const import VARIOUS_ARTISTS_ID
 from picard.debug_opts import DebugOpt
+from picard.external_services.metabrainz import metabrainz_oauth_manager
 from picard.file import File
 from picard.i18n import (
     N_,
@@ -961,7 +962,7 @@ class Album(MetadataItem):
             'recordings',
             'release-groups',
         }
-        if services().webservice.oauth_manager.is_authorized():
+        if metabrainz_oauth_manager().is_authorized():
             require_authentication = True
             if config.setting['enable_user_collections']:
                 inc |= {'user-collections'}

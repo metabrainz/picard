@@ -43,15 +43,10 @@ from typing import Any
 
 from picard.collection import load_user_collections
 from picard.external_services.builtins import MUSICBRAINZ_AUTH
-from picard.oauth import OAuthManager
-from picard.services import services
+from picard.external_services.metabrainz import metabrainz_oauth_manager
 
 
 LoginCallback = Callable[[bool, str | None], Any]
-
-
-def _oauth_manager() -> OAuthManager:
-    return services().webservice.oauth_manager
 
 
 def start_login(callback: LoginCallback, redirect_uri: str) -> str:
@@ -61,7 +56,7 @@ def start_login(callback: LoginCallback, redirect_uri: str) -> str:
     ``callback`` is called when the login completes, once the redirect is
     received (see :func:`picard.oauth_redirect.receive_login_redirect`).
     """
-    return _oauth_manager().get_authorization_url(
+    return metabrainz_oauth_manager().get_authorization_url(
         MUSICBRAINZ_AUTH.scopes, partial(_authorization_finished, callback), redirect_uri
     )
 
@@ -71,12 +66,12 @@ def logout(callback: LoginCallback) -> None:
 
     The whole authorization is revoked, so every Picard using it is logged out.
     """
-    _oauth_manager().revoke_tokens(partial(_logout_finished, callback))
+    metabrainz_oauth_manager().revoke_tokens(partial(_logout_finished, callback))
 
 
 def _authorization_finished(callback: LoginCallback, successful: bool = False, error_msg: str | None = None) -> None:
     if successful:
-        _oauth_manager().fetch_username(partial(_login_finished, callback))
+        metabrainz_oauth_manager().fetch_username(partial(_login_finished, callback))
     else:
         callback(False, error_msg)
 

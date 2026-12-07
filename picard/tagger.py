@@ -123,6 +123,7 @@ from picard.disc import (
 )
 from picard.disc.presentation import set_disc_presentation_sink
 from picard.extension_points.event_hooks import register_file_post_save_processor
+from picard.external_services.metabrainz import metabrainz_oauth_manager
 from picard.file import File
 from picard.formats import DEFAULT_FORMATS
 from picard.formats.registry import FormatRegistry
@@ -910,7 +911,7 @@ class Tagger(WorkspaceHost, QtWidgets.QApplication):
         lookup = self.get_file_lookup()
         # Result appears asynchronously; acknowledge the action immediately.
         notifier().flash_busy()
-        lookup.collection_lookup(self.webservice.oauth_manager.username)
+        lookup.collection_lookup(metabrainz_oauth_manager().username)
 
     def browser_lookup(self, item):
         """Lookup the object's metadata on the MusicBrainz website."""

@@ -483,15 +483,6 @@ class WebService(QtCore.QObject):
         """The OAuth managers made so far, the MetaBrainz one first."""
         return list(self._oauth_managers.values())
 
-    @property
-    def oauth_manager(self) -> OAuthManager:
-        """The OAuth manager of MetaBrainz, which authorizes Picard on MusicBrainz."""
-        return self._oauth_managers[METABRAINZ_PROVIDER.name]
-
-    @oauth_manager.setter
-    def oauth_manager(self, manager: OAuthManager) -> None:
-        self._oauth_managers[METABRAINZ_PROVIDER.name] = manager
-
     def ssl_errors(self, reply: QNetworkReply, errors: list[QSslError]):
         # According to forums, sometimes sslErrors is triggered with errors set to NoError
         # This can also be used to ignore others if needed

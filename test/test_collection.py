@@ -215,7 +215,7 @@ class CollectionTest(PicardTestCase):
         )
 
     def test_add_release_to_user_collections(self):
-        self.tagger.webservice.oauth_manager.username = 'theuser'
+        self.tagger.webservice.oauth_manager_for.return_value.username = 'theuser'
         release_node = {
             'id': '54292079-790c-4e99-bf8d-12efa29fa3e9',
             'collections': [
@@ -251,7 +251,7 @@ class CollectionTest(PicardTestCase):
         self.assertEqual(0, collection3.size)
 
     def test_load_user_collections(self):
-        self.tagger.webservice.oauth_manager.is_authorized.return_value = True
+        self.tagger.webservice.oauth_manager_for.return_value.is_authorized.return_value = True
         picard.collection.user_collections['old-collection'] = Collection('old-collection')
         callback = MagicMock()
         load_user_collections(callback)
@@ -263,7 +263,7 @@ class CollectionTest(PicardTestCase):
         self.assertEqual(collection1.size, 402)
 
     def test_load_user_collections_not_authorized(self):
-        self.tagger.webservice.oauth_manager.is_authorized.return_value = False
+        self.tagger.webservice.oauth_manager_for.return_value.is_authorized.return_value = False
         picard.collection.user_collections['old-collection'] = Collection('old-collection')
         callback = MagicMock()
         load_user_collections(callback)
@@ -272,7 +272,7 @@ class CollectionTest(PicardTestCase):
         self.assertEqual(0, len(picard.collection.user_collections))
 
     def test_load_user_collections_disabled(self):
-        self.tagger.webservice.oauth_manager.is_authorized.return_value = True
+        self.tagger.webservice.oauth_manager_for.return_value.is_authorized.return_value = True
         self.set_config_values(setting={'enable_user_collections': False})
         picard.collection.user_collections['old-collection'] = Collection('old-collection')
         callback = MagicMock()
@@ -282,7 +282,7 @@ class CollectionTest(PicardTestCase):
         mb_api.get_collection_list.assert_not_called()
 
     def test_load_user_collections_error(self):
-        self.tagger.webservice.oauth_manager.is_authorized.return_value = True
+        self.tagger.webservice.oauth_manager_for.return_value.is_authorized.return_value = True
         picard.collection.user_collections['old-collection'] = Collection('old-collection')
         reply = MagicMock()
         reply.errorString.return_value = 'Service unavailable'

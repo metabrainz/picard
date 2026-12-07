@@ -17,6 +17,8 @@
 
 """The MetaBrainz OAuth provider, which authorizes Picard on MusicBrainz."""
 
+from typing import TYPE_CHECKING
+
 from picard.const import (
     METABRAINZ_OAUTH_CLIENT_ID,
     METABRAINZ_OAUTH_CLIENT_SECRET,
@@ -26,6 +28,11 @@ from picard.external_services.oauth_provider import (
     OAuthProvider,
     persist_storage,
 )
+from picard.services import services
+
+
+if TYPE_CHECKING:
+    from picard.oauth import OAuthManager
 
 
 METABRAINZ_PROVIDER = OAuthProvider(
@@ -36,3 +43,8 @@ METABRAINZ_PROVIDER = OAuthProvider(
     storage=persist_storage('oauth'),
     client_secret=METABRAINZ_OAUTH_CLIENT_SECRET,
 )
+
+
+def metabrainz_oauth_manager() -> 'OAuthManager':
+    """The OAuth manager of the application that authorizes Picard on MusicBrainz."""
+    return services().webservice.oauth_manager_for(METABRAINZ_PROVIDER)

@@ -30,6 +30,7 @@ from PyQt6.QtNetwork import (
 from test.picardtestcase import PicardTestCase
 
 from picard.const import METABRAINZ_OAUTH_HOST
+from picard.external_services.metabrainz import METABRAINZ_PROVIDER
 from picard.webservice import (
     MAX_PENDING_AUTHORIZATION_REQUESTS,
     WebService,
@@ -276,8 +277,8 @@ class WebServiceAuthorizationTest(PicardTestCase):
         """A 401 on a request that had no token should be retried immediately
         if the user has since logged in (race condition fix)."""
         # Simulate: user is now authorized
-        self.ws.oauth_manager = MagicMock()
-        self.ws.oauth_manager.is_authorized.return_value = True
+        self.ws._oauth_managers[METABRAINZ_PROVIDER.name] = MagicMock()
+        self.ws.oauth_manager_for(METABRAINZ_PROVIDER).is_authorized.return_value = True
 
         # Request that went out WITHOUT a token (has_auth is False)
         request = self._make_mblogin_request()
@@ -301,8 +302,8 @@ class WebServiceAuthorizationTest(PicardTestCase):
         """A 401 on a request that DID have a token should be queued
         (the token itself was rejected, re-auth needed)."""
         # Simulate: user is still "authorized" (has refresh token)
-        self.ws.oauth_manager = MagicMock()
-        self.ws.oauth_manager.is_authorized.return_value = True
+        self.ws._oauth_managers[METABRAINZ_PROVIDER.name] = MagicMock()
+        self.ws.oauth_manager_for(METABRAINZ_PROVIDER).is_authorized.return_value = True
 
         # Request that went out WITH a token (has_auth is True)
         request = self._make_mblogin_request()
@@ -396,7 +397,7 @@ class WebServiceAuthGateTest(PicardTestCase):
         self.ws = WebService()
         self.ws._timer_run_next_task = MagicMock()
         self.ws._timer_count_pending_requests = MagicMock()
-        self.ws.oauth_manager = MagicMock()
+        self.ws._oauth_managers[METABRAINZ_PROVIDER.name] = MagicMock()
 
     def _mblogin_request(self, url):
         return WSRequest(method='GET', url=url, handler=dummy_handler, mblogin=True)
@@ -406,7 +407,7 @@ class WebServiceAuthGateTest(PicardTestCase):
         with patch.object(self.ws, '_send_request') as mock_send:
             self.ws._start_request(request)
         # OAuth token is fetched; _send_request is deferred to the token callback.
-        self.ws.oauth_manager.get_access_token.assert_called_once()
+        self.ws.oauth_manager_for(METABRAINZ_PROVIDER).get_access_token.assert_called_once()
         mock_send.assert_not_called()
         self.assertTrue(request.mblogin)
 
@@ -416,7 +417,7 @@ class WebServiceAuthGateTest(PicardTestCase):
         request = self._mblogin_request(f'https://{METABRAINZ_OAUTH_HOST}/oauth2/userinfo')
         with patch.object(self.ws, '_send_request') as mock_send:
             self.ws._start_request(request)
-        self.ws.oauth_manager.get_access_token.assert_called_once()
+        self.ws.oauth_manager_for(METABRAINZ_PROVIDER).get_access_token.assert_called_once()
         mock_send.assert_not_called()
         self.assertTrue(request.mblogin)
 
@@ -426,7 +427,7 @@ class WebServiceAuthGateTest(PicardTestCase):
         with patch.object(self.ws, '_send_request') as mock_send:
             self.ws._start_request(request)
         # No token fetched; request sent directly, unauthenticated.
-        self.ws.oauth_manager.get_access_token.assert_not_called()
+        self.ws.oauth_manager_for(METABRAINZ_PROVIDER).get_access_token.assert_not_called()
         mock_send.assert_called_once_with(request, None)
         self.assertFalse(request.mblogin)
         url_str = request.url().toString()
@@ -438,6 +439,6 @@ class WebServiceAuthGateTest(PicardTestCase):
         request = self._mblogin_request('http://localhost:5000/ws/2/collection')
         with patch.object(self.ws, '_send_request') as mock_send:
             self.ws._start_request(request)
-        self.ws.oauth_manager.get_access_token.assert_not_called()
+        self.ws.oauth_manager_for(METABRAINZ_PROVIDER).get_access_token.assert_not_called()
         mock_send.assert_called_once_with(request, None)
         self.assertFalse(request.mblogin)

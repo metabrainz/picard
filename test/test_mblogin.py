@@ -44,7 +44,7 @@ class MBLoginTest(PicardTestCase):
         super().setUp()
         self.oauth = MagicMock()
         self.oauth.get_authorization_url.return_value = 'https://musicbrainz.org/oauth2/authorize?x'
-        self.tagger.webservice = MagicMock(oauth_manager=self.oauth)
+        self.tagger.webservice = MagicMock(**{'oauth_manager_for.return_value': self.oauth})
         patcher = patch('picard.mblogin.load_user_collections')
         self.load_user_collections = patcher.start()
         self.addCleanup(patcher.stop)
@@ -115,7 +115,7 @@ class ConcurrentLoginsTest(PicardTestCase):
         self.manager = OAuthManager(webservice=None)
         self.manager.webservice = self.webservice
         self.tagger.webservice = MagicMock(
-            oauth_manager=self.manager, **{'oauth_managers.return_value': [self.manager]}
+            **{'oauth_manager_for.return_value': self.manager, 'oauth_managers.return_value': [self.manager]}
         )
 
     def _start(self, redirect_uri='http://127.0.0.1:8000/auth') -> dict[str, str]:

@@ -83,7 +83,7 @@ class WebServiceTestCase(PicardTestCase):
 
 class WebServiceOAuthManagersTest(WebServiceTestCase):
     def test_the_musicbrainz_manager_is_that_of_metabrainz(self):
-        manager = self.ws.oauth_manager
+        manager = self.ws.oauth_manager_for(METABRAINZ_PROVIDER)
         self.assertIsInstance(manager, OAuthManager)
         self.assertIs(METABRAINZ_PROVIDER, manager.provider)
         self.assertIs(manager, self.ws.oauth_manager_for(METABRAINZ_PROVIDER))
@@ -93,26 +93,19 @@ class WebServiceOAuthManagersTest(WebServiceTestCase):
         other = self.ws.oauth_manager_for(OTHER_PROVIDER)
         self.assertIs(OTHER_PROVIDER, other.provider)
         self.assertIs(other, self.ws.oauth_manager_for(OTHER_PROVIDER))
-        self.assertIsNot(other, self.ws.oauth_manager)
+        self.assertIsNot(other, self.ws.oauth_manager_for(METABRAINZ_PROVIDER))
 
     def test_managers_made_so_far(self):
-        self.assertEqual([self.ws.oauth_manager], self.ws.oauth_managers())
+        self.assertEqual([self.ws.oauth_manager_for(METABRAINZ_PROVIDER)], self.ws.oauth_managers())
         other = self.ws.oauth_manager_for(OTHER_PROVIDER)
-        self.assertEqual([self.ws.oauth_manager, other], self.ws.oauth_managers())
+        self.assertEqual([self.ws.oauth_manager_for(METABRAINZ_PROVIDER), other], self.ws.oauth_managers())
 
     def test_state_changes_of_every_manager_are_signalled(self):
         changed = MagicMock()
         self.ws.authorization_state_changed.connect(changed)
-        self.ws.oauth_manager.authorization_state_changed.emit()
+        self.ws.oauth_manager_for(METABRAINZ_PROVIDER).authorization_state_changed.emit()
         self.ws.oauth_manager_for(OTHER_PROVIDER).authorization_state_changed.emit()
         self.assertEqual(2, changed.call_count)
-
-    def test_the_musicbrainz_manager_can_be_replaced(self):
-        # As tests do, with a mock.
-        mock = MagicMock()
-        self.ws.oauth_manager = mock
-        self.assertIs(mock, self.ws.oauth_manager)
-        self.assertIs(mock, self.ws.oauth_manager_for(METABRAINZ_PROVIDER))
 
 
 class OAuthRoutingTestCase(WebServiceTestCase):
@@ -124,7 +117,7 @@ class OAuthRoutingTestCase(WebServiceTestCase):
         register_external_service(service, __name__)
         self.addCleanup(ext_point_external_services.unregister, __name__, lambda known: known is service)
         self.metabrainz = MagicMock()
-        self.ws.oauth_manager = self.metabrainz
+        self.ws._oauth_managers[METABRAINZ_PROVIDER.name] = self.metabrainz
         self.other = MagicMock()
         self.ws._oauth_managers[OTHER_PROVIDER.name] = self.other
 

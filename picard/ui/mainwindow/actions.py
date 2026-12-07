@@ -55,6 +55,7 @@ from PyQt6 import (
 from picard.browser import addrelease
 from picard.config import get_config
 from picard.const.sys import IS_MACOS
+from picard.external_services.metabrainz import metabrainz_oauth_manager
 from picard.i18n import gettext as _
 from picard.util import icontheme
 from picard.util.qt import create_qaction
@@ -512,7 +513,7 @@ def _create_tags_from_filenames_action(parent):
 @add_action(MainAction.OPEN_COLLECTION_IN_BROWSER)
 def _create_open_collection_in_browser_action(parent):
     action = create_qaction(_("&Open My Collections in Browser"), parent=parent)
-    action.setEnabled(parent.tagger.webservice.oauth_manager.is_logged_in())
+    action.setEnabled(metabrainz_oauth_manager().is_logged_in())
     action.triggered.connect(parent.open_collection_in_browser)
     return action
 

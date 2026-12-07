@@ -48,8 +48,8 @@ from picard.cli.engine.result import (
     EngineResult,
 )
 from picard.const import BROWSER_INTEGRATION_LOCALIP
+from picard.external_services.metabrainz import metabrainz_oauth_manager
 from picard.oauth import OAuthInvalidStateError
-from picard.services import services
 
 
 class _PendingLogin:
@@ -84,10 +84,6 @@ class _PendingLogin:
 
 # The login being made. One per process, as the OAuth state it relies on.
 _pending = _PendingLogin()
-
-
-def _oauth_manager():
-    return services().webservice.oauth_manager
 
 
 def _account_item(status: str, **data: Any) -> EngineItemResult:
@@ -135,7 +131,9 @@ def _report(message: str = '') -> EngineResult:
     if not outcome['successful']:
         error = outcome['error'] or "the login failed"
         return EngineResult(items=[_account_item('login_failed', error=error)], message=message)
-    return EngineResult(items=[_account_item('logged_in', username=_oauth_manager().username)], message=message)
+    return EngineResult(
+        items=[_account_item('logged_in', username=metabrainz_oauth_manager().username)], message=message
+    )
 
 
 @command(
@@ -176,9 +174,10 @@ def _cmd_login(session: EngineSession, args: dict[str, Any]) -> EngineResult:
             return EngineResult.failure("login: no login begun in this session; run 'login' first")
         return _finish(session, redirect)
 
-    if _oauth_manager().is_logged_in():
+    oauth_manager = metabrainz_oauth_manager()
+    if oauth_manager.is_logged_in():
         _pending.end()
-        return EngineResult(items=[_account_item('logged_in', username=_oauth_manager().username)])
+        return EngineResult(items=[_account_item('logged_in', username=oauth_manager.username)])
     if _pending.url is None:
         return _waiting(_pending.start())
     # If the browser came back, the receiver completes the login on the main
@@ -205,7 +204,7 @@ def _cmd_logout(session: EngineSession, args: dict[str, Any]) -> EngineResult:
 
     The result is logged_out, not_logged_in, logout_failed or timeout.
     """
-    if not _oauth_manager().is_authorized():
+    if not metabrainz_oauth_manager().is_authorized():
         return EngineResult(items=[_account_item('not_logged_in')])
 
     outcome: dict[str, Any] = {}

@@ -36,7 +36,7 @@ class AccountCommandTestCase(EngineCommandTestCase):
         self.oauth.is_logged_in.return_value = False
         self.oauth.is_authorized.return_value = False
         self.oauth.username = 'alice'
-        patcher = patch('picard.cli.engine.builtins.account._oauth_manager', return_value=self.oauth)
+        patcher = patch('picard.cli.engine.builtins.account.metabrainz_oauth_manager', return_value=self.oauth)
         patcher.start()
         self.addCleanup(patcher.stop)
         # The real parsing of a redirect; the rest of the login is faked.
