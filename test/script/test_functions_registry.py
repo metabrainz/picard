@@ -32,10 +32,7 @@ from picard.extension_points.script_functions import (
 from picard.metadata import Metadata
 from picard.script import ScriptParser
 from picard.script.functions import (
-    NOTE_MULTI,
-    NOTE_MULTI_NO_SEPARATOR,
-    NOTE_NAME,
-    NOTE_NEW_OLD,
+    SharedDoc,
 )
 
 
@@ -79,6 +76,66 @@ class FunctionSignatureTest(PicardTestCase):
             with self.subTest(function=name):
                 self.assertTrue(item.signature)
                 self.assertTrue(item.documentation)
+
+    @staticmethod
+    def _shared_texts(namespace):
+        """The shared texts of a namespace of SharedDoc: its string attributes, by name."""
+        return {
+            name: value
+            for name, value in vars(namespace).items()
+            if isinstance(value, str) and not (name.startswith('__') and name.endswith('__'))
+        }
+
+    def test_shared_documentation_paragraphs(self):
+        shared = {
+            'ARITHMETIC_ARGUMENTS': ('add', 'sub', 'mul'),
+            'COMPARE_TYPE': ('lt', 'lte', 'gt', 'gte'),
+            'DATE_PART': ('year', 'month', 'day'),
+            'DIVISION_ARGUMENTS': ('div', 'mod'),
+            'EXTRACT_ARGUMENTS': ('min', 'max'),
+            'EXTRACT_TYPE': ('min', 'max'),
+            'FILE_NAMING_ONLY': ('is_complete', 'matchedtracks'),
+            'LENGTH_NOT_INTEGER': ('firstwords', 'num', 'pad'),
+            'LOOP_VALUES': ('foreach', 'map'),
+            'NAME_LOOKUP': ('countryname', 'languagename'),
+            'NO_VALUES_FALSE': ('eq_any', 'ne_any'),
+            'NO_VALUES_TRUE': ('eq_all', 'ne_all'),
+            'PREFIX_MATCHING': ('delprefix', 'swapprefix'),
+            'STRFTIME_PORTABILITY': ('datetime', 'dateformat'),
+            'TWO_OR_MORE_ARGUMENTS': ('and', 'or'),
+            'WHITESPACE': ('strip', 'trim'),
+        }
+        paragraphs = self._shared_texts(SharedDoc.Paragraph)
+        # A new paragraph has to be listed here
+        self.assertEqual(set(shared), set(paragraphs))
+        items = dict(self._functions())
+        for attribute, names in shared.items():
+            paragraph = paragraphs[attribute]
+            with self.subTest(paragraph=attribute):
+                # Shared means used by more than one function, and by all of them
+                self.assertGreater(len(names), 1)
+                for name in names:
+                    self.assertIn(paragraph, items[name].documentation)
+                users = {name for name, item in items.items() if paragraph in item.documentation_paragraphs}
+                self.assertEqual(set(names), users)
+
+    def test_shared_example_descriptions(self):
+        items = dict(self._functions())
+        for attribute, description in self._shared_texts(SharedDoc.Example).items():
+            users = {
+                name
+                for name, item in items.items()
+                if any(example.description == description for example in item.examples)
+            }
+            with self.subTest(example=attribute):
+                self.assertGreater(len(users), 1)
+
+    def test_shared_notes(self):
+        items = dict(self._functions())
+        for attribute, note in self._shared_texts(SharedDoc.Note).items():
+            users = {name for name, item in items.items() if note in item.notes}
+            with self.subTest(note=attribute):
+                self.assertGreater(len(users), 0)
 
     def test_signature_name_matches_function_name(self):
         for name, item in self._functions():
@@ -129,21 +186,23 @@ class FunctionArgumentNamingTest(PicardTestCase):
             if 'multi' in self._arguments(item.signature):
                 with self.subTest(function=name):
                     self.assertEqual(len(item.notes), 1)
-                    self.assertIn(item.notes[0], {NOTE_MULTI, NOTE_MULTI_NO_SEPARATOR})
+                    self.assertIn(item.notes[0], {SharedDoc.Note.MULTI, SharedDoc.Note.MULTI_NO_SEPARATOR})
                     # The separator is only mentioned when there is one
-                    self.assertEqual('separator' in self._arguments(item.signature), item.notes[0] == NOTE_MULTI)
+                    self.assertEqual(
+                        'separator' in self._arguments(item.signature), item.notes[0] == SharedDoc.Note.MULTI
+                    )
 
     def test_name_argument_has_note(self):
         for name, item in self._functions():
             if 'name' in self._arguments(item.signature):
                 with self.subTest(function=name):
-                    self.assertEqual(item.notes, (NOTE_NAME,))
+                    self.assertEqual(item.notes, (SharedDoc.Note.NAME,))
 
     def test_new_old_arguments_have_note(self):
         for name, item in self._functions():
             if {'new', 'old'}.issubset(self._arguments(item.signature)):
                 with self.subTest(function=name):
-                    self.assertEqual(item.notes, (NOTE_NEW_OLD,))
+                    self.assertEqual(item.notes, (SharedDoc.Note.NEW_OLD,))
 
     def test_other_functions_have_no_note(self):
         for name, item in self._functions():

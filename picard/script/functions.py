@@ -71,21 +71,103 @@ from picard.util import (
 # with huge values (e.g. coming from corrupted tags)
 PAD_MAX_LENGTH = 1000
 
-# Notes shared by the functions taking the same kind of argument, see script_function()
-NOTE_NAME = N_("`name` is the variable name, written without percent signs (%).")
-NOTE_NEW_OLD = N_("`new` and `old` are variable names, written without percent signs (%).")
-NOTE_MULTI = N_(
-    "`multi` is a multi-value, usually a variable written as `%name%`. "
-    "A literal value representing a multi-value can be used instead: it is split on `separator` "
-    '(or a semicolon followed by a space, "; ", if not passed) to make a proper multi-value.'
-)
-# Description of the examples of the functions taking a literal multi-value, with a separator
-EXAMPLE_SEPARATOR = N_("A literal value, with `|` as `separator`.")
-NOTE_MULTI_NO_SEPARATOR = N_(
-    "`multi` is a multi-value, usually a variable written as `%name%`. "
-    "A literal value representing a multi-value can be used instead: it is split on "
-    'a semicolon followed by a space, "; ", to make a proper multi-value.'
-)
+
+class SharedDoc:
+    """Texts of documentation shared by several script functions.
+
+    The paragraphs, the notes and the examples descriptions are in their own namespaces.
+    They are translated once, whatever the number of functions using them.
+    """
+
+    class Note:
+        """Explanations of the arguments taking the same kind of value, passed as ``notes``."""
+
+        NAME = N_("`name` is the variable name, written without percent signs (%).")
+        NEW_OLD = N_("`new` and `old` are variable names, written without percent signs (%).")
+        MULTI = N_(
+            "`multi` is a multi-value, usually a variable written as `%name%`. "
+            "A literal value representing a multi-value can be used instead: it is split on `separator` "
+            '(or a semicolon followed by a space, "; ", if not passed) to make a proper multi-value.'
+        )
+        MULTI_NO_SEPARATOR = N_(
+            "`multi` is a multi-value, usually a variable written as `%name%`. "
+            "A literal value representing a multi-value can be used instead: it is split on "
+            'a semicolon followed by a space, "; ", to make a proper multi-value.'
+        )
+
+    class Example:
+        """Descriptions shared by the examples, used in ``ScriptExample``."""
+
+        # The functions taking a literal multi-value, with a separator
+        SEPARATOR = N_("A literal value, with `|` as `separator`.")
+
+    class Paragraph:
+        """Paragraphs used in the ``documentation`` sequence of script_function()."""
+
+        COMPARE_TYPE = N_(
+            "`type` controls how the values are compared:\n"
+            "\n"
+            "- `int`: compare as whole numbers\n"
+            "- `float`: compare as decimal numbers\n"
+            "- `text`: compare as text (case-sensitive)\n"
+            "- `nocase`: compare as text (case-insensitive)\n"
+            "- `auto` (default): try `int`, then `float`, then `text`\n"
+            "\n"
+            "If `type` is unknown, or if `int`/`float` is requested but a value cannot be converted, "
+            "the result is false (empty string)."
+        )
+        EXTRACT_TYPE = N_(
+            "`type` controls how values are compared: `int`, `float`, `text` (case-sensitive), "
+            "`nocase` (case-insensitive), or `auto` (default).\n"
+            "`auto` tries `int`, then `float`, then `text`."
+        )
+        EXTRACT_ARGUMENTS = N_(
+            "`type` is required, but you can leave it empty to use `auto`.\n"
+            "You can pass two or more values. Multi-value arguments are expanded automatically.\n"
+            "If the values cannot be compared using the requested numeric type, or if `type` is unknown, "
+            "an empty string is returned."
+        )
+        TWO_OR_MORE_ARGUMENTS = N_("Can be used with two or more arguments.")
+        ARITHMETIC_ARGUMENTS = N_(
+            "Can be used with two or more arguments.\nIf any argument is not a valid integer, an empty string is returned."
+        )
+        DIVISION_ARGUMENTS = N_(
+            "Can be used with two or more arguments.\n"
+            "If any argument is not a valid integer, or if you divide by zero, an empty string is returned."
+        )
+        FILE_NAMING_ONLY = N_("**Only works in File Naming scripts.**")
+        STRFTIME_PORTABILITY = N_(
+            "Note: Platform-specific formatting codes should be avoided to help ensure the\n"
+            "portability of scripts across the different platforms. These codes include:\n"
+            "remove zero-padding (e.g. `%-d` and `%-m` on Linux or macOS, and their\n"
+            "equivalent `%#d` and `%#m` on Windows); element length specifiers (e.g.\n"
+            "`%3Y`); and hanging '%' at the end of the format string."
+        )
+        PREFIX_MATCHING = N_(
+            "Matching is case-sensitive.\n"
+            'If no prefixes are given, "A" and "The" are used by default.\n'
+            "Leading and trailing whitespace is removed from `text`."
+        )
+        DATE_PART = N_(
+            "`date_order` can be `ymd` (default), `mdy`, or `dmy`, where `y` is the year, `m` is the month "
+            "and `d` is the day of the month. The date is split on any non-digit characters.\n"
+            "This function does not check whether the date is real. "
+            "If the requested part is missing, an empty string is returned."
+        )
+        LENGTH_NOT_INTEGER = N_("If `length` is not a valid integer, an empty string is returned.")
+        NO_VALUES_FALSE = N_("If no comparison values are given, the result is false (empty string).")
+        NO_VALUES_TRUE = N_("If no comparison values are given, the result is true (1).")
+        NAME_LOOKUP = N_(
+            "The code is not case-sensitive.\n"
+            "If the code is not recognized, an empty string is returned.\n"
+            "If `translate` is not empty, the name is translated into Picard's current language."
+        )
+        WHITESPACE = N_("Whitespace includes spaces, tabs, line breaks, and other Unicode whitespace characters.")
+        LOOP_VALUES = N_(
+            "Before each run, the current element is stored in `_loop_value` and the current count (starting at 1) "
+            "is stored in `_loop_count`.\n"
+            "You can use `%_loop_value%` and `%_loop_count%` inside `code`."
+        )
 
 
 def _compute_int(operation, *args):
@@ -215,12 +297,13 @@ def func_upper(parser, text):
 @script_function(
     category=Category.TEXT,
     signature=N_("$pad(text,length,character)"),
-    documentation=N_(
-        """Adds copies of `character` to the beginning of `text`, one for each character missing to reach `length`.
-
-`length` is limited to 1000 characters.
-`character` is expected to be a single character. A longer value is added in full for each missing character, so the result is longer than `length` (for example, `$pad(abc,5,xy)` returns `xyxyabc`: two characters are missing, so `xy` is added twice).
-If `length` is not a valid integer, an empty string is returned."""
+    documentation=(
+        N_("Adds copies of `character` to the beginning of `text`, one for each character missing to reach `length`."),
+        N_(
+            """`length` is limited to 1000 characters.
+`character` is expected to be a single character. A longer value is added in full for each missing character, so the result is longer than `length` (for example, `$pad(abc,5,xy)` returns `xyxyabc`: two characters are missing, so `xy` is added twice)."""
+        ),
+        SharedDoc.Paragraph.LENGTH_NOT_INTEGER,
     ),
     examples=(
         ScriptExample('$pad(7,3,0)', result='007'),
@@ -238,10 +321,9 @@ def func_pad(parser, text, length, character):
 @script_function(
     category=Category.TEXT,
     signature=N_("$strip(text)"),
-    documentation=N_(
-        """Replaces all whitespace in `text` with a single space, and removes spaces from the beginning and end.
-
-Whitespace includes spaces, tabs, line breaks, and other Unicode whitespace characters."""
+    documentation=(
+        N_("Replaces all whitespace in `text` with a single space, and removes spaces from the beginning and end."),
+        SharedDoc.Paragraph.WHITESPACE,
     ),
     examples=(ScriptExample('$strip(  a   b  )', result='a b'),),
 )
@@ -263,7 +345,7 @@ def func_replace(parser, text, old, new):
     category=Category.MULTI_VALUE,
     eval_args=False,
     signature=N_("$replacemulti(multi,search,replace[,separator])"),
-    notes=(NOTE_MULTI,),
+    notes=(SharedDoc.Note.MULTI,),
     documentation=N_(
         """Replaces each element in the multi-value `multi` that exactly matches `search` with `replace`, and returns the resulting multi-value.
 
@@ -273,7 +355,7 @@ An empty or missing separator, or missing `search`/`replace`, returns `multi` un
     ),
     examples=(
         ScriptExample('$setmulti(test,a; b; a)\n$replacemulti(%test%,a,x)', result='x; b; x'),
-        ScriptExample('$replacemulti(a|b|a,a,x,|)', result='x|b|x', description=EXAMPLE_SEPARATOR),
+        ScriptExample('$replacemulti(a|b|a,a,x,|)', result='x|b|x', description=SharedDoc.Example.SEPARATOR),
     ),
     since='2.6.1',
 )
@@ -307,7 +389,7 @@ def func_in(parser, text, needle):
     category=Category.CONDITIONAL,
     eval_args=False,
     signature=N_("$inmulti(multi,value[,separator])"),
-    notes=(NOTE_MULTI,),
+    notes=(SharedDoc.Note.MULTI,),
     documentation=N_(
         """Returns true (1) if the multi-value `multi` contains an element that exactly matches `value`, otherwise returns an empty string.
 
@@ -316,7 +398,7 @@ The comparison is case-sensitive."""
     examples=(
         ScriptExample('$inmulti(a; b; c,b)', result='1'),
         ScriptExample('$inmulti(a; b; c,d)', result=''),
-        ScriptExample('$inmulti(a|b|c,b,|)', result='1', description=EXAMPLE_SEPARATOR),
+        ScriptExample('$inmulti(a|b|c,b,|)', result='1', description=SharedDoc.Example.SEPARATOR),
     ),
     since='1.0',
 )
@@ -397,13 +479,14 @@ def func_rsearch(parser, text, pattern, group=None):
 @script_function(
     category=Category.TEXT,
     signature=N_("$num(number,length)"),
-    documentation=N_(
-        """Returns `number` formatted as a number with at least `length` digits, adding leading zeros if needed.
-
-`length` is limited to 20 digits.
+    documentation=(
+        N_("Returns `number` formatted as a number with at least `length` digits, adding leading zeros if needed."),
+        N_(
+            """`length` is limited to 20 digits.
 If `number` is not a valid integer, it is treated as 0.
-If `length` is negative, no padding is added.
-If `length` is not a valid integer, an empty string is returned."""
+If `length` is negative, no padding is added."""
+        ),
+        SharedDoc.Paragraph.LENGTH_NOT_INTEGER,
     ),
     examples=(
         ScriptExample('$num(7,3)', result='007'),
@@ -425,7 +508,7 @@ def func_num(parser, text, length):
 @script_function(
     category=Category.ASSIGNMENT,
     signature=N_("$unset(name)"),
-    notes=(NOTE_NAME,),
+    notes=(SharedDoc.Note.NAME,),
     documentation=N_(
         """Removes the variable `name`, so it no longer has a value.
 
@@ -450,7 +533,7 @@ def func_unset(parser, name):
 @script_function(
     category=Category.ASSIGNMENT,
     signature=N_("$delete(name)"),
-    notes=(NOTE_NAME,),
+    notes=(SharedDoc.Note.NAME,),
     documentation=N_(
         """Unsets the variable `name` and marks the tag for deletion.
 
@@ -467,7 +550,7 @@ def func_delete(parser, name):
 @script_function(
     category=Category.ASSIGNMENT,
     signature=N_("$set(name,value)"),
-    notes=(NOTE_NAME,),
+    notes=(SharedDoc.Note.NAME,),
     documentation=N_(
         """Sets the variable `name` to `value`.
 
@@ -495,7 +578,7 @@ def func_set(parser, name, value):
 @script_function(
     category=Category.ASSIGNMENT,
     signature=N_("$setmulti(name,value[,separator])"),
-    notes=(NOTE_NAME,),
+    notes=(SharedDoc.Note.NAME,),
     documentation=N_(
         """Sets the variable `name` to `value` as a multi-value tag.
 
@@ -511,7 +594,7 @@ def func_setmulti(parser, name, value, separator=MULTI_VALUED_JOINER):
 @script_function(
     category=Category.TEXT,
     signature=N_("$get(name)"),
-    notes=(NOTE_NAME,),
+    notes=(SharedDoc.Note.NAME,),
     documentation=N_(
         """Returns the value of the variable `name`. This is the same as writing `%name%`.
 
@@ -534,7 +617,7 @@ def func_get(parser, name):
 @script_function(
     category=Category.TEXT,
     signature=N_("$get_new(name)"),
-    notes=(NOTE_NAME,),
+    notes=(SharedDoc.Note.NAME,),
     documentation=N_(
         """Returns the value of the variable `name` from the new metadata only (from MusicBrainz or set by a script).
 
@@ -561,7 +644,7 @@ def func_get_new(parser, name):
 @script_function(
     category=Category.TEXT,
     signature=N_("$get_original(name)"),
-    notes=(NOTE_NAME,),
+    notes=(SharedDoc.Note.NAME,),
     documentation=N_(
         """Returns the value of the variable `name` from the file's original metadata only.
 
@@ -580,7 +663,7 @@ def func_get_original(parser, name):
 @script_function(
     category=Category.ASSIGNMENT,
     signature=N_("$copy(new,old)"),
-    notes=(NOTE_NEW_OLD,),
+    notes=(SharedDoc.Note.NEW_OLD,),
     documentation=N_(
         """Copies the value of variable `old` to variable `new`.
 
@@ -599,7 +682,7 @@ def func_copy(parser, new, old):
 @script_function(
     category=Category.ASSIGNMENT,
     signature=N_("$copymerge(new,old[,keep_duplicates])"),
-    notes=(NOTE_NEW_OLD,),
+    notes=(SharedDoc.Note.NEW_OLD,),
     documentation=N_(
         """Merges the values from variable `old` into variable `new`.
 
@@ -630,14 +713,14 @@ def func_copymerge(parser, new, old, keep_duplicates=False):
 @script_function(
     category=Category.TEXT,
     signature=N_("$trim(text[,characters])"),
-    documentation=N_(
-        """Removes leading and trailing characters from `text`.
-
-The optional second parameter `characters` specifies the characters to trim instead of whitespaces.
-Each of them is removed from both ends of `text`, whatever their order in `characters`.
-
-If `characters` is not given, whitespace is removed.
-Whitespace includes spaces, tabs, line breaks, and other Unicode whitespace characters."""
+    documentation=(
+        N_("Removes leading and trailing characters from `text`."),
+        N_(
+            """The optional second parameter `characters` specifies the characters to trim instead of whitespaces.
+Each of them is removed from both ends of `text`, whatever their order in `characters`."""
+        ),
+        N_("If `characters` is not given, whitespace is removed."),
+        SharedDoc.Paragraph.WHITESPACE,
     ),
     examples=(
         ScriptExample('$trim(  a )', result='a'),
@@ -654,11 +737,9 @@ def func_trim(parser, text, characters=None):
 @script_function(
     category=Category.MATHEMATICAL,
     signature=N_("$add(x,y,…)"),
-    documentation=N_(
-        """Adds numbers together.
-
-Can be used with two or more arguments.
-If any argument is not a valid integer, an empty string is returned."""
+    documentation=(
+        N_("Adds numbers together."),
+        SharedDoc.Paragraph.ARITHMETIC_ARGUMENTS,
     ),
     examples=(ScriptExample('$add(1,2,3)', result='6', description=N_('This is `1 + 2 + 3`.')),),
 )
@@ -672,11 +753,9 @@ def func_add(parser, x, y, *args):
 @script_function(
     category=Category.MATHEMATICAL,
     signature=N_("$sub(x,y,…)"),
-    documentation=N_(
-        """Subtracts numbers in order.
-
-Can be used with two or more arguments.
-If any argument is not a valid integer, an empty string is returned."""
+    documentation=(
+        N_("Subtracts numbers in order."),
+        SharedDoc.Paragraph.ARITHMETIC_ARGUMENTS,
     ),
     examples=(ScriptExample('$sub(10,3,2)', result='5', description=N_('This is `10 - 3 - 2`.')),),
 )
@@ -690,11 +769,9 @@ def func_sub(parser, x, y, *args):
 @script_function(
     category=Category.MATHEMATICAL,
     signature=N_("$div(x,y,…)"),
-    documentation=N_(
-        """Divides numbers in order and returns the integer result (rounded down).
-
-Can be used with two or more arguments.
-If any argument is not a valid integer, or if you divide by zero, an empty string is returned."""
+    documentation=(
+        N_("Divides numbers in order and returns the integer result (rounded down)."),
+        SharedDoc.Paragraph.DIVISION_ARGUMENTS,
     ),
     examples=(ScriptExample('$div(10,3,2)', result='1', description=N_('This is `(10 / 3) / 2`, so `3 / 2`.')),),
 )
@@ -710,11 +787,9 @@ def func_div(parser, x, y, *args):
 @script_function(
     category=Category.MATHEMATICAL,
     signature=N_("$mod(x,y,…)"),
-    documentation=N_(
-        """Returns the remainder after dividing numbers in order.
-
-Can be used with two or more arguments.
-If any argument is not a valid integer, or if you divide by zero, an empty string is returned."""
+    documentation=(
+        N_("Returns the remainder after dividing numbers in order."),
+        SharedDoc.Paragraph.DIVISION_ARGUMENTS,
     ),
     examples=(ScriptExample('$mod(34,20,6)', result='2', description=N_("This is `((34 % 20) % 6)`, so `14 % 6`.")),),
 )
@@ -728,11 +803,9 @@ def func_mod(parser, x, y, *args):
 @script_function(
     category=Category.MATHEMATICAL,
     signature=N_("$mul(x,y,…)"),
-    documentation=N_(
-        """Multiplies numbers together.
-
-Can be used with two or more arguments.
-If any argument is not a valid integer, an empty string is returned."""
+    documentation=(
+        N_("Multiplies numbers together."),
+        SharedDoc.Paragraph.ARITHMETIC_ARGUMENTS,
     ),
     examples=(ScriptExample('$mul(2,3,4)', result='24', description=N_('This is `2 * 3 * 4`.')),),
 )
@@ -746,10 +819,9 @@ def func_mul(parser, x, y, *args):
 @script_function(
     category=Category.CONDITIONAL,
     signature=N_("$or(x,y,…)"),
-    documentation=N_(
-        """Returns true (1) if any argument is not empty. Otherwise returns an empty string.
-
-Can be used with two or more arguments."""
+    documentation=(
+        N_("Returns true (1) if any argument is not empty. Otherwise returns an empty string."),
+        SharedDoc.Paragraph.TWO_OR_MORE_ARGUMENTS,
     ),
     examples=(
         ScriptExample('$or(,0)', result='1'),
@@ -766,10 +838,9 @@ def func_or(parser, x, y, *args):
 @script_function(
     category=Category.CONDITIONAL,
     signature=N_("$and(x,y,…)"),
-    documentation=N_(
-        """Returns true (1) if all arguments are not empty. Otherwise returns an empty string.
-
-Can be used with two or more arguments."""
+    documentation=(
+        N_("Returns true (1) if all arguments are not empty. Otherwise returns an empty string."),
+        SharedDoc.Paragraph.TWO_OR_MORE_ARGUMENTS,
     ),
     examples=(
         ScriptExample('$and(a,0)', result='1'),
@@ -867,18 +938,9 @@ def _cmp(op, x, y, _type):
 @script_function(
     category=Category.CONDITIONAL,
     signature=N_("$lt(x,y[,type])"),
-    documentation=N_(
-        """Returns true (1) if `x` is less than `y`. Otherwise returns an empty string.
-
-`type` controls how the values are compared:
-
-- `int`: compare as whole numbers
-- `float`: compare as decimal numbers
-- `text`: compare as text (case-sensitive)
-- `nocase`: compare as text (case-insensitive)
-- `auto` (default): try `int`, then `float`, then `text`
-
-If `type` is unknown, or if `int`/`float` is requested but a value cannot be converted, the result is false (empty string)."""
+    documentation=(
+        N_("Returns true (1) if `x` is less than `y`. Otherwise returns an empty string."),
+        SharedDoc.Paragraph.COMPARE_TYPE,
     ),
     examples=(
         ScriptExample('$lt(2,10)', result='1'),
@@ -892,18 +954,9 @@ def func_lt(parser, x, y, _type=None):
 @script_function(
     category=Category.CONDITIONAL,
     signature=N_("$lte(x,y[,type])"),
-    documentation=N_(
-        """Returns true (1) if `x` is less than or equal to `y`. Otherwise returns an empty string.
-
-`type` controls how the values are compared:
-
-- `int`: compare as whole numbers
-- `float`: compare as decimal numbers
-- `text`: compare as text (case-sensitive)
-- `nocase`: compare as text (case-insensitive)
-- `auto` (default): try `int`, then `float`, then `text`
-
-If `type` is unknown, or if `int`/`float` is requested but a value cannot be converted, the result is false (empty string)."""
+    documentation=(
+        N_("Returns true (1) if `x` is less than or equal to `y`. Otherwise returns an empty string."),
+        SharedDoc.Paragraph.COMPARE_TYPE,
     ),
     examples=(
         ScriptExample('$lte(2,10)', result='1'),
@@ -917,18 +970,9 @@ def func_lte(parser, x, y, _type=None):
 @script_function(
     category=Category.CONDITIONAL,
     signature=N_("$gt(x,y[,type])"),
-    documentation=N_(
-        """Returns true (1) if `x` is greater than `y`. Otherwise returns an empty string.
-
-`type` controls how the values are compared:
-
-- `int`: compare as whole numbers
-- `float`: compare as decimal numbers
-- `text`: compare as text (case-sensitive)
-- `nocase`: compare as text (case-insensitive)
-- `auto` (default): try `int`, then `float`, then `text`
-
-If `type` is unknown, or if `int`/`float` is requested but a value cannot be converted, the result is false (empty string)."""
+    documentation=(
+        N_("Returns true (1) if `x` is greater than `y`. Otherwise returns an empty string."),
+        SharedDoc.Paragraph.COMPARE_TYPE,
     ),
     examples=(
         ScriptExample('$gt(10,9)', result='1'),
@@ -942,18 +986,9 @@ def func_gt(parser, x, y, _type=None):
 @script_function(
     category=Category.CONDITIONAL,
     signature=N_("$gte(x,y[,type])"),
-    documentation=N_(
-        """Returns true (1) if `x` is greater than or equal to `y`. Otherwise returns an empty string.
-
-`type` controls how the values are compared:
-
-- `int`: compare as whole numbers
-- `float`: compare as decimal numbers
-- `text`: compare as text (case-sensitive)
-- `nocase`: compare as text (case-insensitive)
-- `auto` (default): try `int`, then `float`, then `text`
-
-If `type` is unknown, or if `int`/`float` is requested but a value cannot be converted, the result is false (empty string)."""
+    documentation=(
+        N_("Returns true (1) if `x` is greater than or equal to `y`. Otherwise returns an empty string."),
+        SharedDoc.Paragraph.COMPARE_TYPE,
     ),
     examples=(
         ScriptExample('$gte(a,A,nocase)', result='1', description=N_('Compare as text, ignoring case.')),
@@ -977,11 +1012,11 @@ def func_len(parser, text):
     category=Category.MULTI_VALUE,
     eval_args=False,
     signature=N_("$lenmulti(multi[,separator])"),
-    notes=(NOTE_MULTI,),
+    notes=(SharedDoc.Note.MULTI,),
     documentation=N_("""Returns the number of elements in the multi-value `multi`."""),
     examples=(
         ScriptExample('$lenmulti(A; B; C)', result='3'),
-        ScriptExample('$lenmulti(a|b|c,|)', result='3', description=EXAMPLE_SEPARATOR),
+        ScriptExample('$lenmulti(a|b|c,|)', result='3', description=SharedDoc.Example.SEPARATOR),
     ),
 )
 def func_lenmulti(parser, multi, separator=MULTI_VALUED_JOINER):
@@ -1033,10 +1068,9 @@ def func_performer(parser, pattern="", join=", "):
 @script_function(
     category=Category.INFORMATION,
     eval_args=False,
-    documentation=N_(
-        """Returns the number of tracks in the release that are matched to files.
-
-**Only works in File Naming scripts.**"""
+    documentation=(
+        N_("Returns the number of tracks in the release that are matched to files."),
+        SharedDoc.Paragraph.FILE_NAMING_ONLY,
     ),
     since='0.12',
 )
@@ -1050,10 +1084,9 @@ def func_matchedtracks(parser):
 
 @script_function(
     category=Category.CONDITIONAL,
-    documentation=N_(
-        """Returns true (1) if every track in the album is matched to a single file.
-
-**Only works in File Naming scripts.**"""
+    documentation=(
+        N_("Returns true (1) if every track in the album is matched to a single file."),
+        SharedDoc.Paragraph.FILE_NAMING_ONLY,
     ),
 )
 def func_is_complete(parser):
@@ -1114,12 +1147,13 @@ def func_initials(parser, text):
 @script_function(
     category=Category.TEXT,
     signature=N_("$firstwords(text,length)"),
-    documentation=N_(
-        """Shortens `text` to whole words, so the result is no longer than `length` characters.
-
-If `length` is positive, the result is taken from the beginning of `text`.
-If `length` is negative, that many characters are removed from the end, and any cut-off word at the new end is also removed.
-If `length` is not a valid integer, an empty string is returned."""
+    documentation=(
+        N_("Shortens `text` to whole words, so the result is no longer than `length` characters."),
+        N_(
+            """If `length` is positive, the result is taken from the beginning of `text`.
+If `length` is negative, that many characters are removed from the end, and any cut-off word at the new end is also removed."""
+        ),
+        SharedDoc.Paragraph.LENGTH_NOT_INTEGER,
     ),
     examples=(
         ScriptExample('$firstwords(ab cd ef,5)', result='ab cd'),
@@ -1194,13 +1228,13 @@ def func_truncate(parser, text, length):
 @script_function(
     category=Category.TEXT,
     signature=N_("$swapprefix(text[,prefix1,prefix2,…])"),
-    documentation=N_(
-        """Moves a matching prefix from the beginning of `text` to the end.
-
-If `text` starts with one of the listed prefixes followed by a space, that prefix is moved to the end (for example, "The Artist" becomes "Artist, The").
-Matching is case-sensitive.
-If no prefixes are given, "A" and "The" are used by default.
-Leading and trailing whitespace is removed from `text`."""
+    documentation=(
+        N_("Moves a matching prefix from the beginning of `text` to the end."),
+        N_(
+            "If `text` starts with one of the listed prefixes followed by a space, "
+            'that prefix is moved to the end (for example, "The Artist" becomes "Artist, The").'
+        ),
+        SharedDoc.Paragraph.PREFIX_MATCHING,
     ),
     examples=(ScriptExample('$swapprefix(a b,a,c)', result='b, a'),),
     since=Since('1.3', N_('previously as a plugin since Picard 0.13')),
@@ -1217,13 +1251,10 @@ def func_swapprefix(parser, text, *prefixes):
 @script_function(
     category=Category.TEXT,
     signature=N_("$delprefix(text[,prefix1,prefix2,…])"),
-    documentation=N_(
-        """Removes a matching prefix from the beginning of `text`.
-
-If `text` starts with one of the listed prefixes followed by a space, that prefix is removed.
-Matching is case-sensitive.
-If no prefixes are given, "A" and "The" are used by default.
-Leading and trailing whitespace is removed from `text`."""
+    documentation=(
+        N_("Removes a matching prefix from the beginning of `text`."),
+        N_("If `text` starts with one of the listed prefixes followed by a space, that prefix is removed."),
+        SharedDoc.Paragraph.PREFIX_MATCHING,
     ),
     examples=(ScriptExample('$delprefix(a b,a,c)', result='b'),),
     since='1.3',
@@ -1256,11 +1287,10 @@ def _delete_prefix(parser, text, *prefixes):
 @script_function(
     category=Category.CONDITIONAL,
     signature=N_("$eq_any(x,a1,a2,…)"),
-    documentation=N_(
-        """Returns true (1) if `x` is equal to any one of `a1`, `a2`, and so on. Otherwise returns an empty string.
-
-This is the same as checking equality against each value with `$or($eq(x,a1),$eq(x,a2),…)`.
-If no comparison values are given, the result is false (empty string)."""
+    documentation=(
+        N_("Returns true (1) if `x` is equal to any one of `a1`, `a2`, and so on. Otherwise returns an empty string."),
+        N_("This is the same as checking equality against each value with `$or($eq(x,a1),$eq(x,a2),…)`."),
+        SharedDoc.Paragraph.NO_VALUES_FALSE,
     ),
     examples=(
         ScriptExample('$eq_any(a,b,a)', result='1'),
@@ -1275,11 +1305,10 @@ def func_eq_any(parser, x, *args):
 @script_function(
     category=Category.CONDITIONAL,
     signature=N_("$ne_all(x,a1,a2,…)"),
-    documentation=N_(
-        """Returns true (1) if `x` is not equal to any of `a1`, `a2`, and so on. Otherwise returns an empty string.
-
-This is the same as checking inequality against each value with `$and($ne(x,a1),$ne(x,a2),…)`.
-If no comparison values are given, the result is true (1)."""
+    documentation=(
+        N_("Returns true (1) if `x` is not equal to any of `a1`, `a2`, and so on. Otherwise returns an empty string."),
+        N_("This is the same as checking inequality against each value with `$and($ne(x,a1),$ne(x,a2),…)`."),
+        SharedDoc.Paragraph.NO_VALUES_TRUE,
     ),
     examples=(
         ScriptExample('$ne_all(a,b,c)', result='1'),
@@ -1294,11 +1323,12 @@ def func_ne_all(parser, x, *args):
 @script_function(
     category=Category.CONDITIONAL,
     signature=N_("$eq_all(x,a1,a2,…)"),
-    documentation=N_(
-        """Returns true (1) if `x` is equal to every value (`a1`, `a2`, and so on). Otherwise returns an empty string.
-
-This is the same as checking equality against each value with `$and($eq(x,a1),$eq(x,a2),…)`.
-If no comparison values are given, the result is true (1)."""
+    documentation=(
+        N_(
+            "Returns true (1) if `x` is equal to every value (`a1`, `a2`, and so on). Otherwise returns an empty string."
+        ),
+        N_("This is the same as checking equality against each value with `$and($eq(x,a1),$eq(x,a2),…)`."),
+        SharedDoc.Paragraph.NO_VALUES_TRUE,
     ),
     examples=(
         ScriptExample('$eq_all(a,a,a)', result='1'),
@@ -1315,11 +1345,12 @@ def func_eq_all(parser, x, *args):
 @script_function(
     category=Category.CONDITIONAL,
     signature=N_("$ne_any(x,a1,a2,…)"),
-    documentation=N_(
-        """Returns true (1) if `x` is different from at least one of `a1`, `a2`, and so on. Otherwise returns an empty string.
-
-This is the same as checking inequality against each value with `$or($ne(x,a1),$ne(x,a2),…)`.
-If no comparison values are given, the result is false (empty string)."""
+    documentation=(
+        N_(
+            "Returns true (1) if `x` is different from at least one of `a1`, `a2`, and so on. Otherwise returns an empty string."
+        ),
+        N_("This is the same as checking inequality against each value with `$or($ne(x,a1),$ne(x,a2),…)`."),
+        SharedDoc.Paragraph.NO_VALUES_FALSE,
     ),
     examples=(
         ScriptExample('$ne_any(a,a,b)', result='1'),
@@ -1440,7 +1471,7 @@ def func_substr(parser, text, start_index, end_index=None):
     category=Category.MULTI_VALUE,
     eval_args=False,
     signature=N_("$getmulti(multi,index[,separator])"),
-    notes=(NOTE_MULTI,),
+    notes=(SharedDoc.Note.MULTI,),
     documentation=N_(
         """Returns the element at position `index` from the multi-value `multi`.
 
@@ -1450,7 +1481,7 @@ If `index` is missing, empty, not a valid integer, or out of range, an empty str
     examples=(
         ScriptExample('$getmulti(a; b; c,1)', result='b'),
         ScriptExample('$getmulti(a; b; c,-1)', result='c'),
-        ScriptExample('$getmulti(a|b|c,1,|)', result='b', description=EXAMPLE_SEPARATOR),
+        ScriptExample('$getmulti(a|b|c,1,|)', result='b', description=SharedDoc.Example.SEPARATOR),
     ),
     since='2.3',
 )
@@ -1469,17 +1500,17 @@ def func_getmulti(parser, multi, item_index, separator=MULTI_VALUED_JOINER):
     category=Category.LOOP,
     eval_args=False,
     signature=N_("$foreach(multi,code[,separator])"),
-    notes=(NOTE_MULTI,),
-    documentation=N_(
-        """Runs `code` once for each element in the multi-value `multi`.
-
-Before each run, the current element is stored in `_loop_value` and the current count (starting at 1) is stored in `_loop_count`.
-You can use `%_loop_value%` and `%_loop_count%` inside `code`.
-This function always returns an empty string."""
+    notes=(SharedDoc.Note.MULTI,),
+    documentation=(
+        N_("Runs `code` once for each element in the multi-value `multi`."),
+        SharedDoc.Paragraph.LOOP_VALUES,
+        N_("This function always returns an empty string."),
     ),
     examples=(
         ScriptExample('$foreach(a; b,$set(_t,%_t%%_loop_count%%_loop_value%))\n%_t%', result='1a2b'),
-        ScriptExample('$foreach(a|b,$set(_t,%_t%%_loop_value%),|)\n%_t%', result='ab', description=EXAMPLE_SEPARATOR),
+        ScriptExample(
+            '$foreach(a|b,$set(_t,%_t%%_loop_value%),|)\n%_t%', result='ab', description=SharedDoc.Example.SEPARATOR
+        ),
     ),
     since='2.3',
 )
@@ -1524,17 +1555,17 @@ def func_while(parser, condition, loop_code):
     category=Category.MULTI_VALUE,
     eval_args=False,
     signature=N_("$map(multi,code[,separator])"),
-    notes=(NOTE_MULTI,),
-    documentation=N_(
-        """Runs `code` for each element in the multi-value `multi`, and returns a new multi-value containing the results.
-
-Before each run, the current element is stored in `_loop_value` and the current count (starting at 1) is stored in `_loop_count`.
-You can use `%_loop_value%` and `%_loop_count%` inside `code`.
-Empty elements are kept."""
+    notes=(SharedDoc.Note.MULTI,),
+    documentation=(
+        N_(
+            "Runs `code` for each element in the multi-value `multi`, and returns a new multi-value containing the results."
+        ),
+        SharedDoc.Paragraph.LOOP_VALUES,
+        N_("Empty elements are kept."),
     ),
     examples=(
         ScriptExample('$map(a:x; b:y,$upper(%_loop_count%=%_loop_value%))', result='1=A:X; 2=B:Y'),
-        ScriptExample('$map(a|b,$upper(%_loop_value%),|)', result='A|B', description=EXAMPLE_SEPARATOR),
+        ScriptExample('$map(a|b,$upper(%_loop_value%),|)', result='A|B', description=SharedDoc.Example.SEPARATOR),
     ),
     since='2.3',
 )
@@ -1554,11 +1585,11 @@ def func_map(parser, multi, loop_code, separator=MULTI_VALUED_JOINER):
     category=Category.MULTI_VALUE,
     eval_args=False,
     signature=N_("$join(multi,text[,separator])"),
-    notes=(NOTE_MULTI,),
+    notes=(SharedDoc.Note.MULTI,),
     documentation=N_("Joins all elements in `multi` into a single string, placing `text` between each element."),
     examples=(
         ScriptExample('$join(a; b; c,-)', result='a-b-c'),
-        ScriptExample('$join(a|b|c,-,|)', result='a-b-c', description=EXAMPLE_SEPARATOR),
+        ScriptExample('$join(a|b|c,-,|)', result='a-b-c', description=SharedDoc.Example.SEPARATOR),
     ),
     since='2.3',
 )
@@ -1572,7 +1603,7 @@ def func_join(parser, multi, join_phrase, separator=MULTI_VALUED_JOINER):
     category=Category.MULTI_VALUE,
     eval_args=False,
     signature=N_("$slice(multi,start[,end[,separator]])"),
-    notes=(NOTE_MULTI,),
+    notes=(SharedDoc.Note.MULTI,),
     documentation=N_(
         """Returns a multi-value containing elements from `multi` starting at `start` and going up to (but not including) `end`.
 
@@ -1585,7 +1616,7 @@ The following examples return all the artists in `%artists%` except the first
     examples=(
         ScriptExample('$setmulti(artists,A; B; C; D)\n$slice(%artists%,1)', result='B; C; D'),
         ScriptExample('$setmulti(artists,A; B; C; D)\n$slice(%artists%,1,-1)', result='B; C'),
-        ScriptExample('$slice(a|b|c|d,1,3,|)', result='b|c', description=EXAMPLE_SEPARATOR),
+        ScriptExample('$slice(a|b|c|d,1,3,|)', result='b|c', description=SharedDoc.Example.SEPARATOR),
     ),
     since='2.3',
 )
@@ -1605,18 +1636,15 @@ def func_slice(parser, multi, start_index, end_index=None, separator=MULTI_VALUE
 @script_function(
     category=Category.INFORMATION,
     signature=N_("$datetime([format])"),
-    documentation=N_(
-        """Returns the current date and time as text.
+    documentation=(
+        N_(
+            """Returns the current date and time as text.
 
 If `format` is given, it uses Python `strftime` [format codes](https://strftime.org/).
 If `format` is missing or empty, the default format `%Y-%m-%d %H:%M:%S` is used.
-In a script, each `%` of `format` must be escaped as `\\%`, otherwise it is read as the start of a variable (e.g. `\\%Y-\\%m-\\%d`).
-
-Note: Platform-specific formatting codes should be avoided to help ensure the
-portability of scripts across the different platforms. These codes include:
-remove zero-padding (e.g. `%-d` and `%-m` on Linux or macOS, and their
-equivalent `%#d` and `%#m` on Windows); element length specifiers (e.g.
-`%3Y`); and hanging '%' at the end of the format string."""
+In a script, each `%` of `format` must be escaped as `\\%`, otherwise it is read as the start of a variable (e.g. `\\%Y-\\%m-\\%d`)."""
+        ),
+        SharedDoc.Paragraph.STRFTIME_PORTABILITY,
     ),
     examples=(
         ScriptExample(
@@ -1641,13 +1669,13 @@ def func_datetime(parser, format=None):
     category=Category.MULTI_VALUE,
     eval_args=False,
     signature=N_("$sortmulti(multi[,separator])"),
-    notes=(NOTE_MULTI,),
+    notes=(SharedDoc.Note.MULTI,),
     documentation=N_(
         """Returns a copy of the multi-value `multi` with its elements sorted in ascending (alphabetical) order."""
     ),
     examples=(
         ScriptExample('$sortmulti(B; A; C)', result='A; B; C'),
-        ScriptExample('$sortmulti(b|c|a,|)', result='a|b|c', description=EXAMPLE_SEPARATOR),
+        ScriptExample('$sortmulti(b|c|a,|)', result='a|b|c', description=SharedDoc.Example.SEPARATOR),
     ),
     since='2.3.1',
 )
@@ -1660,7 +1688,7 @@ def func_sortmulti(parser, multi, separator=MULTI_VALUED_JOINER):
     category=Category.MULTI_VALUE,
     eval_args=False,
     signature=N_("$reversemulti(multi[,separator])"),
-    notes=(NOTE_MULTI,),
+    notes=(SharedDoc.Note.MULTI,),
     documentation=N_(
         """Returns a copy of the multi-value `multi` with its elements in reverse order.
 
@@ -1668,7 +1696,7 @@ This can be used with `$sortmulti` to sort in descending order."""
     ),
     examples=(
         ScriptExample('$reversemulti($sortmulti(B; A; C))', result='C; B; A'),
-        ScriptExample('$reversemulti(a|b|c,|)', result='c|b|a', description=EXAMPLE_SEPARATOR),
+        ScriptExample('$reversemulti(a|b|c,|)', result='c|b|a', description=SharedDoc.Example.SEPARATOR),
     ),
     since='2.3.1',
 )
@@ -1681,7 +1709,7 @@ def func_reversemulti(parser, multi, separator=MULTI_VALUED_JOINER):
     category=Category.MULTI_VALUE,
     eval_args=False,
     signature=N_("$unique(multi[,case_sensitive[,separator]])"),
-    notes=(NOTE_MULTI,),
+    notes=(SharedDoc.Note.MULTI,),
     documentation=N_(
         """Returns a copy of the multi-value `multi` with duplicate elements removed.
 
@@ -1693,7 +1721,7 @@ When ignoring case, if values differ only by case, the last one seen is kept."""
     examples=(
         ScriptExample('$setmulti(foo,a; A; B; b; cd; Cd; cD; CD; a; A; b)\n$unique(%foo%)', result='A; CD; b'),
         ScriptExample('$setmulti(foo,a; A; B; b; a; b; A; B; cd)\n$unique(%foo%,1)', result='A; B; a; b; cd'),
-        ScriptExample('$unique(a|A|b,,|)', result='A|b', description=EXAMPLE_SEPARATOR),
+        ScriptExample('$unique(a|A|b,,|)', result='A|b', description=SharedDoc.Example.SEPARATOR),
     ),
     since='2.6.1',
 )
@@ -1707,11 +1735,9 @@ def func_unique(parser, multi, case_sensitive="", separator=MULTI_VALUED_JOINER)
 @script_function(
     category=Category.INFORMATION,
     signature=N_("$countryname(country_code[,translate])"),
-    documentation=N_(
-        """Returns the country name for the given two-letter country code. The code is not case-sensitive.
-
-If the code is not recognized, an empty string is returned.
-If `translate` is not empty, the name is translated into Picard's current language."""
+    documentation=(
+        N_("Returns the country name for the given two-letter country code."),
+        SharedDoc.Paragraph.NAME_LOOKUP,
     ),
     examples=(
         ScriptExample('$countryname(fr)', result='France'),
@@ -1729,12 +1755,11 @@ def func_countryname(parser, country_code, translate=""):
 @script_function(
     category=Category.INFORMATION,
     signature=N_("$languagename(language_code[,translate])"),
-    documentation=N_(
-        """Returns the language name for the given three-letter ISO 639-3 language code. The code is not case-sensitive.
-
-If the code is not recognized, an empty string is returned.
-The returned name is in English.
-If `translate` is not empty, the name is translated into Picard's current language."""
+    documentation=(
+        N_(
+            "Returns the language name for the given three-letter ISO 639-3 language code. The returned name is in English."
+        ),
+        SharedDoc.Paragraph.NAME_LOOKUP,
     ),
     examples=(
         ScriptExample('$languagename(fra)', result='French'),
@@ -1777,11 +1802,9 @@ def _split_date(date_to_parse, date_order="ymd"):
 @script_function(
     category=Category.INFORMATION,
     signature=N_("$year(date[,date_order])"),
-    documentation=N_(
-        """Returns the year part of `date`.
-
-`date_order` can be `ymd` (default), `mdy`, or `dmy`, where `y` is the year, `m` is the month and `d` is the day of the month. The date is split on any non-digit characters.
-This function does not check whether the date is real. If no year is found, an empty string is returned."""
+    documentation=(
+        N_("Returns the year part of `date`."),
+        SharedDoc.Paragraph.DATE_PART,
     ),
     examples=(ScriptExample('$year(2020-02-05)', result='2020'),),
     since='2.7',
@@ -1793,11 +1816,9 @@ def func_year(parser, date_to_parse, date_order='ymd'):
 @script_function(
     category=Category.INFORMATION,
     signature=N_("$month(date[,date_order])"),
-    documentation=N_(
-        """Returns the month part of `date`.
-
-`date_order` can be `ymd` (default), `mdy`, or `dmy`, where `y` is the year, `m` is the month and `d` is the day of the month. The date is split on any non-digit characters.
-This function does not check whether the date is real. If no month is found, an empty string is returned."""
+    documentation=(
+        N_("Returns the month part of `date`."),
+        SharedDoc.Paragraph.DATE_PART,
     ),
     examples=(ScriptExample('$month(05/02/2020,dmy)', result='02'),),
     since='2.7',
@@ -1809,11 +1830,9 @@ def func_month(parser, date_to_parse, date_order='ymd'):
 @script_function(
     category=Category.INFORMATION,
     signature=N_("$day(date[,date_order])"),
-    documentation=N_(
-        """Returns the day part of `date`.
-
-`date_order` can be `ymd` (default), `mdy`, or `dmy`, where `y` is the year, `m` is the month and `d` is the day of the month. The date is split on any non-digit characters.
-This function does not check whether the date is real. If no day is found, an empty string is returned."""
+    documentation=(
+        N_("Returns the day part of `date`."),
+        SharedDoc.Paragraph.DATE_PART,
     ),
     examples=(ScriptExample('$day(02/05/2020,mdy)', result='05'),),
     since='2.7',
@@ -1825,20 +1844,17 @@ def func_day(parser, date_to_parse, date_order='ymd'):
 @script_function(
     category=Category.INFORMATION,
     signature=N_("$dateformat(date[,format[,date_order]])"),
-    documentation=N_(
-        """Returns `date` formatted using `format`.
+    documentation=(
+        N_(
+            """Returns `date` formatted using `format`.
 
 `format` uses Python `strftime` [format codes](https://strftime.org/). If `format` is missing or empty, `%Y-%m-%d` is used.
 In a script, each `%` of `format` must be escaped as `\\%`, otherwise it is read as the start of a variable (e.g. `\\%Y-\\%m-\\%d`).
 `date_order` tells Picard how to read the input date: `ymd` (default), `mdy`, or `dmy`, where `y` is the year, `m` is the month and `d` is the day of the month.
 
-If the date or format is invalid, an empty string is returned.
-
-Note: Platform-specific formatting codes should be avoided to help ensure the
-portability of scripts across the different platforms. These codes include:
-remove zero-padding (e.g. `%-d` and `%-m` on Linux or macOS, and their
-equivalent `%#d` and `%#m` on Windows); element length specifiers (e.g.
-`%3Y`); and hanging '%' at the end of the format string."""
+If the date or format is invalid, an empty string is returned."""
+        ),
+        SharedDoc.Paragraph.STRFTIME_PORTABILITY,
     ),
     examples=(
         ScriptExample(
@@ -1873,7 +1889,7 @@ def func_dateformat(parser, date_to_parse, date_format=None, date_order='ymd'):
     category=Category.CONDITIONAL,
     eval_args=False,
     signature=N_("$is_multi(multi)"),
-    notes=(NOTE_MULTI_NO_SEPARATOR,),
+    notes=(SharedDoc.Note.MULTI_NO_SEPARATOR,),
     documentation=N_(
         """Returns true (1) if `multi` is a multi-value with more than one element. Otherwise returns an empty string."""
     ),
@@ -1891,7 +1907,7 @@ def func_is_multi(parser, multi):
 @script_function(
     category=Category.MULTI_VALUE,
     signature=N_("$cleanmulti(name)"),
-    notes=(NOTE_NAME,),
+    notes=(SharedDoc.Note.NAME,),
     documentation=N_(
         """Removes all empty elements from the multi-value variable `name`.
 
@@ -1947,7 +1963,7 @@ def _filter_multi(parser, multi, pattern, separator, keep):
     category=Category.MULTI_VALUE,
     eval_args=False,
     signature=N_("$removemulti(multi[,pattern[,separator]])"),
-    notes=(NOTE_MULTI,),
+    notes=(SharedDoc.Note.MULTI,),
     documentation=N_(
         """Returns a copy of the multi-value `multi` with elements that match `pattern` removed.
 
@@ -1974,7 +1990,7 @@ The original variable is not changed."""
             result='a; ; c',
             description=N_("Remove the elements containing \"b\", ignoring case."),
         ),
-        ScriptExample(r'$removemulti(a|b|c,^b\$,|)', result='a|c', description=EXAMPLE_SEPARATOR),
+        ScriptExample(r'$removemulti(a|b|c,^b\$,|)', result='a|c', description=SharedDoc.Example.SEPARATOR),
     ),
     since='3.1',
 )
@@ -1987,7 +2003,7 @@ def func_removemulti(parser, multi, pattern=None, separator=MULTI_VALUED_JOINER)
     category=Category.MULTI_VALUE,
     eval_args=False,
     signature=N_("$keepmulti(multi,pattern[,separator])"),
-    notes=(NOTE_MULTI,),
+    notes=(SharedDoc.Note.MULTI,),
     documentation=N_(
         """Returns a copy of the multi-value `multi` containing only elements that match `pattern`.
 
@@ -2008,7 +2024,7 @@ The original variable is not changed."""
             result='a; ab',
             description=N_("Keep only the elements containing \"a\"."),
         ),
-        ScriptExample(r'$keepmulti(a|b|c,^b\$,|)', result='b', description=EXAMPLE_SEPARATOR),
+        ScriptExample(r'$keepmulti(a|b|c,^b\$,|)', result='b', description=SharedDoc.Example.SEPARATOR),
     ),
     since='3.1',
 )
@@ -2068,15 +2084,10 @@ def _extract(_func, _type, *args):
 @script_function(
     category=Category.INFORMATION,
     signature=N_("$min(type,x,…)"),
-    documentation=N_(
-        """Returns the smallest value from the given arguments.
-
-`type` controls how values are compared: `int`, `float`, `text` (case-sensitive), `nocase` (case-insensitive), or `auto` (default).
-`auto` tries `int`, then `float`, then `text`.
-
-`type` is required, but you can leave it empty to use `auto`.
-You can pass two or more values. Multi-value arguments are expanded automatically.
-If the values cannot be compared using the requested numeric type, or if `type` is unknown, an empty string is returned."""
+    documentation=(
+        N_("Returns the smallest value from the given arguments."),
+        SharedDoc.Paragraph.EXTRACT_TYPE,
+        SharedDoc.Paragraph.EXTRACT_ARGUMENTS,
     ),
     examples=(
         ScriptExample('$min(,2,10)', result='2'),
@@ -2091,15 +2102,10 @@ def func_min(parser, _type, x, *args):
 @script_function(
     category=Category.INFORMATION,
     signature=N_("$max(type,x,…)"),
-    documentation=N_(
-        """Returns the largest value from the given arguments.
-
-`type` controls how values are compared: `int`, `float`, `text` (case-sensitive), `nocase` (case-insensitive), or `auto` (default).
-`auto` tries `int`, then `float`, then `text`.
-
-`type` is required, but you can leave it empty to use `auto`.
-You can pass two or more values. Multi-value arguments are expanded automatically.
-If the values cannot be compared using the requested numeric type, or if `type` is unknown, an empty string is returned."""
+    documentation=(
+        N_("Returns the largest value from the given arguments."),
+        SharedDoc.Paragraph.EXTRACT_TYPE,
+        SharedDoc.Paragraph.EXTRACT_ARGUMENTS,
     ),
     examples=(
         ScriptExample('$max(,2,10)', result='10'),
