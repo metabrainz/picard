@@ -1111,6 +1111,11 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
         self._make_profile_selector_menu()
 
         self.quick_settings_menu = create_qmenu(_("&Quick settings"), icontheme.lookup('applications-system'))
+        # Custom menu rows cover the action, so the popup itself has to allow
+        # tooltips. Plugin rows use them to name the plugin.
+        self.quick_settings_menu.setEnabled(True)
+        self.quick_settings_menu.setToolTipsVisible(True)
+        self.quick_settings_menu.setAttribute(QtCore.Qt.WidgetAttribute.WA_AlwaysShowToolTips)
         self._make_quick_settings_menu()
 
         self.options_menu = self.menuBar().addMenu(_("&Options"))
@@ -2471,11 +2476,6 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
         config = get_config()
 
         menu.clear()
-        menu.setEnabled(True)
-        # Custom menu rows cover the action, so the popup itself has to allow
-        # tooltips. Plugin rows use them to name the plugin.
-        menu.setToolTipsVisible(True)
-        menu.setAttribute(QtCore.Qt.WidgetAttribute.WA_AlwaysShowToolTips)
 
         entries = active_quick_menu_entries(config)
         if entries:
