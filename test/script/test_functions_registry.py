@@ -255,10 +255,19 @@ class FunctionExamplesTest(PicardTestCase):
         examples = self._examples()
         self.assertTrue(examples)
         for name, example in examples:
+            if example.no_test:
+                continue
             with self.subTest(function=name, script=example.script):
                 result = ScriptParser().eval(example.source, Metadata())
                 if example.result is not None:
                     self.assertEqual(example.result, result)
+
+    def test_untested_examples_show_a_result(self):
+        """an example is only excluded from the tests to show a result which cannot be verified"""
+        for name, example in self._examples():
+            if example.no_test:
+                with self.subTest(function=name, script=example.script):
+                    self.assertIsNotNone(example.result)
 
     def test_examples_use_the_function_they_document(self):
         for name, example in self._examples():
@@ -274,6 +283,10 @@ class ScriptExampleTest(PicardTestCase):
     def test_only_script_is_positional(self):
         with self.assertRaises(TypeError):
             ScriptExample('$upper(a)', 'A')
+
+    def test_no_test_is_keyword_only_and_false_by_default(self):
+        self.assertFalse(ScriptExample('$upper(a)').no_test)
+        self.assertTrue(ScriptExample('$upper(a)', result='A', no_test=True).no_test)
 
     def test_is_immutable(self):
         example = ScriptExample('$upper(a)', result='A')

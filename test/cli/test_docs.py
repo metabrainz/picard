@@ -657,8 +657,13 @@ class DocsCliTest(PicardTestCase):
         self.assertEqual(0, result.returncode, result.stderr)
         fields = json.loads(result.stdout)['entries'][0]['fields']
         self.assertEqual(
-            [{'script': '$mod(34,20,6)', 'result': '2', 'description': fields['examples'][0]['description']}],
-            fields['examples'],
+            {
+                'script': '$mod(34,20,6)',
+                'result': '2',
+                'description': fields['examples'][0]['description'],
+                'no_test': False,
+            },
+            fields['examples'][0],
         )
         self.assertEqual([], fields['notes'])
         self.assertEqual([], fields['warnings'])
@@ -667,7 +672,7 @@ class DocsCliTest(PicardTestCase):
         self.assertEqual({'id': category.id, 'title': category.title}, fields['category'])
         self.assertTrue(fields['description'].startswith('Returns the remainder'))
         self.assertEqual('Category: {category}', fields['labels']['category'])
-        self.assertEqual('Example:', fields['labels']['examples'])
+        self.assertEqual('Examples:', fields['labels']['examples'])
         self.assertEqual('Since Picard {version}', fields['labels']['since'])
 
     def test_show_json_warnings(self):
@@ -689,6 +694,14 @@ class DocsCliTest(PicardTestCase):
         )
         self.assertNotIn('Since Picard', entry['fields']['description'])
         self.assertTrue(entry['body'].endswith('_Since Picard 1.3, previously as a plugin since Picard 0.13_'))
+
+    def test_show_json_untested_example(self):
+        result = _run_cli(
+            'docs', 'show', 'script-functions', '-n', '$is_video', '-f', 'json', config_file=self.config_file
+        )
+        self.assertEqual(0, result.returncode, result.stderr)
+        examples = json.loads(result.stdout)['entries'][0]['fields']['examples']
+        self.assertEqual([True], [example['no_test'] for example in examples])
 
     def test_show_machine_formats_are_utf8(self):
         """json, markdown and html are written as UTF-8, even if the output uses another encoding"""

@@ -121,6 +121,10 @@ class ScriptExample:
     ``description`` is an optional translatable text shown before the example.
     The script and its result are never translated.
 
+    ``no_test`` excludes the example from the tests, for a ``result`` which cannot be
+    verified without a context the tests don't have (e.g. a file, an album, the
+    language of the user interface). The result is still shown.
+
     Only ``script`` can be given as a positional argument, so fields can be added
     later without breaking existing code.
     """
@@ -128,6 +132,7 @@ class ScriptExample:
     script: str
     result: str | None = field(default=None, kw_only=True)
     description: str | None = field(default=None, kw_only=True)
+    no_test: bool = field(default=False, kw_only=True)
 
     @property
     def source(self) -> str:
@@ -245,6 +250,7 @@ class FunctionDocumentation(NamedTuple):
                 'script': example.script,
                 'result': example.result,
                 'description': _(example.description) if example.description else None,
+                'no_test': example.no_test,
             }
             for example in self.examples
         ]

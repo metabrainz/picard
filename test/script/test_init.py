@@ -218,7 +218,9 @@ class ScriptFunctionDocumentationTest(PicardTestCase):
         fields = parts.fields()
         self.assertEqual({'version': '3.1', 'comment': 'some comment'}, fields['since'])
         self.assertEqual(['some warning'], fields['warnings'])
-        self.assertEqual([{'script': '$somefunc()', 'result': 'x', 'description': 'described'}], fields['examples'])
+        self.assertEqual(
+            [{'script': '$somefunc()', 'result': 'x', 'description': 'described', 'no_test': False}], fields['examples']
+        )
         self.assertEqual({'id': parts.category.id, 'title': parts.category.title}, fields['category'])
         self.assertEqual(
             {'category': 'Category: {category}', 'examples': 'Example:', 'since': 'Since Picard {version}'},
