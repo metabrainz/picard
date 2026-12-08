@@ -757,38 +757,38 @@ class Plugin:
         if self.state == PluginState.DISABLED:
             raise PluginAlreadyDisabledError(self.plugin_id)
 
-        if self._module is not None and hasattr(self._module, 'disable'):
-            self._module.disable()
-        unregister_module_extensions(self.plugin_id)
-        # Drop the live menu entries. Saved quick_menu_items keys stay so the
-        # toggles return when this plugin is enabled again.
-        if self.uuid:
-            unregister_quick_menu_section(f'plugin.{self.uuid}')
+        try:
+            if self._module is not None and hasattr(self._module, 'disable'):
+                self._module.disable()
+        finally:
+            unregister_module_extensions(self.plugin_id)
 
-        # Cleanup API instance registry - find and remove by module reference
-        for name, api in list(PluginApi._instances.items()):
-            if api._plugin_module is self._module:
-                api._cancel_all_commands()
-                api._remove_qt_translator()
-                profile_groups_remove_group(api._api_config.section_name)
-                del PluginApi._instances[name]
-                # Remove from cache (entries for this module and submodules)
-                for key in list(PluginApi._module_cache):
-                    if key == name or key.startswith(name + '.'):
-                        del PluginApi._module_cache[key]
-                break
+            # Cleanup API instance registry - find and remove by module reference
+            for name, api in list(PluginApi._instances.items()):
+                if api._plugin_module is self._module:
+                    api._cancel_all_commands()
+                    api._remove_qt_translator()
+                    section_name = api._api_config.section_name
+                    unregister_quick_menu_section(section_name)
+                    profile_groups_remove_group(section_name)
+                    del PluginApi._instances[name]
+                    # Remove from cache (entries for this module and submodules)
+                    for key in list(PluginApi._module_cache):
+                        if key == name or key.startswith(name + '.'):
+                            del PluginApi._module_cache[key]
+                    break
 
-        # Clear module from sys.modules to force reload on next enable
-        if self.module_name and self.module_name in sys.modules:
-            del sys.modules[self.module_name]
-        # Also clear any submodules
-        if self.module_name:
-            module_prefix = self.module_name + '.'
-            for module_name in list(sys.modules.keys()):
-                if module_name.startswith(module_prefix):
-                    del sys.modules[module_name]
+            # Clear module from sys.modules to force reload on next enable
+            if self.module_name and self.module_name in sys.modules:
+                del sys.modules[self.module_name]
+            # Also clear any submodules
+            if self.module_name:
+                module_prefix = self.module_name + '.'
+                for module_name in list(sys.modules.keys()):
+                    if module_name.startswith(module_prefix):
+                        del sys.modules[module_name]
 
-        self.state = PluginState.DISABLED
+            self.state = PluginState.DISABLED
 
     def name(self):
         """Returns translated plugin name if possible, else plugin_id"""
