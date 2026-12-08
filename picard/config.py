@@ -1129,15 +1129,19 @@ QuickMenuEntry = namedtuple('QuickMenuEntry', ['key', 'label', 'checked', 'toolt
 
 
 def quick_menu_item_label(item: QuickMenuItem) -> str:
-    """Return the translated option title, with no plugin suffix."""
-    return _(item.title) if item.title else item.name
+    """Return the option title, with no plugin suffix."""
+    if not item.title:
+        return item.name
+    if is_plugin_profile_key(item.key):
+        return item.title
+    return _(item.title)
 
 
 def _quick_menu_plugin_name(item: QuickMenuItem) -> str:
-    """Return the translated plugin page title, or '' for a core option."""
+    """Return the plugin page title, or '' for a core option."""
     if not is_plugin_profile_key(item.key) or not item.group_title:
         return ''
-    return _(item.group_title)
+    return item.group_title
 
 
 def _quick_menu_qualified_label(title: str, plugin: str, qualifier: str) -> str:
