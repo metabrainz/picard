@@ -1254,6 +1254,34 @@ class TestPicardConfigQuickMenuItems(TestPicardConfigCommon):
         item = QuickMenuItem('enabled', 'Enabled', 'plugin.abc/enabled', '')
         self.assertEqual(quick_menu_item_label(item), 'Enabled')
 
+    def test_plugin_quick_menu_title_is_not_passed_through_picard_gettext(self):
+        def translate(message):
+            if message == 'Plugins':
+                return 'Plug-ins-FR'
+            return message
+
+        with mock.patch('picard.config._', side_effect=translate):
+            core = QuickMenuItem('enabled', 'Plugins', 'enabled', '')
+            plugin = QuickMenuItem('enabled', 'Plugins', 'plugin.abc/enabled', 'Plugins')
+            labeled = label_quick_menu_items([core, plugin])
+            self.assertEqual(
+                [label for label, _tooltip in labeled],
+                ['Plug-ins-FR', 'Plugins'],
+            )
+            self.assertEqual([tooltip for _label, tooltip in labeled], ['', 'Plugin: Plugins'])
+
+            first = QuickMenuItem('alpha', 'Enabled', 'plugin.one/alpha', 'Plugins')
+            second = QuickMenuItem('beta', 'Enabled', 'plugin.two/beta', 'Plugins')
+            labeled = label_quick_menu_items([first, second])
+            self.assertEqual(
+                [label for label, _tooltip in labeled],
+                ['Enabled (Plugins: alpha)', 'Enabled (Plugins: beta)'],
+            )
+            self.assertEqual(
+                [tooltip for _label, tooltip in labeled],
+                ['Plugin: Plugins', 'Plugin: Plugins'],
+            )
+
     def test_quick_menu_labels_suffix_only_shared_titles(self):
         core = QuickMenuItem('qm_shared', 'Shared', 'qm_shared', 'General')
         plugin_one = QuickMenuItem('enabled', 'Shared', 'plugin.one/enabled', 'Plugin One')
