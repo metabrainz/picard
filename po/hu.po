@@ -16,7 +16,7 @@ msgstr ""
 "Project-Id-Version: MusicBrainz\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
 "POT-Creation-Date: 2025-01-09 09:10+0100\n"
-"PO-Revision-Date: 2026-12-05 14:13+0000\n"
+"PO-Revision-Date: 2026-12-08 16:13+0000\n"
 "Last-Translator: BáthoryPéter <bathory86p@gmail.com>\n"
 "Language-Team: Hungarian <https://translations.metabrainz.org/projects/"
 "picard/2/app/hu/>\n"
@@ -3601,7 +3601,7 @@ msgstr ""
 
 #: picard/ui/options/dialog.py:135 picard/ui/scripteditor.py:496
 msgid "Make It So!"
-msgstr "Akkor rajta!"
+msgstr "Legyen így!"
 
 #: picard/ui/scripteditor.py:568
 msgid "&Import a script file"
