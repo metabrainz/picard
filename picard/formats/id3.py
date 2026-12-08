@@ -815,12 +815,14 @@ class ID3File(File):
             tags.delall('COMM:' + desc)
             tags.add(id3.COMM(encoding=Id3Encoding.LATIN1, desc=desc, lang='eng', text=[v + '\x00' for v in values]))
         else:
+            self._remove_comment_tag(tags, name)
             tags.add(id3.COMM(encoding=encoding, desc=desc, lang=lang, text=values))
 
     def _save_lyrics_tag(self, tags, name, values, config_params):
         """Save lyrics tag to ID3 frames."""
         encoding = config_params['encoding']
         (lang, desc) = parse_lang_desc_tag(name)
+        self._remove_lyrics_tag(tags, name)
         for value in values:
             tags.add(id3.USLT(encoding=encoding, lang=lang, desc=desc, text=value))
 
@@ -828,6 +830,7 @@ class ID3File(File):
         """Save synchronized lyrics tag to ID3 frames."""
         encoding = config_params['encoding']
         (lang, desc) = parse_lang_desc_tag(name)
+        self._remove_synced_lyrics_tag(tags, name)
         for value in values:
             sylt_lyrics = self._parse_lrc_text(value)
             # If the text does not contain any timestamps, the tag is not added
@@ -1050,21 +1053,26 @@ class ID3File(File):
         """Remove comment tag from ID3 frames."""
         (lang, desc) = parse_lang_desc_tag(name, default_language='eng')
         for key, frame in list(tags.items()):
-            if frame.FrameID == 'COMM' and frame.desc == desc and frame.lang == lang:
+            if frame.FrameID == 'COMM' and frame.desc == desc and frame.lang.lower() == lang.lower():
                 del tags[key]
 
     def _remove_lyrics_tag(self, tags, name):
         """Remove lyrics tag from ID3 frames."""
         (lang, desc) = parse_lang_desc_tag(name)
         for key, frame in list(tags.items()):
-            if frame.FrameID == 'USLT' and frame.desc == desc and frame.lang == lang:
+            if frame.FrameID == 'USLT' and frame.desc == desc and frame.lang.lower() == lang.lower():
                 del tags[key]
 
     def _remove_synced_lyrics_tag(self, tags, name):
         """Remove synchronized lyrics tag from ID3 frames."""
         (lang, desc) = parse_lang_desc_tag(name)
         for key, frame in list(tags.items()):
-            if frame.FrameID == 'SYLT' and frame.desc == desc and frame.lang == lang and frame.type == 1:
+            if (
+                frame.FrameID == 'SYLT'
+                and frame.desc == desc
+                and frame.lang.lower() == lang.lower()
+                and frame.type == 1
+            ):
                 del tags[key]
 
     def _remove_rtipl_role_tag(self, tags, name):

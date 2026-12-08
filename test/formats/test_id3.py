@@ -221,6 +221,51 @@ class CommonId3Tests:
             self.assertNotIn('comment::bar', new_metadata)
             self.assertNotIn('comment:XXX:withlang', new_metadata)
 
+        def _write_raw_frame(self, frame):
+            f = mutagen.File(self.filename)
+            if f.tags is None:
+                f.add_tags()
+            f.tags.delall(frame.FrameID)
+            f.tags.add(frame)
+            f.save()
+
+        def _raw_frames(self, frame_id):
+            return mutagen.File(self.filename).tags.getall(frame_id)
+
+        @skipUnlessTestfile
+        def test_comment_with_upper_case_language_delete(self):
+            self._write_raw_frame(mutagen.id3.COMM(encoding=3, lang='ENG', desc='', text=['old']))
+            metadata = load_metadata(self.format_registry, self.filename)
+            del metadata['comment']
+            save_metadata(self.format_registry, self.filename, metadata)
+            self.assertEqual([], self._raw_frames('COMM'))
+
+        @skipUnlessTestfile
+        def test_comment_with_upper_case_language_edit(self):
+            self._write_raw_frame(mutagen.id3.COMM(encoding=3, lang='ENG', desc='', text=['old']))
+            metadata = load_metadata(self.format_registry, self.filename)
+            metadata['comment'] = 'new'
+            loaded_metadata = save_and_load_metadata(self.format_registry, self.filename, metadata)
+            self.assertEqual(['new'], loaded_metadata.getall('comment'))
+            self.assertEqual(1, len(self._raw_frames('COMM')))
+
+        @skipUnlessTestfile
+        def test_lyrics_with_upper_case_language_delete(self):
+            self._write_raw_frame(mutagen.id3.USLT(encoding=3, lang='XXX', desc='', text='old'))
+            metadata = load_metadata(self.format_registry, self.filename)
+            del metadata['lyrics']
+            save_metadata(self.format_registry, self.filename, metadata)
+            self.assertEqual([], self._raw_frames('USLT'))
+
+        @skipUnlessTestfile
+        def test_lyrics_with_upper_case_language_edit(self):
+            self._write_raw_frame(mutagen.id3.USLT(encoding=3, lang='XXX', desc='', text='old'))
+            metadata = load_metadata(self.format_registry, self.filename)
+            metadata['lyrics'] = 'new'
+            loaded_metadata = save_and_load_metadata(self.format_registry, self.filename, metadata)
+            self.assertEqual(['new'], loaded_metadata.getall('lyrics'))
+            self.assertEqual(1, len(self._raw_frames('USLT')))
+
         @skipUnlessTestfile
         def test_id3v23_simple_tags(self):
             config.setting['write_id3v23'] = True
