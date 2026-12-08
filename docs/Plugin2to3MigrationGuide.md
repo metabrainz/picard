@@ -720,6 +720,8 @@ def enable(api):
     api.register_options_page(MyOptionsPage)
 ```
 
+Boolean options registered for that page are offered in **Options → Quick Settings** while the plugin is enabled. With the default options-page restore behavior, every boolean option in the plugin's config section is included, not only the names listed in `OPTIONS`. A boolean that is only an internal flag will show up in the picker. Keep those flags in `plugin_persist`, or list the user-facing options in `OPTIONS` and set `restore=True` on them so the section-wide set is not used. Details are in the Quick settings section of [API.md](PLUGINSV3/API.md).
+
 ### Pattern 4: Script Function
 
 **V2**:
