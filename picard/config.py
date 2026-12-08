@@ -1075,6 +1075,9 @@ def register_quick_menu_item(
             'parent': group_parent,
             'options': [],
         }
+    # Keep the first title. Registering the same key again does not replace
+    # it, so a renamed option is picked up only after this section was
+    # unregistered (disable, then enable).
     if any(item.key == key for item in _quick_menu_items[group_name]['options']):
         return
     _quick_menu_items[group_name]['options'].append(QuickMenuItem(option.name, title, key, group_title))
@@ -1093,9 +1096,12 @@ def unregister_quick_menu_section(section: str) -> None:
     for group in _quick_menu_items.values():
         group['options'] = [item for item in group['options'] if not item.key.startswith(prefix)]
 
-    # Remove groups that no longer have options, then parents that lost their
-    # children (the synthetic Plugins group). A group that is still a parent
-    # is kept until the following pass.
+    # Drop groups that no longer have options, then parents that lost their
+    # children. This removes any empty group that is not still a parent, not
+    # only plugin groups. Core groups stay because this function never strips
+    # the 'setting' section, so those groups are not emptied here. A group
+    # that is still a parent (the synthetic Plugins group) is kept until the
+    # following pass.
     removed = True
     while removed:
         removed = False
