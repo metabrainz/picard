@@ -95,6 +95,20 @@ class SharedDoc:
             'a semicolon followed by a space, "; ", to make a proper multi-value.'
         )
 
+    class Warning:
+        """Cautions shown after the documentation, passed as ``warnings``."""
+
+        WHITESPACE = N_(
+            "Formatting the code using characters such as spaces, tabs or newlines can affect the result of the function."
+        )
+        STRFTIME_PORTABILITY = N_(
+            "Platform-specific formatting codes should be avoided to help ensure the "
+            "portability of scripts across the different platforms. These codes include: "
+            "remove zero-padding (e.g. `%-d` and `%-m` on Linux or macOS, and their "
+            "equivalent `%#d` and `%#m` on Windows); element length specifiers (e.g. "
+            "`%3Y`); and hanging '%' at the end of the format string."
+        )
+
     class Example:
         """Descriptions shared by the examples, used in ``ScriptExample``."""
 
@@ -136,13 +150,6 @@ class SharedDoc:
             "If any argument is not a valid integer, or if you divide by zero, an empty string is returned."
         )
         FILE_NAMING_ONLY = N_("**Only works in File Naming scripts.**")
-        STRFTIME_PORTABILITY = N_(
-            "Note: Platform-specific formatting codes should be avoided to help ensure the\n"
-            "portability of scripts across the different platforms. These codes include:\n"
-            "remove zero-padding (e.g. `%-d` and `%-m` on Linux or macOS, and their\n"
-            "equivalent `%#d` and `%#m` on Windows); element length specifiers (e.g.\n"
-            "`%3Y`); and hanging '%' at the end of the format string."
-        )
         PREFIX_MATCHING = N_(
             "Matching is case-sensitive.\n"
             'If no prefixes are given, "A" and "The" are used by default.\n'
@@ -194,6 +201,7 @@ In addition to returning a value, `then` and `else` can also run other functions
         ScriptExample('$if(,b,c)', result='c'),
         ScriptExample('$if(,b)', result=''),
     ),
+    warnings=(SharedDoc.Warning.WHITESPACE,),
 )
 def func_if(parser, _if, _then, _else=None):
     if _if.eval(parser):
@@ -211,6 +219,7 @@ def func_if(parser, _if, _then, _else=None):
         "Returns the first argument that is not empty. If all arguments are empty, returns an empty string."
     ),
     examples=(ScriptExample('$if2(,,a,b)', result='a'),),
+    warnings=(SharedDoc.Warning.WHITESPACE,),
 )
 def func_if2(parser, *args):
     for arg in args:
@@ -377,6 +386,7 @@ def func_replacemulti(parser, multi, search, replace, separator=MULTI_VALUED_JOI
     category=Category.CONDITIONAL,
     signature=N_("$in(text,substring)"),
     documentation=N_("Returns true (1) if `text` contains `substring`, otherwise returns an empty string."),
+    warnings=(SharedDoc.Warning.WHITESPACE,),
 )
 def func_in(parser, text, needle):
     if needle in text:
@@ -401,6 +411,7 @@ The comparison is case-sensitive."""
         ScriptExample('$inmulti(a|b|c,b,|)', result='1', description=SharedDoc.Example.SEPARATOR),
     ),
     since='1.0',
+    warnings=(SharedDoc.Warning.WHITESPACE,),
 )
 def func_inmulti(parser, haystack, needle, separator=MULTI_VALUED_JOINER):
     """Searches for ``needle`` in ``haystack``, supporting a list variable for
@@ -827,6 +838,7 @@ def func_mul(parser, x, y, *args):
         ScriptExample('$or(,0)', result='1'),
         ScriptExample('$or(,)', result=''),
     ),
+    warnings=(SharedDoc.Warning.WHITESPACE,),
 )
 def func_or(parser, x, y, *args):
     if _compute_logic(any, x, y, *args):
@@ -846,6 +858,7 @@ def func_or(parser, x, y, *args):
         ScriptExample('$and(a,0)', result='1'),
         ScriptExample('$and(a,)', result=''),
     ),
+    warnings=(SharedDoc.Warning.WHITESPACE,),
 )
 def func_and(parser, x, y, *args):
     if _compute_logic(all, x, y, *args):
@@ -862,6 +875,7 @@ def func_and(parser, x, y, *args):
         ScriptExample('$not(0)', result='', description=N_('Only an empty value is false: `0` is not empty.')),
         ScriptExample('$not(%a%)', result='1', description=N_('A variable which is not set is empty.')),
     ),
+    warnings=(SharedDoc.Warning.WHITESPACE,),
 )
 def func_not(parser, x):
     if not x:
@@ -878,6 +892,7 @@ def func_not(parser, x):
         ScriptExample('$eq(a,a)', result='1'),
         ScriptExample('$eq(a,A)', result='', description=N_('The comparison is case-sensitive.')),
     ),
+    warnings=(SharedDoc.Warning.WHITESPACE,),
 )
 def func_eq(parser, x, y):
     if x == y:
@@ -894,6 +909,7 @@ def func_eq(parser, x, y):
         ScriptExample('$ne(a,A)', result='1', description=N_('The comparison is case-sensitive.')),
         ScriptExample('$ne(a,a)', result=''),
     ),
+    warnings=(SharedDoc.Warning.WHITESPACE,),
 )
 def func_ne(parser, x, y):
     if x != y:
@@ -1182,6 +1198,7 @@ def func_firstwords(parser, text, length):
     signature=N_("$startswith(text,prefix)"),
     documentation=N_("""Returns true (1) if `text` starts with `prefix`. Otherwise returns an empty string."""),
     since='1.4',
+    warnings=(SharedDoc.Warning.WHITESPACE,),
 )
 def func_startswith(parser, text, prefix):
     if text.startswith(prefix):
@@ -1194,6 +1211,7 @@ def func_startswith(parser, text, prefix):
     signature=N_("$endswith(text,suffix)"),
     documentation=N_("""Returns true (1) if `text` ends with `suffix`. Otherwise returns an empty string."""),
     since='1.4',
+    warnings=(SharedDoc.Warning.WHITESPACE,),
 )
 def func_endswith(parser, text, suffix):
     if text.endswith(suffix):
@@ -1296,6 +1314,7 @@ def _delete_prefix(parser, text, *prefixes):
         ScriptExample('$eq_any(a,b,a)', result='1'),
         ScriptExample('$eq_any(a,b,c)', result=''),
     ),
+    warnings=(SharedDoc.Warning.WHITESPACE,),
 )
 def func_eq_any(parser, x, *args):
     # Inspired by the eq2 plugin by Brian Schweitzer.
@@ -1314,6 +1333,7 @@ def func_eq_any(parser, x, *args):
         ScriptExample('$ne_all(a,b,c)', result='1'),
         ScriptExample('$ne_all(a,b,a)', result=''),
     ),
+    warnings=(SharedDoc.Warning.WHITESPACE,),
 )
 def func_ne_all(parser, x, *args):
     # Inspired by the ne2 plugin by Brian Schweitzer.
@@ -1334,6 +1354,7 @@ def func_ne_all(parser, x, *args):
         ScriptExample('$eq_all(a,a,a)', result='1'),
         ScriptExample('$eq_all(a,a,b)', result=''),
     ),
+    warnings=(SharedDoc.Warning.WHITESPACE,),
 )
 def func_eq_all(parser, x, *args):
     for i in args:
@@ -1356,6 +1377,7 @@ def func_eq_all(parser, x, *args):
         ScriptExample('$ne_any(a,a,b)', result='1'),
         ScriptExample('$ne_any(a,a,a)', result=''),
     ),
+    warnings=(SharedDoc.Warning.WHITESPACE,),
 )
 def func_ne_any(parser, x, *args):
     return func_not(parser, func_eq_all(parser, x, *args))
@@ -1416,7 +1438,7 @@ def func_is_video(parser):
 Positions start at 0. If `needle` is not found, an empty string is returned.
 If `needle` is empty, 0 is returned.
 
-Note: before Picard 2.3.2, this function returned "-1" when `needle` was not found."""
+Before Picard 2.3.2, this function returned "-1" when `needle` was not found."""
     ),
     examples=(
         ScriptExample('$find(abcd,c)', result='2'),
@@ -1644,7 +1666,6 @@ If `format` is given, it uses Python `strftime` [format codes](https://strftime.
 If `format` is missing or empty, the default format `%Y-%m-%d %H:%M:%S` is used.
 In a script, each `%` of `format` must be escaped as `\\%`, otherwise it is read as the start of a variable (e.g. `\\%Y-\\%m-\\%d`)."""
         ),
-        SharedDoc.Paragraph.STRFTIME_PORTABILITY,
     ),
     examples=(
         ScriptExample(
@@ -1653,6 +1674,7 @@ In a script, each `%` of `format` must be escaped as `\\%`, otherwise it is read
         ),
     ),
     since='2.3',
+    warnings=(SharedDoc.Warning.STRFTIME_PORTABILITY,),
 )
 def func_datetime(parser, format=None):
     # Handle case where format evaluates to ''
@@ -1854,7 +1876,6 @@ In a script, each `%` of `format` must be escaped as `\\%`, otherwise it is read
 
 If the date or format is invalid, an empty string is returned."""
         ),
-        SharedDoc.Paragraph.STRFTIME_PORTABILITY,
     ),
     examples=(
         ScriptExample(
@@ -1869,6 +1890,7 @@ If the date or format is invalid, an empty string is returned."""
         ),
     ),
     since='2.7',
+    warnings=(SharedDoc.Warning.STRFTIME_PORTABILITY,),
 )
 def func_dateformat(parser, date_to_parse, date_format=None, date_order='ymd'):
     # Handle case where format evaluates to ''

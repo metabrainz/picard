@@ -101,7 +101,6 @@ class FunctionSignatureTest(PicardTestCase):
             'NO_VALUES_FALSE': ('eq_any', 'ne_any'),
             'NO_VALUES_TRUE': ('eq_all', 'ne_all'),
             'PREFIX_MATCHING': ('delprefix', 'swapprefix'),
-            'STRFTIME_PORTABILITY': ('datetime', 'dateformat'),
             'TWO_OR_MORE_ARGUMENTS': ('and', 'or'),
             'WHITESPACE': ('strip', 'trim'),
         }
@@ -136,6 +135,22 @@ class FunctionSignatureTest(PicardTestCase):
             users = {name for name, item in items.items() if note in item.notes}
             with self.subTest(note=attribute):
                 self.assertGreater(len(users), 0)
+
+    def test_shared_warnings(self):
+        shared = {
+            'STRFTIME_PORTABILITY': ('datetime', 'dateformat'),
+            'WHITESPACE': (
+                'and endswith eq eq_all eq_any if if2 in inmulti ne ne_all ne_any not or startswith'.split()
+            ),
+        }
+        warnings = self._shared_texts(SharedDoc.Warning)
+        # A new warning has to be listed here
+        self.assertEqual(set(shared), set(warnings))
+        items = dict(self._functions())
+        for attribute, names in shared.items():
+            users = {name for name, item in items.items() if warnings[attribute] in item.warnings}
+            with self.subTest(warning=attribute):
+                self.assertEqual(set(names), users)
 
     def test_signature_name_matches_function_name(self):
         for name, item in self._functions():

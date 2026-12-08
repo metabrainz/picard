@@ -661,10 +661,22 @@ class DocsCliTest(PicardTestCase):
             fields['examples'],
         )
         self.assertEqual([], fields['notes'])
+        self.assertEqual([], fields['warnings'])
         self.assertIsNone(fields['since'])
         category = _core_category('mod').category
         self.assertEqual({'id': category.id, 'title': category.title}, fields['category'])
         self.assertTrue(fields['description'].startswith('Returns the remainder'))
+        self.assertEqual('Category: {category}', fields['labels']['category'])
+        self.assertEqual('Example:', fields['labels']['examples'])
+        self.assertEqual('Since Picard {version}', fields['labels']['since'])
+
+    def test_show_json_warnings(self):
+        result = _run_cli('docs', 'show', 'script-functions', '-n', '$if', '-f', 'json', config_file=self.config_file)
+        self.assertEqual(0, result.returncode, result.stderr)
+        entry = json.loads(result.stdout)['entries'][0]
+        self.assertEqual(1, len(entry['fields']['warnings']))
+        self.assertNotIn('Warning:', entry['fields']['warnings'][0])
+        self.assertIn('Warning: ' + entry['fields']['warnings'][0], entry['body'])
 
     def test_show_json_since(self):
         result = _run_cli(
