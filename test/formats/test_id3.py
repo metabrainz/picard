@@ -410,6 +410,66 @@ class CommonId3Tests:
             self.assertEqual([f.lang for f in tags.getall('USLT')], ['XXX'])
 
         @skipUnlessTestfile
+        def test_default_language_case_variants_keep_all_values(self):
+            # Frames differing only in the case of the default language load as
+            # several values of the same tag. None of them must get lost on save.
+            self._add_raw_frames(
+                mutagen.id3.COMM(encoding=3, lang='ENG', desc='', text=['comment 1']),
+                mutagen.id3.COMM(encoding=3, lang='eng', desc='', text=['comment 2']),
+                mutagen.id3.USLT(encoding=3, lang='XXX', desc='', text='lyrics 1'),
+                mutagen.id3.USLT(encoding=3, lang='xxx', desc='', text='lyrics 2'),
+                mutagen.id3.SYLT(encoding=3, lang='XXX', format=2, type=1, desc='', text=[('sync 1', 0)]),
+                mutagen.id3.SYLT(encoding=3, lang='xxx', format=2, type=1, desc='', text=[('sync 2', 0)]),
+            )
+            metadata = load_metadata(self.format_registry, self.filename)
+            self.assertEqual(len(metadata.getall('comment')), 2)
+            self.assertEqual(len(metadata.getall('lyrics')), 2)
+            self.assertEqual(len(metadata.getall('syncedlyrics')), 2)
+            new_metadata = save_and_load_metadata(self.format_registry, self.filename, metadata)
+
+            self.assertEqual(new_metadata.getall('comment'), metadata.getall('comment'))
+            self.assertEqual(new_metadata.getall('lyrics'), metadata.getall('lyrics'))
+            self.assertEqual(new_metadata.getall('syncedlyrics'), metadata.getall('syncedlyrics'))
+
+        @skipUnlessTestfile
+        def test_default_language_more_values_than_frames(self):
+            # Values without a frame to replace use the language of the tag.
+            self._add_raw_frames(
+                mutagen.id3.USLT(encoding=3, lang='XXX', desc='', text='lyrics 1'),
+                mutagen.id3.SYLT(encoding=3, lang='XXX', format=2, type=1, desc='', text=[('sync 1', 0)]),
+            )
+            metadata = load_metadata(self.format_registry, self.filename)
+            metadata['lyrics'] = ['lyrics 1', 'lyrics 2']
+            metadata['syncedlyrics'] = ['[00:00.000]sync 1', '[00:01.000]sync 2']
+            new_metadata = save_and_load_metadata(self.format_registry, self.filename, metadata)
+
+            self.assertEqual(new_metadata.getall('lyrics'), ['lyrics 1', 'lyrics 2'])
+            self.assertEqual(len(new_metadata.getall('syncedlyrics')), 2)
+            tags = load_raw(self.filename).tags
+            self.assertEqual([f.lang for f in tags.getall('USLT')], ['XXX', 'xxx'])
+            self.assertEqual([f.lang for f in tags.getall('SYLT')], ['XXX', 'xxx'])
+
+        @skipUnlessTestfile
+        def test_default_language_fewer_values_than_frames(self):
+            # Frames left without a value are removed.
+            self._add_raw_frames(
+                mutagen.id3.USLT(encoding=3, lang='XXX', desc='', text='lyrics 1'),
+                mutagen.id3.USLT(encoding=3, lang='xxx', desc='', text='lyrics 2'),
+                mutagen.id3.SYLT(encoding=3, lang='XXX', format=2, type=1, desc='', text=[('sync 1', 0)]),
+                mutagen.id3.SYLT(encoding=3, lang='xxx', format=2, type=1, desc='', text=[('sync 2', 0)]),
+            )
+            metadata = load_metadata(self.format_registry, self.filename)
+            metadata['lyrics'] = 'only lyrics'
+            metadata['syncedlyrics'] = '[00:00.000]only sync'
+            new_metadata = save_and_load_metadata(self.format_registry, self.filename, metadata)
+
+            self.assertEqual(new_metadata.getall('lyrics'), ['only lyrics'])
+            self.assertEqual(len(new_metadata.getall('syncedlyrics')), 1)
+            tags = load_raw(self.filename).tags
+            self.assertEqual([f.lang for f in tags.getall('USLT')], ['XXX'])
+            self.assertEqual([f.lang for f in tags.getall('SYLT')], ['XXX'])
+
+        @skipUnlessTestfile
         def test_id3v23_simple_tags(self):
             config.setting['write_id3v23'] = True
             metadata = Metadata(self.tags)

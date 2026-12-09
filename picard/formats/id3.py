@@ -163,14 +163,17 @@ def _lang_desc_frame_keys(tags, frame_id, lang, desc, default_language='xxx'):
     ]
 
 
-def _replaced_frame_lang(tags, keys, lang):
-    """Return the language to use for a frame replacing the frames in ``keys``.
+def _replacement_langs(tags, keys, lang, count):
+    """Return the languages for ``count`` frames replacing the frames in ``keys``.
 
     A default language tag name matches the frames in any case, so the
-    language of the first frame being replaced is kept, instead of rewriting
-    e.g. 'ENG' as 'eng' each time the file is saved.
+    languages of the frames being replaced are reused in order, instead of
+    rewriting e.g. 'ENG' as 'eng' each time the file is saved. Frames only
+    differing in the case of the language would otherwise collide and all but
+    one of the values would get lost. Missing entries use ``lang``.
     """
-    return tags[keys[0]].lang if keys else lang
+    langs = [tags[key].lang for key in keys][:count]
+    return langs + [lang] * (count - len(langs))
 
 
 class ID3File(File):
@@ -846,7 +849,7 @@ class ID3File(File):
             tags.add(id3.COMM(encoding=Id3Encoding.LATIN1, desc=desc, lang='eng', text=[v + '\x00' for v in values]))
         else:
             keys = _lang_desc_frame_keys(tags, 'COMM', lang, desc, default_language='eng')
-            lang = _replaced_frame_lang(tags, keys, lang)
+            (lang,) = _replacement_langs(tags, keys, lang, 1)
             for key in keys:
                 del tags[key]
             tags.add(id3.COMM(encoding=encoding, desc=desc, lang=lang, text=values))
@@ -856,25 +859,26 @@ class ID3File(File):
         encoding = config_params['encoding']
         (lang, desc) = parse_lang_desc_tag(name)
         keys = _lang_desc_frame_keys(tags, 'USLT', lang, desc)
-        lang = _replaced_frame_lang(tags, keys, lang)
+        langs = _replacement_langs(tags, keys, lang, len(values))
         for key in keys:
             del tags[key]
-        for value in values:
-            tags.add(id3.USLT(encoding=encoding, lang=lang, desc=desc, text=value))
+        for value_lang, value in zip(langs, values, strict=True):
+            tags.add(id3.USLT(encoding=encoding, lang=value_lang, desc=desc, text=value))
 
     def _save_synced_lyrics_tag(self, tags, name, values, config_params):
         """Save synchronized lyrics tag to ID3 frames."""
         encoding = config_params['encoding']
         (lang, desc) = parse_lang_desc_tag(name)
-        for value in values:
-            sylt_lyrics = self._parse_lrc_text(value)
-            # If the text does not contain any timestamps, the tag is not added
-            if sylt_lyrics:
-                keys = [key for key in _lang_desc_frame_keys(tags, 'SYLT', lang, desc) if tags[key].type == 1]
-                sylt_lang = _replaced_frame_lang(tags, keys, lang)
-                for key in keys:
-                    del tags[key]
-                tags.add(id3.SYLT(encoding=encoding, lang=sylt_lang, format=2, type=1, desc=desc, text=sylt_lyrics))
+        # If the text does not contain any timestamps, the tag is not added
+        all_sylt_lyrics = [sylt_lyrics for value in values if (sylt_lyrics := self._parse_lrc_text(value))]
+        if not all_sylt_lyrics:
+            return
+        keys = [key for key in _lang_desc_frame_keys(tags, 'SYLT', lang, desc) if tags[key].type == 1]
+        langs = _replacement_langs(tags, keys, lang, len(all_sylt_lyrics))
+        for key in keys:
+            del tags[key]
+        for sylt_lang, sylt_lyrics in zip(langs, all_sylt_lyrics, strict=True):
+            tags.add(id3.SYLT(encoding=encoding, lang=sylt_lang, format=2, type=1, desc=desc, text=sylt_lyrics))
 
     def _save_musicbrainz_recording_id_tag(self, tags, name, values, config_params):
         """Save MusicBrainz recording ID to UFID frame."""
