@@ -143,6 +143,25 @@ def _remove_people_with_role(tags, frames, role):
                     frame.people.remove(people)
 
 
+def _lang_desc_frame_keys(tags, frame_id, lang, desc, default_language='xxx'):
+    """Return the keys of the frames a ``name:lang:desc`` tag refers to.
+
+    When loading, create_lang_desc_tag() leaves out a language equal to the
+    default language in any case, so e.g. COMM frames with language 'ENG' and
+    'eng' both load as 'comment'. Such a tag name has to match the default
+    language in any case as well, otherwise those frames can never be
+    replaced or removed (PICARD-3440).
+    """
+    any_case = lang.lower() == default_language
+    return [
+        key
+        for key, frame in tags.items()
+        if frame.FrameID == frame_id
+        and frame.desc == desc
+        and (frame.lang == lang or (any_case and frame.lang.lower() == default_language))
+    ]
+
+
 class ID3File(File):
     """Generic ID3-based file."""
 
@@ -815,12 +834,16 @@ class ID3File(File):
             tags.delall('COMM:' + desc)
             tags.add(id3.COMM(encoding=Id3Encoding.LATIN1, desc=desc, lang='eng', text=[v + '\x00' for v in values]))
         else:
+            for key in _lang_desc_frame_keys(tags, 'COMM', lang, desc, default_language='eng'):
+                del tags[key]
             tags.add(id3.COMM(encoding=encoding, desc=desc, lang=lang, text=values))
 
     def _save_lyrics_tag(self, tags, name, values, config_params):
         """Save lyrics tag to ID3 frames."""
         encoding = config_params['encoding']
         (lang, desc) = parse_lang_desc_tag(name)
+        for key in _lang_desc_frame_keys(tags, 'USLT', lang, desc):
+            del tags[key]
         for value in values:
             tags.add(id3.USLT(encoding=encoding, lang=lang, desc=desc, text=value))
 
@@ -832,6 +855,9 @@ class ID3File(File):
             sylt_lyrics = self._parse_lrc_text(value)
             # If the text does not contain any timestamps, the tag is not added
             if sylt_lyrics:
+                for key in _lang_desc_frame_keys(tags, 'SYLT', lang, desc):
+                    if tags[key].type == 1:
+                        del tags[key]
                 tags.add(id3.SYLT(encoding=encoding, lang=lang, format=2, type=1, desc=desc, text=sylt_lyrics))
 
     def _save_musicbrainz_recording_id_tag(self, tags, name, values, config_params):
@@ -1049,22 +1075,20 @@ class ID3File(File):
     def _remove_comment_tag(self, tags, name):
         """Remove comment tag from ID3 frames."""
         (lang, desc) = parse_lang_desc_tag(name, default_language='eng')
-        for key, frame in list(tags.items()):
-            if frame.FrameID == 'COMM' and frame.desc == desc and frame.lang == lang:
-                del tags[key]
+        for key in _lang_desc_frame_keys(tags, 'COMM', lang, desc, default_language='eng'):
+            del tags[key]
 
     def _remove_lyrics_tag(self, tags, name):
         """Remove lyrics tag from ID3 frames."""
         (lang, desc) = parse_lang_desc_tag(name)
-        for key, frame in list(tags.items()):
-            if frame.FrameID == 'USLT' and frame.desc == desc and frame.lang == lang:
-                del tags[key]
+        for key in _lang_desc_frame_keys(tags, 'USLT', lang, desc):
+            del tags[key]
 
     def _remove_synced_lyrics_tag(self, tags, name):
         """Remove synchronized lyrics tag from ID3 frames."""
         (lang, desc) = parse_lang_desc_tag(name)
-        for key, frame in list(tags.items()):
-            if frame.FrameID == 'SYLT' and frame.desc == desc and frame.lang == lang and frame.type == 1:
+        for key in _lang_desc_frame_keys(tags, 'SYLT', lang, desc):
+            if tags[key].type == 1:
                 del tags[key]
 
     def _remove_rtipl_role_tag(self, tags, name):
