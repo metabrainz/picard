@@ -221,6 +221,76 @@ class CommonId3Tests:
             self.assertNotIn('comment::bar', new_metadata)
             self.assertNotIn('comment:XXX:withlang', new_metadata)
 
+        def _add_raw_frames(self, *frames):
+            raw_metadata = load_raw(self.filename)
+            if raw_metadata.tags is None:
+                raw_metadata.add_tags()
+            for frame in frames:
+                raw_metadata.tags.add(frame)
+            raw_metadata.save()
+
+        @skipUnlessTestfile
+        def test_comment_delete_default_language_any_case(self):
+            # 'ENG' loads as the default language, so deleting the
+            # tag must remove the frame as well.
+            self._add_raw_frames(
+                mutagen.id3.COMM(encoding=3, lang='ENG', desc='', text=['Foo']),
+                mutagen.id3.COMM(encoding=3, lang='Eng', desc='MusicMatch_Preference', text=['Bar']),
+            )
+            metadata = load_metadata(self.format_registry, self.filename)
+            self.assertEqual(metadata['comment'], 'Foo')
+            self.assertEqual(metadata['comment::MusicMatch_Preference'], 'Bar')
+            del metadata['comment']
+            del metadata['comment::MusicMatch_Preference']
+            new_metadata = save_and_load_metadata(self.format_registry, self.filename, metadata)
+
+            self.assertNotIn('comment', new_metadata)
+            self.assertNotIn('comment::MusicMatch_Preference', new_metadata)
+            self.assertEqual(load_raw(self.filename).tags.getall('COMM'), [])
+
+        @skipUnlessTestfile
+        def test_comment_edit_default_language_any_case(self):
+            # changing the value must replace the 'ENG' frame,
+            # not add a second 'eng' frame.
+            self._add_raw_frames(mutagen.id3.COMM(encoding=3, lang='ENG', desc='foo', text=['old']))
+            metadata = load_metadata(self.format_registry, self.filename)
+            metadata['comment::foo'] = 'new'
+            new_metadata = save_and_load_metadata(self.format_registry, self.filename, metadata)
+
+            self.assertEqual(new_metadata.getall('comment::foo'), ['new'])
+
+        @skipUnlessTestfile
+        def test_comment_delete_other_language_keeps_case(self):
+            # Only the default language matches in any case.
+            self._add_raw_frames(
+                mutagen.id3.COMM(encoding=3, lang='SPA', desc='', text=['upper']),
+                mutagen.id3.COMM(encoding=3, lang='spa', desc='', text=['lower']),
+            )
+            metadata = load_metadata(self.format_registry, self.filename)
+            del metadata['comment:SPA']
+            new_metadata = save_and_load_metadata(self.format_registry, self.filename, metadata)
+
+            self.assertNotIn('comment:SPA', new_metadata)
+            self.assertEqual(new_metadata['comment:spa'], 'lower')
+
+        @skipUnlessTestfile
+        def test_lyrics_delete_default_language_any_case(self):
+            # lyrics in 'XXX' load as the default language.
+            self._add_raw_frames(
+                mutagen.id3.USLT(encoding=3, lang='XXX', desc='', text='Lyrics'),
+                mutagen.id3.USLT(encoding=3, lang='Xxx', desc='foo', text='More lyrics'),
+            )
+            metadata = load_metadata(self.format_registry, self.filename)
+            self.assertEqual(metadata['lyrics'], 'Lyrics')
+            self.assertEqual(metadata['lyrics::foo'], 'More lyrics')
+            del metadata['lyrics']
+            del metadata['lyrics::foo']
+            new_metadata = save_and_load_metadata(self.format_registry, self.filename, metadata)
+
+            self.assertNotIn('lyrics', new_metadata)
+            self.assertNotIn('lyrics::foo', new_metadata)
+            self.assertEqual(load_raw(self.filename).tags.getall('USLT'), [])
+
         @skipUnlessTestfile
         def test_id3v23_simple_tags(self):
             config.setting['write_id3v23'] = True
