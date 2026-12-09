@@ -292,6 +292,91 @@ class CommonId3Tests:
             self.assertEqual(load_raw(self.filename).tags.getall('USLT'), [])
 
         @skipUnlessTestfile
+        def test_lyrics_edit_default_language_any_case(self):
+            self._add_raw_frames(mutagen.id3.USLT(encoding=3, lang='XXX', desc='foo', text='old'))
+            metadata = load_metadata(self.format_registry, self.filename)
+            metadata['lyrics::foo'] = 'new'
+            new_metadata = save_and_load_metadata(self.format_registry, self.filename, metadata)
+
+            self.assertEqual(new_metadata.getall('lyrics::foo'), ['new'])
+            self.assertEqual(len(load_raw(self.filename).tags.getall('USLT')), 1)
+
+        @skipUnlessTestfile
+        def test_comment_edit_default_language_any_case_plain_tag(self):
+            # the plain 'comment' tag must replace the 'ENG' frame.
+            self._add_raw_frames(mutagen.id3.COMM(encoding=3, lang='ENG', desc='', text=['old']))
+            metadata = load_metadata(self.format_registry, self.filename)
+            metadata['comment'] = 'new'
+            new_metadata = save_and_load_metadata(self.format_registry, self.filename, metadata)
+
+            self.assertEqual(new_metadata.getall('comment'), ['new'])
+            self.assertEqual(len(load_raw(self.filename).tags.getall('COMM')), 1)
+
+        @skipUnlessTestfile
+        def test_lyrics_edit_default_language_any_case_plain_tag(self):
+            # the plain 'lyrics' tag must replace the 'XXX' frame.
+            self._add_raw_frames(mutagen.id3.USLT(encoding=3, lang='XXX', desc='', text='old'))
+            metadata = load_metadata(self.format_registry, self.filename)
+            metadata['lyrics'] = 'new'
+            new_metadata = save_and_load_metadata(self.format_registry, self.filename, metadata)
+
+            self.assertEqual(new_metadata.getall('lyrics'), ['new'])
+            self.assertEqual(len(load_raw(self.filename).tags.getall('USLT')), 1)
+
+        @skipUnlessTestfile
+        def test_lyrics_delete_other_language_keeps_case(self):
+            self._add_raw_frames(
+                mutagen.id3.USLT(encoding=3, lang='SPA', desc='', text='upper'),
+                mutagen.id3.USLT(encoding=3, lang='spa', desc='', text='lower'),
+            )
+            metadata = load_metadata(self.format_registry, self.filename)
+            del metadata['lyrics:SPA']
+            new_metadata = save_and_load_metadata(self.format_registry, self.filename, metadata)
+
+            self.assertNotIn('lyrics:SPA', new_metadata)
+            self.assertEqual(new_metadata['lyrics:spa'], 'lower')
+
+        @skipUnlessTestfile
+        def test_syncedlyrics_delete_default_language_any_case(self):
+            self._add_raw_frames(
+                mutagen.id3.SYLT(encoding=3, lang='XXX', format=2, type=1, desc='', text=[('foo', 0)]),
+                mutagen.id3.SYLT(encoding=3, lang='Xxx', format=2, type=1, desc='bar', text=[('foo', 0)]),
+            )
+            metadata = load_metadata(self.format_registry, self.filename)
+            self.assertIn('syncedlyrics', metadata)
+            self.assertIn('syncedlyrics::bar', metadata)
+            del metadata['syncedlyrics']
+            del metadata['syncedlyrics::bar']
+            save_and_load_metadata(self.format_registry, self.filename, metadata)
+
+            self.assertEqual(load_raw(self.filename).tags.getall('SYLT'), [])
+
+        @skipUnlessTestfile
+        def test_syncedlyrics_edit_default_language_any_case(self):
+            self._add_raw_frames(mutagen.id3.SYLT(encoding=3, lang='XXX', format=2, type=1, desc='', text=[('old', 0)]))
+            metadata = load_metadata(self.format_registry, self.filename)
+            metadata['syncedlyrics'] = '[00:00.000]<00:00.000>new'
+            new_metadata = save_and_load_metadata(self.format_registry, self.filename, metadata)
+
+            self.assertEqual(len(new_metadata.getall('syncedlyrics')), 1)
+            self.assertIn('new', new_metadata['syncedlyrics'])
+            self.assertEqual(len(load_raw(self.filename).tags.getall('SYLT')), 1)
+
+        @skipUnlessTestfile
+        def test_syncedlyrics_delete_keeps_other_sylt_types(self):
+            # Only SYLT frames of type 1 (lyrics) are managed by Picard.
+            self._add_raw_frames(
+                mutagen.id3.SYLT(encoding=3, lang='XXX', format=2, type=1, desc='', text=[('foo', 0)]),
+                mutagen.id3.SYLT(encoding=3, lang='XXX', format=2, type=2, desc='other', text=[('foo', 0)]),
+            )
+            metadata = load_metadata(self.format_registry, self.filename)
+            del metadata['syncedlyrics']
+            save_and_load_metadata(self.format_registry, self.filename, metadata)
+
+            frames = load_raw(self.filename).tags.getall('SYLT')
+            self.assertEqual([f.desc for f in frames], ['other'])
+
+        @skipUnlessTestfile
         def test_id3v23_simple_tags(self):
             config.setting['write_id3v23'] = True
             metadata = Metadata(self.tags)
