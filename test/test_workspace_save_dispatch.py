@@ -25,7 +25,6 @@ number of files per batch is deterministic) are replaced.
 """
 
 from itertools import count
-import time
 import unittest
 from unittest.mock import (
     MagicMock,
@@ -313,11 +312,20 @@ class DispatchLeftByAnEarlierTestTest(unittest.TestCase):
     """
 
     def test_dispatch_tests_finish_it_first(self):
+        # A clock only moving when an item is processed: whether the budget is used
+        # up must not depend on the resolution of the timers of the platform.
+        now = 0.0
+
         def slow(item):
-            time.sleep(0.002)
+            nonlocal now
+            now += 1.0
+
+        fake_time = Mock()
+        fake_time.perf_counter.side_effect = lambda: now
 
         # The first item uses up the budget: the second waits for the event loop.
-        thread.process_in_batches([1, 2], slow, 'left over', time_budget=0.001)
+        with patch('picard.util.thread.time', fake_time):
+            thread.process_in_batches([1, 2], slow, 'left over', time_budget=0.5)
         self.assertEqual(1, thread.pending_batches())
 
         result = unittest.TestResult()
