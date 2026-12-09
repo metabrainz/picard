@@ -377,6 +377,39 @@ class CommonId3Tests:
             self.assertEqual([f.desc for f in frames], ['other'])
 
         @skipUnlessTestfile
+        def test_default_language_case_preserved_on_save(self):
+            # Saving unchanged tags must not rewrite the language of the frames.
+            self._add_raw_frames(
+                mutagen.id3.COMM(encoding=3, lang='ENG', desc='foo', text=['comment']),
+                mutagen.id3.USLT(encoding=3, lang='XXX', desc='foo', text='lyrics'),
+                mutagen.id3.SYLT(encoding=3, lang='XXX', format=2, type=1, desc='foo', text=[('sync', 0)]),
+            )
+            metadata = load_metadata(self.format_registry, self.filename)
+            save_and_load_metadata(self.format_registry, self.filename, metadata)
+
+            tags = load_raw(self.filename).tags
+            self.assertEqual([f.lang for f in tags.getall('COMM')], ['ENG'])
+            self.assertEqual([f.lang for f in tags.getall('USLT')], ['XXX'])
+            self.assertEqual([f.lang for f in tags.getall('SYLT')], ['XXX'])
+
+        @skipUnlessTestfile
+        def test_default_language_case_preserved_on_edit(self):
+            self._add_raw_frames(
+                mutagen.id3.COMM(encoding=3, lang='ENG', desc='foo', text=['old']),
+                mutagen.id3.USLT(encoding=3, lang='XXX', desc='foo', text='old'),
+            )
+            metadata = load_metadata(self.format_registry, self.filename)
+            metadata['comment::foo'] = 'new'
+            metadata['lyrics::foo'] = 'new'
+            new_metadata = save_and_load_metadata(self.format_registry, self.filename, metadata)
+
+            self.assertEqual(new_metadata['comment::foo'], 'new')
+            self.assertEqual(new_metadata['lyrics::foo'], 'new')
+            tags = load_raw(self.filename).tags
+            self.assertEqual([f.lang for f in tags.getall('COMM')], ['ENG'])
+            self.assertEqual([f.lang for f in tags.getall('USLT')], ['XXX'])
+
+        @skipUnlessTestfile
         def test_id3v23_simple_tags(self):
             config.setting['write_id3v23'] = True
             metadata = Metadata(self.tags)
