@@ -12,7 +12,7 @@ msgstr ""
 "Project-Id-Version: MusicBrainz\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
 "POT-Creation-Date: 2026-12-07 15:52+0100\n"
-"PO-Revision-Date: 2026-12-08 19:13+0000\n"
+"PO-Revision-Date: 2026-12-09 20:13+0000\n"
 "Last-Translator: eevan <ivan.pesic@gmail.com>\n"
 "Language-Team: Serbian <https://translations.metabrainz.org/projects/picard/"
 "3/app/sr/>\n"
@@ -2676,85 +2676,77 @@ msgid ""
 "Returns true (1) if `x` is exactly equal to `y`. Otherwise returns an empty "
 "string."
 msgstr ""
+"Враћа true (1) ако је `x` тачно једнако `y`. У супротном враћа празан стринг."
 
 #: picard/script/functions.py:879 picard/script/functions.py:894
 msgid "The comparison is case-sensitive."
-msgstr ""
+msgstr "Поређење разликује величину слова."
 
 #: picard/script/functions.py:891
-#, fuzzy
-#| msgid "$in(x,y)"
 msgid "$ne(x,y)"
-msgstr "$in(x,y)"
+msgstr "$ne(x,y)"
 
 #: picard/script/functions.py:892
-#, fuzzy
-#| msgid "Returns true if `x` does not equal `y`."
 msgid ""
 "Returns true (1) if `x` is not equal to `y`. Otherwise returns an empty "
 "string."
-msgstr "Враћа true ако `x` није једнако са `y`."
+msgstr ""
+"Враћа true (1) ако `x` није једнако са `y`. У супротном враћа празан стринг."
 
 #: picard/script/functions.py:940
 msgid "$lt(x,y[,type])"
 msgstr "$lt(x,y[,тип])"
 
 #: picard/script/functions.py:942
-#, fuzzy
-#| msgid "Returns true if `x` does not equal `y`."
 msgid ""
 "Returns true (1) if `x` is less than `y`. Otherwise returns an empty string."
-msgstr "Враћа true ако `x` није једнако са `y`."
+msgstr "Враћа true (1) ако је `x` мање од `y`. У супротном враћа празан стринг."
 
 #: picard/script/functions.py:947 picard/script/functions.py:963
 msgid "Compare as text: \"10\" is before \"2\"."
-msgstr ""
+msgstr "Пореди као текст: „10“ је испред „2“."
 
 #: picard/script/functions.py:956
 msgid "$lte(x,y[,type])"
 msgstr "$lte(x,y[,тип])"
 
 #: picard/script/functions.py:958
-#, fuzzy
-#| msgid "Returns true if `x` does not equal `y`."
 msgid ""
 "Returns true (1) if `x` is less than or equal to `y`. Otherwise returns an "
 "empty string."
-msgstr "Враћа true ако `x` није једнако са `y`."
+msgstr ""
+"Враћа true (1) ако је `x` мање или једнако од `y`. У супротном враћа празан "
+"стринг."
 
 #: picard/script/functions.py:972
 msgid "$gt(x,y[,type])"
 msgstr "$gt(x,y[,тип])"
 
 #: picard/script/functions.py:974
-#, fuzzy
-#| msgid "Returns true if `x` does not equal `y`."
 msgid ""
 "Returns true (1) if `x` is greater than `y`. Otherwise returns an empty "
 "string."
-msgstr "Враћа true ако `x` није једнако са `y`."
+msgstr "Враћа true (1) ако је `x` веће од `y`. У супротном враћа празан стринг."
 
 #: picard/script/functions.py:979
 msgid "Compare as text: \"10\" is before \"9\"."
-msgstr ""
+msgstr "Пореди као текст: „10“ је испред „9“."
 
 #: picard/script/functions.py:988
 msgid "$gte(x,y[,type])"
 msgstr "$gte(x,y[,тип])"
 
 #: picard/script/functions.py:990
-#, fuzzy
-#| msgid "Returns true if `x` does not equal `y`."
 msgid ""
 "Returns true (1) if `x` is greater than or equal to `y`. Otherwise returns "
 "an empty string."
-msgstr "Враћа true ако `x` није једнако са `y`."
+msgstr ""
+"Враћа true (1) ако је `x` веће или једнако од `y`. У супротном враћа празан "
+"стринг."
 
 #: picard/script/functions.py:994
-#, fuzzy
-#| msgid "Returns `text` in lower case."
 msgid "Compare as text, ignoring case."
-msgstr "Враћа `текст` исписан малим словима."
+msgstr "Пореди као текст, не узимајући у обзир величину слова."
 
 #: picard/script/functions.py:1004
 msgid "$len(text)"
@@ -2765,46 +2757,18 @@ msgid "Returns the number of characters in `text`."
 msgstr "Враћа број карактера у `текст`."
 
 #: picard/script/functions.py:1014
-#, fuzzy
-#| msgid "$lenmulti(multi[,separator=; ])"
 msgid "$lenmulti(multi[,separator])"
-msgstr "$lenmulti(мулти[,separator=; ])"
+msgstr "$lenmulti(мулти[,граничник])"
 
 #: picard/script/functions.py:1016
-#, fuzzy
-#| msgid ""
-#| "Returns the number of elements in the multi-value `multi`.\n"
-#| "\n"
-#| "Example:\n"
-#| "\n"
-#| "    $lenmulti(One; Two; Three) = 3\n"
 msgid "Returns the number of elements in the multi-value `multi`."
-msgstr ""
-"Враћа број елемената у вишеструкој вредности `мулти`.\n"
-"\n"
-"Пример:\n"
-"\n"
-"    $lenmulti(Један; Два; Три) = 3\n"
+msgstr "Враћа број елемената у вишеструкој вредности `мулти`."
 
 #: picard/script/functions.py:1028
-#, fuzzy
-#| msgid "$performer([pattern[,join=, ]])"
 msgid "$performer([pattern[,join]])"
-msgstr "$performer([шаблон[,join=, ]])"
+msgstr "$performer([шаблон[,спајање]])"
 
 #: picard/script/functions.py:1030
-#, fuzzy
-#| msgid ""
-#| "Returns the performers where the performance type (e.g. \"vocal\") "
-#| "matches `pattern`, joined by `join`.\n"
-#| "You can specify a regular expression in the format `/pattern/flags`. "
-#| "`flags` are optional. Currently\n"
-#| "the only supported flag is \"i\" (ignore case). For example `$performer(/"
-#| "^guitars?$/i)` matches the\n"
-#| "performance type \"guitar\" or \"Guitars\", but not e.g. \"bass "
-#| "guitar\".\n"
-#| "\n"
-#| "_Since Picard 0.10_"
 msgid ""
 "Returns the performers whose performance type matches `pattern`, joined "
 "together with `join`.\n"
@@ -2818,63 +2782,45 @@ msgid ""
 "\"Guitars\", but not \"bass guitar\".\n"
 "In a script, `$` must be escaped as `\\$`."
 msgstr ""
-"Враћа извођаче тамо где се тип извођења (нпр. „вокално“) подудара са "
-"`шаблон`, спојене са `join`.\n"
+"Враћа извођаче чији се тип извођења подудара са `шаблон`, спојене са "
+"`спајање`.\n"
+"Ако се `спајање` не наведе, извођачи се спајају са „, “.\n"
+"\n"
 "Регуларни израз можете да наведете у формату `/шаблон/заставице`. "
 "`заставице` нису обавезне.\n"
-"Тренутно је подржана само заставица „i“ (игнорисање величине слова). На "
-"пример, `$performer(/^гитар[ае]$/i)`\n"
-"се подудара са типом извођења „гитара“ или „Гитаре“, али не и са нпр. „бас "
-"гитара“.\n"
+"Тренутно је подржана само заставица „i“ (игнорисање величине слова).\n"
 "\n"
-"_Од Picard 0.10_"
+"На пример, `$performer(/^гитар[ае]$/i)` се подудара са типом извођења „гитара"
+"“ или „Гитаре“, али не и са „бас гитара“.\n"
+"У скрипти `$` мора да се означи као `\\$`."
 
 #: picard/script/functions.py:1043
 msgid "Without slashes, `pattern` matches anywhere in the performance type."
-msgstr ""
+msgstr "Без косих црта, `шаблон` се подудара било где у типу извођења."
 
 #: picard/script/functions.py:1048
 msgid ""
 "A regular expression can match the whole performance type: \"bass guitar\" "
 "is ignored."
 msgstr ""
+"Регуларни израз може да се подудари са целим типом извођења: „бас гитара“ се "
+"игнорише."
 
 #: picard/script/functions.py:1072
-#, fuzzy
-#| msgid ""
-#| "Returns true if every track in the album is matched to a single file.\n"
-#| "**Only works in File Naming scripts.**"
 msgid "Returns the number of tracks in the release that are matched to files."
-msgstr ""
-"Враћа true ако је свака нумера албума упарена само са једним фајлом.\n"
-"**Ради само у скриптама за именовање фајла.**"
+msgstr "Враћа број нумера у издању које је упарено са фајловима."
 
 #: picard/script/functions.py:1088
-#, fuzzy
-#| msgid ""
-#| "Returns true if every track in the album is matched to a single file.\n"
-#| "**Only works in File Naming scripts.**"
 msgid ""
 "Returns true (1) if every track in the album is matched to a single file."
 msgstr ""
-"Враћа true ако је свака нумера албума упарена само са једним фајлом.\n"
-"**Ради само у скриптама за именовање фајла.**"
+"Враћа true (1) ако је свака нумера албума упарена само са једним фајлом."
 
 #: picard/script/functions.py:1108
-#, fuzzy
-#| msgid "$firstalphachar(text[,nonalpha=#])"
 msgid "$firstalphachar(text[,nonalpha])"
-msgstr "$firstalphachar(текст[,nonalpha=#])"
+msgstr "$firstalphachar(текст[,неслово])"
 
 #: picard/script/functions.py:1110
-#, fuzzy
-#| msgid ""
-#| "Returns the first character of `text`.\n"
-#| "If `text` does not begin with an alphabetic character, then `nonalpha` is "
-#| "returned instead. If `nonalpha` is not\n"
-#| "specified, the default value \"#\" will be used.\n"
-#| "\n"
-#| "_Since Picard 0.12_"
 msgid ""
 "Returns the first character of `text`, converted to upper case if it is a "
 "letter.\n"
@@ -2883,32 +2829,26 @@ msgid ""
 "returned instead.\n"
 "If `nonalpha` is not given, \"#\" is used."
 msgstr ""
-"Враћа први карактер у `text`.\n"
-"Ако `text` не почиње алфанумеричким карактом, онда се уместо њега враћа "
-"`nonalpha`. Ако се `nonalpha`\n"
-"не наведе, користиће се подразумевана вредност „#“.\n"
+"Враћа први карактер у `text`, конвертован у велико слово ако је у питању "
+"слово.\n"
 "\n"
-"_Од Picard 0.12_"
+"Ако `text` празно или његов први карактер није слово, онда се уместо њега "
+"враћа `неслово`.\n"
+"Ако се `неслово` не наведе, користиће се „#“."
 
 #: picard/script/functions.py:1134
 msgid "$initials(text)"
 msgstr "$initials(текст)"
 
 #: picard/script/functions.py:1136
-#, fuzzy
-#| msgid ""
-#| "Returns the first character of each word in `text`, if it is an "
-#| "alphabetic character.\n"
-#| "\n"
-#| "_Since Picard 0.12_"
 msgid ""
 "Returns the first letter of each word in `text`.\n"
 "\n"
 "Only alphabetic characters are kept."
 msgstr ""
-"Враћа први карактер сваке речи у `текст`, у случају да је азбучни карактер.\n"
+"Враћа први карактер сваке речи у `текст`.\n"
 "\n"
-"_Од Picard 0.12_"
+"Задржавају се само азбучни карактери."
 
 #: picard/script/functions.py:1149
 msgid "$firstwords(text,length)"
@@ -2919,6 +2859,8 @@ msgid ""
 "Shortens `text` to whole words, so the result is no longer than `length` "
 "characters."
 msgstr ""
+"Скраћује `текст` на целе речи, тако да резултат није дужи од `дужина` "
+"карактера."
 
 #: picard/script/functions.py:1153
 msgid ""
@@ -2926,42 +2868,33 @@ msgid ""
 "If `length` is negative, that many characters are removed from the end, and "
 "any cut-off word at the new end is also removed."
 msgstr ""
+"Ако је `дужина` позитивна, резултат се узима са почетка `текст`.\n"
+"Ако је `дужина` негативна, толико карактера се уклања са краја, а такође се "
+"уклања и било која одсечена реч."
 
 #: picard/script/functions.py:1182
 msgid "$startswith(text,prefix)"
 msgstr "$startswith(текст,префикс)"
 
 #: picard/script/functions.py:1183
-#, fuzzy
-#| msgid ""
-#| "Returns true if `text` starts with `prefix`.\n"
-#| "\n"
-#| "_Since Picard 1.4_"
 msgid ""
 "Returns true (1) if `text` starts with `prefix`. Otherwise returns an empty "
 "string."
 msgstr ""
-"Враћа true ако `текст` почиње са `префикс`.\n"
-"\n"
-"_Од Picard 1.4_"
+"Враћа true (1) ако `текст` почиње са `префикс`. У супротном враћа празан "
+"стринг."
 
 #: picard/script/functions.py:1194
 msgid "$endswith(text,suffix)"
 msgstr "$endswith(текст,суфикс)"
 
 #: picard/script/functions.py:1195
-#, fuzzy
-#| msgid ""
-#| "Returns true if `text` ends with `suffix`.\n"
-#| "\n"
-#| "_Since Picard 1.4_"
 msgid ""
 "Returns true (1) if `text` ends with `suffix`. Otherwise returns an empty "
 "string."
 msgstr ""
-"Враћа true ако се `текст` завршава са `суфикс`.\n"
-"\n"
-"_Since Picard 1.4_"
+"Враћа true (1) ако се `текст` завршава са `суфикс`. У супротном враћа празан "
+"стринг."
 
 #: picard/script/functions.py:1206
 msgid "$truncate(text,length)"
@@ -2976,16 +2909,19 @@ msgid ""
 "instead.\n"
 "If `length` is not a valid integer, `text` is returned unchanged."
 msgstr ""
+"Скраћује текст на највише `дужина` карактера.\n"
+"\n"
+"Сви размаци на крају резултата се уклањају.\n"
+"Ако је `дужина` негативна, толико карактера се уклања са краја.\n"
+"Ако је `дужина` није исправан цео број, `текст` се враћа неизмењен."
 
 #: picard/script/functions.py:1230
-#, fuzzy
-#| msgid "$swapprefix(text,prefix1,prefix2,…)"
 msgid "$swapprefix(text[,prefix1,prefix2,…])"
-msgstr "$swapprefix(текст,префикс1,префикс2,…)"
+msgstr "$swapprefix(текст[,префикс1,префикс2,…])"
 
 #: picard/script/functions.py:1232
 msgid "Moves a matching prefix from the beginning of `text` to the end."
-msgstr ""
+msgstr "Премешта подударени префикс са почетка `текст` на његов крај."
 
 #: picard/script/functions.py:1234
 msgid ""
@@ -2993,98 +2929,109 @@ msgid ""
 "prefix is moved to the end (for example, \"The Artist\" becomes \"Artist, "
 "The\")."
 msgstr ""
+"Ако `текст` почиње са једним од наведених префикса након којег следи размак, "
+"тај префикс се премешта на крај (на пример, „The Artist“ постаје „Artist, The"
+"“)."
 
 #: picard/script/functions.py:1240
 msgid "previously as a plugin since Picard 0.13"
-msgstr ""
+msgstr "претходно како додатак од Picard 0.13"
 
 #: picard/script/functions.py:1253
-#, fuzzy
-#| msgid "$delprefix(text,prefix1,prefix2,…)"
 msgid "$delprefix(text[,prefix1,prefix2,…])"
-msgstr "$delprefix(текст,префикс1,префикс2,…)"
+msgstr "$delprefix(текст[,префикс1,префикс2,…])"
 
 #: picard/script/functions.py:1255
 msgid "Removes a matching prefix from the beginning of `text`."
-msgstr ""
+msgstr "Уклања са почетка `текст` префикс који се подудара."
 
 #: picard/script/functions.py:1256
 msgid ""
 "If `text` starts with one of the listed prefixes followed by a space, that "
 "prefix is removed."
 msgstr ""
+"Ако `текст` почиње са једним од наведених префикса након којег следи размак, "
+"тај префикс се уклања."
 
 #: picard/script/functions.py:1289
 msgid "$eq_any(x,a1,a2,…)"
 msgstr "$eq_any(x,a1,a2,…)"
 
 #: picard/script/functions.py:1291
-#, fuzzy
-#| msgid "Returns true if `x` does not equal `y`."
 msgid ""
 "Returns true (1) if `x` is equal to any one of `a1`, `a2`, and so on. "
 "Otherwise returns an empty string."
-msgstr "Враћа true ако `x` није једнако са `y`."
+msgstr ""
+"Враћа true (1) ако је `x` једнако са једним од `a1`, `a2` и тако даље. У "
+"супротном враћа празан стринг."
 
 #: picard/script/functions.py:1292
 msgid ""
 "This is the same as checking equality against each value with `$or($eq(x,a1),"
 "$eq(x,a2),…)`."
 msgstr ""
+"Ово је исто као да се проверава једнакост са сваком вредности помоћу `$or($eq"
+"(x,a1),$eq(x,a2),…)`."
 
 #: picard/script/functions.py:1307
 msgid "$ne_all(x,a1,a2,…)"
 msgstr "$ne_all(x,a1,a2,…)"
 
 #: picard/script/functions.py:1309
-#, fuzzy
-#| msgid "Returns true if `x` does not equal `y`."
 msgid ""
 "Returns true (1) if `x` is not equal to any of `a1`, `a2`, and so on. "
 "Otherwise returns an empty string."
-msgstr "Враћа true ако `x` није једнако са `y`."
+msgstr ""
+"Враћа true (1) ако `x` није једнако са било којим од `a1`, `a2` и тако даље. "
+"У супротном враћа празан стринг."
 
 #: picard/script/functions.py:1310
 msgid ""
 "This is the same as checking inequality against each value with "
 "`$and($ne(x,a1),$ne(x,a2),…)`."
 msgstr ""
+"Ово је исто као да се проверава неједнакост са сваком вредности помоћу `$and"
+"($ne(x,a1),$ne(x,a2),…)`."
 
 #: picard/script/functions.py:1325
 msgid "$eq_all(x,a1,a2,…)"
 msgstr "$eq_all(x,a1,a2,…)"
 
 #: picard/script/functions.py:1328
-#, fuzzy
-#| msgid "Returns true if `x` does not equal `y`."
 msgid ""
 "Returns true (1) if `x` is equal to every value (`a1`, `a2`, and so on). "
 "Otherwise returns an empty string."
-msgstr "Враћа true ако `x` није једнако са `y`."
+msgstr ""
+"Враћа true (1) ако је `x` једнако са сваком вредности (`a1`, `a2` и тако "
+"даље). У супротном враћа празан стринг."
 
 #: picard/script/functions.py:1330
 msgid ""
 "This is the same as checking equality against each value with "
 "`$and($eq(x,a1),$eq(x,a2),…)`."
 msgstr ""
+"Ово је исто као да се проверава једнакост са сваком вредности помоћу `$and"
+"($eq(x,a1),$eq(x,a2),…)`."
 
 #: picard/script/functions.py:1347
 msgid "$ne_any(x,a1,a2,…)"
 msgstr "$ne_any(x,a1,a2,…)"
 
 #: picard/script/functions.py:1350
-#, fuzzy
-#| msgid "Returns true if `x` does not equal `y`."
 msgid ""
 "Returns true (1) if `x` is different from at least one of `a1`, `a2`, and so "
 "on. Otherwise returns an empty string."
-msgstr "Враћа true ако `x` није једнако са `y`."
+msgstr ""
+"Враћа true (1) ако се `x` разликује од барем једне од `a1`, `a2` и тако "
+"даље. У супротном враћа празан стринг."
 
 #: picard/script/functions.py:1352
 msgid ""
 "This is the same as checking inequality against each value with "
 "`$or($ne(x,a1),$ne(x,a2),…)`."
 msgstr ""
+"Ово је исто као да се проверава неједнакост са сваком вредности помоћу `$or"
+"($ne(x,a1),$ne(x,a2),…)`."
 
 #: picard/script/functions.py:1366
 msgid "$title(text)"
@@ -3096,50 +3043,31 @@ msgid ""
 "\n"
 "Other characters are left unchanged."
 msgstr ""
+"Враћа `текст` у којем је свако прво слово сваке речи велико слово.\n"
+"\n"
+"Остали карактери се не мењају."
 
 #: picard/script/functions.py:1385
-#, fuzzy
-#| msgid ""
-#| "Returns true, if the file processed is an audio file.\n"
-#| "\n"
-#| "_Since Picard 2.2_"
 msgid ""
 "Returns true (1) if the file being processed is an audio file. Otherwise "
 "returns an empty string."
 msgstr ""
-"Враћа true, ако је фајл који се обрађује аудио фајл.\n"
-"\n"
-"_Од Picard 2.2_"
+"Враћа true (1) ако је фајл који се обрађује аудио фајл. У супротном враћа "
+"празан стринг."
 
 #: picard/script/functions.py:1399
-#, fuzzy
-#| msgid ""
-#| "Returns true, if the file processed is a video file.\n"
-#| "\n"
-#| "_Since Picard 2.2_"
 msgid ""
 "Returns true (1) if the file being processed is a video file. Otherwise "
 "returns an empty string."
 msgstr ""
-"Враћа true, ако је фајл који се обрађује видео фајл.\n"
-"\n"
-"_Од Picard 2.2_"
+"Враћа true (1) ако је фајл који се обрађује видео фајл. У супротном враћа "
+"празан стринг."
 
 #: picard/script/functions.py:1412
 msgid "$find(haystack,needle)"
 msgstr "$find(пласт,игла)"
 
 #: picard/script/functions.py:1414
-#, fuzzy
-#| msgid ""
-#| "Finds the location of one string within another.\n"
-#| "Returns the index of the first occurrence of `needle` in `haystack`, or "
-#| "\"\" if `needle` was not found.\n"
-#| "\n"
-#| "_Since Picard 2.3_\n"
-#| "\n"
-#| "Note that prior to Picard 2.3.2 `$find` returned \"-1\" if `needle` was "
-#| "not found."
 msgid ""
 "Returns the position of the first occurrence of `needle` within `haystack`.\n"
 "\n"
@@ -3150,13 +3078,12 @@ msgid ""
 "Note: before Picard 2.3.2, this function returned \"-1\" when `needle` was "
 "not found."
 msgstr ""
-"Проналази локацију једног стринга унутар другог.\n"
-"Враћа индекс првог појављивања `игла` у `пласт`, или „“ ако се `игла` не "
-"пронађе.\n"
+"Враћа позицију првог појављивања `игла` у `пласт`.\n"
 "\n"
-"_Од Picard 2.3_\n"
+"Позиција почиње од 0. Ако се `игла` не пронађе, враћа се празан стринг.\n"
+"Ако је `игла` празно, враћа се 0.\n"
 "\n"
-"Запазите да је пре Picard 2.3.2 `$find` враћала „-1“ ако се `игла` не "
+"Напомена: ова функција је пре Picard 2.3.2 враћала „-1“ ако се `игла` не "
 "пронађе."
 
 #: picard/script/functions.py:1436
@@ -3164,25 +3091,14 @@ msgid "$reverse(text)"
 msgstr "$reverse(текст)"
 
 #: picard/script/functions.py:1437
-#, fuzzy
-#| msgid "Returns `text` in reverse order."
 msgid "Returns `text` with its characters in reverse order."
-msgstr "Враћа `текст` у обрнутом редоследу."
+msgstr "Враћа `текст` коме су карактери у обрнутом редоследу."
 
 #: picard/script/functions.py:1445
 msgid "$substr(text,start[,end])"
 msgstr "$substr(текст,почетак[,крај])"
 
 #: picard/script/functions.py:1447
-#, fuzzy
-#| msgid ""
-#| "Returns the substring beginning with the character at the `start` index, "
-#| "up to\n"
-#| "(but not including) the character at the `end` index. Indexes are\n"
-#| "zero-based. Negative numbers will be counted back from the end of the\n"
-#| "string. If the `start` or `end` indexes are left blank, they will default "
-#| "to\n"
-#| "the start and end of the string respectively."
 msgid ""
 "Returns part of `text` from index `start` up to (but not including) index "
 "`end`.\n"
@@ -3191,17 +3107,17 @@ msgid ""
 "If `start` or `end` is missing, empty, or not a valid integer, that end of "
 "the range defaults to the start or end of the string respectively."
 msgstr ""
-"Враћа подстринг који почиње карактером на индексу `почетак`, све до\n"
-"(али не укључујући и) карактера на индексу `крај`. Индекси почињу од нуле.\n"
-"Негативни бројеви ће се бројати уназад од краја стринга. Ако се индекси\n"
-"`почетак` или `крај` оставе празни, користиће се подразумевана вредност\n"
-"почетак и крај стринга, редом."
+"Враћа део `текст` који почиње од индекса `почетак`, све до (али не "
+"укључујући и) индекс `крај`.\n"
+"\n"
+"Индекси почињу од нуле. Негативне вредности броје од краја краја стринга.\n"
+"Ако `почетак` или `крај` недостају, ако су празни, или нису исправан цео "
+"број, подразумевана вредност за тај крај опсега биће почетак или крај "
+"стринга, редом."
 
 #: picard/script/functions.py:1473
-#, fuzzy
-#| msgid "$lenmulti(multi[,separator=; ])"
 msgid "$getmulti(multi,index[,separator])"
-msgstr "$lenmulti(мулти[,separator=; ])"
+msgstr "$getmulti(мулти,индекс[,граничник])"
 
 #: picard/script/functions.py:1476
 msgid ""
@@ -3211,36 +3127,27 @@ msgid ""
 "If `index` is missing, empty, not a valid integer, or out of range, an empty "
 "string is returned."
 msgstr ""
+"Враћа из вишеструке вредности `мулти` елемент на позицији `индекс`.\n"
+"\n"
+"Индекси почињу од 0. Негативне вредности броје од краја листе.\n"
+"Ако индекс `index` недостаје, ако је празан, није исправан цео броја, или је "
+"ван опсега, враћа се празан стринг."
 
 #: picard/script/functions.py:1502
-#, fuzzy
-#| msgid "$lenmulti(multi[,separator=; ])"
 msgid "$foreach(multi,code[,separator])"
-msgstr "$lenmulti(мулти[,separator=; ])"
+msgstr "$foreach(мулти,кôд[,граничник])"
 
 #: picard/script/functions.py:1505
-#, fuzzy
-#| msgid ""
-#| "Returns the number of elements in the multi-value `multi`.\n"
-#| "\n"
-#| "Example:\n"
-#| "\n"
-#| "    $lenmulti(One; Two; Three) = 3\n"
 msgid "Runs `code` once for each element in the multi-value `multi`."
-msgstr ""
-"Враћа број елемената у вишеструкој вредности `мулти`.\n"
-"\n"
-"Пример:\n"
-"\n"
-"    $lenmulti(Један; Два; Три) = 3\n"
+msgstr "Извршава `кôд` за сваки елемент у вишеструкој вредности `мулти`."
 
 #: picard/script/functions.py:1507
 msgid "This function always returns an empty string."
-msgstr ""
+msgstr "Ова функција увек враћа празан стринг."
 
 #: picard/script/functions.py:1531
 msgid "$while(condition,code)"
-msgstr ""
+msgstr "$while(услов,кôд)"
 
 #: picard/script/functions.py:1533
 msgid ""
@@ -3251,40 +3158,45 @@ msgid ""
 "To prevent accidental infinite loops, the loop stops after 1000 runs.\n"
 "This function always returns an empty string."
 msgstr ""
+"Понавља извршавање `кôд` све док `услов` не буде празан.\n"
+"\n"
+"Пре сваког извршавања, бројач петље (који почиње од 1) се смешта у "
+"`_loop_count`, тако да `%_loop_count%` можете да користите унутар `кôд`.\n"
+"Да би се спречиле ненамерне бесконачне петље, петља се зауставља након 1000 "
+"извршавања.\n"
+"Ова функција увек враћа празан стринг."
 
 #: picard/script/functions.py:1557
-#, fuzzy
-#| msgid "$inmulti(multi,value[,separator=; ])"
 msgid "$map(multi,code[,separator])"
-msgstr "$inmulti(мулти,вредност[,separator=; ])"
+msgstr "$map(мулти,кôд[,граничник])"
 
 #: picard/script/functions.py:1561
 msgid ""
 "Runs `code` for each element in the multi-value `multi`, and returns a new "
 "multi-value containing the results."
 msgstr ""
+"Извршава `кôд` за сваки елемент у вишеструкој вредности `мулти`, па враћа "
+"нову вишеструку вредност која садржи резултат."
 
 #: picard/script/functions.py:1564
 msgid "Empty elements are kept."
-msgstr ""
+msgstr "Празни елементи се задржавају."
 
 #: picard/script/functions.py:1587
-#, fuzzy
-#| msgid "$inmulti(multi,value[,separator=; ])"
 msgid "$join(multi,text[,separator])"
-msgstr "$inmulti(мулти,вредност[,separator=; ])"
+msgstr "$join(мулти,текст[,граничник])"
 
 #: picard/script/functions.py:1589
 msgid ""
 "Joins all elements in `multi` into a single string, placing `text` between "
 "each element."
 msgstr ""
+"Спаја све елементе у `мулти` у један стринг, постављајући `текст` између "
+"сваког елемента."
 
 #: picard/script/functions.py:1605
-#, fuzzy
-#| msgid "$inmulti(multi,value[,separator=; ])"
 msgid "$slice(multi,start[,end[,separator]])"
-msgstr "$inmulti(мулти,вредност[,separator=; ])"
+msgstr "$slice(мулти,почетак[,крај[,граничник]])"
 
 #: picard/script/functions.py:1608
 msgid ""
@@ -3300,10 +3212,21 @@ msgid ""
 "(and the last one for the second example), which can be used to create a "
 "\"feat.\" list."
 msgstr ""
+"Враћа вишеструку вредност која садржи елементе из `мулти` почевши од "
+"`почетак` и настављајући све до (али не укључујући) `крај`.\n"
+"\n"
+"Индекси почињу од 0. Негативне вредности броје од краја листе.\n"
+"Ако `почетак` или `крај` недостају, ако су празни, или нису исправан цео "
+"број, подразумевана вредност за тај крај опсега биће почетак или крај "
+"стринга, редом.\n"
+"\n"
+"Следећи примери враћају све уметнике у `%artists%` осим првог\n"
+"(и последњег у другом примеру), што може да се искористи за креирање „feat.“ "
+"листе."
 
 #: picard/script/functions.py:1638
 msgid "$datetime([format])"
-msgstr ""
+msgstr "$datetime([формат])"
 
 #: picard/script/functions.py:1641
 #, python-format
@@ -3317,30 +3240,38 @@ msgid ""
 "In a script, each `%` of `format` must be escaped as `\\%`, otherwise it is "
 "read as the start of a variable (e.g. `\\%Y-\\%m-\\%d`)."
 msgstr ""
+"Враћа текући датум и време као текст.\n"
+"\n"
+"Ако је `формат` наведен, користи Python `strftime` [кодове за форматирање]"
+"(https://strftime.org/).\n"
+"Ако је `формат` празан или недостаје, користи се подразумевани формат `%Y-%m-"
+"%d %H:%M:%S`.\n"
+"У скрипти, сваки `%` у `формат` мора да се означи као `\\%`, иначе се чита "
+"као почетак променљиве (нпр. `\\%Y-\\%m-\\%d`)."
 
 #: picard/script/functions.py:1652
 msgid ""
 "Returns the current year. The result depends on the current date, so it is "
 "not checked."
 msgstr ""
+"Враћа текућу годину. Резултат зависи од текућег датума, тако да се не "
+"проверава."
 
 #: picard/script/functions.py:1671
-#, fuzzy
-#| msgid "$lenmulti(multi[,separator=; ])"
 msgid "$sortmulti(multi[,separator])"
-msgstr "$lenmulti(мулти[,separator=; ])"
+msgstr "$sortmulti(мулти[,граничник])"
 
 #: picard/script/functions.py:1674
 msgid ""
 "Returns a copy of the multi-value `multi` with its elements sorted in "
 "ascending (alphabetical) order."
 msgstr ""
+"Враћа копију вишеструке вредности `мулти` са њеним елементима сортираним у "
+"растућем (азбучном) редоследу."
 
 #: picard/script/functions.py:1690
-#, fuzzy
-#| msgid "$lenmulti(multi[,separator=; ])"
 msgid "$reversemulti(multi[,separator])"
-msgstr "$lenmulti(мулти[,separator=; ])"
+msgstr "$reversemulti(мулти[,граничник])"
 
 #: picard/script/functions.py:1693
 msgid ""
@@ -3349,12 +3280,14 @@ msgid ""
 "\n"
 "This can be used with `$sortmulti` to sort in descending order."
 msgstr ""
+"Враћа копију вишеструке вредности `мулти` са њеним елементима у обрнутом "
+"редоследу.\n"
+"\n"
+"Ово може да се употреби са `$sortmulti` за сортирање у опадајућем редоследу."
 
 #: picard/script/functions.py:1711
-#, fuzzy
-#| msgid "$inmulti(multi,value[,separator=; ])"
 msgid "$unique(multi[,case_sensitive[,separator]])"
-msgstr "$inmulti(мулти,вредност[,separator=; ])"
+msgstr "$unique(мулти[,величина_слова[,граничник]])"
 
 #: picard/script/functions.py:1714
 msgid ""
@@ -3366,58 +3299,63 @@ msgid ""
 "\n"
 "When ignoring case, if values differ only by case, the last one seen is kept."
 msgstr ""
+"Враћа копију вишеструке вредности `мулти` из које су уклоњени елементи "
+"дупликати.\n"
+"\n"
+"Резултат се сортира у растућем редследу.\n"
+"Поређења, подразумевано не праве разлику у величини слова. Ако "
+"`величина_слова` није празно, поређења разликују величину слова.\n"
+"\n"
+"Када се не прави разлика у величини слова, а вредности се разликују само у "
+"величини слова, задржава се последња на коју се наиђе."
 
 #: picard/script/functions.py:1737
 msgid "$countryname(country_code[,translate])"
-msgstr ""
+msgstr "$countryname(код_државе[,преведи])"
 
 #: picard/script/functions.py:1739
 msgid "Returns the country name for the given two-letter country code."
-msgstr ""
+msgstr "Враћа име државе за наведени двословни код државе."
 
 #: picard/script/functions.py:1757
 msgid "$languagename(language_code[,translate])"
-msgstr ""
+msgstr "$languagename(код_језика[,преведи])"
 
 #: picard/script/functions.py:1760
 msgid ""
 "Returns the language name for the given three-letter ISO 639-3 language "
 "code. The returned name is in English."
 msgstr ""
+"Враћа име језика за наведени трословни ISO 639-3 код језика. Враћа се име на "
+"енглеском."
 
 #: picard/script/functions.py:1804
 msgid "$year(date[,date_order])"
-msgstr ""
+msgstr "$year(датум[,редослед_датума])"
 
 #: picard/script/functions.py:1806
-#, fuzzy
-#| msgid "Returns the number of characters in `text`."
 msgid "Returns the year part of `date`."
-msgstr "Враћа број карактера у `текст`."
+msgstr "Враћа део који представља годину у `датум`."
 
 #: picard/script/functions.py:1818
 msgid "$month(date[,date_order])"
-msgstr ""
+msgstr "$month(датум[,редослед_датума])"
 
 #: picard/script/functions.py:1820
-#, fuzzy
-#| msgid "Returns the number of characters in `text`."
 msgid "Returns the month part of `date`."
-msgstr "Враћа број карактера у `текст`."
+msgstr "Враћа део који представља месец у `датум`."
 
 #: picard/script/functions.py:1832
 msgid "$day(date[,date_order])"
-msgstr ""
+msgstr "$day(датум[,редослед_датума])"
 
 #: picard/script/functions.py:1834
-#, fuzzy
-#| msgid "Returns the last `number` characters from `text`."
 msgid "Returns the day part of `date`."
-msgstr "Враћа последњих `број` карактера из `текст`."
+msgstr "Враћа део који представља дан у `датум`."
 
 #: picard/script/functions.py:1846
 msgid "$dateformat(date[,format[,date_order]])"
-msgstr ""
+msgstr "$dateformat(датум[,формат[,редослед_датума]])"
 
 #: picard/script/functions.py:1849
 #, python-format
@@ -3434,28 +3372,41 @@ msgid ""
 "\n"
 "If the date or format is invalid, an empty string is returned."
 msgstr ""
+"Враћа `датум` форматиран са `формат`.\n"
+"\n"
+"`формат` користи Python `strftime` [кодове формата](https://strftime.org/). "
+"Ако је `формат` празан или недостаје, користи се `%Y-%m-%d`.\n"
+"У скрипти, сваки `%` у `формат` мора да се означи као `\\%`, у супротном се "
+"чита као почетак променљиве (нпр. `\\%Y-\\%m-\\%d`).\n"
+"`редослед_датума` каже програму Picard како да чита улазни датум: `ymd` "
+"(подразумевано), `mdy`, или `dmy`, где је `y` година, `m` је месец и `d` дан "
+"у месецу.\n"
+"\n"
+"Ако `датум` или `формат` нису исправни, враћа се празан стринг."
 
 #: picard/script/functions.py:1863
 msgid "The date is read as day, month, year."
-msgstr ""
+msgstr "Датум се чита као дан, месец, година."
 
 #: picard/script/functions.py:1868
 msgid "The date is read as month, day, year."
-msgstr ""
+msgstr "Датум се чита као месец, дан, година."
 
 #: picard/script/functions.py:1891
 msgid "$is_multi(multi)"
-msgstr ""
+msgstr "$is_multi(мулти)"
 
 #: picard/script/functions.py:1894
 msgid ""
 "Returns true (1) if `multi` is a multi-value with more than one element. "
 "Otherwise returns an empty string."
 msgstr ""
+"Враћа true (1) ако је `мулти` вишеструка вредност која се састоји од више од "
+"једног елемента. У супротном се враћа празан стринг."
 
 #: picard/script/functions.py:1909
 msgid "$cleanmulti(name)"
-msgstr ""
+msgstr "$cleanmulti(име)"
 
 #: picard/script/functions.py:1912
 msgid ""
@@ -3464,6 +3415,11 @@ msgid ""
 "The variable is updated in place, and the function returns an empty string.\n"
 "If you want to keep the original variable unchanged, use `$removemulti`."
 msgstr ""
+"Уклања све празне елементе из променљиве вишеструке вредности `име`.\n"
+"\n"
+"Променљива се ажурира у месту, и функција враћа празан стринг.\n"
+"Ако желите да оригинална променљива остане непромењена, употребите "
+"`$removemulti`."
 
 #: picard/script/functions.py:1921
 msgid "Remove the empty element from `test`, which then has three elements."
