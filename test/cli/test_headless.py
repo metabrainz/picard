@@ -331,6 +331,7 @@ QtCore.QCoreApplication.setApplicationName('MusicBrainz-Picard-headless-test')
 QtCore.QCoreApplication.setOrganizationName('MusicBrainz-headless-test')
 
 from picard.cli.headless import HeadlessTagger
+from picard.external_services.metabrainz import METABRAINZ_PROVIDER
 
 app = HeadlessTagger(sys.argv, config_file=sys.argv[1])
 ws = app.webservice
@@ -343,14 +344,12 @@ handled = []
 request = MagicMock()
 request.method = 'POST'
 request.handler = lambda data, reply, error: handled.append(error)
-ws._awaiting_authorization.append(request)
-ws._authorization_pending = True
-ws.authorization_required.emit()
+ws._awaiting_authorization = {METABRAINZ_PROVIDER.name: [request]}
+ws.authorization_required.emit(METABRAINZ_PROVIDER)
 
 app.run_until_idle(timeout=10)
 assert handled == [QNetworkReply.NetworkError.AuthenticationRequiredError], handled
-assert ws._awaiting_authorization == [], ws._awaiting_authorization
-assert not ws._authorization_pending
+assert ws._awaiting_authorization == {}, ws._awaiting_authorization
 app.run_cleanup()
 print('AUTHORIZATION_OK')
 """

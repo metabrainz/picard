@@ -34,6 +34,7 @@ from picard.collection import load_user_collections
 from picard.config import get_config
 from picard.const import MUSICBRAINZ_SERVERS
 from picard.extension_points.options_pages import register_options_page
+from picard.external_services.metabrainz import metabrainz_oauth_manager
 from picard.i18n import (
     N_,
     gettext as _,
@@ -111,7 +112,7 @@ class GeneralOptionsPage(OptionsPage):
     def update_login_logout(self, error_msg=None):
         if self.deleted:
             return
-        oauth_manager = self.tagger.webservice.oauth_manager
+        oauth_manager = metabrainz_oauth_manager()
         log.debug(
             "update_login_logout: is_logged_in=%s, is_authorized=%s, username=%r, error_msg=%r",
             oauth_manager.is_logged_in(),
@@ -120,8 +121,7 @@ class GeneralOptionsPage(OptionsPage):
             error_msg,
         )
         if oauth_manager.is_logged_in():
-            config = get_config()
-            self.ui.logged_in.setText(_("Logged in as <b>%s</b>.") % config.persist['oauth_username'])
+            self.ui.logged_in.setText(_("Logged in as <b>%s</b>.") % oauth_manager.username)
             self.ui.logged_in.show()
             self.ui.login_error.hide()
             self.ui.login.hide()
@@ -169,7 +169,7 @@ class GeneralOptionsPage(OptionsPage):
             )
             result = msg.exec()
             if result == QtWidgets.QMessageBox.StandardButton.Yes:
-                oauth_manager = self.tagger.webservice.oauth_manager
+                oauth_manager = metabrainz_oauth_manager()
                 oauth_manager.forget_access_token()
                 oauth_manager.forget_refresh_token()
             elif result == QtWidgets.QMessageBox.StandardButton.Retry:

@@ -91,6 +91,8 @@ from picard.extension_points.plugin_tools_menu import (
     ext_point_plugin_tools_items,
     signaler,
 )
+from picard.external_services.metabrainz import METABRAINZ_PROVIDER
+from picard.external_services.oauth_provider import OAuthProvider
 from picard.file import File
 from picard.i18n import (
     N_,
@@ -2109,7 +2111,13 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
         dialog = PasswordDialog(authenticator, reply, parent=self)
         dialog.exec()
 
-    def _show_authorization_dialog(self):
+    def _show_authorization_dialog(self, provider: OAuthProvider):
+        if provider is not METABRAINZ_PROVIDER:
+            # The login of this provider is not offered by the GUI (yet): the
+            # requests that wait for it go on without it, as when it is declined.
+            log.warning("Login on %s required, but not available: going on without it", provider.name)
+            self.tagger.webservice.discard_authorized_requests(provider)
+            return
         config = get_config()
         features = []
         if config.setting['enable_ratings']:
@@ -2145,7 +2153,7 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
                 N_("MusicBrainz authentication declined"),
                 echo=log.info,
             )
-            self.tagger.webservice.discard_authorized_requests()
+            self.tagger.webservice.discard_authorized_requests(METABRAINZ_PROVIDER)
 
     def _on_mb_login_finished(self, successful, error_msg):
         if successful:
@@ -2153,14 +2161,14 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
                 N_("Successfully authenticated with MusicBrainz"),
                 echo=log.info,
             )
-            self.tagger.webservice.retry_authorized_requests()
+            self.tagger.webservice.retry_authorized_requests(METABRAINZ_PROVIDER)
         else:
             self.set_statusbar_message(
                 N_("MusicBrainz authentication failed: %(error)s"),
                 {'error': error_msg},
                 echo=log.warning,
             )
-            self.tagger.webservice.discard_authorized_requests()
+            self.tagger.webservice.discard_authorized_requests(METABRAINZ_PROVIDER)
             QtWidgets.QMessageBox.critical(
                 self,
                 _("Authentication failed"),
