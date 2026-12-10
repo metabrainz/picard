@@ -1,6 +1,6 @@
 # Form implementation generated from reading ui file 'ui/options_network.ui'
 #
-# Created by: PyQt6 UI code generator 6.11.0
+# Created by: PyQt6 UI code generator 6.12.1
 #
 # Automatically generated - do not edit.
 # Use `python setup.py build_ui` to update it.
@@ -147,12 +147,26 @@ class Ui_NetworkOptionsPage(object):
         self.browser_integration_localhost_only.setChecked(False)
         self.browser_integration_localhost_only.setObjectName("browser_integration_localhost_only")
         self.verticalLayout_2.addWidget(self.browser_integration_localhost_only)
+        self.label_api_token = QtWidgets.QLabel(parent=self.browser_integration)
+        self.label_api_token.setObjectName("label_api_token")
+        self.verticalLayout_2.addWidget(self.label_api_token)
+        self.horizontalLayout_api_token = QtWidgets.QHBoxLayout()
+        self.horizontalLayout_api_token.setObjectName("horizontalLayout_api_token")
+        self.browser_integration_api_token = QtWidgets.QLineEdit(parent=self.browser_integration)
+        self.browser_integration_api_token.setClearButtonEnabled(True)
+        self.browser_integration_api_token.setObjectName("browser_integration_api_token")
+        self.horizontalLayout_api_token.addWidget(self.browser_integration_api_token)
+        self.browser_integration_api_token_generate = QtWidgets.QPushButton(parent=self.browser_integration)
+        self.browser_integration_api_token_generate.setObjectName("browser_integration_api_token_generate")
+        self.horizontalLayout_api_token.addWidget(self.browser_integration_api_token_generate)
+        self.verticalLayout_2.addLayout(self.horizontalLayout_api_token)
         self.vboxlayout.addWidget(self.browser_integration)
         spacerItem2 = QtWidgets.QSpacerItem(101, 31, QtWidgets.QSizePolicy.Policy.Minimum, QtWidgets.QSizePolicy.Policy.Expanding)
         self.vboxlayout.addItem(spacerItem2)
         self.label_6.setBuddy(self.username)
         self.label_5.setBuddy(self.password)
         self.label.setBuddy(self.server_host)
+        self.label_api_token.setBuddy(self.browser_integration_api_token)
 
         self.retranslateUi(NetworkOptionsPage)
         QtCore.QMetaObject.connectSlotsByName(NetworkOptionsPage)
@@ -167,6 +181,8 @@ class Ui_NetworkOptionsPage(object):
         NetworkOptionsPage.setTabOrder(self.network_cache_size, self.browser_integration)
         NetworkOptionsPage.setTabOrder(self.browser_integration, self.browser_integration_port)
         NetworkOptionsPage.setTabOrder(self.browser_integration_port, self.browser_integration_localhost_only)
+        NetworkOptionsPage.setTabOrder(self.browser_integration_localhost_only, self.browser_integration_api_token)
+        NetworkOptionsPage.setTabOrder(self.browser_integration_api_token, self.browser_integration_api_token_generate)
 
     def retranslateUi(self, NetworkOptionsPage):
         self.web_proxy.setTitle(_("Web Proxy"))
@@ -185,3 +201,5 @@ class Ui_NetworkOptionsPage(object):
         self.browser_integration.setTitle(_("Browser Integration"))
         self.label_2.setText(_("Default listening port:"))
         self.browser_integration_localhost_only.setText(_("Listen only on localhost"))
+        self.label_api_token.setText(_("API authentication token:"))
+        self.browser_integration_api_token_generate.setText(_("Generate"))

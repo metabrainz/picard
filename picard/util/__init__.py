@@ -725,10 +725,14 @@ def scan_paths_recursive(paths: Iterable[str], recursive: bool, ignore_hidden: b
     command.
     """
     local_paths = list(paths)
+    seen_dirs: set[str] = set()
     while local_paths:
         current_path = normpath(local_paths.pop(0))
         try:
             if os.path.isdir(current_path):
+                if current_path in seen_dirs:
+                    continue
+                seen_dirs.add(current_path)
                 for entry in os.scandir(current_path):
                     if ignore_hidden and is_hidden(entry.path):
                         continue
