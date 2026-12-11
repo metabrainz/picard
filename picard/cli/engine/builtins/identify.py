@@ -123,10 +123,15 @@ def _matched_album_handle(session: EngineSession, obj: Any, mints: list[str]) ->
 
 
 def _request_error_text(http: Any, error: Any) -> str:
-    """Human text for a failed web service request (as the album load reports it)."""
+    """Human text for a failed web service request (as the album load reports it).
+
+    Must be asked while the reply is alive, in the callback: Qt deletes it once the
+    callback returned, and a deleted object raises a RuntimeError, in which case the
+    error code is all there is.
+    """
     try:
         return http.errorString()
-    except AttributeError:
+    except (AttributeError, RuntimeError):
         return str(error)
 
 
@@ -142,8 +147,9 @@ def _lookup_cluster(session: EngineSession, cluster: Cluster, notes: list[str]) 
 
     def capture(document, http, error):
         captured['document'] = document
-        captured['http'] = http
         captured['error'] = error
+        # The reply is deleted once this returns: read what is needed from it now.
+        captured['error_text'] = _request_error_text(http, error) if error else ''
 
     cluster.lookup_metadata(callback=capture)
     drained = drain(session, TIMEOUT_SHORT, notes, doing="looking up the cluster in MusicBrainz")
@@ -168,7 +174,7 @@ def _lookup_cluster(session: EngineSession, cluster: Cluster, notes: list[str]) 
         return EngineItemResult(
             handle=session.handle_for(cluster),
             status='lookup_failed',
-            data={'candidates': [], 'error': _request_error_text(captured.get('http'), captured['error'])},
+            data={'candidates': [], 'error': captured['error_text']},
         )
 
     document = captured.get('document')
@@ -269,6 +275,14 @@ def _cmd_cluster_lookup(session: EngineSession, args: dict[str, Any]) -> EngineR
     )
 
 
+# What to do when the lookup already moved the files of a cluster to the release it applied.
+_LOOKUP_APPLIED_HINT = (
+    "the lookup applied a release and moved the files (see 'ls a*'); "
+    "'move <files> <album>' puts them on another one, or set match_min_similarity to 1 "
+    "before the lookup to choose the release with 'match'"
+)
+
+
 @command(
     'match',
     usage='match <cluster> <candidate>',
@@ -282,6 +296,12 @@ def _cmd_match(session: EngineSession, args: dict[str, Any]) -> EngineResult:
     'match c1 m2' loads the release of candidate m2, moves the files of cluster c1
     onto it and marks m2 as the applied candidate. A candidate can only be applied
     to the cluster it was found for; 'ls c1.m*' lists them.
+
+    The lookup moves the files of a cluster to the release it applied, when the
+    best one scores at least match_min_similarity (the option set for the session
+    with 'option set'): the cluster is then empty and 'match' fails. To choose the
+    release yourself, raise that option to 1 before 'cluster lookup', or move the
+    files with 'move'.
 
     Example:
       match c1 m2
@@ -297,6 +317,13 @@ def _cmd_match(session: EngineSession, args: dict[str, Any]) -> EngineResult:
 
     clusters = [e for e in targets if isinstance(e, Cluster)]
     candidates = [c for c in cands if isinstance(c, Candidate)]
+    if not clusters and target_unresolved and len(candidates) == 1:
+        # The lookup moves every file of a cluster to the release it applied, and the
+        # empty cluster leaves the working set: its candidates are still there.
+        return EngineResult.failure(
+            f"match: {', '.join(target_unresolved)} is not in the working set: {_LOOKUP_APPLIED_HINT}",
+            unresolved=unresolved,
+        )
     if len(clusters) != 1 or len(candidates) != 1:
         return EngineResult.failure(
             "match: need exactly one target cluster and one candidate",
@@ -312,12 +339,21 @@ def _cmd_match(session: EngineSession, args: dict[str, Any]) -> EngineResult:
             f"match: {session.handle_for(candidate)} is not a candidate of {session.handle_for(cluster)}",
             unresolved=unresolved,
         )
+    files = [f for f in cluster.files if isinstance(f, File)]
+    if not files:
+        # The lookup moves the files of a cluster to the release it applied, so
+        # there is nothing left here to match: say so, and do not mark a candidate as applied.
+        handle = session.handle_for(cluster)
+        return EngineResult.failure(
+            f"match: {handle} has no files: {_LOOKUP_APPLIED_HINT}",
+            unresolved=unresolved,
+        )
 
     notes: list[str] = []
     album, load_error = _load_release(session, candidate.release_id, notes)
     if load_error is not None:
         return EngineResult.failure(f"match: release load failed: {load_error}", unresolved=unresolved)
-    workspace().move_files_to_album(cluster.files, album=album)
+    workspace().move_files_to_album(files, album=album)
 
     # Reflect the new selection in the target's candidate set.
     for c in session.candidates_for(cluster):

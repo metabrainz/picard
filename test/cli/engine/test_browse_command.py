@@ -92,7 +92,7 @@ class UrlCommandTest(_BrowseTestCase):
         self.assertEqual(('Some Artist', 'Some Album'), (query['artist'], query['release']))
 
     def test_what_has_no_page_is_unsupported(self):
-        self.wks.albums['nats'] = NatAlbum()
+        self.wks.albums['NATS'] = NatAlbum()
         self.run_command('ls')
         result = self.run_command('url a1')
         self.assertEqual(['unsupported'], [item.status for item in result.items])
@@ -157,7 +157,7 @@ class OpenCommandTest(_BrowseTestCase):
                 self.assertIn(_RELEASE, result.items[0].data['url'])
 
     def test_what_has_no_page_is_not_opened(self):
-        self.wks.albums['nats'] = NatAlbum()
+        self.wks.albums['NATS'] = NatAlbum()
         self.run_command('ls')
         result = self.run_command('open a2')
         self.assertEqual(['unsupported'], [item.status for item in result.items])

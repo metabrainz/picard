@@ -47,7 +47,7 @@ managed with `picard-cli plugins`, the shell has no plugin command yet.
 | `file add <paths>` | load files, directories and globs, in filename order like the GUI; applies the GUI's ignore rules and placement policy (files with MusicBrainz IDs go to their album or track, `cluster_new_files` and `analyze_new_files` are honoured); skips files already loaded, and unsupported files it finds in a folder (one named explicitly is reported); a path that exists is taken as it is (`[1998]` in a folder name needs no escaping), `*`, `?` and `[...]` only act as a pattern when no such path exists |
 | `cluster [sel]` | group files (default: unclustered) into clusters; a cluster stands for its files, an album or a track is refused (name its files, `a1.f*`) |
 | `cluster lookup [sel]` | search MusicBrainz for clusters, auto-apply the best match, expose the alternatives as `m` handles (the console lists the best 10; `ls c1.m*` lists them all) |
-| `match <cluster> <m>` | apply another candidate of that cluster |
+| `match <cluster> <m>` | apply another candidate of that cluster, moving its files onto that release; `cluster lookup` already moves them to the release it applied when the best one scores at least `match_min_similarity`, and `match` then fails (the cluster is empty): raise that option to 1 for the session before the lookup to choose the release yourself, or move the files with `move` |
 | `lookup [sel]` | metadata lookup (autotag) of the selected objects |
 | `url <sel\|mbid>...` | print the address of the MusicBrainz page of objects (release, recording, collection, or the tag lookup of a file or cluster that is not matched), on the server of the configuration; a MusicBrainz reference is accepted as well as an object |
 | `open <sel\|mbid>...` | the same, and open the pages in a web browser (at most `open_max` at once, see `shell get`); if none can be started the addresses are shown |
@@ -70,7 +70,7 @@ managed with `picard-cli plugins`, the shell has no plugin command yet.
 | `metadata add <selector> <tag> <value>...` | add values to a tag, after the ones it has |
 | `metadata rm-value <selector> <tag> <value>...` | remove values from a tag; a tag left with none is removed |
 | `metadata rm <selector> <tag>...` | remove tags, by name or pattern |
-| `move <sources> <destination>` | put files into a track (`a1.d2.t3`), a cluster, an album (matched to its tracks) or a bucket (`u`, `a1.u`), as dropping them in the GUI does (several files dropped on a track go to the following tracks of the album); the last word is the destination |
+| `move <sources> <destination>` | put files into a track (`a1.d2.t3`), a cluster, an album (matched to its tracks) or a bucket (`u`, `a1.u`), as dropping them in the GUI does (several files dropped on a track go to the following tracks of the album); the last word is the destination; it is an error if the sources hold no file (they match nothing, or are empty, as a cluster is once a lookup moved its files to a release) |
 | `confirm ls [key...]` | list the confirmations the console asks for before a destructive command, keyed by the name of the command (`option_save` for `option save`), with the commands that ask and where the state comes from |
 | `confirm on <key...\|all>`, `confirm off <key...\|all>` | ask or stop asking, for the confirmations named or `all` of them, for this session only (`confirm off save trash`, `confirm off all`) |
 | `confirm save [key...]` | write the confirmations set in this session to the configuration, in the option `shell_confirmations_off` (destructive) |
@@ -140,6 +140,75 @@ follow start from there, and so do a relative path given to `file add` and the
 completion of paths. `!cd` alone goes home and `!cd -` back. A `cd` among other
 shell commands (`!cd /tmp && ls`) is the shell's and changes nothing for the
 console. After the command, Tab completes paths.
+
+### Use by a program (`--json`)
+
+`picard-cli shell --json` is the console for a program, an agent or a script:
+the command lines are read from the standard input, and for each one an object
+is written to the standard output, on a line of its own (JSON Lines). The object
+is `EngineResult.to_dict()` (see "Result contract") with the `line` that was run:
+
+```text
+$ printf '%s\n' 'file add ~/in' 'cluster' 'cluster lookup' | picard-cli shell --json
+{"line": "file add ~/in", "ok": true, "items": [...], "mints": ["f1", ...], ...}
+{"line": "cluster", "ok": true, ...}
+{"line": "cluster lookup", "ok": true, "items": [{"handle": "c1", "status": "matched", "data": {"reason": "ambiguous", "candidates": [...]}}], ...}
+```
+
+The same session answers every line, so the handles (`f1`, `c1`, `a1`) mean the
+same in the next one: the program reads a result, then decides what to run. The
+standard output holds nothing else: no banner, prompt or colors, and the log and
+the warnings go to the standard error. The session ends at `quit`, `exit` or the
+end of the input; the status of the process says nothing about the commands, read
+`ok` and `error` of each result.
+
+What differs from the console:
+
+- A destructive command (`save`, `trash`, `logout`, `option save`, `confirm save`) is
+  refused with an error, as there is no one to ask, unless the global option `--yes`
+  is given, before the command (`picard-cli --yes shell --json`; `shell --json --yes`
+  is an error), or its confirmation is off (`confirm off save` in the session, or the configuration).
+  An agent that may run `confirm off` can therefore lift the protection itself.
+- A line that starts with `!` is refused, the shell of the system is not reachable.
+- No history, no completion, and a Ctrl-C (or a command that is interrupted) ends the session.
+
+Where `save` puts the files is set with options, for the session only
+(`picard-cli -c /tmp/scratch.ini shell --json` keeps the configuration of the GUI out of
+it), before the first `file add`:
+
+```text
+option set move_files true
+option set move_files_to /tmp/out
+option set rename_files true
+option set move_additional_files false
+```
+
+`move_files_to` defaults to the music directory of the user (the library, if that is
+where it is), so set it before any `save`: a scratch configuration does not change
+it. `option ls rename` and `option ls move` list the related options and `help` is
+structured too: `help` and `help <command>` return the commands with their usage
+and description in `items[].data`.
+
+For a lookup, `data` of the item lists the candidates with their `mbid`, `date`,
+`country`, `tracks`, `score` and `similarity`, and which one was `applied`. A
+`reason` of `ambiguous` says that several scored the same: the program should
+compare them (and `metadata show`) before it saves.
+
+### Using it on another machine (a NAS)
+
+There is no remote mode: to drive Picard on a NAS or any other host, run the
+console there over SSH:
+
+```text
+ssh -t nas picard-cli shell
+```
+
+SSH gives the authentication, the encryption and the access control, and the
+console works as it does locally: completion, history, `!` commands and Ctrl-C.
+Paths given to `file add` are paths on that machine. Run the shell inside `tmux`
+or `screen` on the NAS to keep the working set (and its handles) when the
+connection drops, and to attach to it again from another host. `login` works
+over SSH, see Account.
 
 ### Tags
 
@@ -274,10 +343,17 @@ gives each option's type, default and title, and the option's own conversion and
 bounds check the value (`true`/`false` for a yes/no option, a number within its
 range, comma-separated items or a JSON array for a list).
 
-This works for the options that take part in profiles (180 of the 192).
-Interface and plugin state, the scripts and the AcoustID and fpcalc settings
-can be shown but not changed for a session; set them in the configuration
-file.
+This works for the options that take part in profiles, and whose value is a
+yes/no, a number, a text or a list. Interface and plugin state, the scripts, the
+AcoustID and fpcalc settings and a few others can be shown but not changed for a
+session; set them in the configuration file. `option ls *` lists every option
+with its type, title and default, and tells which can be set (`settable` in the
+result of `--json`). A number with bounds says them and an option that is one of
+a set of values lists them: the console shows `range=1..100` (`1..` or `..9` with
+one bound) and `choices=FIT (0), CROP (1)`, and `--json` has `min` and `max`, and
+`choices` (each a `value` to set and its `name`). `option set` takes either the
+number or the name, in any case, with `-` or a space for `_`
+(`option set cover_tags_resize_mode crop-to-fit`). Tab completes the names of the choices, in any case.
 
 To try things on files without any risk, work on a copy of the files, and start
 the shell on a scratch configuration so that no setting of yours applies:
@@ -307,7 +383,11 @@ Notes:
   reached via their parent (`c1.f*`, `a1.f*`).
 - A file keeps its handle for its whole session lifetime regardless of parent.
 - Backed by weak references so removed entities' handles stop resolving rather
-  than leaking. Implemented in `picard/cli/engine/handles.py` (`HandleRegistry`);
+  than leaking, and a handle only resolves an entity that is still in the working
+  set: the cluster that a lookup emptied (its files went to the release it applied)
+  is unresolved, as `ls c*` does not list it, even if something still holds it.
+  What a lookup holds (`m`, `v`, `k`) is not part of the working set and resolves
+  while it is held. Implemented in `picard/cli/engine/handles.py` (`HandleRegistry`);
   the prefix classifier is injected so new kinds need no registry change.
 
 A **selector** turns a reference into a set of entities. Implemented
@@ -395,6 +475,14 @@ EngineResult(
 
 `unresolved` non-empty = the caller under-acted; `resolved == [] and
 unresolved == []` = valid, nothing matched.
+
+A command that acts on a selection (`move`, `save`, `trash`, `remove`) fails, with
+`ok` false, when there is nothing to act on, and says why: `save: nothing to save:
+f99 matches nothing`, `move: nothing to move: c1 has no files` (a cluster whose
+files a lookup moved to a release), `save: nothing to save: the working set is
+empty`. A success would claim that something was done. With some objects to act on
+and others that matched nothing, the command succeeds and lists the others as
+`unresolved`.
 
 An item's `handle` is the entity's stable identity. Its `path` (`a1.d2.t3`,
 `c1.f2`, `u.f1`, `c1.m2`; empty for albums and clusters, which are reached by
@@ -484,13 +572,24 @@ One command vocabulary over **two interchangeable execution backends**:
 
 - **Local / headless** (done) — commands run in-process against a
   `HeadlessTagger` + `Workspace`.
-- **Remote / GUI** — the *same* commands sent to an already-running GUI Picard
+- **GUI** — the *same* commands sent to an already-running GUI Picard
   and executed against its live `Tagger` + `Workspace`; this backend could also
   trigger GUI-only actions (views, window, help, menu actions).
 
-The commands are written against the `EngineSession` interface so that a
-`RemoteEngineSession` can satisfy it by proxying to the GUI over the existing
-pipe/socket (which would need a response channel: it is one-way today). Nothing
+Driving a headless Picard on another machine needs no backend of its own: run the
+console there over SSH (see "Using it on another machine"). A network mode
+(HTTP and JSON, a token, an allowlist of clients) was considered and set aside,
+as SSH already gives what it would have to build. It would be worth revisiting
+for a Picard that can only be reached through a port, or for non-interactive
+clients (an agent, scripts) that want `EngineResult.to_dict()`, which a
+`--json` output of the shell would give over SSH more cheaply.
+
+What SSH cannot do is reach the process that owns the state of a running GUI.
+For that, a `RemoteEngineSession` could proxy to the GUI over the existing
+pipe/socket (which would need a response channel: it is one-way today). The
+`EngineSession` protocol is large and passes live entities, so the cut would
+better be made at the dispatcher: the line goes in, an `EngineResult` dict comes
+back, and handles stay on the GUI side. Nothing
 else about the commands would change. A command that only makes sense with a
 GUI (`window raise`, `play`, any `MainAction` chrome) would declare so, and the
 local session would not offer it; that declaration is added with the first such

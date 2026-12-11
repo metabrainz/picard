@@ -23,7 +23,7 @@ in-memory profile: :class:`SessionOptions` puts a "session" profile with the top
 priority in front of the user's profiles, and ``config.setting[...]`` then
 returns its values like any profile's. Nothing else needs to know.
 
-That only works for options that take part in profiles (180 of the 192), which
+That only works for options that take part in profiles, which
 excludes internal and interface state (theme, plugin state, scripts); those
 cannot be changed for a session. :meth:`SessionOptions.save` writes options to the
 configuration, the one deliberate way to make them last.
@@ -36,6 +36,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from copy import deepcopy
 import difflib
+from enum import IntEnum
 import fnmatch
 import json
 from typing import Any
@@ -86,6 +87,25 @@ def option_kind(option: Option) -> str:
     return 'other'
 
 
+def _enum_members(option: Option) -> 'list[IntEnum] | None':
+    """The members of the enum of ``option``, or None if it is not one of a set of numbers."""
+    default = option.default
+    if isinstance(option, IntOption) and isinstance(default, IntEnum):
+        return list(type(default))
+    return None
+
+
+def _allowed_values(option: Option) -> dict[str, Any]:
+    """What ``option`` accepts, besides its type: the bounds of a number, the members of an enum."""
+    members = _enum_members(option)
+    if members is not None:
+        return {'choices': [{'value': int(member), 'name': member.name} for member in members]}
+    if isinstance(option, BoundedNumberOption):
+        bounds = {'min': option.bounds.minimum, 'max': option.bounds.maximum}
+        return {key: value for key, value in bounds.items() if value is not None}
+    return {}
+
+
 def _plain(value: Any) -> Any:
     """``value`` as plain, serializable data."""
     if isinstance(value, (list, tuple)):
@@ -108,6 +128,25 @@ def _parse_list(text: str) -> list[str]:
     return [item.strip() for item in text.split(',') if item.strip()]
 
 
+def _parse_enum(option: IntOption, text: str) -> int:
+    """The value of an option that is one of a set of numbers, written as a number or as the name of one.
+
+    The name is the one ``describe`` gives in ``choices``, in any case, with ``-``
+    or a space for ``_``.
+    """
+    members = _enum_members(option) or []
+    word = text.strip()
+    by_name = {member.name.casefold(): member for member in members}
+    member = by_name.get(word.replace('-', '_').replace(' ', '_').casefold())
+    if member is not None:
+        return int(member)
+    try:
+        return int(option.checked_convert(word))
+    except (OutOfBoundsError, ValueError):
+        choices = ', '.join(f"{member.name} ({int(member)})" for member in members)
+        raise OptionCommandError(f"{word!r} is not one of: {choices}") from None
+
+
 def parse_value(option: Option, text: str) -> Any:
     """The value of ``option`` written as ``text``, checked with the option's own rules."""
     if isinstance(option, BoolOption):
@@ -117,6 +156,8 @@ def parse_value(option: Option, text: str) -> Any:
         if word in _FALSE:
             return False
         raise OptionCommandError(f"expected true or false, not {text!r}")
+    if isinstance(option, IntOption) and _enum_members(option) is not None:
+        return _parse_enum(option, text)
     if isinstance(option, BoundedNumberOption):
         try:
             return option.checked_convert(text.strip())
@@ -177,10 +218,16 @@ class SessionOptions:
         return 'config' if name in get_config().setting else 'default'
 
     def describe(self, name: str) -> dict[str, Any]:
-        """The current value of ``name`` with its default, type, title and source."""
+        """The current value of ``name`` with its default, type, title and source.
+
+        A number with bounds says them (``min`` and ``max``, whichever there is) and
+        an option that is one of a set of values lists them (``choices``, each with
+        the ``value`` to set and its ``name``), so that a value can be chosen
+        without trying.
+        """
         option = self._option(name)
         kind = option_kind(option)
-        return {
+        info = {
             'name': name,
             'value': _plain(get_config().setting[name]),
             'default': _plain(option.default),
@@ -189,6 +236,8 @@ class SessionOptions:
             'source': self.source_of(name),
             'settable': option.in_profile and kind in _SETTABLE_KINDS,
         }
+        info.update(_allowed_values(option))
+        return info
 
     def matching(self, pattern: 'str | None' = None) -> list[dict[str, Any]]:
         """The options matching ``pattern`` (a substring of the name or title, or a glob).
