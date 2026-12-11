@@ -8,7 +8,7 @@ msgstr ""
 "Project-Id-Version: picard 2.9.1\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
 "POT-Creation-Date: 2026-11-26 15:16+0100\n"
-"PO-Revision-Date: 2026-12-10 21:13+0000\n"
+"PO-Revision-Date: 2026-12-11 22:13+0000\n"
 "Last-Translator: eevan <ivan.pesic@gmail.com>\n"
 "Language-Team: Serbian <https://translations.metabrainz.org/projects/picard/"
 "3/constants/sr/>\n"
@@ -4287,7 +4287,7 @@ msgstr ""
 
 #: picard/const/tags.py:70
 msgid "Album Artist"
-msgstr ""
+msgstr "Уметник албума"
 
 #: picard/const/tags.py:72
 msgid ""
@@ -4506,7 +4506,7 @@ msgstr ""
 
 #: picard/const/tags.py:269
 msgid "Bitrate"
-msgstr ""
+msgstr "Битски проток"
 
 #: picard/const/tags.py:270
 msgid "Approximate bitrate in kbps."
@@ -4559,7 +4559,7 @@ msgstr ""
 
 #: picard/const/tags.py:324
 msgid "Composer"
-msgstr ""
+msgstr "Композитор"
 
 #: picard/const/tags.py:325
 msgid "The names of the composers for the associated work."
@@ -4670,7 +4670,7 @@ msgstr ""
 
 #: picard/const/tags.py:419
 msgid "Disc Subtitle"
-msgstr ""
+msgstr "Поднаслов диска"
 
 #: picard/const/tags.py:420
 msgid "The media title given to a specific disc in the release."
@@ -4710,7 +4710,7 @@ msgstr ""
 
 #: picard/const/tags.py:451
 msgid "File Extension"
-msgstr ""
+msgstr "Екстензија фајла"
 
 #: picard/const/tags.py:452
 msgid "The file's extension."
@@ -4789,7 +4789,7 @@ msgstr ""
 
 #: picard/const/tags.py:536
 msgid "Genre"
-msgstr ""
+msgstr "Жанр"
 
 #: picard/const/tags.py:537
 msgid "The specified genre information from MusicBrainz."
@@ -4858,7 +4858,7 @@ msgstr ""
 
 #: picard/const/tags.py:599
 msgid "Length"
-msgstr ""
+msgstr "Дужина"
 
 #: picard/const/tags.py:600
 msgid "The length of the track in format mins:secs."
@@ -4900,7 +4900,7 @@ msgstr ""
 
 #: picard/const/tags.py:633
 msgid "Media"
-msgstr ""
+msgstr "Медијум"
 
 #: picard/const/tags.py:634
 msgid "The media on which the release was distributed (e.g.: CD)."
@@ -5124,7 +5124,7 @@ msgstr ""
 
 #: picard/const/tags.py:805
 msgid "Original Release Date"
-msgstr ""
+msgstr "Датум оригиналног издања"
 
 #: picard/const/tags.py:807
 msgid ""
@@ -5392,7 +5392,7 @@ msgstr ""
 
 #: picard/const/tags.py:1014
 msgid "Release Date"
-msgstr ""
+msgstr "Датум издања"
 
 #: picard/const/tags.py:1017
 #, python-format
