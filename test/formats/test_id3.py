@@ -221,6 +221,254 @@ class CommonId3Tests:
             self.assertNotIn('comment::bar', new_metadata)
             self.assertNotIn('comment:XXX:withlang', new_metadata)
 
+        def _add_raw_frames(self, *frames):
+            raw_metadata = load_raw(self.filename)
+            if raw_metadata.tags is None:
+                raw_metadata.add_tags()
+            for frame in frames:
+                raw_metadata.tags.add(frame)
+            raw_metadata.save()
+
+        @skipUnlessTestfile
+        def test_comment_delete_default_language_any_case(self):
+            # 'ENG' loads as the default language, so deleting the
+            # tag must remove the frame as well.
+            self._add_raw_frames(
+                mutagen.id3.COMM(encoding=3, lang='ENG', desc='', text=['Foo']),
+                mutagen.id3.COMM(encoding=3, lang='Eng', desc='MusicMatch_Preference', text=['Bar']),
+            )
+            metadata = load_metadata(self.format_registry, self.filename)
+            self.assertEqual(metadata['comment'], 'Foo')
+            self.assertEqual(metadata['comment::MusicMatch_Preference'], 'Bar')
+            del metadata['comment']
+            del metadata['comment::MusicMatch_Preference']
+            new_metadata = save_and_load_metadata(self.format_registry, self.filename, metadata)
+
+            self.assertNotIn('comment', new_metadata)
+            self.assertNotIn('comment::MusicMatch_Preference', new_metadata)
+            self.assertEqual(load_raw(self.filename).tags.getall('COMM'), [])
+
+        @skipUnlessTestfile
+        def test_comment_edit_default_language_any_case(self):
+            # changing the value must replace the 'ENG' frame,
+            # not add a second 'eng' frame.
+            self._add_raw_frames(mutagen.id3.COMM(encoding=3, lang='ENG', desc='foo', text=['old']))
+            metadata = load_metadata(self.format_registry, self.filename)
+            metadata['comment::foo'] = 'new'
+            new_metadata = save_and_load_metadata(self.format_registry, self.filename, metadata)
+
+            self.assertEqual(new_metadata.getall('comment::foo'), ['new'])
+
+        @skipUnlessTestfile
+        def test_comment_delete_other_language_keeps_case(self):
+            # Only the default language matches in any case.
+            self._add_raw_frames(
+                mutagen.id3.COMM(encoding=3, lang='SPA', desc='', text=['upper']),
+                mutagen.id3.COMM(encoding=3, lang='spa', desc='', text=['lower']),
+            )
+            metadata = load_metadata(self.format_registry, self.filename)
+            del metadata['comment:SPA']
+            new_metadata = save_and_load_metadata(self.format_registry, self.filename, metadata)
+
+            self.assertNotIn('comment:SPA', new_metadata)
+            self.assertEqual(new_metadata['comment:spa'], 'lower')
+
+        @skipUnlessTestfile
+        def test_lyrics_delete_default_language_any_case(self):
+            # lyrics in 'XXX' load as the default language.
+            self._add_raw_frames(
+                mutagen.id3.USLT(encoding=3, lang='XXX', desc='', text='Lyrics'),
+                mutagen.id3.USLT(encoding=3, lang='Xxx', desc='foo', text='More lyrics'),
+            )
+            metadata = load_metadata(self.format_registry, self.filename)
+            self.assertEqual(metadata['lyrics'], 'Lyrics')
+            self.assertEqual(metadata['lyrics::foo'], 'More lyrics')
+            del metadata['lyrics']
+            del metadata['lyrics::foo']
+            new_metadata = save_and_load_metadata(self.format_registry, self.filename, metadata)
+
+            self.assertNotIn('lyrics', new_metadata)
+            self.assertNotIn('lyrics::foo', new_metadata)
+            self.assertEqual(load_raw(self.filename).tags.getall('USLT'), [])
+
+        @skipUnlessTestfile
+        def test_lyrics_edit_default_language_any_case(self):
+            self._add_raw_frames(mutagen.id3.USLT(encoding=3, lang='XXX', desc='foo', text='old'))
+            metadata = load_metadata(self.format_registry, self.filename)
+            metadata['lyrics::foo'] = 'new'
+            new_metadata = save_and_load_metadata(self.format_registry, self.filename, metadata)
+
+            self.assertEqual(new_metadata.getall('lyrics::foo'), ['new'])
+            self.assertEqual(len(load_raw(self.filename).tags.getall('USLT')), 1)
+
+        @skipUnlessTestfile
+        def test_comment_edit_default_language_any_case_plain_tag(self):
+            # the plain 'comment' tag must replace the 'ENG' frame.
+            self._add_raw_frames(mutagen.id3.COMM(encoding=3, lang='ENG', desc='', text=['old']))
+            metadata = load_metadata(self.format_registry, self.filename)
+            metadata['comment'] = 'new'
+            new_metadata = save_and_load_metadata(self.format_registry, self.filename, metadata)
+
+            self.assertEqual(new_metadata.getall('comment'), ['new'])
+            self.assertEqual(len(load_raw(self.filename).tags.getall('COMM')), 1)
+
+        @skipUnlessTestfile
+        def test_lyrics_edit_default_language_any_case_plain_tag(self):
+            # the plain 'lyrics' tag must replace the 'XXX' frame.
+            self._add_raw_frames(mutagen.id3.USLT(encoding=3, lang='XXX', desc='', text='old'))
+            metadata = load_metadata(self.format_registry, self.filename)
+            metadata['lyrics'] = 'new'
+            new_metadata = save_and_load_metadata(self.format_registry, self.filename, metadata)
+
+            self.assertEqual(new_metadata.getall('lyrics'), ['new'])
+            self.assertEqual(len(load_raw(self.filename).tags.getall('USLT')), 1)
+
+        @skipUnlessTestfile
+        def test_lyrics_delete_other_language_keeps_case(self):
+            self._add_raw_frames(
+                mutagen.id3.USLT(encoding=3, lang='SPA', desc='', text='upper'),
+                mutagen.id3.USLT(encoding=3, lang='spa', desc='', text='lower'),
+            )
+            metadata = load_metadata(self.format_registry, self.filename)
+            del metadata['lyrics:SPA']
+            new_metadata = save_and_load_metadata(self.format_registry, self.filename, metadata)
+
+            self.assertNotIn('lyrics:SPA', new_metadata)
+            self.assertEqual(new_metadata['lyrics:spa'], 'lower')
+
+        @skipUnlessTestfile
+        def test_syncedlyrics_delete_default_language_any_case(self):
+            self._add_raw_frames(
+                mutagen.id3.SYLT(encoding=3, lang='XXX', format=2, type=1, desc='', text=[('foo', 0)]),
+                mutagen.id3.SYLT(encoding=3, lang='Xxx', format=2, type=1, desc='bar', text=[('foo', 0)]),
+            )
+            metadata = load_metadata(self.format_registry, self.filename)
+            self.assertIn('syncedlyrics', metadata)
+            self.assertIn('syncedlyrics::bar', metadata)
+            del metadata['syncedlyrics']
+            del metadata['syncedlyrics::bar']
+            save_and_load_metadata(self.format_registry, self.filename, metadata)
+
+            self.assertEqual(load_raw(self.filename).tags.getall('SYLT'), [])
+
+        @skipUnlessTestfile
+        def test_syncedlyrics_edit_default_language_any_case(self):
+            self._add_raw_frames(mutagen.id3.SYLT(encoding=3, lang='XXX', format=2, type=1, desc='', text=[('old', 0)]))
+            metadata = load_metadata(self.format_registry, self.filename)
+            metadata['syncedlyrics'] = '[00:00.000]<00:00.000>new'
+            new_metadata = save_and_load_metadata(self.format_registry, self.filename, metadata)
+
+            self.assertEqual(len(new_metadata.getall('syncedlyrics')), 1)
+            self.assertIn('new', new_metadata['syncedlyrics'])
+            self.assertEqual(len(load_raw(self.filename).tags.getall('SYLT')), 1)
+
+        @skipUnlessTestfile
+        def test_syncedlyrics_delete_keeps_other_sylt_types(self):
+            # Only SYLT frames of type 1 (lyrics) are managed by Picard.
+            self._add_raw_frames(
+                mutagen.id3.SYLT(encoding=3, lang='XXX', format=2, type=1, desc='', text=[('foo', 0)]),
+                mutagen.id3.SYLT(encoding=3, lang='XXX', format=2, type=2, desc='other', text=[('foo', 0)]),
+            )
+            metadata = load_metadata(self.format_registry, self.filename)
+            del metadata['syncedlyrics']
+            save_and_load_metadata(self.format_registry, self.filename, metadata)
+
+            frames = load_raw(self.filename).tags.getall('SYLT')
+            self.assertEqual([f.desc for f in frames], ['other'])
+
+        @skipUnlessTestfile
+        def test_default_language_case_preserved_on_save(self):
+            # Saving unchanged tags must not rewrite the language of the frames.
+            self._add_raw_frames(
+                mutagen.id3.COMM(encoding=3, lang='ENG', desc='foo', text=['comment']),
+                mutagen.id3.USLT(encoding=3, lang='XXX', desc='foo', text='lyrics'),
+                mutagen.id3.SYLT(encoding=3, lang='XXX', format=2, type=1, desc='foo', text=[('sync', 0)]),
+            )
+            metadata = load_metadata(self.format_registry, self.filename)
+            save_and_load_metadata(self.format_registry, self.filename, metadata)
+
+            tags = load_raw(self.filename).tags
+            self.assertEqual([f.lang for f in tags.getall('COMM')], ['ENG'])
+            self.assertEqual([f.lang for f in tags.getall('USLT')], ['XXX'])
+            self.assertEqual([f.lang for f in tags.getall('SYLT')], ['XXX'])
+
+        @skipUnlessTestfile
+        def test_default_language_case_preserved_on_edit(self):
+            self._add_raw_frames(
+                mutagen.id3.COMM(encoding=3, lang='ENG', desc='foo', text=['old']),
+                mutagen.id3.USLT(encoding=3, lang='XXX', desc='foo', text='old'),
+            )
+            metadata = load_metadata(self.format_registry, self.filename)
+            metadata['comment::foo'] = 'new'
+            metadata['lyrics::foo'] = 'new'
+            new_metadata = save_and_load_metadata(self.format_registry, self.filename, metadata)
+
+            self.assertEqual(new_metadata['comment::foo'], 'new')
+            self.assertEqual(new_metadata['lyrics::foo'], 'new')
+            tags = load_raw(self.filename).tags
+            self.assertEqual([f.lang for f in tags.getall('COMM')], ['ENG'])
+            self.assertEqual([f.lang for f in tags.getall('USLT')], ['XXX'])
+
+        @skipUnlessTestfile
+        def test_default_language_case_variants_keep_all_values(self):
+            # Frames differing only in the case of the default language load as
+            # several values of the same tag. None of them must get lost on save.
+            self._add_raw_frames(
+                mutagen.id3.COMM(encoding=3, lang='ENG', desc='', text=['comment 1']),
+                mutagen.id3.COMM(encoding=3, lang='eng', desc='', text=['comment 2']),
+                mutagen.id3.USLT(encoding=3, lang='XXX', desc='', text='lyrics 1'),
+                mutagen.id3.USLT(encoding=3, lang='xxx', desc='', text='lyrics 2'),
+                mutagen.id3.SYLT(encoding=3, lang='XXX', format=2, type=1, desc='', text=[('sync 1', 0)]),
+                mutagen.id3.SYLT(encoding=3, lang='xxx', format=2, type=1, desc='', text=[('sync 2', 0)]),
+            )
+            metadata = load_metadata(self.format_registry, self.filename)
+            self.assertEqual(len(metadata.getall('comment')), 2)
+            self.assertEqual(len(metadata.getall('lyrics')), 2)
+            self.assertEqual(len(metadata.getall('syncedlyrics')), 2)
+            new_metadata = save_and_load_metadata(self.format_registry, self.filename, metadata)
+
+            self.assertEqual(new_metadata.getall('comment'), metadata.getall('comment'))
+            self.assertEqual(new_metadata.getall('lyrics'), metadata.getall('lyrics'))
+            self.assertEqual(new_metadata.getall('syncedlyrics'), metadata.getall('syncedlyrics'))
+
+        @skipUnlessTestfile
+        def test_default_language_more_values_than_frames(self):
+            # Values without a frame to replace use the language of the tag.
+            self._add_raw_frames(
+                mutagen.id3.USLT(encoding=3, lang='XXX', desc='', text='lyrics 1'),
+                mutagen.id3.SYLT(encoding=3, lang='XXX', format=2, type=1, desc='', text=[('sync 1', 0)]),
+            )
+            metadata = load_metadata(self.format_registry, self.filename)
+            metadata['lyrics'] = ['lyrics 1', 'lyrics 2']
+            metadata['syncedlyrics'] = ['[00:00.000]sync 1', '[00:01.000]sync 2']
+            new_metadata = save_and_load_metadata(self.format_registry, self.filename, metadata)
+
+            self.assertEqual(new_metadata.getall('lyrics'), ['lyrics 1', 'lyrics 2'])
+            self.assertEqual(len(new_metadata.getall('syncedlyrics')), 2)
+            tags = load_raw(self.filename).tags
+            self.assertEqual([f.lang for f in tags.getall('USLT')], ['XXX', 'xxx'])
+            self.assertEqual([f.lang for f in tags.getall('SYLT')], ['XXX', 'xxx'])
+
+        @skipUnlessTestfile
+        def test_default_language_fewer_values_than_frames(self):
+            # Frames left without a value are removed.
+            self._add_raw_frames(
+                mutagen.id3.USLT(encoding=3, lang='XXX', desc='', text='lyrics 1'),
+                mutagen.id3.USLT(encoding=3, lang='xxx', desc='', text='lyrics 2'),
+                mutagen.id3.SYLT(encoding=3, lang='XXX', format=2, type=1, desc='', text=[('sync 1', 0)]),
+                mutagen.id3.SYLT(encoding=3, lang='xxx', format=2, type=1, desc='', text=[('sync 2', 0)]),
+            )
+            metadata = load_metadata(self.format_registry, self.filename)
+            metadata['lyrics'] = 'only lyrics'
+            metadata['syncedlyrics'] = '[00:00.000]only sync'
+            new_metadata = save_and_load_metadata(self.format_registry, self.filename, metadata)
+
+            self.assertEqual(new_metadata.getall('lyrics'), ['only lyrics'])
+            self.assertEqual(len(new_metadata.getall('syncedlyrics')), 1)
+            tags = load_raw(self.filename).tags
+            self.assertEqual([f.lang for f in tags.getall('USLT')], ['XXX'])
+            self.assertEqual([f.lang for f in tags.getall('SYLT')], ['XXX'])
+
         @skipUnlessTestfile
         def test_id3v23_simple_tags(self):
             config.setting['write_id3v23'] = True
