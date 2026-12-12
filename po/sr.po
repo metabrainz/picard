@@ -12,7 +12,7 @@ msgstr ""
 "Project-Id-Version: MusicBrainz\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
 "POT-Creation-Date: 2026-12-07 15:52+0100\n"
-"PO-Revision-Date: 2026-12-11 22:13+0000\n"
+"PO-Revision-Date: 2026-12-12 16:40+0000\n"
 "Last-Translator: eevan <ivan.pesic@gmail.com>\n"
 "Language-Team: Serbian <https://translations.metabrainz.org/projects/picard/"
 "3/app/sr/>\n"
@@ -22,7 +22,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=3; plural=n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
 "n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2;\n"
-"X-Generator: Weblate 2026.12.1\n"
+"X-Generator: Weblate 2026.12.2\n"
 "Generated-By: Babel 2.9.1\n"
 
 #: picard/album.py:227
@@ -439,7 +439,7 @@ msgstr "Користи уграђену претрагу (не ону у пре�
 
 #: picard/options.py:221
 msgid "Cover art providers"
-msgstr "Пружаоци услуге омота"
+msgstr "Добављачи омота"
 
 #: picard/options.py:222 picard/ui/forms/ui_provider_options_caa.py:82
 msgid "Download only approved images"
@@ -3628,12 +3628,12 @@ msgstr "Сесија је обновљена"
 #: picard/tags/docs.py:125
 #, python-brace-format
 msgid "<p><em>%{name}%</em> [{tagdesc}]</p>{content}"
-msgstr ""
+msgstr "<p><em>%{name}%</em> [{tagdesc}]</p>{content}"
 
 #: picard/tags/docs.py:126
 #, python-brace-format
 msgid "<p><em>%{name}%</em></p>{content}"
-msgstr ""
+msgstr "<p><em>%{name}%</em></p>{content}"
 
 #: picard/tags/tagvar.py:86
 msgid "Notes"
@@ -3695,7 +3695,7 @@ msgstr "није попунио чисти Picard"
 #: picard/tags/tagvar.py:365
 #, python-brace-format
 msgid "<p><strong>{title}:</strong> {values}.</p>"
-msgstr ""
+msgstr "<p><strong>{title}:</strong> {values}.</p>"
 
 #: picard/ui/__init__.py:294
 #, python-format
@@ -4367,18 +4367,17 @@ msgstr[2] "Управо ћете сачувати {file_count:,d} фајлова
 
 #: picard/ui/savewarningdialog.py:62
 msgid "<strong>This action cannot be undone.</strong> Do you want to continue?"
-msgstr ""
-"<strong>Ова радња не може да се поништи</strong> Желите ли да наставите?"
+msgstr "<strong>Ова радња може да се поништи.</strong> Желите ли да наставите?"
 
 #: picard/ui/savewarningdialog.py:65
 #, python-brace-format
 msgid "<li>{action}</li>"
-msgstr ""
+msgstr "<li>{action}</li>"
 
 #: picard/ui/savewarningdialog.py:66
 #, python-brace-format
 msgid "<p>{header}</p><ul>{list_of_actions}</ul><p>{footer}</p>"
-msgstr ""
+msgstr "<p>{header}</p><ul>{list_of_actions}</ul><p>{footer}</p>"
 
 #: picard/ui/savewarningdialog.py:70
 msgid "There are no actions selected. No changes will be saved."
@@ -4748,7 +4747,7 @@ msgstr "Изаберите циљни фајл"
 
 #: picard/ui/util.py:332
 msgid "Select a file"
-msgstr "Изаберите фајл"
+msgstr "Изаберите неки фајл"
 
 #: picard/ui/util.py:357
 msgid "Select one or more files"
@@ -4756,7 +4755,7 @@ msgstr "Изаберите један или више фајлова"
 
 #: picard/ui/util.py:380
 msgid "Select a directory"
-msgstr "Изаберите директоријум"
+msgstr "Изаберите неки директоријум"
 
 #: picard/ui/util.py:406
 msgid "Select one or more directories"
@@ -4785,7 +4784,7 @@ msgstr "Прикажи више детаља"
 
 #: picard/ui/coverartbox/__init__.py:142
 msgid "Ctrl+Shift+I"
-msgstr ""
+msgstr "Ctrl+Shift+I"
 
 #: picard/ui/coverartbox/__init__.py:198 picard/ui/coverartbox/__init__.py:207
 msgid "Saved to File"
@@ -5692,7 +5691,7 @@ msgstr "Никад не замењуј изабране типове слике 
 
 #: picard/ui/forms/ui_options_cover.py:131
 msgid "Select Types…"
-msgstr "Изабери типове…"
+msgstr "Изаберите типове…"
 
 #: picard/ui/forms/ui_options_cover.py:132
 msgid "Save cover images as separate files"
@@ -7027,7 +7026,7 @@ msgstr "С&купи све"
 
 #: picard/ui/itemviews/basetreeview.py:184
 msgid "Ctrl+A"
-msgstr ""
+msgstr "Ctrl+A"
 
 #: picard/ui/itemviews/basetreeview.py:312
 msgid "&Other versions"
@@ -7655,7 +7654,7 @@ msgstr "Додаје се директоријум: %(directory)s …"
 #, python-brace-format
 msgid "Move \"{filename}\" to trash?"
 msgid_plural "Move {count} files to trash?"
-msgstr[0] "Да преместим {filename} фајл у отпад?"
+msgstr[0] "Да преместим \"{filename}\" фајл у отпад?"
 msgstr[1] "Да преместим {count} фајла у отпад?"
 msgstr[2] "Да преместим {count} фајлова у отпад?"
 
@@ -7799,7 +7798,7 @@ msgstr "&Уреди скрипте…"
 
 #: picard/ui/mainwindow/actions.py:92
 msgid "Ctrl+Shift+S"
-msgstr ""
+msgstr "Ctrl+Shift+S"
 
 #: picard/ui/mainwindow/actions.py:99
 msgid "&Cut"
@@ -7847,7 +7846,7 @@ msgstr "Додај фолдер у означавач"
 
 #: picard/ui/mainwindow/actions.py:167
 msgid "Ctrl+E"
-msgstr ""
+msgstr "Ctrl+E"
 
 #: picard/ui/mainwindow/actions.py:175
 msgid "Close Window"
@@ -7855,7 +7854,7 @@ msgstr "Затвори прозор"
 
 #: picard/ui/mainwindow/actions.py:176
 msgid "Ctrl+W"
-msgstr ""
+msgstr "Ctrl+W"
 
 #: picard/ui/mainwindow/actions.py:185
 msgid "&Save"
@@ -7871,7 +7870,7 @@ msgstr "Премести у &отпад"
 
 #: picard/ui/mainwindow/actions.py:199
 msgid "Shift+Del"
-msgstr ""
+msgstr "Shift+Del"
 
 #: picard/ui/mainwindow/actions.py:207
 msgid "S&ubmit AcoustIDs"
@@ -7895,7 +7894,7 @@ msgstr "И&злаз"
 
 #: picard/ui/mainwindow/actions.py:228
 msgid "Ctrl+Q"
-msgstr ""
+msgstr "Ctrl+Q"
 
 #: picard/ui/mainwindow/actions.py:235
 msgid "&Remove"
@@ -7915,7 +7914,7 @@ msgstr "Претражи изабрану ставку на MusicBrainz веб �
 
 #: picard/ui/mainwindow/actions.py:248
 msgid "Ctrl+Shift+L"
-msgstr ""
+msgstr "Ctrl+Shift+L"
 
 #: picard/ui/mainwindow/actions.py:255
 msgid "Lookup by &ISRC"
@@ -7967,7 +7966,7 @@ msgstr ""
 #: picard/ui/mainwindow/actions.py:304 picard/ui/mainwindow/actions.py:314
 #: picard/ui/mainwindow/actions.py:324
 msgid "Ctrl+T"
-msgstr ""
+msgstr "Ctrl+T"
 
 #: picard/ui/mainwindow/actions.py:311
 msgid "Search for similar albums…"
@@ -7991,7 +7990,7 @@ msgstr "Прикажи &остале верзије албума…"
 
 #: picard/ui/mainwindow/actions.py:332
 msgid "Ctrl+Shift+O"
-msgstr ""
+msgstr "Ctrl+Shift+O"
 
 #: picard/ui/mainwindow/actions.py:340
 msgid "File &Browser"
@@ -7999,7 +7998,7 @@ msgstr "Прегледач &фајлова"
 
 #: picard/ui/mainwindow/actions.py:344
 msgid "Ctrl+B"
-msgstr ""
+msgstr "Ctrl+B"
 
 #: picard/ui/mainwindow/actions.py:352
 msgid "&Metadata"
@@ -8007,7 +8006,7 @@ msgstr "&Метаподаци"
 
 #: picard/ui/mainwindow/actions.py:356
 msgid "Ctrl+Shift+M"
-msgstr ""
+msgstr "Ctrl+Shift+M"
 
 #: picard/ui/mainwindow/actions.py:364
 msgid "&Cover Art"
@@ -8027,7 +8026,7 @@ msgstr "Укљ./искљ. филтрирање ставки према одре�
 
 #: picard/ui/mainwindow/actions.py:390
 msgid "Ctrl+Shift+F"
-msgstr ""
+msgstr "Ctrl+Shift+F"
 
 #: picard/ui/mainwindow/actions.py:408
 msgid "Lookup the details of the CD in your drive"
@@ -8035,7 +8034,7 @@ msgstr "Претрага детаља о CD-у који је у драјву"
 
 #: picard/ui/mainwindow/actions.py:410
 msgid "Ctrl+K"
-msgstr ""
+msgstr "Ctrl+K"
 
 #: picard/ui/mainwindow/actions.py:417
 msgid "Lookup CD &log file…"
@@ -8071,7 +8070,7 @@ msgstr "Идентификуј фајл користећи његов AcoustID �
 
 #: picard/ui/mainwindow/actions.py:442
 msgid "Ctrl+Y"
-msgstr ""
+msgstr "Ctrl+Y"
 
 #: picard/ui/mainwindow/actions.py:449
 msgid "&Generate AcoustID Fingerprints"
@@ -8094,7 +8093,7 @@ msgstr "Генериши AcoustID аудио отиске за изабране 
 
 #: picard/ui/mainwindow/actions.py:454
 msgid "Ctrl+Shift+Y"
-msgstr ""
+msgstr "Ctrl+Shift+Y"
 
 #: picard/ui/mainwindow/actions.py:461
 msgid "Cl&uster"
@@ -8106,7 +8105,7 @@ msgstr "Групиши фајлове у албум скупине"
 
 #: picard/ui/mainwindow/actions.py:465
 msgid "Ctrl+U"
-msgstr ""
+msgstr "Ctrl+U"
 
 #: picard/ui/mainwindow/actions.py:472
 msgid "&Lookup"
@@ -8118,7 +8117,7 @@ msgstr "Претражи изабране ставке на MusicBrainz"
 
 #: picard/ui/mainwindow/actions.py:478
 msgid "Ctrl+L"
-msgstr ""
+msgstr "Ctrl+L"
 
 #: picard/ui/mainwindow/actions.py:485
 msgid "&Info…"
@@ -8126,7 +8125,7 @@ msgstr "&Инфо…"
 
 #: picard/ui/mainwindow/actions.py:488
 msgid "Ctrl+I"
-msgstr ""
+msgstr "Ctrl+I"
 
 #: picard/ui/mainwindow/actions.py:495
 msgid "&Refresh"
@@ -8134,7 +8133,7 @@ msgstr "&Освежи"
 
 #: picard/ui/mainwindow/actions.py:496
 msgid "Ctrl+R"
-msgstr ""
+msgstr "Ctrl+R"
 
 #: picard/ui/mainwindow/actions.py:503
 msgid "Tags From &File Names…"
@@ -8151,7 +8150,7 @@ msgstr "Постави ознаке према именима фајлова"
 
 #: picard/ui/mainwindow/actions.py:506 picard/ui/widgets/scripttextedit.py:444
 msgid "Ctrl+Shift+T"
-msgstr ""
+msgstr "Ctrl+Shift+T"
 
 #: picard/ui/mainwindow/actions.py:514
 msgid "&Open My Collections in Browser"
@@ -8163,7 +8162,7 @@ msgstr "Прикажи &грешке/дибаг лог"
 
 #: picard/ui/mainwindow/actions.py:524
 msgid "Ctrl+G"
-msgstr ""
+msgstr "Ctrl+G"
 
 #: picard/ui/mainwindow/actions.py:531
 msgid "View Activity &History"
@@ -8171,11 +8170,11 @@ msgstr "Прикажи &историју активности"
 
 #: picard/ui/mainwindow/actions.py:534
 msgid "Ctrl+Shift+H"
-msgstr ""
+msgstr "Ctrl+Shift+H"
 
 #: picard/ui/mainwindow/actions.py:534 picard/ui/scripteditor/__init__.py:319
 msgid "Ctrl+H"
-msgstr ""
+msgstr "Ctrl+H"
 
 #: picard/ui/mainwindow/actions.py:541
 msgid "&Play"
@@ -8187,7 +8186,7 @@ msgstr "Репродукуј изабране фајлове"
 
 #: picard/ui/mainwindow/actions.py:544
 msgid "Ctrl+Shift+P"
-msgstr ""
+msgstr "Ctrl+Shift+P"
 
 #: picard/ui/mainwindow/actions.py:551
 msgid "Open in System &Media Player"
@@ -8275,15 +8274,15 @@ msgstr "Прикажи прво измене"
 
 #: picard/ui/metadatabox/__init__.py:303
 msgid "Alt+Shift+A"
-msgstr ""
+msgstr "Alt+Shift+A"
 
 #: picard/ui/metadatabox/__init__.py:307
 msgid "Alt+Shift+E"
-msgstr ""
+msgstr "Alt+Shift+E"
 
 #: picard/ui/metadatabox/__init__.py:311
 msgid "Alt+Shift+R"
-msgstr ""
+msgstr "Alt+Shift+R"
 
 #: picard/ui/metadatabox/__init__.py:447
 msgid "Unable to copy current selection."
@@ -8965,7 +8964,7 @@ msgstr "Стандардизуј промене и варијације имен
 #: picard/ui/options/metadata.py:300
 #, python-brace-format
 msgid "{indent}{locale}"
-msgstr ""
+msgstr "{indent}{locale}"
 
 #: picard/ui/options/metadata.py:362
 msgid ""
@@ -8979,18 +8978,26 @@ msgid ""
 "threshold specified for the script, then the artist name will not be "
 "translated."
 msgstr ""
+"Свако изабрано писмо има и вредност прага подударања која се користи да се "
+"одреди да ли би то писмо требало да се користи. Када се оцењује име уметника "
+"да се одреди да ли се подудара са неким од изабраних писама, то име се прво "
+"се парсира да би се видело која писма постоје у имену и који пондерисани "
+"проценат имена припада сваком писму. Затим се проверава свако од писама која "
+"сте изабрали, па ако име садржи карактере који припадају одређеном писму и "
+"проценат карактера писма у имену достиже или превазилази праг подударања "
+"наведен за писмо, онда се име уметника неће преводити."
 
 #: picard/ui/options/network.py:44
 msgid "Network"
-msgstr ""
+msgstr "Мрежа"
 
 #: picard/ui/options/network.py:70
 msgid "Remove all locally cached network requests"
-msgstr ""
+msgstr "Уклони све локално кеширане мрежне захтеве"
 
 #: picard/ui/options/network.py:71
 msgid "Current size of the local network disk cache"
-msgstr ""
+msgstr "Тренутна величина локалног мрежног кеша на диску"
 
 #: picard/ui/options/network.py:74
 #, python-format
@@ -8998,215 +9005,217 @@ msgid ""
 "Maximum size of the network cache. A negative value resets to the default "
 "size (%d MB)."
 msgstr ""
+"Максимална величина мрежног кеша. Негативна вредност ресетује на "
+"подразумевану величину (%d MB)."
 
 #: picard/ui/options/player.py:36
 msgid "Audio Player"
-msgstr ""
+msgstr "Аудио плејер"
 
 #: picard/ui/options/plugins.py:123
 #, python-brace-format
 msgid "Plugins unavailable: {reason}."
-msgstr ""
+msgstr "Додаци нису доступни: {reason}."
 
 #: picard/ui/options/plugins.py:143
 msgid "Install Plugin…"
-msgstr ""
+msgstr "Инсталирај додатак…"
 
 #: picard/ui/options/plugins.py:144
 msgid "Install a new plugin from the registry or a custom URL"
-msgstr ""
+msgstr "Инсталирај нови додатак из регистра или са произвољне URL адресе"
 
 #: picard/ui/options/plugins.py:148 picard/ui/options/plugins.py:293
 msgid "Refresh All"
-msgstr ""
+msgstr "Освежи све"
 
 #: picard/ui/options/plugins.py:149
 msgid "Refresh plugin registry, list, and check for updates"
-msgstr ""
+msgstr "Освежава регистар додатака, листу и проверава постојање ажурирања"
 
 #: picard/ui/options/plugins.py:155 picard/ui/options/plugins.py:375
 msgid "Hide Details"
-msgstr ""
+msgstr "Сакриј детаље"
 
 #: picard/ui/options/plugins.py:158
 msgid "Show/hide plugin details panel"
-msgstr ""
+msgstr "Прикажи/сакриј панел са детаљима о додтаку"
 
 #: picard/ui/options/plugins.py:240
 #, python-brace-format
 msgid "{plugin_count:,d} plugin installed"
 msgid_plural "{plugin_count:,d} plugins installed"
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
+msgstr[0] "{plugin_count:,d} додатак је инсталиран"
+msgstr[1] "{plugin_count:,d} додатка су инсталирана"
+msgstr[2] "{plugin_count:,d} додатака је инсталирано"
 
 #: picard/ui/options/plugins.py:249
 #, python-brace-format
 msgid "Error loading plugins: {}"
-msgstr ""
+msgstr "Грешка приликом учитавања додатака: {}"
 
 #: picard/ui/options/plugins.py:254
 msgid "Refreshing…"
-msgstr ""
+msgstr "Освежава се…"
 
 #: picard/ui/options/plugins.py:255
 msgid "Refreshing plugin registry, list, and checking for updates…"
-msgstr ""
+msgstr "Освежавање регистра додатака, листе и провера постојања ажурирања…"
 
 #: picard/ui/options/plugins.py:264 picard/ui/options/plugins.py:290
 #, python-brace-format
 msgid "Error refreshing: {}"
-msgstr ""
+msgstr "Грешка приликом освежавања: {}"
 
 #: picard/ui/options/plugins.py:278
 #, python-brace-format
 msgid "{plugin_count:,d} plugin"
 msgid_plural "{plugin_count:,d} plugins"
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
+msgstr[0] "{plugin_count:,d} додатак"
+msgstr[1] "{plugin_count:,d} додатка"
+msgstr[2] "{plugin_count:,d} додатака"
 
 #: picard/ui/options/plugins.py:282
 #, python-brace-format
 msgid "{update_count:,d} update available"
 msgid_plural "{update_count:,d} updates available"
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
+msgstr[0] "доступно је {update_count:,d} ажурирање"
+msgstr[1] "доступно је {update_count:,d} ажурирања"
+msgstr[2] "доступно је {update_count:,d} ажурирања"
 
 #: picard/ui/options/plugins.py:285
 #, python-brace-format
 msgid "Refreshed - {plugins}, {updates}"
-msgstr ""
+msgstr "Освежено - {plugins}, {updates}"
 
 #: picard/ui/options/plugins.py:324
 msgid "Plugin system not available - Git backend required"
-msgstr ""
+msgstr "Систем додатака није доступан - потребан је git позадински механизам"
 
 #: picard/ui/options/plugins.py:378
 msgid "Show Details"
-msgstr ""
+msgstr "Прикажи детаље"
 
 #: picard/ui/options/plugins.py:417
 #, python-brace-format
 msgid "Plugin \"{name}\" {action}"
-msgstr ""
+msgstr "Додатак „{name}“ {action}"
 
 #: picard/ui/options/plugins.py:482
 #, python-brace-format
 msgid "Plugin \"{name}\" installed successfully"
-msgstr ""
+msgstr "Додатак „{name}“ је успешно инсталиран"
 
 #: picard/ui/options/plugins.py:519
 msgid "All plugin updates completed"
-msgstr ""
+msgstr "Довршила су се сва ажурирања додатака"
 
 #: picard/ui/options/plugins.py:530
 #, python-brace-format
 msgid "Updating {name}…"
-msgstr ""
+msgstr "Ажурира се {name}…"
 
 #: picard/ui/options/plugins.py:556
 #: picard/ui/widgets/plugindetailswidget.py:426
 msgid "Update Failed"
-msgstr ""
+msgstr "Није успело ажурирање"
 
 #: picard/ui/options/plugins.py:557 picard/ui/widgets/pluginlistwidget.py:753
 msgid "Failed to update the plugin."
-msgstr ""
+msgstr "Додатак није могао да се ажурира."
 
 #: picard/ui/options/profiles.py:100
 msgid "Option Profiles"
-msgstr ""
+msgstr "Профили опција"
 
 #: picard/ui/options/profiles.py:151
 msgid "Create a new profile"
-msgstr ""
+msgstr "Креирај нови профил"
 
 #: picard/ui/options/profiles.py:157 picard/ui/scripteditor/__init__.py:951
 msgid "Copy"
-msgstr ""
+msgstr "Копирај"
 
 #: picard/ui/options/profiles.py:158
 msgid "Copy to a new profile"
-msgstr ""
+msgstr "Копирај у нови профил"
 
 #: picard/ui/options/profiles.py:165
 msgid "Remove the profile"
-msgstr ""
+msgstr "Уклони профил"
 
 #: picard/ui/options/profiles.py:172
 msgid "Export the profile to a file"
-msgstr ""
+msgstr "Извези профил у фајл"
 
 #: picard/ui/options/profiles.py:176
 msgid "Export unavailable, tomlkit is not installed"
-msgstr ""
+msgstr "Извоз није доступан, није инсталиран tomlkit"
 
 #: picard/ui/options/profiles.py:182
 msgid "Import a profile from a file or clipboard"
-msgstr ""
+msgstr "Увези профил из фајла или из системске оставе"
 
 #: picard/ui/options/profiles.py:184
 msgid "From file…"
-msgstr ""
+msgstr "Из фајла…"
 
 #: picard/ui/options/profiles.py:185
 msgid "From clipboard"
-msgstr ""
+msgstr "Из оставе"
 
 #: picard/ui/options/profiles.py:272
 msgid "Settings to include in profile"
-msgstr ""
+msgstr "Подешавања која улазе у профил"
 
 #: picard/ui/options/profiles.py:342
 msgid "Unknown script"
-msgstr ""
+msgstr "Непозната скрипта"
 
 #: picard/ui/options/profiles.py:347
 msgid "No enabled scripts"
-msgstr ""
+msgstr "Нема укључених скрипти"
 
 #: picard/ui/options/profiles.py:348
 msgid "Enabled scripts:"
-msgstr ""
+msgstr "Укључене скрипте:"
 
 #: picard/ui/options/profiles.py:353
 msgid "No enabled providers"
-msgstr ""
+msgstr "Нема укључених добављача"
 
 #: picard/ui/options/profiles.py:354
 msgid "Enabled providers:"
-msgstr ""
+msgstr "Укључени добављачи:"
 
 #: picard/ui/options/profiles.py:358
 msgid "No mode selected"
-msgstr ""
+msgstr "Није изабран ниједан режим"
 
 #: picard/ui/options/profiles.py:362
 msgid "Invalid mode selected"
-msgstr ""
+msgstr "Изабран је неисправан режим"
 
 #: picard/ui/options/profiles.py:366
 msgid "No format selected"
-msgstr ""
+msgstr "Није изабран ниједан формат"
 
 #: picard/ui/options/profiles.py:370
 msgid "Invalid format selected"
-msgstr ""
+msgstr "Изабран је неисправан формат"
 
 #: picard/ui/options/profiles.py:376
 msgid "None"
-msgstr ""
+msgstr "Ништа"
 
 #: picard/ui/options/profiles.py:392
 #, python-format
 msgid "List of %i items"
-msgstr ""
+msgstr "Листа %i ставки"
 
 #: picard/ui/options/profiles.py:393
 msgid "Unknown value format"
-msgstr ""
+msgstr "Непознат формат вредности"
 
 #: picard/ui/options/profiles.py:469
 msgid "Remove Tagger Scripts"
@@ -9233,110 +9242,110 @@ msgstr ""
 #, python-format
 msgid "… and %d more script"
 msgid_plural "… and %d more scripts"
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
+msgstr[0] "… и још %d скрипта"
+msgstr[1] "… и још %d скрипте"
+msgstr[2] "… и још %d скрипти"
 
 #: picard/ui/options/profiles.py:528
 msgid "Invalid Title"
-msgstr ""
+msgstr "Неисправан назив"
 
 #: picard/ui/options/profiles.py:529
 msgid "The profile title cannot be blank."
-msgstr ""
+msgstr "Назив профила не може да буде празан."
 
 #: picard/ui/options/profiles.py:626
 msgid "Copy to Clipboard"
-msgstr ""
+msgstr "Копирај у оставу"
 
 #: picard/ui/options/profiles.py:627
 #, python-format
 msgid "Profile '%s' copied to clipboard."
-msgstr ""
+msgstr "Профил ’%s’ је копиран у оставу."
 
 #: picard/ui/options/profiles.py:645
 msgid "Share (exclude sensitive data)"
-msgstr ""
+msgstr "Дељење (без осетљивих података)"
 
 #: picard/ui/options/profiles.py:645
 msgid "Backup (include everything)"
-msgstr ""
+msgstr "Резервна копија (укључи све)"
 
 #: picard/ui/options/profiles.py:648 picard/ui/options/profiles.py:662
 msgid "Export Profile"
-msgstr ""
+msgstr "Извези профил"
 
 #: picard/ui/options/profiles.py:649
 msgid "Export mode:"
-msgstr ""
+msgstr "Режим извоза:"
 
 #: picard/ui/options/profiles.py:664 picard/ui/options/profiles.py:740
 #: picard/ui/options/profiles.py:895
 msgid "TOML files"
-msgstr ""
+msgstr "TOML фајлови"
 
 #: picard/ui/options/profiles.py:681
 msgid "Export Error"
-msgstr ""
+msgstr "Грешка при извозу"
 
 #: picard/ui/options/profiles.py:681
 #, python-format
 msgid "Failed to write file: %s"
-msgstr ""
+msgstr "Није успело уписивање фајла: %s"
 
 #: picard/ui/options/profiles.py:684
 msgid "Export Complete"
-msgstr ""
+msgstr "Извоз је завршен"
 
 #: picard/ui/options/profiles.py:684
 #, python-format
 msgid "Profile exported to: %s"
-msgstr ""
+msgstr "Профил је извезен у: %s"
 
 #: picard/ui/options/profiles.py:692 picard/ui/options/profiles.py:705
 #: picard/ui/options/profiles.py:713
 msgid "Import from Clipboard"
-msgstr ""
+msgstr "Увези из оставе"
 
 #: picard/ui/options/profiles.py:693
 msgid "The clipboard is empty."
-msgstr ""
+msgstr "Системска остава је празна."
 
 #: picard/ui/options/profiles.py:706
 msgid "The clipboard does not contain a valid Picard profile."
-msgstr ""
+msgstr "Системска остава не садржи исправан Picard профил."
 
 #: picard/ui/options/profiles.py:714 picard/ui/options/profiles.py:799
 msgid "Enable this profile after import?"
-msgstr ""
+msgstr "Желите ли да укључите овај профил након увоза?"
 
 #: picard/ui/options/profiles.py:739 picard/ui/options/profiles.py:798
 msgid "Import Profile"
-msgstr ""
+msgstr "Увези профил"
 
 #: picard/ui/options/profiles.py:750 picard/ui/options/profiles.py:838
 #: picard/ui/options/profiles.py:905
 msgid "Import Error"
-msgstr ""
+msgstr "Грешка при увозу"
 
 #: picard/ui/options/profiles.py:750 picard/ui/options/profiles.py:905
 #, python-format
 msgid "Failed to read file: %s"
-msgstr ""
+msgstr "Није успело читање фајла: %s"
 
 #: picard/ui/options/profiles.py:766
 msgid "Profile Exists"
-msgstr ""
+msgstr "Профил постоји"
 
 #: picard/ui/options/profiles.py:768
 #, python-format
 msgid "A profile '%s' with the same ID already exists."
-msgstr ""
+msgstr "Профил ’%s’ са истим ID-јем већ постоји."
 
 #: picard/ui/options/profiles.py:771
 #, python-format
 msgid "The existing profile '%s' has the same ID as the imported profile '%s'."
-msgstr ""
+msgstr "Постојећи профил ’%s’ има исти ID као и профил који се увози ’%s’."
 
 #: picard/ui/options/profiles.py:776
 msgid ""
@@ -9344,27 +9353,30 @@ msgid ""
 "scripts with the imported ones. Any data in the existing profile that is not "
 "in the imported file will be lost."
 msgstr ""
+"Замена ће у потпуности да препише подешавања и скрипте постојећег профила са "
+"онима из профила који се увози. Изгубиће се сви подаци у постојећем профилу "
+"који се не налази у увезеном фајлу."
 
 #: picard/ui/options/profiles.py:783
 #, python-format
 msgid "Replace '%s'"
-msgstr ""
+msgstr "Замени ’%s’"
 
 #: picard/ui/options/profiles.py:786
 msgid "Create new copy"
-msgstr ""
+msgstr "Креирај нову копију"
 
 #: picard/ui/options/profiles.py:845
 msgid "Import Warnings"
-msgstr ""
+msgstr "Упозорења увоза"
 
 #: picard/ui/options/profiles.py:894
 msgid "Import and Replace Profile"
-msgstr ""
+msgstr "Увези и замени профил"
 
 #: picard/ui/options/profiles.py:911
 msgid "Replace Profile"
-msgstr ""
+msgstr "Замени профил"
 
 #: picard/ui/options/profiles.py:913
 #, python-format
@@ -9374,18 +9386,22 @@ msgid ""
 "\n"
 "Continue?"
 msgstr ""
+"Ово ће у потпуности да замени профил ’%s’. Преписаће се сва постојећа "
+"подешавања и скрипте из овог профила.\n"
+"\n"
+"Желите ли да наставите?"
 
 #: picard/ui/options/ratings.py:36
 msgid "Ratings"
-msgstr ""
+msgstr "Рангирања"
 
 #: picard/ui/options/releases.py:56
 msgid "Preferred Releases"
-msgstr ""
+msgstr "Пожељна издања"
 
 #: picard/ui/options/releases.py:85
 msgid "Preferred release types (higher priority first)"
-msgstr ""
+msgstr "Пожељни типови издања (прво виши приоритет)"
 
 #: picard/ui/options/releases.py:88
 msgid ""
@@ -9393,10 +9409,13 @@ msgid ""
 "<br>The top item gets the strongest preference.<br>Unlisted types are "
 "treated neutrally."
 msgstr ""
+"Када се фајл подудара са више издања, типови наведени овде добијају више "
+"оцене.<br>Ставка на врху је најпожељнија.<br>Типови који нису наведени се "
+"третирају неутрално."
 
 #: picard/ui/options/releases.py:98
 msgid "Discouraged release types (avoided when matching)"
-msgstr ""
+msgstr "Непожељни типови издања (избегавају се приликом упаривања)"
 
 #: picard/ui/options/releases.py:101
 msgid ""
@@ -9404,20 +9423,25 @@ msgid ""
 "chosen if no other release matches.<br>Useful for avoiding compilations, DJ-"
 "mixes, etc."
 msgstr ""
+"Издања са овим типовима добијају пенале приликом упаривања.<br>Изабраће се "
+"само ако се ниједно друго издање не подудара.<br>Корисно је да се избегну "
+"компилације, DJ-миксеви, итд."
 
 #: picard/ui/options/releases.py:117
 msgid "Preferred release countries (higher priority first)"
-msgstr ""
+msgstr "Пожељне земље издања (прво виши приоритет)"
 
 #: picard/ui/options/releases.py:120
 msgid ""
 "When multiple editions of a release exist, prefer those from countries "
 "listed here.<br>The top country gets the strongest preference."
 msgstr ""
+"Када постоји више едиција издања, пожељна су она која потичу из земаља које "
+"су наведене овде.<br>Земља на врху је најпожељнија."
 
 #: picard/ui/options/releases.py:133
 msgid "Preferred medium formats (higher priority first)"
-msgstr ""
+msgstr "Пожељни типови медијума (прво виши приоритет)"
 
 #: picard/ui/options/releases.py:136
 msgid ""
@@ -9425,6 +9449,8 @@ msgid ""
 "here (e.g. CD over Digital Media).<br>The top format gets the strongest "
 "preference."
 msgstr ""
+"Када постоји више едиција издања, пожљенија су она чији су формати наведени "
+"у овој листи (нпр. CD над Digital Media).<br>Формат на врху је најпожељнији."
 
 #: picard/ui/options/renaming.py:62
 msgid "File Naming"
@@ -9432,21 +9458,23 @@ msgstr "Именовање фајла"
 
 #: picard/ui/options/renaming.py:116
 msgid "The location to move files to must not be empty."
-msgstr ""
+msgstr "Локација за премештање фајлова не сме да буде празна."
 
 #: picard/ui/options/renaming_compat.py:67
 msgid "Compatibility"
-msgstr ""
+msgstr "Компатибилност"
 
 #: picard/ui/options/renaming_compat.py:127
 msgid "Invalid directory separator replacement"
-msgstr ""
+msgstr "Неисправна замена граничника директоријума"
 
 #: picard/ui/options/renaming_compat.py:128
 msgid ""
 "The replacement for directory separators must not be itself a directory "
 "separator."
 msgstr ""
+"Замена за граничнике директоријума не сме и сама да буде граничник "
+"директоријума."
 
 #: picard/ui/options/renaming_compat.py:137
 msgid ""
@@ -9454,47 +9482,51 @@ msgid ""
 "exceeding the 259 character limit traditionally imposed by the Windows API. "
 "Some software might not be able to properly access those files."
 msgstr ""
+"Укључивање дугачких путања на Windows систему може да изазове чување фајлова "
+"са именима путање која превазилазе границу од 259 карактера коју је Windows "
+"API поставио одавно. Неки софтвер можда неће бити у стању да прописно "
+"приступи тим фајловима."
 
 #: picard/ui/options/scripting.py:125
 msgid "Show scripting documentation in new window."
-msgstr ""
+msgstr "Прикажи документацију о скриптовању у новом прозору."
 
 #: picard/ui/options/scripting.py:128
 msgid "Import a script file as a new script."
-msgstr ""
+msgstr "Увези скрипт фајл као нову скрипту."
 
 #: picard/ui/options/scripting.py:131
 msgid "Export the current script to a file."
-msgstr ""
+msgstr "Извези текућу скрипту у фајл."
 
 #: picard/ui/options/scripting.py:135
 msgid "Picard tagging script package"
-msgstr ""
+msgstr "Picard пакет скрипте означавања"
 
 #: picard/ui/options/scripting.py:179 picard/ui/scripteditor/__init__.py:914
 msgid "File Error"
-msgstr ""
+msgstr "Грешка фајла"
 
 #: picard/ui/options/scripting.py:191
 #, python-format
 msgid "%s (imported)"
-msgstr ""
+msgstr "%s (увезено)"
 
 #: picard/ui/options/scripting.py:275
 msgid "Script Error"
-msgstr ""
+msgstr "Грешка скрипте"
 
 #: picard/ui/options/sessions.py:45
 msgid "Sessions"
-msgstr ""
+msgstr "Сесије"
 
 #: picard/ui/options/sessions.py:114
 msgid "Select Sessions Folder"
-msgstr ""
+msgstr "Изаберите фолдер сесија"
 
 #: picard/ui/options/startup.py:55
 msgid "Startup"
-msgstr ""
+msgstr "Покретање"
 
 #: picard/ui/options/tags_compatibility_aac.py:38
 msgid "AAC"
@@ -9510,212 +9542,214 @@ msgstr "WAVE"
 
 #: picard/ui/player/player.py:302
 msgid "Internal player: The format of a media resource isn't (fully) supported"
-msgstr ""
+msgstr "Интерни плејер: формат ресурса медија није (у потпуности) подржан"
 
 #: picard/ui/player/player.py:304
 msgid ""
 "Internal player: There are not the appropriate permissions to play a media "
 "resource"
-msgstr ""
+msgstr "Интерни плејер: нема потребних дозвола за репродукцију ресурса медија"
 
 #: picard/ui/player/player.py:306
 #, python-format
 msgid "Internal player: %(error)s, %(message)s"
-msgstr ""
+msgstr "Интерни плејер: %(error)s, %(message)s"
 
 #: picard/ui/player/toolbar.py:57
 msgid "Player"
-msgstr ""
+msgstr "Плејер"
 
 #: picard/ui/player/toolbar.py:76
 msgid "Pause"
-msgstr ""
+msgstr "Пауза"
 
 #: picard/ui/player/toolbar.py:77
 msgid "Pause or resume current playback"
-msgstr ""
+msgstr "Паузирај или настави текућу репродукцију"
 
 #: picard/ui/player/toolbar.py:83
 msgid "Ctrl+P"
-msgstr ""
+msgstr "Ctrl+P"
 
 #: picard/ui/player/toolbar.py:220
 msgid "Unknown Artist"
-msgstr ""
+msgstr "Непознати уметник"
 
 #: picard/ui/player/toolbar.py:240
 #, python-format
 msgid "%1.1f ×"
-msgstr ""
+msgstr "%1.1f ×"
 
 #: picard/ui/player/toolbar.py:248
 msgid "Change playback speed"
-msgstr ""
+msgstr "Промени брзину репродукције"
 
 #: picard/ui/player/toolbar.py:254
 msgid "Playback speed"
-msgstr ""
+msgstr "Брзина репродукције"
 
 #: picard/ui/player/toolbar.py:302
 #, python-format
 msgid "%d%%"
-msgstr ""
+msgstr "%d%%"
 
 #: picard/ui/player/toolbar.py:310
 msgid "Change audio volume"
-msgstr ""
+msgstr "Промени јачину звука"
 
 #: picard/ui/player/toolbar.py:315
 msgid "Volume up"
-msgstr ""
+msgstr "Јаче"
 
 #: picard/ui/player/toolbar.py:316
 msgid "Increase audio volume"
-msgstr ""
+msgstr "Појачај аудио"
 
 #: picard/ui/player/toolbar.py:321
 msgid "Ctrl+Shift++"
-msgstr ""
+msgstr "Ctrl+Shift++"
 
 #: picard/ui/player/toolbar.py:325
 msgid "Volume down"
-msgstr ""
+msgstr "Тише"
 
 #: picard/ui/player/toolbar.py:326
 msgid "Decrease audio volume"
-msgstr ""
+msgstr "Утишај јачину звука"
 
 #: picard/ui/player/toolbar.py:331
 msgid "Ctrl+Shift+-"
-msgstr ""
+msgstr "Ctrl+Shift+-"
 
 #: picard/ui/player/toolbar.py:336
 msgid "Audio volume"
-msgstr ""
+msgstr "Јачина звука"
 
 #: picard/ui/scripteditor/__init__.py:104
 msgid "File naming script editor"
-msgstr ""
+msgstr "Едитор скрипте за именовање фајлова"
 
 #: picard/ui/scripteditor/__init__.py:241
 msgid "&Import a script file"
-msgstr ""
+msgstr "&Увези фајл скрипте"
 
 #: picard/ui/scripteditor/__init__.py:242
 msgid "Import a file as a new script"
-msgstr ""
+msgstr "Увези фајл као нову скрипту"
 
 #: picard/ui/scripteditor/__init__.py:247
 msgid "&Export a script file"
-msgstr ""
+msgstr "&Извези скрипт фајл"
 
 #: picard/ui/scripteditor/__init__.py:248
 msgid "Export the script to a file"
-msgstr ""
+msgstr "Извези скрипту у фајл"
 
 #: picard/ui/scripteditor/__init__.py:253
 msgid "&Reset all scripts"
-msgstr ""
+msgstr "&Ресетуј све скрипте"
 
 #: picard/ui/scripteditor/__init__.py:254
 msgid "Reset all scripts to the saved values"
-msgstr ""
+msgstr "Ресетуј све скрипте на сачуване вредности"
 
 #: picard/ui/scripteditor/__init__.py:259
 msgid "&Save and exit"
-msgstr ""
+msgstr "&Сачувај и изађи"
 
 #: picard/ui/scripteditor/__init__.py:260
 msgid "Save changes to the script settings and exit"
-msgstr ""
+msgstr "Сачувај измене у подешавања скрипте и напусти едитор"
 
 #: picard/ui/scripteditor/__init__.py:265
 msgid "E&xit without saving"
-msgstr ""
+msgstr "&Изађи без чувања"
 
 #: picard/ui/scripteditor/__init__.py:266
 msgid "Close the script editor without saving changes"
-msgstr ""
+msgstr "Затвори едитор скрипте без чувања измена"
 
 #: picard/ui/scripteditor/__init__.py:271
 msgid "&Script"
-msgstr ""
+msgstr "&Скрипта"
 
 #: picard/ui/scripteditor/__init__.py:274
 msgid "View/Edit Script &Metadata"
-msgstr ""
+msgstr "Прикажи/уреди &метаподатке скрипте"
 
 #: picard/ui/scripteditor/__init__.py:275
 msgid "Display the details for the script"
-msgstr ""
+msgstr "Прикажи детаље скрипте"
 
 #: picard/ui/scripteditor/__init__.py:277
 msgid "Ctrl+M"
-msgstr ""
+msgstr "Ctrl+M"
 
 #: picard/ui/scripteditor/__init__.py:280
 msgid "Add a &new script"
-msgstr ""
+msgstr "Додај &нову скрипту"
 
 #: picard/ui/scripteditor/__init__.py:285
 msgid "&Copy the current script"
-msgstr ""
+msgstr "&Копирај текућу скрипту"
 
 #: picard/ui/scripteditor/__init__.py:286
 msgid "Save a copy of the script as a new script"
-msgstr ""
+msgstr "Сачувај копију скрипте као нову скрипту"
 
 #: picard/ui/scripteditor/__init__.py:291
 msgid "&Delete the current script"
-msgstr ""
+msgstr "&Обриши текућу скрипту"
 
 #: picard/ui/scripteditor/__init__.py:292
 msgid "Delete the script"
-msgstr ""
+msgstr "Обриши скрипту"
 
 #: picard/ui/scripteditor/__init__.py:297
 msgid "Rese&t current script"
-msgstr ""
+msgstr "Ресе&туј текућу скрипту"
 
 #: picard/ui/scripteditor/__init__.py:298
 msgid "Discard changes and reset to the last saved version"
-msgstr ""
+msgstr "Одбаци измене и ресетуј на последње сачувану верзију"
 
 #: picard/ui/scripteditor/__init__.py:307
 msgid "&Reload random example files"
-msgstr ""
+msgstr "Поново у&читај насумичне фајлове за пример"
 
 #: picard/ui/scripteditor/__init__.py:316
 msgid "&Show documentation"
-msgstr ""
+msgstr "&Прикажи документацију"
 
 #: picard/ui/scripteditor/__init__.py:317
 msgid "View the scripting documentation in a sidebar"
-msgstr ""
+msgstr "Прикажи документацију о скриптовању у бочном панелу"
 
 #: picard/ui/scripteditor/__init__.py:333
 msgid "&Scripting documentation…"
-msgstr ""
+msgstr "&Документација о скриптовању…"
 
 #: picard/ui/scripteditor/__init__.py:334
 msgid "Open the scripting documentation in your browser"
-msgstr ""
+msgstr "Отвара документацију о скриптовању у интернет претраживачу"
 
 #: picard/ui/scripteditor/__init__.py:351
 msgid "Empty / blank script"
-msgstr ""
+msgstr "Празна / чиста скрипта"
 
 #: picard/ui/scripteditor/__init__.py:351
 msgid "New Script"
-msgstr ""
+msgstr "Нова скрипта"
 
 #: picard/ui/scripteditor/__init__.py:384
 msgid "Reset all scripts to their last saved versions?"
 msgstr ""
+"Желите ли да ресетујете све скрипте на њихове последње сачуване верзије?"
 
 #: picard/ui/scripteditor/__init__.py:391
 msgid "Reset the current script to its last saved version?"
 msgstr ""
+"Желите ли да ресетујете текућу скрипту на њену последње сачувану верзију?"
 
 #: picard/ui/scripteditor/__init__.py:446
 #, python-brace-format
@@ -9731,20 +9765,30 @@ msgid ""
 "\n"
 "Are you sure that you want to continue?"
 msgstr ""
+"Барем једна несачувана скрипта је прикачена на профил опција.\n"
+"\n"
+"   Профил: {profile_title}\n"
+"   Скрипта: {old_script_title}\n"
+"\n"
+"Ако наставите без чувања, изабрана скрипта у профилу ће се ресетовати на:\n"
+"\n"
+"   {new_script_title}\n"
+"\n"
+"Да ли заиста желите да наставите?"
 
 #: picard/ui/scripteditor/__init__.py:563
 msgid "There is already a script with that title."
-msgstr ""
+msgstr "Већ постоји скрипта са тим називом."
 
 #: picard/ui/scripteditor/__init__.py:566
 #: picard/ui/scripteditor/__init__.py:875
 #: picard/ui/scripteditor/__init__.py:1105
 msgid "The script title must not be empty."
-msgstr ""
+msgstr "Назив скрипте не сме да буде празан."
 
 #: picard/ui/scripteditor/__init__.py:680
 msgid "Activate script?"
-msgstr ""
+msgstr "Желите ли да активирате скрипту?"
 
 #: picard/ui/scripteditor/__init__.py:681
 #, python-format
@@ -9752,10 +9796,12 @@ msgid ""
 "The script \"%s\" is not the active file naming script. Do you want to make "
 "it active?"
 msgstr ""
+"Скрипта „%s“ није активна скрипта за именовање фајла. Желите ли да је "
+"активирате?"
 
 #: picard/ui/scripteditor/__init__.py:826
 msgid "Error Deleting Script"
-msgstr ""
+msgstr "Грешка приликом брисања скрипте"
 
 #: picard/ui/scripteditor/__init__.py:827
 #, python-format
@@ -9765,14 +9811,18 @@ msgid ""
 "\n"
 "Profile: %s"
 msgstr ""
+"Скрипта није могла да се обрише јер се користи у једном од корисничких "
+"профила.\n"
+"\n"
+"Профил: %s"
 
 #: picard/ui/scripteditor/__init__.py:834
 msgid "Are you sure that you want to delete the script?"
-msgstr ""
+msgstr "Желите ли заиста да обришете скрипту?"
 
 #: picard/ui/scripteditor/__init__.py:933 picard/ui/scripteditor/utils.py:44
 msgid "Confirm"
-msgstr ""
+msgstr "Потврдите"
 
 #: picard/ui/scripteditor/__init__.py:936
 #, python-brace-format
@@ -9781,18 +9831,21 @@ msgid ""
 "\n"
 "Do you want to overwrite it, add as a copy or cancel?"
 msgstr ""
+"Скрипта под називом „{script_name}“ већ постоји.\n"
+"\n"
+"Желите ли да је препишете, додате као копију или да откажете?"
 
 #: picard/ui/scripteditor/__init__.py:949
 msgid "Overwrite"
-msgstr ""
+msgstr "Препиши"
 
 #: picard/ui/scripteditor/__init__.py:995
 msgid "The file naming format must not be empty."
-msgstr ""
+msgstr "Формат именовања фајла не сме да буде празан."
 
 #: picard/ui/scripteditor/__init__.py:1034
 msgid "Script Details"
-msgstr ""
+msgstr "Детаљи о скрипти"
 
 #: picard/ui/scripteditor/__init__.py:1090
 msgid ""
@@ -9800,14 +9853,17 @@ msgid ""
 "\n"
 "Do you want to continue and lose these changes?"
 msgstr ""
+"Постоје несачуване измене над текућим метаподацима.\n"
+"\n"
+"Желите ли да наставите и изгубите те измене?"
 
 #: picard/ui/scripteditor/examples.py:96
 msgid "Renaming options are disabled"
-msgstr ""
+msgstr "Опције промене имена су искључене"
 
 #: picard/ui/scripteditor/examples.py:160
 msgid "Examples:"
-msgstr ""
+msgstr "Примери:"
 
 #: picard/ui/scripteditor/examples.py:186
 #, python-format
@@ -9817,29 +9873,35 @@ msgid ""
 "as file naming examples.  If you have not selected any files, then some "
 "default examples will be provided."
 msgstr ""
+"Ако пре отварања екрана Опције изаберете фајлове из панела Скупина или "
+"панела Албум, до %u фајлова ће се насумично изабрати из вашег избора као "
+"примери за именовање. Ако нисте изабрали ниједан фајл, онда ће вам се "
+"понудити неки подразумевани примери."
 
 #: picard/ui/scripteditor/examples.py:200
 #, python-format
 msgid ""
 "Reload up to %u items chosen at random from files selected in the main window"
 msgstr ""
+"Поново учитај до %u ставки насумично изабраних међу фајловима изабраним у "
+"главном прозору"
 
 #: picard/ui/searchdialog/__init__.py:106
 #, python-brace-format
 msgid "&#160;(<a href=\"{url}\">Syntax Help</a>)"
-msgstr ""
+msgstr "&#160;(<a href=\"{url}\">Помоћ за синтаксу</a>)"
 
 #: picard/ui/searchdialog/__init__.py:190
 msgid "Search in browser"
-msgstr ""
+msgstr "Тражи у претраживачу"
 
 #: picard/ui/searchdialog/__init__.py:205
 msgid "<strong>Loading…</strong>"
-msgstr ""
+msgstr "<strong>Учитава се…</strong>"
 
 #: picard/ui/searchdialog/__init__.py:236
 msgid "Retry"
-msgstr ""
+msgstr "Покушај поново"
 
 #: picard/ui/searchdialog/__init__.py:250
 #, python-brace-format
@@ -9848,72 +9910,77 @@ msgid ""
 "strong>Network request error for {url}:<br>{error} (QT code {qtcode}, HTTP "
 "code {statuscode})<br>"
 msgstr ""
+"<strong>Дошло је до следеће грешке током преузимања резултата:<br><br></"
+"strong>грешка мрежног захтева за {url}:<br>{error} (QT кôд {qtcode}, HTTP "
+"кôд {statuscode})<br>"
 
 #: picard/ui/searchdialog/__init__.py:261
 msgid "<strong>No results found. Please try a different search query.</strong>"
 msgstr ""
+"<strong>Није пронађен ниједан резултат. Молимо вас покушајте са другачијим "
+"упитом.</strong>"
 
 #: picard/ui/searchdialog/album.py:159 picard/ui/searchdialog/artist.py:46
 #: picard/ui/searchdialog/track.py:67
 msgid "Comment"
-msgstr ""
+msgstr "Коментар"
 
 #: picard/ui/searchdialog/album.py:168
 msgid "Language"
-msgstr ""
+msgstr "Језик"
 
 #: picard/ui/searchdialog/album.py:172 picard/ui/searchdialog/artist.py:54
 #: picard/ui/searchdialog/track.py:81
 msgid "Score"
-msgstr ""
+msgstr "Резултат"
 
 #: picard/ui/searchdialog/album.py:178
 msgid "Album Search Results"
-msgstr ""
+msgstr "Резултати претраге албума"
 
 #: picard/ui/searchdialog/album.py:179 picard/ui/searchdialog/track.py:88
 msgid "Load into Picard"
-msgstr ""
+msgstr "Учитај у Picard"
 
 #: picard/ui/searchdialog/artist.py:48
 msgid "Gender"
-msgstr ""
+msgstr "Род"
 
 #: picard/ui/searchdialog/artist.py:49
 msgid "Area"
-msgstr ""
+msgstr "Област"
 
 #: picard/ui/searchdialog/artist.py:50
 msgid "Begin"
-msgstr ""
+msgstr "Почетак"
 
 #: picard/ui/searchdialog/artist.py:51
 msgid "Begin Area"
-msgstr ""
+msgstr "Област почетка"
 
 #: picard/ui/searchdialog/artist.py:52
 msgid "End"
-msgstr ""
+msgstr "Крај"
 
 #: picard/ui/searchdialog/artist.py:53
 msgid "End Area"
-msgstr ""
+msgstr "Област краја"
 
 #: picard/ui/searchdialog/artist.py:60
 msgid "Artist Search Dialog"
-msgstr ""
+msgstr "Дијалог претраге уметника"
 
 #: picard/ui/searchdialog/artist.py:61
 msgid "Show in browser"
-msgstr ""
+msgstr "Прикажи у претраживачу"
 
 #: picard/ui/searchdialog/track.py:77
 msgid "Release"
-msgstr ""
+msgstr "Издање"
 
 #: picard/ui/searchdialog/track.py:87
 msgid "Track Search Results"
-msgstr ""
+msgstr "Резултати претраге нумере"
 
 #: picard/ui/searchdialog/track.py:184
 msgid "Standalone Recording"
@@ -9921,25 +9988,28 @@ msgstr "Самостални снимак"
 
 #: picard/ui/widgets/configurablecolumnsheader.py:176
 msgid "Restore default columns"
-msgstr ""
+msgstr "Обнови подразумеване колоне"
 
 #: picard/ui/widgets/configurablecolumnsheader.py:197
 msgid "Lock columns"
-msgstr ""
+msgstr "Закључај колоне"
 
 #: picard/ui/widgets/configurablecolumnsheader.py:223
 msgid "Manage custom columns…"
-msgstr ""
+msgstr "Управљај произвољним колонама…"
 
 #: picard/ui/widgets/lockableheaderview.py:41
 msgid ""
 "The table is locked. To enable sorting and column resizing\n"
 "unlock the table in the table header's context menu."
 msgstr ""
+"Табела је закључана. Ако желите да укључите сортирање и\n"
+"промену ширине колоне, откључајте табелу у контекст менију\n"
+"заглавља табеле."
 
 #: picard/ui/widgets/plugindetailswidget.py:106
 msgid "Interfaces:"
-msgstr ""
+msgstr "Интерфејси:"
 
 #: picard/ui/widgets/plugindetailswidget.py:122
 #: picard/ui/widgets/plugindetailswidget.py:210
@@ -9947,50 +10017,50 @@ msgstr ""
 #: picard/ui/widgets/plugindetailswidget.py:413
 #: picard/ui/widgets/pluginlistwidget.py:661
 msgid "Update"
-msgstr ""
+msgstr "Ажурирај"
 
 #: picard/ui/widgets/plugindetailswidget.py:126
 #: picard/ui/widgets/pluginlistwidget.py:666
 msgid "Uninstall"
-msgstr ""
+msgstr "Деинсталирај"
 
 #: picard/ui/widgets/plugindetailswidget.py:158
 msgid "No description available"
-msgstr ""
+msgstr "Опис није доступан"
 
 #: picard/ui/widgets/plugindetailswidget.py:206
 #: picard/ui/widgets/pluginlistwidget.py:658
 msgid "Reload"
-msgstr ""
+msgstr "Поново учитај"
 
 #: picard/ui/widgets/plugindetailswidget.py:256
 #: picard/ui/widgets/plugindetailswidget.py:392
 msgid "Uninstall Failed"
-msgstr ""
+msgstr "Није успело деинсталирање"
 
 #: picard/ui/widgets/plugindetailswidget.py:257
 #: picard/ui/widgets/plugindetailswidget.py:393
 #: picard/ui/widgets/pluginlistwidget.py:774
 msgid "Failed to uninstall the plugin."
-msgstr ""
+msgstr "Није успело уклањање додатка."
 
 #: picard/ui/widgets/plugindetailswidget.py:284
 #, python-brace-format
 msgid "{interfaces} (not loaded)"
-msgstr ""
+msgstr "{interfaces} (није учитано)"
 
 #: picard/ui/widgets/plugindetailswidget.py:304
 msgid "N/A"
-msgstr ""
+msgstr "Н/П"
 
 #: picard/ui/widgets/plugindetailswidget.py:318
 #, python-brace-format
 msgid "Update to {version}"
-msgstr ""
+msgstr "Ажурирај на {version}"
 
 #: picard/ui/widgets/plugindetailswidget.py:338
 msgid "Update Plugin"
-msgstr ""
+msgstr "Ажурирај додатак"
 
 #: picard/ui/widgets/plugindetailswidget.py:339
 #, python-brace-format
@@ -9999,102 +10069,106 @@ msgid ""
 "\n"
 "Do you want to update it anyway?"
 msgstr ""
+"Додатак „{name}“ је подешен да се не ажурира аутоматски.\n"
+"\n"
+"Желите ли ипак да га ажурирате?"
 
 #: picard/ui/widgets/plugindetailswidget.py:402
 msgid "Updating…"
-msgstr ""
+msgstr "Ажурира се…"
 
 #: picard/ui/widgets/pluginformat.py:30
 msgid "current"
-msgstr ""
+msgstr "текући"
 
 #: picard/ui/widgets/pluginformat.py:31
 #, python-brace-format
 msgid "Commit date: {date}"
-msgstr ""
+msgstr "Датум комитовања: {date}"
 
 #: picard/ui/widgets/pluginformat.py:36
 #, python-brace-format
 msgid ""
 "This plugin supports {interfaces}, but Picard is running as {interface}."
 msgstr ""
+"Овај додатак подржава {interfaces}, али Picard се извршава као {interface}."
 
 #: picard/ui/widgets/pluginlistwidget.py:101
 #: picard/ui/widgets/pluginlistwidget.py:113
 msgid "Update All"
-msgstr ""
+msgstr "Ажурирај све"
 
 #: picard/ui/widgets/pluginlistwidget.py:109
 #, python-brace-format
 msgid "Update Selected ({count})"
-msgstr ""
+msgstr "Ажурирај изабране ({count})"
 
 #: picard/ui/widgets/pluginlistwidget.py:174
 msgid "Enabled"
-msgstr ""
+msgstr "Укључено"
 
 #: picard/ui/widgets/pluginlistwidget.py:174
 msgid "Version"
-msgstr ""
+msgstr "Верзија"
 
 #: picard/ui/widgets/pluginlistwidget.py:174
 msgid "New Version"
-msgstr ""
+msgstr "Нова верзија"
 
 #: picard/ui/widgets/pluginlistwidget.py:285
 msgid "Not loaded."
-msgstr ""
+msgstr "Није учитано."
 
 #: picard/ui/widgets/pluginlistwidget.py:352
 msgid "This plugin is included in updates"
-msgstr ""
+msgstr "Овај додатак је укључен у ажурирања"
 
 #: picard/ui/widgets/pluginlistwidget.py:354
 msgid "This plugin is excluded from updates"
-msgstr ""
+msgstr "Овај додатак није део ажурирања"
 
 #: picard/ui/widgets/pluginlistwidget.py:366
 msgid "In Progress…"
-msgstr ""
+msgstr "У току…"
 
 #: picard/ui/widgets/pluginlistwidget.py:375
 #: picard/ui/widgets/pluginlistwidget.py:409
 #: picard/ui/widgets/pluginlistwidget.py:412
 #: picard/ui/widgets/pluginlistwidget.py:419
 msgid "Available"
-msgstr ""
+msgstr "Доступно"
 
 #: picard/ui/widgets/pluginlistwidget.py:645
 msgid "Disable"
-msgstr ""
+msgstr "Искључи"
 
 #: picard/ui/widgets/pluginlistwidget.py:648
 msgid "Enable"
-msgstr ""
+msgstr "Укључи"
 
 #: picard/ui/widgets/pluginlistwidget.py:670
 msgid "Reinstall"
-msgstr ""
+msgstr "Поново инсталирај"
 
 #: picard/ui/widgets/pluginlistwidget.py:675
 msgid "Switch Ref"
-msgstr ""
+msgstr "Промени Ref"
 
 #: picard/ui/widgets/pluginlistwidget.py:688
 msgid "View Directory"
-msgstr ""
+msgstr "Прикажи директоријум"
 
 #: picard/ui/widgets/pluginlistwidget.py:690
 msgid "View Repository"
-msgstr ""
+msgstr "Прикажи репозиторијум"
 
 #: picard/ui/widgets/pluginlistwidget.py:696
 msgid "Report a Bug"
-msgstr ""
+msgstr "Пријави баг"
 
 #: picard/ui/widgets/pluginlistwidget.py:702
 msgid "Execution Order"
-msgstr ""
+msgstr "Редослед извршавања"
 
 #: picard/ui/widgets/pluginlistwidget.py:711
 #: picard/ui/widgets/pluginlistwidget.py:720
@@ -10103,15 +10177,15 @@ msgstr ""
 #: picard/ui/widgets/pluginlistwidget.py:805
 #: picard/ui/widgets/pluginlistwidget.py:891
 msgid "Plugin Error"
-msgstr ""
+msgstr "Грешка додатка"
 
 #: picard/ui/widgets/pluginlistwidget.py:712
 msgid "Failed to enable the plugin."
-msgstr ""
+msgstr "Додатак није могао да се укључи."
 
 #: picard/ui/widgets/pluginlistwidget.py:721
 msgid "Failed to disable the plugin."
-msgstr ""
+msgstr "Додатак није могао да се искључи."
 
 #: picard/ui/widgets/pluginlistwidget.py:806
 #, python-brace-format
@@ -10119,14 +10193,16 @@ msgid ""
 "Failed to reinstall plugin \"{name}\":\n"
 "{errmsg}"
 msgstr ""
+"Није успела поновна инсталација додатка „{name}“:\n"
+"{errmsg}"
 
 #: picard/ui/widgets/pluginlistwidget.py:816
 msgid "Could not find plugin repository URL"
-msgstr ""
+msgstr "Није могао да се пронађе URL репозиторијума додатка"
 
 #: picard/ui/widgets/pluginlistwidget.py:824
 msgid "Reinstall Local Plugin"
-msgstr ""
+msgstr "Поново инсталирај локални додатак"
 
 #: picard/ui/widgets/pluginlistwidget.py:827
 msgid ""
@@ -10135,14 +10211,18 @@ msgid ""
 "Do you want to keep it in local mode, or switch to git-managed mode (cloned "
 "to plugin directory)?"
 msgstr ""
+"Овај додатак је учитан у локалном режиму (git се игнорише).\n"
+"\n"
+"Желите ли да га задржите у локалном режиму, или да пређете на режим git "
+"управљања (клониран у директоријум додатка)?"
 
 #: picard/ui/widgets/pluginlistwidget.py:832
 msgid "Keep local"
-msgstr ""
+msgstr "Задржи локални"
 
 #: picard/ui/widgets/pluginlistwidget.py:833
 msgid "Switch to git"
-msgstr ""
+msgstr "Пређи на git"
 
 #: picard/ui/widgets/pluginlistwidget.py:892
 #, python-brace-format
@@ -10150,10 +10230,12 @@ msgid ""
 "Failed to switch ref for plugin \"{name}\":\n"
 "{errmsg}"
 msgstr ""
+"Није успела промена ref-а за додатак „{name}“:\n"
+"{errmsg}"
 
 #: picard/ui/widgets/pluginlistwidget.py:929
 msgid "Plugin Re-enable Failed"
-msgstr ""
+msgstr "Није успело поновно укључивање додатка"
 
 #: picard/ui/widgets/pluginlistwidget.py:931
 #, python-brace-format
@@ -10164,129 +10246,134 @@ msgid ""
 "\n"
 "The plugin is currently disabled."
 msgstr ""
+"Додатак „{name}“ је успешно ажуриран/пребачен, али није могао поново да се "
+"укључи:\n"
+"{error}\n"
+"\n"
+"Додатак је тренутно искључен."
 
 #: picard/ui/widgets/pluginlistwidget.py:986
 msgid "There were no installed metadata processing plugins found."
-msgstr ""
+msgstr "Није пронађен ниједан инсталирани додатак за обраду метаподатака."
 
 #: picard/ui/widgets/pluginlistwidget.py:987
 msgid "No Data"
-msgstr ""
+msgstr "Нема података"
 
 #: picard/ui/widgets/pluginlistwidget.py:1007
 msgid "Uninstall Plugin"
-msgstr ""
+msgstr "Деинсталирај додатак"
 
 #: picard/ui/widgets/pluginlistwidget.py:1015
 #, python-brace-format
 msgid "Are you sure you want to uninstall \"{name}\"?"
-msgstr ""
+msgstr "Желите ли заиста да деинсталирате „{name}“?"
 
 #: picard/ui/widgets/pluginlistwidget.py:1018
 msgid "Also remove plugin configuration"
-msgstr ""
+msgstr "Такође уклони и конфигурацију додатка"
 
 #: picard/ui/widgets/pluginlistwidget.py:1019
 msgid "Remove all saved settings and configuration for this plugin"
-msgstr ""
+msgstr "Уклони сва сачувана подешавања и конфигурацију за овај додатак"
 
 #: picard/ui/widgets/pluginlistwidget.py:1023
 msgid "Yes, Uninstall!"
-msgstr ""
+msgstr "Да, деинсталирај!"
 
 #: picard/ui/widgets/pluginlistwidget.py:1047
 msgid "Switch Git Ref"
-msgstr ""
+msgstr "Промени git ref"
 
 #: picard/ui/widgets/pluginlistwidget.py:1058
 #, python-brace-format
 msgid "Switch ref for \"{name}\""
-msgstr ""
+msgstr "Промени ref за „{name}“"
 
 #: picard/ui/widgets/pluginlistwidget.py:1068
 msgid "Yes, Switch!"
-msgstr ""
+msgstr "Да, промени!"
 
 #: picard/ui/widgets/pluginlistwidget.py:1097
 msgid "No Ref Selected"
-msgstr ""
+msgstr "Није изабрана ниједна ref"
 
 #: picard/ui/widgets/pluginlistwidget.py:1098
 msgid "Please select or enter a ref to switch to."
-msgstr ""
+msgstr "Молимо вас да унесете ref на који треба да се пређе."
 
 #: picard/ui/widgets/preferencelistwidget.py:34
 msgid "Add…"
-msgstr ""
+msgstr "Додај…"
 
 #: picard/ui/widgets/preferencelistwidget.py:89
 msgid "Move up"
-msgstr ""
+msgstr "Помери навише"
 
 #: picard/ui/widgets/preferencelistwidget.py:90
 msgid "Move down"
-msgstr ""
+msgstr "Помери наниже"
 
 #: picard/ui/widgets/profilelistwidget.py:56
 msgid "Rename profile"
-msgstr ""
+msgstr "Промени назив профила"
 
 #: picard/ui/widgets/profilelistwidget.py:59
 msgid "Remove profile"
-msgstr ""
+msgstr "Обриши профил"
 
 #: picard/ui/widgets/profilelistwidget.py:63
 msgid "Export profile…"
-msgstr ""
+msgstr "Извези профил…"
 
 #: picard/ui/widgets/profilelistwidget.py:67
 msgid "Copy to clipboard"
-msgstr ""
+msgstr "Копирај у оставу"
 
 #: picard/ui/widgets/profilelistwidget.py:71
 msgid "Import and replace…"
-msgstr ""
+msgstr "Увези и замени…"
 
 #: picard/ui/widgets/profilelistwidget.py:74
 msgid "Import from clipboard"
-msgstr ""
+msgstr "Увези из оставе"
 
 #: picard/ui/widgets/profilelistwidget.py:111
 msgid "Are you sure you want to remove this profile?"
-msgstr ""
+msgstr "Желите ли заиста да обришете овај профил?"
 
 #: picard/ui/widgets/refselector.py:68
 msgid "Branches"
-msgstr ""
+msgstr "Гране"
 
 #: picard/ui/widgets/refselector.py:75
 msgid "Enter custom ref (tag, branch, or commit):"
-msgstr ""
+msgstr "Унесите произвољни ref (ознаку, грану, или комит):"
 
 #: picard/ui/widgets/refselector.py:79
 msgid "Custom"
-msgstr ""
+msgstr "Произвољно"
 
 #: picard/ui/widgets/refselector.py:118
 #, python-brace-format
 msgid "Recommended: <b>{ref}</b> ({description})"
-msgstr ""
+msgstr "Препоручено: <b>{ref}</b> ({description})"
 
 #: picard/ui/widgets/refselector.py:121
 msgid "Use the default ref (usually main/master branch)"
-msgstr ""
+msgstr "Користи подразумевану ref (обично main/master грану)"
 
 #: picard/ui/widgets/scriptdocumentation.py:222
 msgid "Find:"
-msgstr ""
+msgstr "Пронађи:"
 
 #: picard/ui/widgets/scriptdocumentation.py:239
 msgid "Find previous"
-msgstr ""
+msgstr "Пронађи претходно"
 
 #: picard/ui/widgets/scriptdocumentation.py:246
 msgid "Find next"
-msgstr ""
+msgstr "Пронађи наредно"
 
 #: picard/ui/widgets/scriptdocumentation.py:260
 msgid "Functions"
@@ -10294,28 +10381,28 @@ msgstr "Функције"
 
 #: picard/ui/widgets/scriptdocumentation.py:275
 msgid "Open Scripting Documentation in your browser"
-msgstr ""
+msgstr "Отвори документацију о скриптовању у интернет претраживачу"
 
 #: picard/ui/widgets/scriptdocumentation.py:305
 #, python-brace-format
 msgid "({item} of {total})"
-msgstr ""
+msgstr "({item} од {total})"
 
 #: picard/ui/widgets/scriptdocumentation.py:307
 msgid "(not found)"
-msgstr ""
+msgstr "(није пронађено)"
 
 #: picard/ui/widgets/scriptlistwidget.py:60
 msgid "Rename script"
-msgstr ""
+msgstr "Промени назив скрипте"
 
 #: picard/ui/widgets/scriptlistwidget.py:63
 msgid "Remove script"
-msgstr ""
+msgstr "Обриши скрипту"
 
 #: picard/ui/widgets/scriptlistwidget.py:97
 msgid "Are you sure you want to remove this script?"
-msgstr ""
+msgstr "Желите ли заиста да обришете ову скрипту?"
 
 #: picard/ui/widgets/scripttextedit.py:361
 #, python-format
@@ -10323,95 +10410,97 @@ msgid ""
 "<em>Function <code>$%s</code> does not exist.<br><br>Are you missing a "
 "plugin?</em>"
 msgstr ""
+"<em>Функција<code>$%s</code> не постоји.<br><br>Да ли вам недостаје "
+"додатак?</em>"
 
 #: picard/ui/widgets/scripttextedit.py:432
 msgid "&Word wrap script"
-msgstr ""
+msgstr "&Обавиј речи скрипте"
 
 #: picard/ui/widgets/scripttextedit.py:433
 msgid "Word wrap long lines in the editor"
-msgstr ""
+msgstr "Обавијај дугачке линије у едитору"
 
 #: picard/ui/widgets/scripttextedit.py:435
 msgid "Ctrl+Shift+W"
-msgstr ""
+msgstr "Ctrl+Shift+W"
 
 #: picard/ui/widgets/scripttextedit.py:441
 msgid "Show help &tooltips"
-msgstr ""
+msgstr "&Прикажи помоћ у савету алата"
 
 #: picard/ui/widgets/scripttextedit.py:442
 msgid "Show tooltips for script elements"
-msgstr ""
+msgstr "Прикажи искачуће панеле за елементе скрипте"
 
 #: picard/util/__init__.py:414
 msgid "No Title"
-msgstr ""
+msgstr "Без наслова"
 
 #: picard/util/bytes2human.py:40
 #, python-format
 msgid "%(value)s B"
-msgstr ""
+msgstr "%(value)s B"
 
 #: picard/util/bytes2human.py:41
 #, python-format
 msgid "%(value)s kB"
-msgstr ""
+msgstr "%(value)s kB"
 
 #: picard/util/bytes2human.py:42
 #, python-format
 msgid "%(value)s KiB"
-msgstr ""
+msgstr "%(value)s KiB"
 
 #: picard/util/bytes2human.py:43
 #, python-format
 msgid "%(value)s MB"
-msgstr ""
+msgstr "%(value)s MB"
 
 #: picard/util/bytes2human.py:44
 #, python-format
 msgid "%(value)s MiB"
-msgstr ""
+msgstr "%(value)s MiB"
 
 #: picard/util/bytes2human.py:45
 #, python-format
 msgid "%(value)s GB"
-msgstr ""
+msgstr "%(value)s GB"
 
 #: picard/util/bytes2human.py:46
 #, python-format
 msgid "%(value)s GiB"
-msgstr ""
+msgstr "%(value)s GiB"
 
 #: picard/util/bytes2human.py:47
 #, python-format
 msgid "%(value)s TB"
-msgstr ""
+msgstr "%(value)s TB"
 
 #: picard/util/bytes2human.py:48
 #, python-format
 msgid "%(value)s TiB"
-msgstr ""
+msgstr "%(value)s TiB"
 
 #: picard/util/bytes2human.py:49
 #, python-format
 msgid "%(value)s PB"
-msgstr ""
+msgstr "%(value)s PB"
 
 #: picard/util/bytes2human.py:50
 #, python-format
 msgid "%(value)s PiB"
-msgstr ""
+msgstr "%(value)s PiB"
 
 #: picard/util/checkupdate.py:103
 #, python-brace-format
 msgid "Error loading Picard releases list: {error_message}"
-msgstr ""
+msgstr "Грешка приликом учитавања Picard листе издања: {error_message}"
 
 #: picard/util/checkupdate.py:110 picard/util/checkupdate.py:147
 #: picard/util/checkupdate.py:170
 msgid "Picard Update"
-msgstr ""
+msgstr "Picard ажурирање"
 
 #: picard/util/checkupdate.py:111
 #, python-brace-format
@@ -10419,6 +10508,8 @@ msgid ""
 "Unable to retrieve the latest version information from the website.\n"
 "({url})"
 msgstr ""
+"Са веб сајта нису могле да се преузму информације о најновијој верзији.\n"
+"({url})"
 
 #: picard/util/checkupdate.py:149
 #, python-brace-format
@@ -10430,6 +10521,12 @@ msgid ""
 "\n"
 "Would you like to download the new version?"
 msgstr ""
+"Доступна је нова верзија програма Picard.\n"
+"\n"
+"Ова верзија: {picard_old_version}\n"
+"Нова верзија: {picard_new_version}\n"
+"\n"
+"Желите ли да преузмете нову верзију?"
 
 #: picard/util/checkupdate.py:172
 #, python-brace-format
@@ -10439,34 +10536,38 @@ msgid ""
 "\n"
 "Your version: {picard_old_version}\n"
 msgstr ""
+"За ниво ажурирања на који сте пријављени тренутно нема доступних ажурирања: "
+"{update_level}\n"
+"\n"
+"Ваша верзија: {picard_old_version}\n"
 
 #: picard/util/time.py:44
 #, python-format
 msgid "%(days).2dd %(hours).2dh"
-msgstr ""
+msgstr "%(days).2dд %(hours).2dч"
 
 #: picard/util/time.py:46
 #, python-format
 msgid "%(hours).2dh %(minutes).2dm"
-msgstr ""
+msgstr "%(hours).2dч %(minutes).2dм"
 
 #: picard/util/time.py:48
 #, python-format
 msgid "%(minutes).2dm %(seconds).2ds"
-msgstr ""
+msgstr "%(minutes).2dм %(seconds).2dс"
 
 #: picard/util/time.py:50
 #, python-format
 msgid "%(seconds).2ds"
-msgstr ""
+msgstr "%(seconds).2dс"
 
 #: picard/util/versions.py:105
 msgid "is not installed"
-msgstr ""
+msgstr "није инсталирано"
 
 #: picard/util/webbrowser2.py:43
 msgid "Web Browser Error"
-msgstr ""
+msgstr "Грешка интернет претраживача"
 
 #: picard/util/webbrowser2.py:43
 #, python-format
@@ -10475,6 +10576,9 @@ msgid ""
 "\n"
 "%s"
 msgstr ""
+"Грешка приликом покретања интернет претраживача:\n"
+"\n"
+"%s"
 
 #~ msgid ""
 #~ "`multi` is a multi-value, usually a variable written as `%name%`. A "
