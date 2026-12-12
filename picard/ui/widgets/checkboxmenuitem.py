@@ -129,7 +129,11 @@ class CheckboxMenuItem(QtWidgets.QWidget):
 
 
 def create_checkable_menu_item(
-    menu_bar: QtWidgets.QMenuBar | None, menu: QtWidgets.QMenu, title: str, checked: bool
+    menu_bar: QtWidgets.QMenuBar | None,
+    menu: QtWidgets.QMenu,
+    title: str,
+    checked: bool,
+    tooltip: str = '',
 ) -> QtGui.QAction:
     """Create a checkable menu item for a menu.
 
@@ -149,4 +153,9 @@ def create_checkable_menu_item(
 
     action.setChecked(checked)
     action.setMenuRole(QtGui.QAction.MenuRole.NoRole)
+    if tooltip:
+        action.setToolTip(tooltip)
+        default_widget = action.defaultWidget() if isinstance(action, QtWidgets.QWidgetAction) else None
+        if default_widget is not None:
+            default_widget.setToolTip(tooltip)
     return action

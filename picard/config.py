@@ -27,6 +27,7 @@
 
 
 from collections import (
+    Counter,
     defaultdict,
     namedtuple,
 )
@@ -52,9 +53,15 @@ from picard import (
     log,
     tagger_instance,
 )
+from picard.i18n import (
+    N_,
+    gettext as _,
+)
 from picard.profile import (
+    is_plugin_profile_key,
     profile_groups_add_setting,
     setting_profile_key,
+    split_setting_profile_key,
 )
 from picard.version import Version
 
@@ -997,8 +1004,39 @@ def load_new_config(filename: str):
     return True
 
 
-QuickMenuItem = namedtuple('QuickMenuItem', ['name', 'title'])
+# name: option name within its section
+# title: option title (N_() string for core, plugin-supplied string otherwise)
+# key: setting_profile_key — bare name for core, 'plugin.<uuid>/name' for plugins
+# group_title: options-page title, used to disambiguate plugin rows in the menu
+QuickMenuItem = namedtuple('QuickMenuItem', ['name', 'title', 'key', 'group_title'])
 _quick_menu_items: dict[str, dict] = {}
+
+# The Plugins options page has no boolean options, so plugin pages (PARENT =
+# 'plugins') would otherwise have no parent node. Order matches
+# Plugins3OptionsPage.SORT_ORDER.
+_PLUGINS_QUICK_MENU_GROUP = 'plugins'
+_PLUGINS_QUICK_MENU_ORDER = 70
+
+
+def _ensure_plugins_quick_menu_group() -> None:
+    """Create the top-level Plugins group used as a parent for plugin pages."""
+    if _PLUGINS_QUICK_MENU_GROUP in _quick_menu_items:
+        return
+    _quick_menu_items[_PLUGINS_QUICK_MENU_GROUP] = {
+        'order': _PLUGINS_QUICK_MENU_ORDER,
+        'title': N_("Plugins"),
+        'parent': '',
+        'options': [],
+    }
+
+
+def get_quick_menu_item(key: str) -> QuickMenuItem | None:
+    """Return the registered quick-menu item for ``key``, if it is currently available."""
+    for group in _quick_menu_items.values():
+        for item in group['options']:
+            if item.key == key:
+                return item
+    return None
 
 
 def register_quick_menu_item(
@@ -1018,24 +1056,293 @@ def register_quick_menu_item(
     """
     if option.qtype is not bool:
         return
-    # Plugin options are not supported in the quick settings menu yet
-    if option.section != 'setting':
-        return
     title = option.title
     if not title:
-        log.warning("BoolOption '%s/%s' has no title, using option name for quick menu", option.section, option.name)
+        log.warning(
+            "BoolOption '%s/%s' has no title, using option name for quick menu",
+            option.section,
+            option.name,
+        )
         title = option.name
+    key = setting_profile_key(option.name, option.section)
+    group_parent = group_parent or ''
+    if group_parent == _PLUGINS_QUICK_MENU_GROUP:
+        _ensure_plugins_quick_menu_group()
     if group_name not in _quick_menu_items:
-        group_parent = group_parent or ''
         _quick_menu_items[group_name] = {
             'order': group_order,
             'title': group_title,
             'parent': group_parent,
             'options': [],
         }
-    _quick_menu_items[group_name]['options'].append(QuickMenuItem(option.name, title))
+    # Keep the first title. Registering the same key again does not replace
+    # it, so a renamed option is picked up only after this section was
+    # unregistered (disable, then enable).
+    if any(item.key == key for item in _quick_menu_items[group_name]['options']):
+        return
+    _quick_menu_items[group_name]['options'].append(QuickMenuItem(option.name, title, key, group_title))
+
+
+def unregister_quick_menu_section(section: str) -> None:
+    """Drop quick-menu entries for one config section.
+
+    Called when a plugin is disabled. Saved ``quick_menu_items`` keys are left
+    in place so the toggles come back when the plugin is enabled again.
+    Passing ``setting`` or a non-string does nothing.
+    """
+    if not isinstance(section, str) or not section or section == 'setting':
+        return
+    prefix = f'{section}/'
+    for group in _quick_menu_items.values():
+        group['options'] = [item for item in group['options'] if not item.key.startswith(prefix)]
+
+    # Drop groups that no longer have options, then parents that lost their
+    # children. This removes any empty group that is not still a parent, not
+    # only plugin groups. Core groups stay because this function never strips
+    # the 'setting' section, so those groups are not emptied here. A group
+    # that is still a parent (the synthetic Plugins group) is kept until the
+    # following pass.
+    removed = True
+    while removed:
+        removed = False
+        parents = {group['parent'] for group in _quick_menu_items.values() if group.get('parent')}
+        for name, group in list(_quick_menu_items.items()):
+            if group['options'] or name in parents:
+                continue
+            del _quick_menu_items[name]
+            removed = True
 
 
 def get_quick_menu_items():
     for group, value in sorted(_quick_menu_items.items(), key=lambda x: (x[1]['parent'], x[1]['order'], x[0])):
         yield {'name': group, 'parent': value['parent'], 'title': value['title'], 'options': value['options']}
+
+
+# Long enough for a typical option title plus a short plugin suffix. Longer
+# labels are ellipsized, keeping the trailing " (plugin)" so a clash stays
+# distinguishable. If ellipsizing would make two rows identical, the full
+# label is kept.
+QUICK_MENU_LABEL_MAX_LENGTH = 80
+_QUICK_MENU_ELLIPSIS = '…'
+
+QuickMenuEntry = namedtuple('QuickMenuEntry', ['key', 'label', 'checked', 'tooltip'])
+
+
+def quick_menu_item_label(item: QuickMenuItem) -> str:
+    """Return the option title, with no plugin suffix."""
+    if not item.title:
+        return item.name
+    if is_plugin_profile_key(item.key):
+        return item.title
+    return _(item.title)
+
+
+def _quick_menu_plugin_name(item: QuickMenuItem) -> str:
+    """Return the plugin page title, or '' for a core option."""
+    if not is_plugin_profile_key(item.key) or not item.group_title:
+        return ''
+    return item.group_title
+
+
+def _quick_menu_qualified_label(title: str, plugin: str, qualifier: str) -> str:
+    """Disambiguate a shared title.
+
+    ``qualifier`` is empty for the plugin-name form, an option name when the
+    plugin name is shared too, or the storage key as a last resort.
+    """
+    if plugin and qualifier:
+        return _("%(option)s (%(plugin)s: %(name)s)") % {
+            'option': title,
+            'plugin': plugin,
+            'name': qualifier,
+        }
+    if plugin:
+        return _("%(option)s (%(plugin)s)") % {'option': title, 'plugin': plugin}
+    if qualifier:
+        return _("%(option)s (%(name)s)") % {'option': title, 'name': qualifier}
+    return title
+
+
+def _labels_are_unique(labels: list[str]) -> bool:
+    return len(labels) == len(set(labels))
+
+
+def _resolve_shared_quick_menu_labels(items: list[QuickMenuItem], titles: list[str], labels: list[str]) -> list[str]:
+    """Replace labels that more than one row would show."""
+    counts = Counter(labels)
+    if _labels_are_unique(labels):
+        return labels
+    resolved = []
+    for item, title, label in zip(items, titles, labels, strict=True):
+        if counts[label] == 1:
+            resolved.append(label)
+            continue
+        resolved.append(_quick_menu_qualified_label(title, _quick_menu_plugin_name(item), item.name))
+    if _labels_are_unique(resolved):
+        return resolved
+    counts = Counter(resolved)
+    final = []
+    for item, title, label in zip(items, titles, resolved, strict=True):
+        if counts[label] == 1:
+            final.append(label)
+            continue
+        final.append(_quick_menu_qualified_label(title, _quick_menu_plugin_name(item), item.key))
+    return final
+
+
+def limit_quick_menu_label(text: str, limit: int = QUICK_MENU_LABEL_MAX_LENGTH) -> str:
+    """Ellipsize ``text`` to ``limit`` characters, keeping a trailing qualifier.
+
+    A trailing `` (plugin)`` is preserved so two clashing plugin rows do not
+    collapse to the same string. The option title is what gets cut.
+    """
+    if limit < 1 or len(text) <= limit:
+        return text
+    suffix = ''
+    title = text
+    qualifier_at = text.rfind(' (')
+    if qualifier_at > 0 and text.endswith(')'):
+        suffix = text[qualifier_at:]
+        title = text[:qualifier_at]
+    if len(suffix) >= limit:
+        return _QUICK_MENU_ELLIPSIS + suffix[-(limit - len(_QUICK_MENU_ELLIPSIS)) :]
+    room = limit - len(suffix) - len(_QUICK_MENU_ELLIPSIS)
+    if room < 1:
+        return _QUICK_MENU_ELLIPSIS + suffix[-(limit - len(_QUICK_MENU_ELLIPSIS)) :]
+    return title[:room].rstrip() + _QUICK_MENU_ELLIPSIS + suffix
+
+
+def _limit_quick_menu_labels(labels: list[str]) -> list[str]:
+    """Ellipsize labels without making two different labels look the same."""
+    limited = [limit_quick_menu_label(label) for label in labels]
+    counts = Counter(limited)
+    return [full if counts[short] > 1 else short for full, short in zip(labels, limited, strict=True)]
+
+
+def _quick_menu_tooltip(plugin: str, full_label: str, shown_label: str) -> str:
+    """Tooltip for a plugin row, plus the full text when the row is ellipsized."""
+    parts = []
+    if shown_label != full_label:
+        parts.append(full_label)
+    if plugin:
+        parts.append(_("Plugin: %(plugin)s") % {'plugin': plugin})
+    return '\n'.join(parts)
+
+
+def label_quick_menu_items(items: list[QuickMenuItem]) -> list[tuple[str, str]]:
+    """Return ``(label, tooltip)`` for each item as shown together in the menu.
+
+    A title that appears once is shown as-is, including a plugin option.
+    A shared title keeps the core row bare and suffixes plugin rows with the
+    plugin name, ``Option (Plugin)``. Plugin rows always get a tooltip naming
+    the plugin. Labels that are still shared after that gain the option name,
+    then the storage key.
+    """
+    titles = [quick_menu_item_label(item) for item in items]
+    title_counts = Counter(titles)
+    labels = []
+    for item, title in zip(items, titles, strict=True):
+        if title_counts[title] == 1:
+            labels.append(title)
+            continue
+        plugin = _quick_menu_plugin_name(item)
+        if plugin:
+            labels.append(_quick_menu_qualified_label(title, plugin, ''))
+        else:
+            labels.append(title)
+    labels = _resolve_shared_quick_menu_labels(items, titles, labels)
+    shown = _limit_quick_menu_labels(labels)
+    return [
+        (label, _quick_menu_tooltip(_quick_menu_plugin_name(item), full, label))
+        for item, full, label in zip(items, labels, shown, strict=True)
+    ]
+
+
+def _section_for_quick_menu_key(config: 'Config', key: str) -> tuple[ConfigSection, str] | None:
+    section, name = split_setting_profile_key(key)
+    if not Option.exists(section, name):
+        return None
+    if section == 'setting':
+        return config.setting, name
+    return ProfileConfigSection(config, section), name
+
+
+def get_quick_menu_value(config: 'Config', key: str) -> bool | None:
+    """Return the current value of a quick-menu option.
+
+    Profile overrides are honored. Returns None if the option is not
+    registered, which is the case while its plugin is disabled or removed.
+    """
+    resolved = _section_for_quick_menu_key(config, key)
+    if resolved is None:
+        return None
+    section, name = resolved
+    return bool(section[name])
+
+
+def set_quick_menu_value(config: 'Config', key: str, value: bool) -> None:
+    """Write a quick-menu option.
+
+    An active profile override is updated in place. Does nothing if the
+    option is not registered.
+    """
+    resolved = _section_for_quick_menu_key(config, key)
+    if resolved is None:
+        return
+    section, name = resolved
+    section[name] = bool(value)
+
+
+def active_quick_menu_entries(config: 'Config') -> list[QuickMenuEntry]:
+    """Return saved quick-menu keys that can be shown right now.
+
+    Entries are sorted by label. Saved keys whose option is not currently
+    registered are omitted. Those keys stay in ``quick_menu_items`` so a
+    disabled plugin's pins come back when it is enabled again.
+
+    Labels are disambiguated across this list: a plugin title is shown alone
+    unless another visible row uses it, in which case the plugin name is
+    added as ``Option (Plugin)``.
+    """
+    saved = config.setting['quick_menu_items'] or []
+    pending: list[tuple[str, QuickMenuItem, bool]] = []
+    for key in saved:
+        if not isinstance(key, str):
+            continue
+        item = get_quick_menu_item(key)
+        if item is None:
+            continue
+        checked = get_quick_menu_value(config, key)
+        if checked is None:
+            continue
+        pending.append((key, item, checked))
+    labeled = label_quick_menu_items([item for _key, item, _checked in pending])
+    entries = [
+        QuickMenuEntry(key, label, checked, tooltip)
+        for (key, _item, checked), (label, tooltip) in zip(pending, labeled, strict=True)
+    ]
+    entries.sort(key=lambda entry: entry.label)
+    return entries
+
+
+def merge_quick_menu_selection(saved: list[str], visible: set[str], selected: list[str]) -> list[str]:
+    """Merge the configure-tree checkboxes with keys that are not on screen.
+
+    Keys shown in the tree follow the checkboxes. Keys that are not shown
+    (their plugin is disabled or not installed) are kept, in their previous
+    order, so the pin survives until the plugin is enabled and the user
+    unchecks it.
+    """
+    merged: list[str] = []
+    seen: set[str] = set()
+    for key in saved:
+        if key in visible or key in seen:
+            continue
+        seen.add(key)
+        merged.append(key)
+    for key in selected:
+        if key in seen:
+            continue
+        seen.add(key)
+        merged.append(key)
+    return merged

@@ -56,10 +56,10 @@ from picard.i18n import (
     gettext as _,
 )
 from picard.profile import (
-    is_plugin_profile_key,
     profile_groups_group_from_page,
     profile_groups_order,
     setting_profile_key,
+    split_setting_profile_key,
 )
 from picard.util import (
     get_url,
@@ -194,12 +194,11 @@ def profile_option_is_override(config, option_name, profile_value) -> bool:
     # Determine the section and the config section object to read the base
     # (non-profile) value from. Plugin options live in their own
     # 'plugin.<uuid>' section; core options live in 'setting'.
-    if is_plugin_profile_key(option_name):
-        section_name, name = option_name.split('/', 1)
-        config_section = ProfileConfigSection(config, section_name)
-    else:
-        section_name, name = 'setting', option_name
+    section_name, name = split_setting_profile_key(option_name)
+    if section_name == 'setting':
         config_section = config.setting
+    else:
+        config_section = ProfileConfigSection(config, section_name)
 
     opt = Option.get(section_name, name)
     # no_profile() on config.setting disables profile lookup globally, including
