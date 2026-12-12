@@ -40,6 +40,7 @@ import datetime
 from functools import reduce
 import operator
 import re
+import unicodedata
 
 from picard.const.countries import RELEASE_COUNTRIES
 from picard.const.language_names import LANGUAGE_NAMES
@@ -170,8 +171,21 @@ class SharedDoc:
         )
 
 
+def _is_invisible(char):
+    return char.isspace() or unicodedata.category(char) in {'Cc', 'Cf'}
+
+
+def _strip_invisible(value):
+    start, end = 0, len(value)
+    while start < end and _is_invisible(value[start]):
+        start += 1
+    while end > start and _is_invisible(value[end - 1]):
+        end -= 1
+    return value[start:end]
+
+
 def _compute_int(operation, *args):
-    return str(reduce(operation, map(int, args)))
+    return str(reduce(operation, map(int, map(_strip_invisible, args))))
 
 
 def _compute_logic(operation, *args):
@@ -499,7 +513,7 @@ def func_num(parser, text, length):
     except ValueError:
         return ''
     try:
-        value = int(text)
+        value = int(_strip_invisible(text))
     except ValueError:
         value = 0
     return format_ % value
@@ -913,7 +927,7 @@ def _cmp(op, x, y, _type):
         _type = 'text'
         for _test_type in (int, float):
             try:
-                _type = (_test_type(x), _test_type(y))
+                _type = (_test_type(_strip_invisible(x)), _test_type(_strip_invisible(y)))
                 _type = _test_type.__name__
                 break
             except ValueError:
@@ -928,7 +942,7 @@ def _cmp(op, x, y, _type):
         _typer = int
     if _typer is not None:
         try:
-            if op(_typer(x), _typer(y)):
+            if op(_typer(_strip_invisible(x)), _typer(_strip_invisible(y))):
                 return '1'
         except ValueError:
             pass
@@ -2044,7 +2058,7 @@ def _type_args(_type, *args):
         _type = 'text'
         for _test_type in (int, float):
             try:
-                _type = set(_test_type(item) for item in haystack)
+                _type = set(_test_type(_strip_invisible(item)) for item in haystack)
                 _type = _test_type.__name__
                 break
             except ValueError:
@@ -2060,7 +2074,7 @@ def _type_args(_type, *args):
         # Unknown processing type
         raise ValueError
     if _typer is not None:
-        haystack = set(_typer(item) for item in haystack)
+        haystack = set(_typer(_strip_invisible(item)) for item in haystack)
     return haystack
 
 
