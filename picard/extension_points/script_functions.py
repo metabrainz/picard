@@ -121,6 +121,10 @@ class ScriptExample:
     ``description`` is an optional translatable text shown before the example.
     The script and its result are never translated.
 
+    ``no_test`` excludes the example from the tests, for a ``result`` which cannot be
+    verified without a context the tests don't have (e.g. a file, an album, the
+    language of the user interface). The result is still shown.
+
     Only ``script`` can be given as a positional argument, so fields can be added
     later without breaking existing code.
     """
@@ -128,6 +132,7 @@ class ScriptExample:
     script: str
     result: str | None = field(default=None, kw_only=True)
     description: str | None = field(default=None, kw_only=True)
+    no_test: bool = field(default=False, kw_only=True)
 
     @property
     def source(self) -> str:
@@ -180,6 +185,7 @@ class FunctionDocumentation(NamedTuple):
 
     ``description`` is the documentation text, in Markdown. ``notes`` are shared
     explanations, in Markdown, shown after the first paragraph of ``description``.
+    ``warnings`` are shared cautions, in Markdown, shown after the description.
     The category comes first, ``examples`` follow the description and the notes,
     and ``since`` is shown last.
     """
@@ -189,14 +195,19 @@ class FunctionDocumentation(NamedTuple):
     examples: tuple[ScriptExample, ...]
     since: Since | None
     category: ScriptFunctionCategory
+    warnings: tuple[str, ...] = ()
 
     @property
     def text(self) -> str:
-        """Description and notes, in Markdown. The notes follow the first paragraph."""
-        if not self.notes:
-            return self.description
+        """Description, notes and warnings, in Markdown.
+
+        The notes follow the first paragraph, and the warnings follow the description.
+        """
         first, _separator, rest = self.description.partition('\n\n')
-        return '\n\n'.join(part for part in (first, '\n\n'.join(self.notes), rest) if part)
+        if not self.notes:
+            first, rest = self.description, ''
+        warnings = (_("Warning: {warning}").format(warning=warning) for warning in self.warnings)
+        return '\n\n'.join(part for part in (first, '\n\n'.join(self.notes), rest, *warnings) if part)
 
     @property
     def category_markdown(self) -> str:
@@ -239,15 +250,30 @@ class FunctionDocumentation(NamedTuple):
                 'script': example.script,
                 'result': example.result,
                 'description': _(example.description) if example.description else None,
+                'no_test': example.no_test,
             }
             for example in self.examples
         ]
         return {
             'description': self.description,
             'notes': list(self.notes),
+            'warnings': list(self.warnings),
             'examples': examples,
             'since': since,
             'category': {'id': self.category.id, 'title': self.category.title},
+            'labels': self.labels(),
+        }
+
+    def labels(self) -> dict[str, str | None]:
+        """Translated labels used around the fields, for tools which format them themselves.
+
+        ``category`` and ``since`` are templates, with ``{category}`` and ``{version}``
+        placeholders left for the caller to fill. ``examples`` is ``None`` without examples.
+        """
+        return {
+            'category': _("Category: {category}"),
+            'examples': self.examples_title if self.examples else None,
+            'since': _("Since Picard {version}"),
         }
 
 
@@ -265,6 +291,7 @@ class FunctionRegistryItem:
         examples: tuple[ScriptExample, ...] = (),
         since: str | Since | None = None,
         category: ScriptFunctionCategory = DEFAULT_CATEGORY,
+        warnings: tuple[str, ...] = (),
     ) -> None:
         self.function = function
         self.eval_args = eval_args
@@ -274,6 +301,7 @@ class FunctionRegistryItem:
         self.module = module
         self.signature = signature
         self.notes = notes
+        self.warnings = warnings
         self.examples = examples
         self.category = category
         self.since = Since(since) if isinstance(since, str) else since
@@ -313,7 +341,8 @@ class FunctionRegistryItem:
         # Each string is translated on its own, and they are joined as paragraphs
         description = '\n\n'.join(_(text).strip() for text in self.documentation_paragraphs if text)
         notes = tuple(_(note) for note in self.notes)
-        return FunctionDocumentation(description, notes, tuple(self.examples), self.since, self.category)
+        warnings = tuple(_(warning) for warning in self.warnings)
+        return FunctionDocumentation(description, notes, tuple(self.examples), self.since, self.category, warnings)
 
     def markdown_body(self) -> str:
         """Translated documentation, notes and examples, in Markdown."""
@@ -351,6 +380,7 @@ def register_script_function(
     examples: tuple[ScriptExample, ...] = (),
     since: str | Since | None = None,
     category: ScriptFunctionCategory = DEFAULT_CATEGORY,
+    warnings: tuple[str, ...] = (),
 ) -> None:
     """Registers a script function. If ``name`` is ``None``,
     ``function.__name__`` will be used.
@@ -364,6 +394,8 @@ def register_script_function(
     functions.
     ``notes`` are translatable paragraphs added to the documentation, they allow
     sharing the same explanation between functions.
+    ``warnings`` are translatable cautions shown after the documentation and the notes,
+    they allow sharing the same warning between functions.
     ``examples`` are shown after the documentation and checked by the tests.
     ``since`` is the Picard version which introduced the function, as a string or a ``Since``.
     ``category`` is the ``ScriptFunctionCategory`` of the function, "Miscellaneous" by default."""
@@ -424,6 +456,7 @@ def register_script_function(
                 examples=examples,
                 since=since,
                 category=category,
+                warnings=warnings,
             ),
         ),
     )
@@ -440,6 +473,7 @@ def script_function(
     examples: tuple[ScriptExample, ...] = (),
     since: str | Since | None = None,
     category: ScriptFunctionCategory = DEFAULT_CATEGORY,
+    warnings: tuple[str, ...] = (),
 ) -> Callable:
     """Decorator helper to register script functions
 
@@ -471,6 +505,7 @@ def script_function(
             examples=examples,
             since=since,
             category=category,
+            warnings=warnings,
         )
         return func
 

@@ -198,6 +198,7 @@ class ScriptFunctionDocumentationTest(PicardTestCase):
         @script_function(
             documentation='first\n\nsecond',
             notes=('some note',),
+            warnings=('some warning',),
             since=script_functions.Since('3.1', 'some comment'),
             examples=(script_functions.ScriptExample('$somefunc()', result='x', description='described'),),
         )
@@ -207,6 +208,8 @@ class ScriptFunctionDocumentationTest(PicardTestCase):
         parts = dict(script_functions.ext_point_script_functions)['somefunc'].documentation_parts()
         self.assertEqual('first\n\nsecond', parts.description)
         self.assertEqual(('some note',), parts.notes)
+        self.assertEqual(('some warning',), parts.warnings)
+        self.assertIn('first\n\nsecond\n\nWarning: some warning', parts.text.replace('some note\n\n', ''))
         self.assertEqual('_Since Picard 3.1, some comment_', parts.since.markdown())
         self.assertEqual('_only a comment_', script_functions.Since(comment='only a comment').markdown())
         self.assertEqual(
@@ -214,8 +217,15 @@ class ScriptFunctionDocumentationTest(PicardTestCase):
         )
         fields = parts.fields()
         self.assertEqual({'version': '3.1', 'comment': 'some comment'}, fields['since'])
-        self.assertEqual([{'script': '$somefunc()', 'result': 'x', 'description': 'described'}], fields['examples'])
+        self.assertEqual(['some warning'], fields['warnings'])
+        self.assertEqual(
+            [{'script': '$somefunc()', 'result': 'x', 'description': 'described', 'no_test': False}], fields['examples']
+        )
         self.assertEqual({'id': parts.category.id, 'title': parts.category.title}, fields['category'])
+        self.assertEqual(
+            {'category': 'Category: {category}', 'examples': 'Example:', 'since': 'Since Picard {version}'},
+            fields['labels'],
+        )
 
     @patch('picard.extension_points.script_functions.ext_point_script_functions', ExtensionPoint(label='test_script'))
     def test_script_function_documentation_notes(self):

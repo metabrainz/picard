@@ -95,11 +95,29 @@ class SharedDoc:
             'a semicolon followed by a space, "; ", to make a proper multi-value.'
         )
 
+    class Warning:
+        """Cautions shown after the documentation, passed as ``warnings``."""
+
+        WHITESPACE = N_(
+            "Formatting the code using characters such as spaces, tabs or newlines can affect the result of the function."
+        )
+        STRFTIME_PORTABILITY = N_(
+            "Platform-specific formatting codes should be avoided to help ensure the "
+            "portability of scripts across the different platforms. These codes include: "
+            "remove zero-padding (e.g. `%-d` and `%-m` on Linux or macOS, and their "
+            "equivalent `%#d` and `%#m` on Windows); element length specifiers (e.g. "
+            "`%3Y`); and hanging '%' at the end of the format string."
+        )
+
     class Example:
         """Descriptions shared by the examples, used in ``ScriptExample``."""
 
         # The functions taking a literal multi-value, with a separator
         SEPARATOR = N_("A literal value, with `|` as `separator`.")
+        # The functions taking a multi-value, given a variable set with $set()
+        SINGLE_VALUE = N_("`$set` makes a single value, not a multi-value, even if it contains semicolons.")
+        # $get_new() and $get_original()
+        NEW_ORIGINAL = N_('If the original value of the `foo` tag is "bar", and its new value is "baz".')
 
     class Paragraph:
         """Paragraphs used in the ``documentation`` sequence of script_function()."""
@@ -136,13 +154,6 @@ class SharedDoc:
             "If any argument is not a valid integer, or if you divide by zero, an empty string is returned."
         )
         FILE_NAMING_ONLY = N_("**Only works in File Naming scripts.**")
-        STRFTIME_PORTABILITY = N_(
-            "Note: Platform-specific formatting codes should be avoided to help ensure the\n"
-            "portability of scripts across the different platforms. These codes include:\n"
-            "remove zero-padding (e.g. `%-d` and `%-m` on Linux or macOS, and their\n"
-            "equivalent `%#d` and `%#m` on Windows); element length specifiers (e.g.\n"
-            "`%3Y`); and hanging '%' at the end of the format string."
-        )
         PREFIX_MATCHING = N_(
             "Matching is case-sensitive.\n"
             'If no prefixes are given, "A" and "The" are used by default.\n'
@@ -193,7 +204,10 @@ In addition to returning a value, `then` and `else` can also run other functions
         ScriptExample('$if(a,b,c)', result='b'),
         ScriptExample('$if(,b,c)', result='c'),
         ScriptExample('$if(,b)', result=''),
+        ScriptExample('$if( ,True,False)', result='True'),
+        ScriptExample('$set(bar,)\n$if(%bar%,%bar%,No bar)', result='No bar'),
     ),
+    warnings=(SharedDoc.Warning.WHITESPACE,),
 )
 def func_if(parser, _if, _then, _else=None):
     if _if.eval(parser):
@@ -210,7 +224,12 @@ def func_if(parser, _if, _then, _else=None):
     documentation=N_(
         "Returns the first argument that is not empty. If all arguments are empty, returns an empty string."
     ),
-    examples=(ScriptExample('$if2(,,a,b)', result='a'),),
+    examples=(
+        ScriptExample('$if2(,,a,b)', result='a'),
+        ScriptExample('$if2(, ,b)', result=' '),
+        ScriptExample('$if2(,,)', result=''),
+    ),
+    warnings=(SharedDoc.Warning.WHITESPACE,),
 )
 def func_if2(parser, *args):
     for arg in args:
@@ -224,6 +243,7 @@ def func_if2(parser, *args):
     category=Category.MISCELLANEOUS,
     eval_args=False,
     documentation=N_("Does nothing and returns an empty string. Useful for comments or for disabling a block of code."),
+    examples=(ScriptExample('$noop( A comment. )', result=''),),
 )
 def func_noop(parser, *args):
     return ''
@@ -243,6 +263,9 @@ If `number` is not a valid integer, or is a negative number larger than the leng
     examples=(
         ScriptExample('$left(abcd,2)', result='ab'),
         ScriptExample('$left(abcd,-1)', result='abc'),
+        ScriptExample('$left(ABC,4)', result='ABC'),
+        ScriptExample('$left(ABC,-4)', result=''),
+        ScriptExample('$left(ABC,0)', result=''),
     ),
 )
 def func_left(parser, text, length):
@@ -266,6 +289,8 @@ If `number` is not a valid integer, or is a negative number larger than the leng
     examples=(
         ScriptExample('$right(abcd,2)', result='cd'),
         ScriptExample('$right(abcd,-1)', result='bcd'),
+        ScriptExample('$right(abcd,-5)', result=''),
+        ScriptExample('$right(abcd,)', result=''),
     ),
 )
 def func_right(parser, text, length):
@@ -280,6 +305,7 @@ def func_right(parser, text, length):
     category=Category.TEXT,
     signature=N_("$lower(text)"),
     documentation=N_("Returns `text` with all letters converted to lower case."),
+    examples=(ScriptExample('$lower(tHe houR is upOn uS)', result='the hour is upon us'),),
 )
 def func_lower(parser, text):
     return text.lower()
@@ -289,6 +315,7 @@ def func_lower(parser, text):
     category=Category.TEXT,
     signature=N_("$upper(text)"),
     documentation=N_("Returns `text` with all letters converted to upper case."),
+    examples=(ScriptExample('$upper(This text is UPPER case)', result='THIS TEXT IS UPPER CASE'),),
 )
 def func_upper(parser, text):
     return text.upper()
@@ -308,6 +335,10 @@ def func_upper(parser, text):
     examples=(
         ScriptExample('$pad(7,3,0)', result='007'),
         ScriptExample('$pad(abc,5,xy)', result='xyxyabc'),
+        ScriptExample('$pad(abc,5,+)', result='++abc'),
+        ScriptExample('$pad(abc,0,+)', result='abc'),
+        ScriptExample('$pad(abc,5,)', result='abc'),
+        ScriptExample('$pad(abc,x,+)', result=''),
     ),
 )
 def func_pad(parser, text, length, character):
@@ -335,7 +366,12 @@ def func_strip(parser, text):
     category=Category.TEXT,
     signature=N_("$replace(text,search,replace)"),
     documentation=N_("Replaces every occurrence of `search` in `text` with `replace`, and returns the result."),
-    examples=(ScriptExample('$replace(abcabc,b,x)', result='axcaxc'),),
+    examples=(
+        ScriptExample('$replace(abcabc,b,x)', result='axcaxc'),
+        ScriptExample('$replace(I like cats the best,pig,dog)', result='I like cats the best'),
+        ScriptExample('$replace(I like cats the best,cat,)', result='I like s the best'),
+        ScriptExample('$replace(Bad replace,,_)', result='_B_a_d_ _r_e_p_l_a_c_e_'),
+    ),
 )
 def func_replace(parser, text, old, new):
     return text.replace(old, new)
@@ -355,6 +391,7 @@ An empty or missing separator, or missing `search`/`replace`, returns `multi` un
     ),
     examples=(
         ScriptExample('$setmulti(test,a; b; a)\n$replacemulti(%test%,a,x)', result='x; b; x'),
+        ScriptExample('$replacemulti(One; Two; Three,Four,Five)', result='One; Two; Three'),
         ScriptExample('$replacemulti(a|b|a,a,x,|)', result='x|b|x', description=SharedDoc.Example.SEPARATOR),
     ),
     since='2.6.1',
@@ -377,6 +414,13 @@ def func_replacemulti(parser, multi, search, replace, separator=MULTI_VALUED_JOI
     category=Category.CONDITIONAL,
     signature=N_("$in(text,substring)"),
     documentation=N_("Returns true (1) if `text` contains `substring`, otherwise returns an empty string."),
+    warnings=(SharedDoc.Warning.WHITESPACE,),
+    examples=(
+        ScriptExample('$in(ABCDE,CDE)', result='1'),
+        ScriptExample('$in(ABCDE,CE)', result=''),
+        ScriptExample('$in(ABCDE,cde)', result=''),
+        ScriptExample('$in(ABCDE,)', result='1'),
+    ),
 )
 def func_in(parser, text, needle):
     if needle in text:
@@ -398,9 +442,12 @@ The comparison is case-sensitive."""
     examples=(
         ScriptExample('$inmulti(a; b; c,b)', result='1'),
         ScriptExample('$inmulti(a; b; c,d)', result=''),
+        ScriptExample('$setmulti(foo,One; Two; Three)\n$inmulti(%foo%,two)', result=''),
+        ScriptExample('$setmulti(foo,One; Two; Three)\n$inmulti(%foo%,w)', result=''),
         ScriptExample('$inmulti(a|b|c,b,|)', result='1', description=SharedDoc.Example.SEPARATOR),
     ),
     since='1.0',
+    warnings=(SharedDoc.Warning.WHITESPACE,),
 )
 def func_inmulti(parser, haystack, needle, separator=MULTI_VALUED_JOINER):
     """Searches for ``needle`` in ``haystack``, supporting a list variable for
@@ -420,7 +467,10 @@ def func_inmulti(parser, haystack, needle, separator=MULTI_VALUED_JOINER):
 
 If `pattern` is not a valid regular expression, `text` is returned unchanged."""
     ),
-    examples=(ScriptExample(r'$rreplace(a1b22,\\d+,#)', result='a#b#'),),
+    examples=(
+        ScriptExample(r'$rreplace(a1b22,\\d+,#)', result='a#b#'),
+        ScriptExample('$rreplace(test,[t,)', result='test'),
+    ),
 )
 def func_rreplace(parser, text, old, new):
     try:
@@ -449,6 +499,8 @@ If `pattern` is not a valid regular expression, if it does not match, or if the 
         ScriptExample(r'$rsearch(a: 4,a: \(?P<n>\\d+\),n)', result='4'),
         ScriptExample(r'$rsearch(a: none,a\(: \\d+\)?)', result='a'),
         ScriptExample(r'$rsearch(a: /5,a: \(\\d+\)?/\\d+,1)', result=''),
+        ScriptExample('$rsearch(test,x)', result=''),
+        ScriptExample(r'$rsearch(test,\(e\).*s)', result='e'),
     ),
     since=Since(comment=N_('`group` parameter added in Picard 3.0')),
 )
@@ -491,6 +543,10 @@ If `length` is negative, no padding is added."""
     examples=(
         ScriptExample('$num(7,3)', result='007'),
         ScriptExample('$num(12,1)', result='12'),
+        ScriptExample('$num(123,5)', result='00123'),
+        ScriptExample('$num(a,5)', result='00000'),
+        ScriptExample('$num(1.23,5)', result='00000'),
+        ScriptExample('$num(123,)', result=''),
     ),
 )
 def func_num(parser, text, length):
@@ -607,6 +663,8 @@ If `name` contains another variable (for example `%other%`), that variable's val
             result='c',
             description=N_('`%a%` is `b`, so this returns the value of the variable `b`.'),
         ),
+        ScriptExample('$set(foo,This is foo)\n$get(foo)', result='This is foo'),
+        ScriptExample('$get(baz)', result=''),
     ),
 )
 def func_get(parser, name):
@@ -633,6 +691,7 @@ If a file is matched to a track, `%name%` may still return a value from the file
                 'Set the composer from other fields only if MusicBrainz did not provide one, regardless of what composer tag the file originally had.'
             ),
         ),
+        ScriptExample('$get_new(foo)', result='baz', description=SharedDoc.Example.NEW_ORIGINAL, no_test=True),
     ),
     since='3.0',
 )
@@ -652,7 +711,10 @@ Values from MusicBrainz or from scripts are ignored.
 
 This is useful when you want to use the file's existing tag value, no matter what MusicBrainz provided."""
     ),
-    examples=(ScriptExample('$set(original_artist,$get_original(artist))'),),
+    examples=(
+        ScriptExample('$set(original_artist,$get_original(artist))'),
+        ScriptExample('$get_original(foo)', result='bar', description=SharedDoc.Example.NEW_ORIGINAL, no_test=True),
+    ),
     since='3.0',
 )
 def func_get_original(parser, name):
@@ -669,7 +731,10 @@ def func_get_original(parser, name):
 
 Unlike `$set(new,%old%)`, this keeps multi-value tags as separate values instead of flattening them into one string."""
     ),
-    examples=(ScriptExample('$setmulti(a,x; y)\n$copy(b,a)\n$lenmulti(%b%)', result='2'),),
+    examples=(
+        ScriptExample('$setmulti(a,x; y)\n$copy(b,a)\n$lenmulti(%b%)', result='2'),
+        ScriptExample('$set(target,old)\n$set(source,new)\n$copy(target,source)\n%target%', result='new'),
+    ),
     since='0.9',
 )
 def func_copy(parser, new, old):
@@ -693,6 +758,10 @@ If `keep_duplicates` is set to any non-empty value (including "0"), duplicates a
     ),
     examples=(
         ScriptExample('$setmulti(a,x; y)\n$setmulti(b,y; z)\n$copymerge(a,b)\n%a%', result='x; y; z'),
+        ScriptExample(
+            '$set(target,zero)\n$setmulti(source,one; two)\n$copymerge(target,source)\n%target%',
+            result='zero; one; two',
+        ),
         ScriptExample(
             '$setmulti(a,x; y)\n$setmulti(b,y; z)\n$copymerge(a,b,1)\n%a%',
             result='x; y; y; z',
@@ -725,6 +794,7 @@ Each of them is removed from both ends of `text`, whatever their order in `chara
     examples=(
         ScriptExample('$trim(  a )', result='a'),
         ScriptExample('$trim(--a-,-)', result='a'),
+        ScriptExample('$trim(x__Trimmed__y,_x)', result='Trimmed__y'),
     ),
 )
 def func_trim(parser, text, characters=None):
@@ -741,7 +811,12 @@ def func_trim(parser, text, characters=None):
         N_("Adds numbers together."),
         SharedDoc.Paragraph.ARITHMETIC_ARGUMENTS,
     ),
-    examples=(ScriptExample('$add(1,2,3)', result='6', description=N_('This is `1 + 2 + 3`.')),),
+    examples=(
+        ScriptExample('$add(1,2,3)', result='6', description=N_('This is `1 + 2 + 3`.')),
+        ScriptExample('$add(20,-15)', result='5'),
+        ScriptExample('$add(20,10,3,)', result=''),
+        ScriptExample('$add(20,10,3.5)', result=''),
+    ),
 )
 def func_add(parser, x, y, *args):
     try:
@@ -757,7 +832,12 @@ def func_add(parser, x, y, *args):
         N_("Subtracts numbers in order."),
         SharedDoc.Paragraph.ARITHMETIC_ARGUMENTS,
     ),
-    examples=(ScriptExample('$sub(10,3,2)', result='5', description=N_('This is `10 - 3 - 2`.')),),
+    examples=(
+        ScriptExample('$sub(10,3,2)', result='5', description=N_('This is `10 - 3 - 2`.')),
+        ScriptExample('$sub(20,-15)', result='35'),
+        ScriptExample('$sub(20,10,3,)', result=''),
+        ScriptExample('$sub(20,10,3.5)', result=''),
+    ),
 )
 def func_sub(parser, x, y, *args):
     try:
@@ -773,7 +853,12 @@ def func_sub(parser, x, y, *args):
         N_("Divides numbers in order and returns the integer result (rounded down)."),
         SharedDoc.Paragraph.DIVISION_ARGUMENTS,
     ),
-    examples=(ScriptExample('$div(10,3,2)', result='1', description=N_('This is `(10 / 3) / 2`, so `3 / 2`.')),),
+    examples=(
+        ScriptExample('$div(10,3,2)', result='1', description=N_('This is `(10 / 3) / 2`, so `3 / 2`.')),
+        ScriptExample('$div(10,-3)', result='-4'),
+        ScriptExample('$div(10,2,0)', result=''),
+        ScriptExample('$div(10,2,1.5)', result=''),
+    ),
 )
 def func_div(parser, x, y, *args):
     try:
@@ -791,7 +876,13 @@ def func_div(parser, x, y, *args):
         N_("Returns the remainder after dividing numbers in order."),
         SharedDoc.Paragraph.DIVISION_ARGUMENTS,
     ),
-    examples=(ScriptExample('$mod(34,20,6)', result='2', description=N_("This is `((34 % 20) % 6)`, so `14 % 6`.")),),
+    examples=(
+        ScriptExample('$mod(34,20,6)', result='2', description=N_("This is `((34 % 20) % 6)`, so `14 % 6`.")),
+        ScriptExample('$mod(10,-3)', result='-2'),
+        ScriptExample('$mod(-13,10)', result='7'),
+        ScriptExample('$mod(51,3,0)', result=''),
+        ScriptExample('$mod(10,3.5)', result=''),
+    ),
 )
 def func_mod(parser, x, y, *args):
     try:
@@ -807,7 +898,13 @@ def func_mod(parser, x, y, *args):
         N_("Multiplies numbers together."),
         SharedDoc.Paragraph.ARITHMETIC_ARGUMENTS,
     ),
-    examples=(ScriptExample('$mul(2,3,4)', result='24', description=N_('This is `2 * 3 * 4`.')),),
+    examples=(
+        ScriptExample('$mul(2,3,4)', result='24', description=N_('This is `2 * 3 * 4`.')),
+        ScriptExample('$mul(1,-2,3)', result='-6'),
+        ScriptExample('$mul(1,2,0)', result='0'),
+        ScriptExample('$mul(1,2.5)', result=''),
+        ScriptExample('$mul(1,2,)', result=''),
+    ),
 )
 def func_mul(parser, x, y, *args):
     try:
@@ -826,7 +923,10 @@ def func_mul(parser, x, y, *args):
     examples=(
         ScriptExample('$or(,0)', result='1'),
         ScriptExample('$or(,)', result=''),
+        ScriptExample('$or(,$lt(4,5))', result='1'),
+        ScriptExample('$or(,, )', result='1'),
     ),
+    warnings=(SharedDoc.Warning.WHITESPACE,),
 )
 def func_or(parser, x, y, *args):
     if _compute_logic(any, x, y, *args):
@@ -845,7 +945,11 @@ def func_or(parser, x, y, *args):
     examples=(
         ScriptExample('$and(a,0)', result='1'),
         ScriptExample('$and(a,)', result=''),
+        ScriptExample('$and(a,$lt(4,5))', result='1'),
+        ScriptExample('$and(a,$gt(4,5))', result=''),
+        ScriptExample('$and(a, )', result='1'),
     ),
+    warnings=(SharedDoc.Warning.WHITESPACE,),
 )
 def func_and(parser, x, y, *args):
     if _compute_logic(all, x, y, *args):
@@ -861,7 +965,9 @@ def func_and(parser, x, y, *args):
     examples=(
         ScriptExample('$not(0)', result='', description=N_('Only an empty value is false: `0` is not empty.')),
         ScriptExample('$not(%a%)', result='1', description=N_('A variable which is not set is empty.')),
+        ScriptExample('$not( )', result=''),
     ),
+    warnings=(SharedDoc.Warning.WHITESPACE,),
 )
 def func_not(parser, x):
     if not x:
@@ -876,8 +982,10 @@ def func_not(parser, x):
     documentation=N_("Returns true (1) if `x` is exactly equal to `y`. Otherwise returns an empty string."),
     examples=(
         ScriptExample('$eq(a,a)', result='1'),
+        ScriptExample('$eq(a,)', result=''),
         ScriptExample('$eq(a,A)', result='', description=N_('The comparison is case-sensitive.')),
     ),
+    warnings=(SharedDoc.Warning.WHITESPACE,),
 )
 def func_eq(parser, x, y):
     if x == y:
@@ -893,7 +1001,9 @@ def func_eq(parser, x, y):
     examples=(
         ScriptExample('$ne(a,A)', result='1', description=N_('The comparison is case-sensitive.')),
         ScriptExample('$ne(a,a)', result=''),
+        ScriptExample('$ne(a,)', result='1'),
     ),
+    warnings=(SharedDoc.Warning.WHITESPACE,),
 )
 def func_ne(parser, x, y):
     if x != y:
@@ -944,6 +1054,13 @@ def _cmp(op, x, y, _type):
     ),
     examples=(
         ScriptExample('$lt(2,10)', result='1'),
+        ScriptExample('$lt(6,6)', result=''),
+        ScriptExample('$lt(6.5,6.6)', result='1'),
+        ScriptExample('$lt(6,a)', result='1'),
+        ScriptExample('$lt(4,6.1,int)', result=''),
+        ScriptExample('$lt(4,4.1,float)', result='1'),
+        ScriptExample('$lt(A,a,text)', result='1'),
+        ScriptExample('$lt(a,B,nocase)', result='1'),
         ScriptExample('$lt(2,10,text)', result='', description=N_('Compare as text: "10" is before "2".')),
     ),
 )
@@ -960,6 +1077,13 @@ def func_lt(parser, x, y, _type=None):
     ),
     examples=(
         ScriptExample('$lte(2,10)', result='1'),
+        ScriptExample('$lte(6,6)', result='1'),
+        ScriptExample('$lte(6.5,6.6)', result='1'),
+        ScriptExample('$lte(6,a)', result='1'),
+        ScriptExample('$lte(4,6.1,int)', result=''),
+        ScriptExample('$lte(4,4.1,float)', result='1'),
+        ScriptExample('$lte(A,a,text)', result='1'),
+        ScriptExample('$lte(a,B,nocase)', result='1'),
         ScriptExample('$lte(2,10,text)', result='', description=N_('Compare as text: "10" is before "2".')),
     ),
 )
@@ -976,6 +1100,13 @@ def func_lte(parser, x, y, _type=None):
     ),
     examples=(
         ScriptExample('$gt(10,9)', result='1'),
+        ScriptExample('$gt(6,6)', result=''),
+        ScriptExample('$gt(6.6,6.5)', result='1'),
+        ScriptExample('$gt(a,6)', result='1'),
+        ScriptExample('$gt(6.1,4,int)', result=''),
+        ScriptExample('$gt(4.1,4,float)', result='1'),
+        ScriptExample('$gt(a,A,text)', result='1'),
+        ScriptExample('$gt(B,a,nocase)', result='1'),
         ScriptExample('$gt(10,9,text)', result='', description=N_('Compare as text: "10" is before "9".')),
     ),
 )
@@ -993,6 +1124,12 @@ def func_gt(parser, x, y, _type=None):
     examples=(
         ScriptExample('$gte(a,A,nocase)', result='1', description=N_('Compare as text, ignoring case.')),
         ScriptExample('$gte(a,B,nocase)', result=''),
+        ScriptExample('$gte(6,6)', result='1'),
+        ScriptExample('$gte(6.6,6.5)', result='1'),
+        ScriptExample('$gte(a,6)', result='1'),
+        ScriptExample('$gte(6.1,4,int)', result=''),
+        ScriptExample('$gte(4.1,4,float)', result='1'),
+        ScriptExample('$gte(A,a,text)', result=''),
     ),
 )
 def func_gte(parser, x, y, _type=None):
@@ -1003,6 +1140,10 @@ def func_gte(parser, x, y, _type=None):
     category=Category.TEXT,
     signature=N_("$len(text)"),
     documentation=N_("Returns the number of characters in `text`."),
+    examples=(
+        ScriptExample('$len(ABC)', result='3'),
+        ScriptExample('$len(%foo%)', result='0'),
+    ),
 )
 def func_len(parser, text):
     return str(len(text))
@@ -1016,7 +1157,10 @@ def func_len(parser, text):
     documentation=N_("""Returns the number of elements in the multi-value `multi`."""),
     examples=(
         ScriptExample('$lenmulti(A; B; C)', result='3'),
+        ScriptExample('$lenmulti(A:A; B:B; C:C,:)', result='4'),
+        ScriptExample('$lenmulti(,)', result='0'),
         ScriptExample('$lenmulti(a|b|c,|)', result='3', description=SharedDoc.Example.SEPARATOR),
+        ScriptExample('$set(foo,A; B; C)\n$lenmulti(%foo%)', result='1', description=SharedDoc.Example.SINGLE_VALUE),
     ),
 )
 def func_lenmulti(parser, multi, separator=MULTI_VALUED_JOINER):
@@ -1048,6 +1192,8 @@ In a script, `$` must be escaped as `\\$`."""
             description=N_('A regular expression can match the whole performance type: "bass guitar" is ignored.'),
         ),
         ScriptExample('$set(performer:guitar,A)\n$set(performer:bass guitar,B)\n$performer(guitar,; )', result='A; B'),
+        ScriptExample('$set(performer:guitar,A)\n$set(performer:bass guitar,B)\n$performer(Guitar)', result=''),
+        ScriptExample('$set(performer:guitar,A)\n$set(performer:bass guitar,B)\n$performer(/Guitar/i)', result='A, B'),
     ),
     since='0.10',
 )
@@ -1073,6 +1219,14 @@ def func_performer(parser, pattern="", join=", "):
         SharedDoc.Paragraph.FILE_NAMING_ONLY,
     ),
     since='0.12',
+    examples=(
+        ScriptExample(
+            '$matchedtracks()',
+            result='3',
+            description=N_('When three tracks of the album have files.'),
+            no_test=True,
+        ),
+    ),
 )
 def func_matchedtracks(parser):
     # only works in file naming scripts, always returns zero in tagging scripts
@@ -1087,6 +1241,14 @@ def func_matchedtracks(parser):
     documentation=(
         N_("Returns true (1) if every track in the album is matched to a single file."),
         SharedDoc.Paragraph.FILE_NAMING_ONLY,
+    ),
+    examples=(
+        ScriptExample(
+            '$is_complete()',
+            result='1',
+            description=N_('When each track of the album has exactly one file.'),
+            no_test=True,
+        ),
     ),
 )
 def func_is_complete(parser):
@@ -1116,6 +1278,8 @@ If `nonalpha` is not given, "#" is used."""
         ScriptExample('$firstalphachar(abc)', result='A'),
         ScriptExample('$firstalphachar(1abc)', result='#'),
         ScriptExample('$firstalphachar(1abc,0)', result='0'),
+        ScriptExample('$firstalphachar(***,)', result=''),
+        ScriptExample('$firstalphachar(***,non-alpha)', result='non-alpha'),
     ),
     since='0.12',
 )
@@ -1137,7 +1301,10 @@ def func_firstalphachar(parser, text, nonalpha="#"):
 
 Only alphabetic characters are kept."""
     ),
-    examples=(ScriptExample('$initials(ab cd ef)', result='ace'),),
+    examples=(
+        ScriptExample('$initials(ab cd ef)', result='ace'),
+        ScriptExample('$initials(This is a 123 test)', result='Tiat'),
+    ),
     since='0.12',
 )
 def func_initials(parser, text):
@@ -1158,6 +1325,9 @@ If `length` is negative, that many characters are removed from the end, and any 
     examples=(
         ScriptExample('$firstwords(ab cd ef,5)', result='ab cd'),
         ScriptExample('$firstwords(ab cd ef,4)', result='ab'),
+        ScriptExample('$firstwords(Once upon a time,3)', result=''),
+        ScriptExample('$firstwords(Once upon a time,7)', result='Once'),
+        ScriptExample('$firstwords(Once upon a time,-3)', result='Once upon a'),
     ),
     since='0.12',
 )
@@ -1182,6 +1352,12 @@ def func_firstwords(parser, text, length):
     signature=N_("$startswith(text,prefix)"),
     documentation=N_("""Returns true (1) if `text` starts with `prefix`. Otherwise returns an empty string."""),
     since='1.4',
+    warnings=(SharedDoc.Warning.WHITESPACE,),
+    examples=(
+        ScriptExample('$startswith(The time is now.,The time)', result='1'),
+        ScriptExample('$startswith(The time is now.,The TIME)', result=''),
+        ScriptExample('$startswith(The time is now.,)', result='1'),
+    ),
 )
 def func_startswith(parser, text, prefix):
     if text.startswith(prefix):
@@ -1194,6 +1370,12 @@ def func_startswith(parser, text, prefix):
     signature=N_("$endswith(text,suffix)"),
     documentation=N_("""Returns true (1) if `text` ends with `suffix`. Otherwise returns an empty string."""),
     since='1.4',
+    warnings=(SharedDoc.Warning.WHITESPACE,),
+    examples=(
+        ScriptExample('$endswith(The time is now,is now)', result='1'),
+        ScriptExample('$endswith(The time is now,is NOW)', result=''),
+        ScriptExample('$endswith(The time is now,)', result='1'),
+    ),
 )
 def func_endswith(parser, text, suffix):
     if text.endswith(suffix):
@@ -1214,6 +1396,8 @@ If `length` is not a valid integer, `text` is returned unchanged."""
     examples=(
         ScriptExample('$truncate(abcdef,3)', result='abc'),
         ScriptExample('$truncate(ab cd,3)', result='ab'),
+        ScriptExample('$truncate(Once upon a time,-3)', result='Once upon a t'),
+        ScriptExample('$truncate(Once upon a time,0)', result=''),
     ),
     since='0.12',
 )
@@ -1236,7 +1420,15 @@ def func_truncate(parser, text, length):
         ),
         SharedDoc.Paragraph.PREFIX_MATCHING,
     ),
-    examples=(ScriptExample('$swapprefix(a b,a,c)', result='b, a'),),
+    examples=(
+        ScriptExample('$swapprefix(a b,a,c)', result='b, a'),
+        ScriptExample('$swapprefix(The Beatles)', result='Beatles, The'),
+        ScriptExample('$set(albumartist,Le Butcherettes)\n$swapprefix(%albumartist%)', result='Le Butcherettes'),
+        ScriptExample(
+            '$set(albumartist,Le Butcherettes)\n$swapprefix(%albumartist%,A,An,The,Le)',
+            result='Butcherettes, Le',
+        ),
+    ),
     since=Since('1.3', N_('previously as a plugin since Picard 0.13')),
 )
 def func_swapprefix(parser, text, *prefixes):
@@ -1256,7 +1448,12 @@ def func_swapprefix(parser, text, *prefixes):
         N_("If `text` starts with one of the listed prefixes followed by a space, that prefix is removed."),
         SharedDoc.Paragraph.PREFIX_MATCHING,
     ),
-    examples=(ScriptExample('$delprefix(a b,a,c)', result='b'),),
+    examples=(
+        ScriptExample('$delprefix(a b,a,c)', result='b'),
+        ScriptExample('$delprefix(The Beatles)', result='Beatles'),
+        ScriptExample('$delprefix(THE Beatles)', result='THE Beatles'),
+        ScriptExample('$delprefix(THE Beatles,THE)', result='Beatles'),
+    ),
     since='1.3',
 )
 def func_delprefix(parser, text, *prefixes):
@@ -1295,7 +1492,10 @@ def _delete_prefix(parser, text, *prefixes):
     examples=(
         ScriptExample('$eq_any(a,b,a)', result='1'),
         ScriptExample('$eq_any(a,b,c)', result=''),
+        ScriptExample('$eq_any(A,a,b,c)', result=''),
+        ScriptExample('$eq_any(,,,)', result='1'),
     ),
+    warnings=(SharedDoc.Warning.WHITESPACE,),
 )
 def func_eq_any(parser, x, *args):
     # Inspired by the eq2 plugin by Brian Schweitzer.
@@ -1313,7 +1513,10 @@ def func_eq_any(parser, x, *args):
     examples=(
         ScriptExample('$ne_all(a,b,c)', result='1'),
         ScriptExample('$ne_all(a,b,a)', result=''),
+        ScriptExample('$ne_all(A,a,a,a)', result='1'),
+        ScriptExample('$ne_all(,,,)', result=''),
     ),
+    warnings=(SharedDoc.Warning.WHITESPACE,),
 )
 def func_ne_all(parser, x, *args):
     # Inspired by the ne2 plugin by Brian Schweitzer.
@@ -1333,7 +1536,10 @@ def func_ne_all(parser, x, *args):
     examples=(
         ScriptExample('$eq_all(a,a,a)', result='1'),
         ScriptExample('$eq_all(a,a,b)', result=''),
+        ScriptExample('$eq_all(A,a,A,A)', result=''),
+        ScriptExample('$eq_all(,,,)', result='1'),
     ),
+    warnings=(SharedDoc.Warning.WHITESPACE,),
 )
 def func_eq_all(parser, x, *args):
     for i in args:
@@ -1355,7 +1561,10 @@ def func_eq_all(parser, x, *args):
     examples=(
         ScriptExample('$ne_any(a,a,b)', result='1'),
         ScriptExample('$ne_any(a,a,a)', result=''),
+        ScriptExample('$ne_any(A,a,A,A)', result='1'),
+        ScriptExample('$ne_any(,,,)', result=''),
     ),
+    warnings=(SharedDoc.Warning.WHITESPACE,),
 )
 def func_ne_any(parser, x, *args):
     return func_not(parser, func_eq_all(parser, x, *args))
@@ -1372,6 +1581,8 @@ Other characters are left unchanged."""
     examples=(
         ScriptExample('$title(aBc deF ghi)', result='ABc DeF Ghi'),
         ScriptExample('$set(album,$title(%album%))'),
+        ScriptExample('$title(THIS TEXT IS ALL CAPITALS)', result='THIS TEXT IS ALL CAPITALS'),
+        ScriptExample('$title($lower(THIS TEXT IS ALL CAPITALS))', result='This Text Is All Capitals'),
     ),
     since='2.1',
 )
@@ -1385,6 +1596,7 @@ def func_title(parser, text):
         """Returns true (1) if the file being processed is an audio file. Otherwise returns an empty string."""
     ),
     since='2.2',
+    examples=(ScriptExample('$is_audio()', result='1', description=N_('For an audio file.'), no_test=True),),
 )
 def func_is_audio(parser):
     if func_is_video(parser) == "1":
@@ -1399,6 +1611,7 @@ def func_is_audio(parser):
         """Returns true (1) if the file being processed is a video file. Otherwise returns an empty string."""
     ),
     since='2.2',
+    examples=(ScriptExample('$is_video()', result='1', description=N_('For a video file.'), no_test=True),),
 )
 def func_is_video(parser):
     if parser.context['~video'] and parser.context['~video'] != '0':
@@ -1416,11 +1629,13 @@ def func_is_video(parser):
 Positions start at 0. If `needle` is not found, an empty string is returned.
 If `needle` is empty, 0 is returned.
 
-Note: before Picard 2.3.2, this function returned "-1" when `needle` was not found."""
+Before Picard 2.3.2, this function returned "-1" when `needle` was not found."""
     ),
     examples=(
         ScriptExample('$find(abcd,c)', result='2'),
         ScriptExample('$find(abcd,x)', result=''),
+        ScriptExample('$find(abcdef,cd)', result='2'),
+        ScriptExample('$find(abcdef,B)', result=''),
     ),
     since='2.3',
 )
@@ -1435,6 +1650,7 @@ def func_find(parser, haystack, needle):
     category=Category.TEXT,
     signature=N_("$reverse(text)"),
     documentation=N_("Returns `text` with its characters in reverse order."),
+    examples=(ScriptExample('$reverse(abcde)', result='edcba'),),
 )
 def func_reverse(parser, text):
     return text[::-1]
@@ -1452,6 +1668,10 @@ If `start` or `end` is missing, empty, or not a valid integer, that end of the r
     examples=(
         ScriptExample('$substr(abcdef,1,3)', result='bc'),
         ScriptExample('$substr(abcdef,-2)', result='ef'),
+        ScriptExample('$substr(abcdefg,,3)', result='abc'),
+        ScriptExample('$substr(abcdefg,-6,3)', result='bc'),
+        ScriptExample('$substr(abcdefg,-10,3)', result='abc'),
+        ScriptExample('$substr(abcdefg,3,1)', result=''),
     ),
     since='2.3',
 )
@@ -1481,7 +1701,15 @@ If `index` is missing, empty, not a valid integer, or out of range, an empty str
     examples=(
         ScriptExample('$getmulti(a; b; c,1)', result='b'),
         ScriptExample('$getmulti(a; b; c,-1)', result='c'),
+        ScriptExample('$getmulti(A:1; B:2; C:3,1,:)', result='1; B'),
+        ScriptExample('$getmulti(a; b; c,10)', result=''),
+        ScriptExample('$getmulti(a; b; c,a)', result=''),
         ScriptExample('$getmulti(a|b|c,1,|)', result='b', description=SharedDoc.Example.SEPARATOR),
+        ScriptExample(
+            '$set(foo,A; B; C)\n$getmulti(%foo%,0)',
+            result='A; B; C',
+            description=SharedDoc.Example.SINGLE_VALUE,
+        ),
     ),
     since='2.3',
 )
@@ -1566,6 +1794,11 @@ def func_while(parser, condition, loop_code):
     examples=(
         ScriptExample('$map(a:x; b:y,$upper(%_loop_count%=%_loop_value%))', result='1=A:X; 2=B:Y'),
         ScriptExample('$map(a|b,$upper(%_loop_value%),|)', result='A|B', description=SharedDoc.Example.SEPARATOR),
+        ScriptExample(
+            '$set(foo,First:A; Second:B)\n$map(%foo%,$upper(%_loop_count%=%_loop_value%))',
+            result='1=FIRST:A; SECOND:B',
+            description=SharedDoc.Example.SINGLE_VALUE,
+        ),
     ),
     since='2.3',
 )
@@ -1589,6 +1822,8 @@ def func_map(parser, multi, loop_code, separator=MULTI_VALUED_JOINER):
     documentation=N_("Joins all elements in `multi` into a single string, placing `text` between each element."),
     examples=(
         ScriptExample('$join(a; b; c,-)', result='a-b-c'),
+        ScriptExample('$join(First:A; Second:B, >> ,:)', result='First >> A; Second >> B'),
+        ScriptExample('$join(a; b; c,)', result='abc'),
         ScriptExample('$join(a|b|c,-,|)', result='a-b-c', description=SharedDoc.Example.SEPARATOR),
     ),
     since='2.3',
@@ -1616,7 +1851,14 @@ The following examples return all the artists in `%artists%` except the first
     examples=(
         ScriptExample('$setmulti(artists,A; B; C; D)\n$slice(%artists%,1)', result='B; C; D'),
         ScriptExample('$setmulti(artists,A; B; C; D)\n$slice(%artists%,1,-1)', result='B; C'),
+        ScriptExample('$slice(A; B; C; D; E,,3)', result='A; B; C'),
+        ScriptExample('$slice(A; B; C; D; E,-4,4)', result='B; C; D'),
         ScriptExample('$slice(a|b|c|d,1,3,|)', result='b|c', description=SharedDoc.Example.SEPARATOR),
+        ScriptExample(
+            '$set(foo,A; B; C; D; E)\n$slice(%foo%,1)',
+            result='',
+            description=SharedDoc.Example.SINGLE_VALUE,
+        ),
     ),
     since='2.3',
 )
@@ -1644,15 +1886,16 @@ If `format` is given, it uses Python `strftime` [format codes](https://strftime.
 If `format` is missing or empty, the default format `%Y-%m-%d %H:%M:%S` is used.
 In a script, each `%` of `format` must be escaped as `\\%`, otherwise it is read as the start of a variable (e.g. `\\%Y-\\%m-\\%d`)."""
         ),
-        SharedDoc.Paragraph.STRFTIME_PORTABILITY,
     ),
     examples=(
         ScriptExample(
             r'$datetime(\%Y)',
             description=N_('Returns the current year. The result depends on the current date, so it is not checked.'),
         ),
+        ScriptExample('$datetime()', result='2020-02-15 14:26:32', no_test=True),
     ),
     since='2.3',
+    warnings=(SharedDoc.Warning.STRFTIME_PORTABILITY,),
 )
 def func_datetime(parser, format=None):
     # Handle case where format evaluates to ''
@@ -1676,6 +1919,11 @@ def func_datetime(parser, format=None):
     examples=(
         ScriptExample('$sortmulti(B; A; C)', result='A; B; C'),
         ScriptExample('$sortmulti(b|c|a,|)', result='a|b|c', description=SharedDoc.Example.SEPARATOR),
+        ScriptExample(
+            '$set(foo,B; C; A)\n$sortmulti(%foo%)',
+            result='B; C; A',
+            description=SharedDoc.Example.SINGLE_VALUE,
+        ),
     ),
     since='2.3.1',
 )
@@ -1696,7 +1944,13 @@ This can be used with `$sortmulti` to sort in descending order."""
     ),
     examples=(
         ScriptExample('$reversemulti($sortmulti(B; A; C))', result='C; B; A'),
+        ScriptExample('$reversemulti(A:A; B:B; C:C,:)', result='C:B; C:A; B:A'),
         ScriptExample('$reversemulti(a|b|c,|)', result='c|b|a', description=SharedDoc.Example.SEPARATOR),
+        ScriptExample(
+            '$set(foo,A; B; C)\n$reversemulti(%foo%)',
+            result='A; B; C',
+            description=SharedDoc.Example.SINGLE_VALUE,
+        ),
     ),
     since='2.3.1',
 )
@@ -1722,6 +1976,11 @@ When ignoring case, if values differ only by case, the last one seen is kept."""
         ScriptExample('$setmulti(foo,a; A; B; b; cd; Cd; cD; CD; a; A; b)\n$unique(%foo%)', result='A; CD; b'),
         ScriptExample('$setmulti(foo,a; A; B; b; a; b; A; B; cd)\n$unique(%foo%,1)', result='A; B; a; b; cd'),
         ScriptExample('$unique(a|A|b,,|)', result='A|b', description=SharedDoc.Example.SEPARATOR),
+        ScriptExample(
+            '$set(foo,a; A; b)\n$unique(%foo%)',
+            result='a; A; b',
+            description=SharedDoc.Example.SINGLE_VALUE,
+        ),
     ),
     since='2.6.1',
 )
@@ -1806,7 +2065,12 @@ def _split_date(date_to_parse, date_order="ymd"):
         N_("Returns the year part of `date`."),
         SharedDoc.Paragraph.DATE_PART,
     ),
-    examples=(ScriptExample('$year(2020-02-05)', result='2020'),),
+    examples=(
+        ScriptExample('$year(2020-02-05)', result='2020'),
+        ScriptExample('$year(20-7-21)', result='20'),
+        ScriptExample('$year(2020 07 21)', result='2020'),
+        ScriptExample('$year(07-21,mdy)', result=''),
+    ),
     since='2.7',
 )
 def func_year(parser, date_to_parse, date_order='ymd'):
@@ -1820,7 +2084,12 @@ def func_year(parser, date_to_parse, date_order='ymd'):
         N_("Returns the month part of `date`."),
         SharedDoc.Paragraph.DATE_PART,
     ),
-    examples=(ScriptExample('$month(05/02/2020,dmy)', result='02'),),
+    examples=(
+        ScriptExample('$month(05/02/2020,dmy)', result='02'),
+        ScriptExample('$month(2020-7-21)', result='7'),
+        ScriptExample('$month(2020 07 21)', result='07'),
+        ScriptExample('$month(,)', result=''),
+    ),
     since='2.7',
 )
 def func_month(parser, date_to_parse, date_order='ymd'):
@@ -1834,7 +2103,11 @@ def func_month(parser, date_to_parse, date_order='ymd'):
         N_("Returns the day part of `date`."),
         SharedDoc.Paragraph.DATE_PART,
     ),
-    examples=(ScriptExample('$day(02/05/2020,mdy)', result='05'),),
+    examples=(
+        ScriptExample('$day(02/05/2020,mdy)', result='05'),
+        ScriptExample('$day(2020-07-2)', result='2'),
+        ScriptExample('$day(,)', result=''),
+    ),
     since='2.7',
 )
 def func_day(parser, date_to_parse, date_order='ymd'):
@@ -1854,7 +2127,6 @@ In a script, each `%` of `format` must be escaped as `\\%`, otherwise it is read
 
 If the date or format is invalid, an empty string is returned."""
         ),
-        SharedDoc.Paragraph.STRFTIME_PORTABILITY,
     ),
     examples=(
         ScriptExample(
@@ -1867,8 +2139,13 @@ If the date or format is invalid, an empty string is returned."""
             result='05.02.2020',
             description=N_('The date is read as month, day, year.'),
         ),
+        ScriptExample('$dateformat(2021-7-21)', result='2021-07-21'),
+        ScriptExample(r'$dateformat(2021-7-21,\%B \%d\, \%Y)', result='July 21, 2021'),
+        ScriptExample('$dateformat(2021-07-21,,dmy)', result=''),
+        ScriptExample('$dateformat(2021-July-21)', result=''),
     ),
     since='2.7',
+    warnings=(SharedDoc.Warning.STRFTIME_PORTABILITY,),
 )
 def func_dateformat(parser, date_to_parse, date_format=None, date_order='ymd'):
     # Handle case where format evaluates to ''
@@ -2092,6 +2369,14 @@ def _extract(_func, _type, *args):
     examples=(
         ScriptExample('$min(,2,10)', result='2'),
         ScriptExample('$min(text,2,10)', result='10'),
+        ScriptExample('$min(text,abc,abcd,ac)', result='abc'),
+        ScriptExample('$min(text,A,a)', result='A'),
+        ScriptExample('$min(int,1,2,3.1)', result=''),
+        ScriptExample('$min(float,1.1,2,3)', result='1.1'),
+        ScriptExample('$min(nocase,a,B,c)', result='a'),
+        ScriptExample('$min(int,5,4; 6; 3)', result='3'),
+        ScriptExample('$min(,1,2.1)', result='1.0'),
+        ScriptExample('$min(,1,2.1,a)', result='1'),
     ),
     since='2.9',
 )
@@ -2110,6 +2395,14 @@ def func_min(parser, _type, x, *args):
     examples=(
         ScriptExample('$max(,2,10)', result='10'),
         ScriptExample('$max(text,2,10)', result='2'),
+        ScriptExample('$max(text,abc,abcd,ac)', result='ac'),
+        ScriptExample('$max(text,A,a)', result='a'),
+        ScriptExample('$max(int,1,2,3.1)', result=''),
+        ScriptExample('$max(float,1,2,3.1)', result='3.1'),
+        ScriptExample('$max(nocase,a,B,c)', result='c'),
+        ScriptExample('$max(int,5,4; 6; 3)', result='6'),
+        ScriptExample('$max(,1.1,2)', result='2.0'),
+        ScriptExample('$max(,1,2.1,a)', result='a'),
     ),
     since='2.9',
 )
