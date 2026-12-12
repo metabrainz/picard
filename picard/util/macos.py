@@ -1,9 +1,7 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
-# Copyright (C) 2024 Laurent Monin
-# Copyright (C) 2024 Philipp Wolfer
+# Copyright (C) 2024, 2026 Philipp Wolfer
+# Copyright (C) 2024-2025 Laurent Monin
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -16,8 +14,7 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
 import os
@@ -25,7 +22,7 @@ import os
 from picard import log
 
 
-def _find_root_volume():
+def _find_root_volume() -> str | None:
     try:
         for entry in os.scandir("/Volumes/"):
             if entry.is_symlink() and os.path.realpath(entry.path) == "/":
@@ -35,7 +32,7 @@ def _find_root_volume():
     return None
 
 
-def extend_root_volume_path(path):
+def extend_root_volume_path(path: str) -> str:
     if not path.startswith("/Volumes/"):
         root_volume = _find_root_volume()
         if root_volume:
@@ -45,7 +42,7 @@ def extend_root_volume_path(path):
     return path
 
 
-def strip_root_volume_path(path):
+def strip_root_volume_path(path: str) -> str:
     if not path.startswith("/Volumes/"):
         return path
     root_volume = _find_root_volume()

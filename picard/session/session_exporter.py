@@ -1,8 +1,9 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
+# Copyright (C) 2025 Khoa Nguyen
+# Copyright (C) 2025 Laurent Monin
 # Copyright (C) 2025 The MusicBrainz Team
+# Copyright (C) 2026 Philipp Wolfer
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -15,16 +16,14 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
+
 
 """Session export functionality.
 
 This module handles exporting current session data to a dictionary format,
 separating the export logic from other session management concerns.
 """
-
-from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
@@ -235,11 +234,7 @@ class SessionExporter:
 
             if base_md is not None:
                 diff = file.metadata.diff(base_md)
-                delta_tags = {
-                    k: MetadataHandler.as_list(v)
-                    for k, v in diff.rawitems()
-                    if k not in EXCLUDED_OVERRIDE_TAGS and not str(k).startswith(INTERNAL_TAG_PREFIX)
-                }
+                delta_tags = self._extract_metadata_overrides(diff)
                 if delta_tags:
                     entry['metadata'] = {'tags': delta_tags}
 
@@ -281,7 +276,14 @@ class SessionExporter:
         dict[str, list[Any]]
             Dictionary of metadata overrides with values converted to lists.
         """
-        return {k: MetadataHandler.as_list(v) for k, v in diff.rawitems() if k not in EXCLUDED_OVERRIDE_TAGS}
+        # An empty value list represents an explicit deletion in the session.
+        changes = {tag: [] for tag in sorted(diff.deleted_tags)}
+        changes.update(diff.rawitems())
+        return {
+            tag: MetadataHandler.as_list(values)
+            for tag, values in changes.items()
+            if tag not in EXCLUDED_OVERRIDE_TAGS and not tag.startswith(INTERNAL_TAG_PREFIX)
+        }
 
     def _export_metadata_overrides(self, tagger: Any) -> MetadataOverridesResult:
         """Export metadata overrides for albums and tracks.
@@ -316,22 +318,24 @@ class SessionExporter:
 
             # Album-level diffs vs orig_metadata
             album_diff = album.metadata.diff(album.orig_metadata)
-            if album_diff:
-                album_meta_overrides[album.id] = SessionExporter._extract_metadata_overrides(album_diff)
+            album_tags = self._extract_metadata_overrides(album_diff)
+            if album_tags:
+                album_meta_overrides[album.id] = album_tags
 
             # Track-level overrides
             overrides_for_album: dict[str, TagOverrideMap] = {}
             for track in album.tracks:
                 # The difference to scripted_metadata are user edits made in UI
                 diff = track.metadata.diff(track.scripted_metadata)
-                if diff:
-                    overrides_for_album[track.id] = SessionExporter._extract_metadata_overrides(diff)
+                track_tags = self._extract_metadata_overrides(diff)
+                if track_tags:
+                    overrides_for_album[track.id] = track_tags
 
             if overrides_for_album:
                 album_overrides[album.id] = overrides_for_album
 
             # If album has no files matched and no overrides, it's an unmatched album
-            if not has_files and not album_diff and not overrides_for_album:
+            if not has_files and not album_tags and not overrides_for_album:
                 unmatched_albums.append(album.id)
 
         return MetadataOverridesResult(

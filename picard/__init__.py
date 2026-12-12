@@ -1,12 +1,10 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
 # Copyright (C) 2006-2008, 2011-2014 Lukáš Lalinský
-# Copyright (C) 2009, 2018-2024 Philipp Wolfer
+# Copyright (C) 2009, 2018-2026 Philipp Wolfer
 # Copyright (C) 2012 Chad Wilson
 # Copyright (C) 2012-2013 Michael Wiencek
-# Copyright (C) 2013-2024 Laurent Monin
+# Copyright (C) 2013-2026 Laurent Monin
 # Copyright (C) 2015 Ohm Patel
 # Copyright (C) 2015 Sophist-UK
 # Copyright (C) 2016 Suhas
@@ -16,6 +14,7 @@
 # Copyright (C) 2018, 2021, 2023 Bob Swift
 # Copyright (C) 2021 Gabriel Ferreira
 # Copyright (C) 2022 skelly37
+# Copyright (C) 2025 David Kellner
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -28,13 +27,19 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
 import sys
+from typing import TYPE_CHECKING
 
 from picard.version import Version
+
+
+if TYPE_CHECKING:
+    from PyQt6.QtCore import QCoreApplication
+
+    from picard.tagger import Tagger
 
 
 PICARD_ORG_NAME = "MusicBrainz"
@@ -42,30 +47,81 @@ PICARD_APP_NAME = "Picard"
 PICARD_DISPLAY_NAME = "MusicBrainz Picard"
 PICARD_APP_ID = "org.musicbrainz.Picard"
 PICARD_DESKTOP_NAME = PICARD_APP_ID + ".desktop"
-PICARD_VERSION = Version(3, 0, 0, 'alpha', 4)
-
-
-# optional build version
-# it should be in the form '<platform>_<YYMMDDHHMMSS>'
-# ie. win32_20140415091256
-PICARD_BUILD_VERSION_STR = ""
+PICARD_VERSION = Version(3, 1, 0, 'dev', 3)
+COPYRIGHT_YEARS = "2004-2026"
 
 
 PICARD_VERSION_STR = str(PICARD_VERSION)
-PICARD_VERSION_STR_SHORT = PICARD_VERSION.short_str()
+__version__ = PICARD_VERSION.short_str()
+PICARD_FANCY_VERSION_STR = __version__
+
+# optional build version
+# it should be in the form '<platform>.<YYYYMMDDHHMMSS>'
+# ie. win32.20140415091256
+PICARD_BUILD_VERSION_STR = ""
 if PICARD_BUILD_VERSION_STR:
-    __version__ = "%s+%s" % (PICARD_VERSION_STR, PICARD_BUILD_VERSION_STR)
-    PICARD_FANCY_VERSION_STR = "%s (%s)" % (PICARD_VERSION_STR_SHORT, PICARD_BUILD_VERSION_STR)
-else:
-    __version__ = PICARD_VERSION_STR_SHORT
-    PICARD_FANCY_VERSION_STR = PICARD_VERSION_STR_SHORT
+    __version__ = f"{__version__}+{PICARD_BUILD_VERSION_STR}"
+    PICARD_FANCY_VERSION_STR = f"{PICARD_FANCY_VERSION_STR} ({PICARD_BUILD_VERSION_STR})"
 
 # Keep those ordered
-api_versions = [
-    "3.0",
-]
+# 3.1: plugin interfaces (MANIFEST.toml "interfaces", PluginApi.interface)
+api_versions = ("3.0", "3.1")
 
-api_versions_tuple = [Version.from_string(v) for v in api_versions]
+api_versions_tuple = tuple(Version.from_string(v) for v in api_versions)
+
+# Newest supported plugin API version, computed so it doesn't depend on ordering
+latest_api_version_tuple = max(api_versions_tuple)
+latest_api_version = latest_api_version_tuple.short_str()
+
+
+_tagger_provider = None
+
+
+def set_tagger_provider(provider) -> None:
+    """Install the object that ``tagger_instance()`` should return.
+
+    Both the GUI ``Tagger`` and the headless application object register
+    themselves here, so core code that reaches the running application via
+    ``tagger_instance()`` works in either mode. Passing ``None`` clears the
+    registration (``tagger_instance()`` then falls back to ``Tagger.instance()``).
+
+    This mirrors the injected-provider pattern used by ``picard.services`` and
+    ``picard.notification``.
+    """
+    global _tagger_provider
+    _tagger_provider = provider
+
+
+def tagger_instance() -> 'Tagger':
+    """Returns the running application object.
+
+    In GUI mode this is the ``Tagger`` (a ``QApplication`` subclass); in
+    headless mode it is the object registered via :func:`set_tagger_provider`
+    (e.g. the CLI's headless application), which provides the subset of the
+    ``Tagger`` surface the tagging core needs.
+
+    For code that only needs shared services, prefer ``picard.services`` or
+    ``app_instance()``.
+    """
+    if _tagger_provider is not None:
+        return _tagger_provider
+
+    from picard.tagger import Tagger  # avoid circular imports
+
+    return Tagger.instance()
+
+
+def app_instance() -> 'QCoreApplication | None':
+    """Returns the QCoreApplication instance.
+
+    Works in both GUI mode (returns the Tagger, which is a QApplication)
+    and CLI mode (returns the QCoreApplication set up by picard.cli).
+    Use this for code that needs shared services (e.g., webservice) and
+    must work without the full GUI.
+    """
+    from PyQt6.QtCore import QCoreApplication  # avoid top level Qt import
+
+    return QCoreApplication.instance()
 
 
 def crash_handler(exc: Exception):

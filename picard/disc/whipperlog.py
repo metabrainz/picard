@@ -1,9 +1,7 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
-# Copyright (C) 2022 Philipp Wolfer
-# Copyright (C) 2022-2024 Laurent Monin
+# Copyright (C) 2022, 2026 Philipp Wolfer
+# Copyright (C) 2022-2026 Laurent Monin
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -16,19 +14,21 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
+
+from pathlib import Path
 
 import yaml
 
 from picard.disc.utils import (
     TocEntry,
+    TocNumbers,
     calculate_mb_toc_numbers,
 )
 
 
-def toc_from_file(path):
+def toc_from_file(path: Path) -> TocNumbers:
     """Reads whipper log files, generates musicbrainz disc TOC listing for use as discid.
 
     Warning: may work wrong for discs having data tracks. May generate wrong

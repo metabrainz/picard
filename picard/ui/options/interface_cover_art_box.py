@@ -1,8 +1,10 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
+# Copyright (C) 2025 Khoa Nguyen
 # Copyright (C) 2025 Picard Contributors
+# Copyright (C) 2026 Bob Swift
+# Copyright (C) 2026 Laurent Monin
+# Copyright (C) 2026 Philipp Wolfer
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -15,9 +17,10 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
+
+from typing import ClassVar
 
 from picard.config import get_config
 from picard.extension_points.options_pages import register_options_page
@@ -26,24 +29,27 @@ from picard.i18n import N_
 from picard.ui.forms.ui_options_interface_cover_art_box import (
     Ui_InterfaceCoverArtBoxOptionsPage,
 )
-from picard.ui.options import OptionsPage
+from picard.ui.options import (
+    OptionsPage,
+    PageOptionConfigs,
+)
 
 
 class InterfaceCoverArtBoxOptionsPage(OptionsPage):
     NAME = 'interface_cover_art_box'
     TITLE = N_("Cover Art Box")
     PARENT = 'interface'
-    SORT_ORDER = 40
+    SORT_ORDER = 50
     ACTIVE = True
-    HELP_URL = "/config/options_interface_cover_art_box.html"
+    HELP_URL = "/config/options_interface_coverart_box.html"
 
-    OPTIONS = (
-        ('show_cover_art_details', ['cb_show_cover_art_details']),
-        ('show_cover_art_details_type', ['cb_show_cover_art_details_type']),
-        ('show_cover_art_details_filesize', ['cb_show_cover_art_details_filesize']),
-        ('show_cover_art_details_dimensions', ['cb_show_cover_art_details_dimensions']),
-        ('show_cover_art_details_mimetype', ['cb_show_cover_art_details_mimetype']),
-    )
+    OPTIONS: ClassVar[PageOptionConfigs] = {
+        'show_cover_art_details': {'widgets': ['cb_show_cover_art_details']},
+        'show_cover_art_details_type': {'widgets': ['cb_show_cover_art_details_type']},
+        'show_cover_art_details_filesize': {'widgets': ['cb_show_cover_art_details_filesize']},
+        'show_cover_art_details_dimensions': {'widgets': ['cb_show_cover_art_details_dimensions']},
+        'show_cover_art_details_mimetype': {'widgets': ['cb_show_cover_art_details_mimetype']},
+    }
 
     def __init__(self, parent=None):
         super().__init__(parent=parent)

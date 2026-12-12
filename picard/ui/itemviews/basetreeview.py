@@ -1,12 +1,10 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
 # Copyright (C) 2006-2008, 2011-2012 Lukáš Lalinský
 # Copyright (C) 2007 Robert Kaye
 # Copyright (C) 2008 Gary van der Merwe
 # Copyright (C) 2008 Hendrik van Antwerpen
-# Copyright (C) 2008-2011, 2014-2015, 2018-2025 Philipp Wolfer
+# Copyright (C) 2008-2011, 2014-2015, 2018-2026 Philipp Wolfer
 # Copyright (C) 2009 Carlin Mangar
 # Copyright (C) 2009 Nikolai Prokoschenko
 # Copyright (C) 2011 Tim Blechmann
@@ -14,7 +12,7 @@
 # Copyright (C) 2011-2013 Michael Wiencek
 # Copyright (C) 2012 Your Name
 # Copyright (C) 2012-2013 Wieland Hoffmann
-# Copyright (C) 2013-2014, 2016, 2018-2025 Laurent Monin
+# Copyright (C) 2013-2014, 2016, 2018-2026 Laurent Monin
 # Copyright (C) 2013-2014, 2017, 2020 Sophist-UK
 # Copyright (C) 2016 Rahul Raturi
 # Copyright (C) 2016 Simon Legner
@@ -22,11 +20,14 @@
 # Copyright (C) 2016-2017 Sambhav Kothari
 # Copyright (C) 2018 Vishal Choudhary
 # Copyright (C) 2020-2021 Gabriel Ferreira
-# Copyright (C) 2021, 2025 Bob Swift
 # Copyright (C) 2021 Louis Sautier
 # Copyright (C) 2021 Petit Minion
+# Copyright (C) 2021, 2025 Bob Swift
 # Copyright (C) 2023 certuna
 # Copyright (C) 2024 Suryansh Shakya
+# Copyright (C) 2025 Francisco Lisboa
+# Copyright (C) 2025 João Sousa
+# Copyright (C) 2025 Khoa Nguyen
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -39,15 +40,10 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
 from functools import partial
-from heapq import (
-    heappop,
-    heappush,
-)
 
 from PyQt6 import (
     QtCore,
@@ -55,7 +51,10 @@ from PyQt6 import (
     QtWidgets,
 )
 
-from picard import log
+from picard import (
+    log,
+    tagger_instance,
+)
 from picard.album import (
     Album,
     NatAlbum,
@@ -68,6 +67,7 @@ from picard.cluster import (
 from picard.config import get_config
 from picard.const.tags import ALL_TAGS
 from picard.extension_points.item_actions import (
+    add_action_to_menu,
     ext_point_album_actions,
     ext_point_cluster_actions,
     ext_point_clusterlist_actions,
@@ -76,6 +76,7 @@ from picard.extension_points.item_actions import (
 )
 from picard.file import File
 from picard.i18n import gettext as _
+from picard.releasegroup import alternative_versions
 from picard.script import iter_tagging_scripts_from_tuples
 from picard.track import (
     NonAlbumTrack,
@@ -87,56 +88,31 @@ from picard.util import (
     normpath,
     restore_method,
 )
+from picard.util.qt import cancel_on_destroyed
 
+from picard.ui.album_filter import create_filter_for_tree_view
 from picard.ui.collectionmenu import CollectionMenu
 from picard.ui.columns import Columns
 from picard.ui.enums import MainAction
-from picard.ui.filter import Filter
+from picard.ui.filter import StatusFilters
 from picard.ui.itemviews.custom_columns import (
     DelegateColumn,
     IconColumn,
 )
 from picard.ui.itemviews.custom_columns.shared import get_recognized_view_columns
 from picard.ui.itemviews.events import header_events
+from picard.ui.itemviews.fixed_row_height import FixedRowHeightDelegate
 from picard.ui.ratingwidget import RatingWidget
 from picard.ui.scriptsmenu import ScriptsMenu
-from picard.ui.util import menu_builder
-from picard.ui.widgets.configurablecolumnsheader import (
-    ConfigurableColumnsHeader,
+from picard.ui.util import (
+    context_menu_global_pos,
+    context_menu_item,
+    menu_builder,
 )
+from picard.ui.widgets.configurablecolumnsheader import ConfigurableColumnsHeader
 
 
 FILE_FILTERS = {'~filename', '~filepath'}
-
-
-def _alternative_versions(album):
-    config = get_config()
-    versions = album.release_group.versions
-
-    album_tracks_count = album.get_num_total_files() or len(album.tracks)
-    preferred_countries = set(config.setting['preferred_release_countries'])
-    preferred_formats = set(config.setting['preferred_release_formats'])
-    ORDER_BEFORE, ORDER_AFTER = 0, 1
-
-    alternatives = []
-    for version in versions:
-        trackmatch = countrymatch = formatmatch = ORDER_BEFORE
-        if version['totaltracks'] != album_tracks_count:
-            trackmatch = ORDER_AFTER
-        if preferred_countries:
-            countries = set(version['countries'])
-            if not countries or not countries.intersection(preferred_countries):
-                countrymatch = ORDER_AFTER
-        if preferred_formats:
-            formats = set(version['formats'])
-            if not formats or not formats.intersection(preferred_formats):
-                formatmatch = ORDER_AFTER
-        group = (trackmatch, countrymatch, formatmatch)
-        # order by group, name, and id on push
-        heappush(alternatives, (group, version['name'], version['id'], version['extra']))
-
-    while alternatives:
-        yield heappop(alternatives)
 
 
 def _build_other_versions_actions(releases_menu, album, alternative_versions):
@@ -148,20 +124,21 @@ def _build_other_versions_actions(releases_menu, album, alternative_versions):
     yield heading
 
     prev_group = None
-    for group, action_text, release_id, extra in alternative_versions:
+    for group, version in alternative_versions:
         if group != prev_group:
             if prev_group is not None:
                 sep = QtGui.QAction(parent=releases_menu)
                 sep.setSeparator(True)
                 yield sep
             prev_group = group
-        action = QtGui.QAction(action_text, parent=releases_menu)
+        # A single & in the text of a menu item marks its shortcut key.
+        action = QtGui.QAction(version['name'].replace('&', '&&'), parent=releases_menu)
         action.setCheckable(True)
-        if extra:
-            action.setToolTip(extra)
-        if album.id == release_id:
+        if version['extra']:
+            action.setToolTip(version['extra'])
+        if album.id == version['id']:
             action.setChecked(True)
-        action.triggered.connect(partial(album.switch_release_version, release_id))
+        action.triggered.connect(partial(album.switch_release_version, version['id']))
         yield action
 
 
@@ -169,7 +146,7 @@ def _add_other_versions(releases_menu, album, action_loading):
     if album.release_group.versions_count is not None:
         releases_menu.setTitle(_("&Other versions (%d)") % album.release_group.versions_count)
 
-    actions = _build_other_versions_actions(releases_menu, album, _alternative_versions(album))
+    actions = _build_other_versions_actions(releases_menu, album, alternative_versions(album))
     releases_menu.insertActions(action_loading, actions)
     releases_menu.removeAction(action_loading)
 
@@ -180,7 +157,7 @@ class BaseTreeView(QtWidgets.QTreeWidget):
         self.columns = columns
         self.setAccessibleName(_(self.NAME))
         self.setAccessibleDescription(_(self.DESCRIPTION))
-        self.tagger = QtCore.QCoreApplication.instance()
+        self.tagger = tagger_instance()
         self.window = window
 
         # Subscribe to header update events
@@ -207,11 +184,38 @@ class BaseTreeView(QtWidgets.QTreeWidget):
         self.select_all_action.setShortcut(QtGui.QKeySequence(_("Ctrl+A")))
         self.doubleClicked.connect(self.activate_item)
         self.setUniformRowHeights(True)
+        self.setItemDelegate(FixedRowHeightDelegate(self))
 
         self.icon_plugins = icontheme.lookup('applications-system', icontheme.ICON_SIZE_MENU)
 
+    def changeEvent(self, event):
+        # When the widget's palette colour group changes at runtime — e.g. the
+        # window is disabled while the options dialog is open and enabled again
+        # on "Make It So", or it (de)activates — item colours must be
+        # recomputed:
+        #   * Automatic (palette-driven) cells — normal/changed text, perfect
+        #     matches — follow the group at paint time but Qt does not always
+        #     repaint the viewport, so they need a forced repaint.
+        #   * Baked match-similarity tints (great matches) are frozen against
+        #     the group that was current when they were computed, so they must
+        #     be re-tinted against the new group or they band against the
+        #     automatic cells.
+        # Re-running the panel's colour refresh recomputes base_color for the
+        # current group and re-applies every item's tint, then repaints.
+        if event.type() in {
+            QtCore.QEvent.Type.EnabledChange,
+            QtCore.QEvent.Type.ActivationChange,
+            QtCore.QEvent.Type.PaletteChange,
+        }:
+            panel = getattr(self.window, 'panel', None)
+            if panel is not None:
+                panel._refresh_colors()
+            else:
+                self.viewport().update()
+        super().changeEvent(event)
+
     def contextMenuEvent(self, event):
-        item = self.itemAt(event.pos())
+        item = context_menu_item(self, event)
         if not item:
             return
         config = get_config()
@@ -236,6 +240,7 @@ class BaseTreeView(QtWidgets.QTreeWidget):
                     MainAction.PLAY_FILE_EXTERNAL,
                     MainAction.OPEN_FOLDER,
                     MainAction.TRACK_SEARCH,
+                    self.window.create_lookup_by_menu(menu),
                 )
                 # Extend with file actions, avoiding duplicates
                 file_actions = list(ext_point_file_actions)
@@ -281,6 +286,7 @@ class BaseTreeView(QtWidgets.QTreeWidget):
                 MainAction.AUTOTAG,
                 MainAction.ANALYZE,
                 MainAction.TRACK_SEARCH,
+                self.window.create_lookup_by_menu(menu),
                 MainAction.GENERATE_FINGERPRINTS,
             )
             plugin_actions = list(ext_point_file_actions)
@@ -324,8 +330,21 @@ class BaseTreeView(QtWidgets.QTreeWidget):
                 if album.release_group.loaded:
                     _add_other_versions(releases_menu, album, action_loading)
                 else:
-                    callback = partial(_add_other_versions, releases_menu, album, action_loading)
-                    album.release_group.load_versions(callback)
+                    # If the menu is destroyed before the async version lookup
+                    # completes, disarm the callback and abort the pending
+                    # request so its captured objects are freed immediately.
+                    versions_request = None
+
+                    def _abort_versions_request():
+                        if versions_request is not None:
+                            self.tagger.webservice.abort_task(versions_request)
+
+                    callback = cancel_on_destroyed(
+                        releases_menu,
+                        partial(_add_other_versions, releases_menu, album, action_loading),
+                        on_destroyed=_abort_versions_request,
+                    )
+                    versions_request = album.release_group.load_versions(callback)
                 releases_menu.setEnabled(True)
 
         if config.setting['enable_ratings'] and len(self.window.selected_objects) == 1 and isinstance(obj, Track):
@@ -339,7 +358,7 @@ class BaseTreeView(QtWidgets.QTreeWidget):
         # Using type here is intentional. isinstance will return true for the
         # NatAlbum instance, which can't be part of a collection.
         selected_albums = [a for a in self.window.selected_objects if type(a) == Album]  # pylint: disable=C0123 # noqa: E721
-        if selected_albums:
+        if selected_albums and config.setting['enable_user_collections']:
             add_actions(
                 '-',
                 CollectionMenu(selected_albums, _("Collections"), parent=menu),
@@ -356,17 +375,7 @@ class BaseTreeView(QtWidgets.QTreeWidget):
             plugin_menus = {}
             for ActionClass in plugin_actions:
                 try:
-                    # Determine target menu based on MENU attribute
-                    action_menu = plugin_menu
-                    for index in range(1, len(ActionClass.MENU) + 1):
-                        key = tuple(ActionClass.MENU[:index])
-                        if key in plugin_menus:
-                            action_menu = plugin_menus[key]
-                        else:
-                            action_menu = plugin_menus[key] = action_menu.addMenu(key[-1])
-                    action = ActionClass()
-                    action.setParent(action_menu)  # Set parent to keep action alive
-                    action_menu.addAction(action)
+                    add_action_to_menu(ActionClass, plugin_menu, plugin_menus)
                 except Exception:
                     log.error("Failed to add plugin action %r", ActionClass, exc_info=True)
 
@@ -387,8 +396,13 @@ class BaseTreeView(QtWidgets.QTreeWidget):
             )
 
         add_actions(self.select_all_action)
-        menu.exec(event.globalPos())
+        menu.exec(context_menu_global_pos(self, event))
         event.accept()
+        # The menu is parented to this (session-lived) tree view, so it would
+        # otherwise persist until app exit, keeping its QActions and their
+        # partial() callbacks — and every album/track/file those capture —
+        # alive. Delete it now to break that retention chain.
+        menu.deleteLater()
 
     @restore_method
     def restore_state(self):
@@ -473,7 +487,18 @@ class BaseTreeView(QtWidgets.QTreeWidget):
             """Recursively refresh item and all its children."""
             if hasattr(item, 'update_colums_text'):
                 try:
-                    item.update_colums_text()
+                    # Re-apply the item's current foreground/background colours
+                    # while refreshing. Passing no colours leaves setBackground
+                    # untouched, so a newly added column keeps Qt's default
+                    # (opaque white) brush while the rest of the row carries the
+                    # match-similarity tint, leaving a solid white band until
+                    # reload (PICARD-3510). Items that tint expose _item_colors();
+                    # the others (clusters, albums) just refresh their text.
+                    if hasattr(item, '_item_colors'):
+                        color, bgcolor = item._item_colors()
+                        item.update_colums_text(color=color, bgcolor=bgcolor)
+                    else:
+                        item.update_colums_text()
                 except (AttributeError, TypeError, ValueError, KeyError, NotImplementedError) as exc:
                     # Log but don't fail the entire refresh operation
                     log.debug("Failed to refresh item %r: %r", type(item).__name__, exc)
@@ -602,7 +627,7 @@ class BaseTreeView(QtWidgets.QTreeWidget):
     def drop_urls(urls, target, move_to_multi_tracks=True):
         files = []
         new_paths = []
-        tagger = QtCore.QCoreApplication.instance()
+        tagger = tagger_instance()
         for url in urls:
             log.debug("Dropped the URL: %r", url.toString(QtCore.QUrl.UrlFormattingOption.RemoveUserInfo))
             if url.scheme() == 'file' or not url.scheme():
@@ -683,7 +708,9 @@ class BaseTreeView(QtWidgets.QTreeWidget):
         # Avoid circular import: ui.itemviews.__init__ imports basetreeview
         from picard.ui.itemviews import ClusterItem
 
-        cluster_item = ClusterItem(cluster, sortable=not cluster.special, parent=parent_item)
+        cluster_item = ClusterItem(
+            cluster, sortable=not cluster.special, filterable=not cluster.hide_if_empty, parent=parent_item
+        )
         if cluster.hide_if_empty and not cluster.files:
             cluster_item.update()
             cluster_item.setHidden(True)
@@ -705,62 +732,107 @@ class BaseTreeView(QtWidgets.QTreeWidget):
         return None
 
     def setup_filter_box(self):
-        self.filter_box = Filter(self)
+        self.filter_box = create_filter_for_tree_view(self)
         self.filter_box.filterChanged.connect(self.filter_items)
 
         self.filter_box.hide()  # Hide the filter box initially
 
         return self.filter_box
 
-    def filter_items(self, text, filters):
-        if not text or not filters:  # When text or filters is empty, show all items
+    def filter_items(self, text, filters, status_filters):
+        # When text or filters is empty, show all items, unless any status filter is False
+        if (not text.strip() or not filters) and status_filters.all_active():
             self._restore_all_items()
             return
 
-        self._filter_tree_items(self.invisibleRootItem(), text, filters)
+        BaseTreeView._filter_tree_items(self.invisibleRootItem(), text, filters, status_filters)
 
-    def _filter_tree_items(self, parent, text, filters):
+    @staticmethod
+    def _filter_tree_items(parent, text, filters, status_filters):
         text = text.lower()
+        has_text_filter = bool(text.strip() and filters)
         match_found = False
 
         for i in range(parent.childCount()):
             child = parent.child(i)
-            child_match = False
-            child_tags = False
+            text_filters_match = False
 
             if hasattr(child, 'obj'):
                 obj = child.obj
-                matched_filters = set()
+                matches_status_filter = BaseTreeView._matches_status_filters(obj, status_filters)
+            else:
+                matches_status_filter = True
 
-                for matcher in [self._matches_file_properties, self._matches_metadata]:
-                    has_tags, matches = matcher(obj, text, filters)
-                    child_tags |= has_tags
-                    if matches:
-                        child_match = True
-                        matched_filters = matched_filters.union(matches)
-
-            if child.childCount() > 0:
-                child_match |= self._filter_tree_items(child, text, filters)
-
-            if not child_match and not child_tags:
-                child_match = True
-
-            if child_match and child.filterable:
-                self._set_item_tooltip(
-                    item=child,
-                    text=(
-                        _('Matches on: %s') % ', '.join(sorted([ALL_TAGS.display_name(x) for x in matched_filters]))
-                        if matched_filters
-                        else _('No tags found for selected filters.')
-                    ),
-                )
+            if matches_status_filter:
+                if has_text_filter:
+                    text_filters_match = BaseTreeView._match_text_filters(child, text, filters)
+                else:
+                    text_filters_match = True
+                    BaseTreeView._set_item_tooltip(child, '')
+                    if child.childCount() > 0:
+                        BaseTreeView._restore_tree_items(child)
+            else:
+                BaseTreeView._set_item_tooltip(child, '')
 
             # Hide/show based on match
             if child.filterable:
-                child.setHidden(not child_match)
-            match_found |= child_match
+                child.setHidden(not text_filters_match)
+            match_found |= text_filters_match
 
         return match_found
+
+    @staticmethod
+    def _match_text_filters(child, text, filters) -> bool:
+        if not hasattr(child, 'obj'):
+            return False
+
+        obj = child.obj
+        matched_filters = set()
+        child_match = False
+        child_tags = False
+
+        for matcher in [BaseTreeView._matches_file_properties, BaseTreeView._matches_metadata]:
+            has_tags, matches = matcher(obj, text, filters)
+            child_tags |= has_tags
+            if matches:
+                child_match = True
+                matched_filters = matched_filters.union(matches)
+
+        if child.childCount() > 0:
+            # Only the top level Album modified/complete state needs to be
+            # checked; children are matched with status filtering disabled.
+            child_match |= BaseTreeView._filter_tree_items(child, text, filters, StatusFilters())
+
+        if not child_match and not child_tags:
+            child_match = True
+
+        if child_match and child.filterable:
+            BaseTreeView._set_item_tooltip(
+                item=child,
+                text=(
+                    _('Matches on: %s') % ', '.join(sorted([ALL_TAGS.display_name(x) for x in matched_filters]))
+                    if matched_filters
+                    else _('No tags found for selected filters.')
+                ),
+            )
+        return child_match
+
+    @staticmethod
+    def _matches_status_filters(obj, status_filters: StatusFilters) -> bool:
+        if not isinstance(obj, Album):
+            return True
+
+        is_modified = obj.is_modified()
+        is_complete = obj.is_complete()
+        if not status_filters.modified and is_modified:
+            return False
+        if not status_filters.unmodified and not is_modified:
+            return False
+        if not status_filters.complete and is_complete:
+            return False
+        if not status_filters.incomplete and not is_complete:
+            return False
+        return True
 
     @staticmethod
     def _matches_file_properties(obj, text: str, filters: set):
@@ -796,26 +868,27 @@ class BaseTreeView(QtWidgets.QTreeWidget):
                     for value in values:
                         if text in str(value).lower():
                             matches.add(tag)
-                else:
-                    if text in str(values).lower():
-                        matches.add(tag)
+                elif text in str(values).lower():
+                    matches.add(tag)
 
         return has_tags, matches
 
-    def _set_item_tooltip(self, item: QtWidgets.QTreeWidgetItem, text: str):
+    @staticmethod
+    def _set_item_tooltip(item: QtWidgets.QTreeWidgetItem, text: str):
         for i in range(item.columnCount()):
             item.setToolTip(i, text)
 
     def _restore_all_items(self):
         """Show all items in the tree."""
-        self._restore_tree_items(self.invisibleRootItem())
+        BaseTreeView._restore_tree_items(self.invisibleRootItem())
 
-    def _restore_tree_items(self, parent):
+    @staticmethod
+    def _restore_tree_items(parent):
         """Recursively show all items."""
         for i in range(parent.childCount()):
             child = parent.child(i)
-            if not getattr(child.obj, 'is_permanently_hidden', False):
+            if child.filterable:
                 child.setHidden(False)
-            self._set_item_tooltip(child, '')
+            BaseTreeView._set_item_tooltip(child, '')
             if child.childCount() > 0:
-                self._restore_tree_items(child)
+                BaseTreeView._restore_tree_items(child)

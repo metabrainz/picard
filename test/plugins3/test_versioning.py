@@ -1,8 +1,7 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
-# Copyright (C) 2025 Philipp Wolfer
+# Copyright (C) 2025-2026 Philipp Wolfer
+# Copyright (C) 2026 Laurent Monin
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -15,8 +14,8 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
+
 
 from unittest.mock import (
     Mock,
@@ -229,7 +228,7 @@ class TestSelectRefForPlugin(PicardTestCase):
         plugin.refs = [{'name': 'main'}]
         self.assertEqual(mgr.select_ref_for_plugin(plugin), 'main')
 
-    @patch('picard.plugin3.manager.registry.api_versions_tuple', [Version.from_string('3.0')])
+    @patch('picard.plugin3.manager.registry.latest_api_version_tuple', Version.from_string('3.0'))
     def test_no_versioning_uses_refs(self):
         mgr = PluginRegistryManager(Mock())
         plugin = Mock()
@@ -238,7 +237,7 @@ class TestSelectRefForPlugin(PicardTestCase):
         plugin.refs = [{'name': 'main', 'min_api_version': '3.0'}]
         self.assertEqual(mgr.select_ref_for_plugin(plugin), 'main')
 
-    @patch('picard.plugin3.manager.registry.api_versions_tuple', [Version.from_string('3.0')])
+    @patch('picard.plugin3.manager.registry.latest_api_version_tuple', Version.from_string('3.0'))
     def test_api_version_skips_incompatible_refs(self):
         mgr = PluginRegistryManager(Mock())
         plugin = Mock()
@@ -250,7 +249,7 @@ class TestSelectRefForPlugin(PicardTestCase):
         ]
         self.assertEqual(mgr.select_ref_for_plugin(plugin), 'picard-v3')
 
-    @patch('picard.plugin3.manager.registry.api_versions_tuple', [Version.from_string('5.0')])
+    @patch('picard.plugin3.manager.registry.latest_api_version_tuple', Version.from_string('5.0'))
     def test_api_version_above_max_skips(self):
         mgr = PluginRegistryManager(Mock())
         plugin = Mock()
@@ -270,7 +269,7 @@ class TestSelectRefForPlugin(PicardTestCase):
         plugin.refs = []
         self.assertIsNone(mgr.select_ref_for_plugin(plugin))
 
-    @patch('picard.plugin3.manager.registry.api_versions_tuple', [Version.from_string('2.0')])
+    @patch('picard.plugin3.manager.registry.latest_api_version_tuple', Version.from_string('2.0'))
     def test_no_compatible_ref_uses_first(self):
         mgr = PluginRegistryManager(Mock())
         plugin = Mock()
@@ -281,7 +280,51 @@ class TestSelectRefForPlugin(PicardTestCase):
         ]
         self.assertEqual(mgr.select_ref_for_plugin(plugin), 'main')
 
-    @patch('picard.plugin3.manager.registry.api_versions_tuple', [Version.from_string('10.0')])
+    @patch('picard.plugin3.manager.registry.latest_api_version_tuple', Version.from_string('3.0'))
+    def test_malformed_min_api_version_does_not_crash(self):
+        """Malformed min_api_version from registry data must not crash ref selection.
+
+        Regression test: min_api_version/max_api_version come from raw,
+        unvalidated registry ref data. Version.from_string() raises VersionError
+        on malformed input (e.g. 'abc'), which previously propagated out of
+        select_ref_for_plugin() during install/update. A ref whose bound cannot
+        be parsed is now skipped (its compatibility cannot be verified), and the
+        next verifiable ref is used.
+        """
+        mgr = PluginRegistryManager(Mock())
+        plugin = Mock()
+        plugin.versioning_scheme = None
+        plugin.git_url = 'url'
+        plugin.refs = [
+            {'name': 'broken', 'min_api_version': 'abc'},
+            {'name': 'good', 'min_api_version': '3.0'},
+        ]
+        # 'broken' is skipped (unparseable), 'good' is compatible and selected.
+        self.assertEqual(mgr.select_ref_for_plugin(plugin), 'good')
+
+    @patch('picard.plugin3.manager.registry.latest_api_version_tuple', Version.from_string('3.0'))
+    def test_malformed_max_api_version_does_not_crash(self):
+        mgr = PluginRegistryManager(Mock())
+        plugin = Mock()
+        plugin.versioning_scheme = None
+        plugin.git_url = 'url'
+        plugin.refs = [
+            {'name': 'broken', 'max_api_version': 'not-a-version'},
+            {'name': 'good', 'max_api_version': '99.0'},
+        ]
+        self.assertEqual(mgr.select_ref_for_plugin(plugin), 'good')
+
+    @patch('picard.plugin3.manager.registry.latest_api_version_tuple', Version.from_string('3.0'))
+    def test_all_refs_malformed_falls_back_to_first(self):
+        """If no ref can be verified, fall back to the first ref (unchanged behavior)."""
+        mgr = PluginRegistryManager(Mock())
+        plugin = Mock()
+        plugin.versioning_scheme = None
+        plugin.git_url = 'url'
+        plugin.refs = [{'name': 'main', 'min_api_version': 'abc'}]
+        self.assertEqual(mgr.select_ref_for_plugin(plugin), 'main')
+
+    @patch('picard.plugin3.manager.registry.latest_api_version_tuple', Version.from_string('10.0'))
     def test_api_version_multi_digit_comparison(self):
         """Ensure API version 10.0 is correctly compared (not string-based)."""
         mgr = PluginRegistryManager(Mock())

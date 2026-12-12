@@ -1,13 +1,11 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
 # Copyright (C) 2007 Oliver Charles
 # Copyright (C) 2007, 2010-2011 Lukáš Lalinský
-# Copyright (C) 2007-2011, 2015, 2018-2024 Philipp Wolfer
+# Copyright (C) 2007-2011, 2015, 2018-2026 Philipp Wolfer
 # Copyright (C) 2011 Michael Wiencek
 # Copyright (C) 2011-2012 Wieland Hoffmann
-# Copyright (C) 2013-2015, 2018-2024 Laurent Monin
+# Copyright (C) 2013-2015, 2018-2026 Laurent Monin
 # Copyright (C) 2015-2016 Rahul Raturi
 # Copyright (C) 2016-2017 Sambhav Kothari
 # Copyright (C) 2017 Frederik “Freso” S. Olesen
@@ -26,14 +24,14 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
 from collections import (
     OrderedDict,
     namedtuple,
 )
+from typing import ClassVar
 
 from PyQt6.QtNetwork import (
     QNetworkReply,
@@ -58,14 +56,17 @@ from picard.coverart.providers.provider import (
     CoverArtProvider,
     ProviderOptions,
 )
+from picard.debug_opts import DebugOpt
 from picard.i18n import (
     N_,
     gettext as _,
 )
+from picard.services import services
 from picard.webservice import ratecontrol
 
 from picard.ui.caa_types_selector import CAATypesSelectorDialog
 from picard.ui.forms.ui_provider_options_caa import Ui_CaaOptions
+from picard.ui.options import PageOptionConfigs
 
 
 CaaSizeItem = namedtuple('CaaSizeItem', ['thumbnail', 'label'])
@@ -114,13 +115,42 @@ def caa_url_fallback_list(desired_size, thumbnails):
     return thumbnail_list
 
 
+def caa_image_types_accepted(image_types, included_types, excluded_types):
+    """Decide whether a CAA image should be downloaded based on its types.
+
+    An image is accepted only if it has at least one type in the 'Include'
+    list AND none of its types are in the 'Exclude' list. The exclude list
+    always wins: an image carrying an excluded type is never used, even if it
+    also carries an included type. Types in neither list are ignored.
+
+    Args:
+        image_types: iterable of the image's type names (lowercased)
+        included_types: set of included type names (lowercased)
+        excluded_types: set of excluded type names (lowercased)
+
+    Returns:
+        True if the image should be downloaded, False otherwise.
+    """
+    image_types = set(image_types)
+    return bool(image_types & included_types) and image_types.isdisjoint(excluded_types)
+
+
 class ProviderOptionsCaa(ProviderOptions):
     """
     Options for Cover Art Archive cover art provider
     """
 
+    NAME = "provider_caa"
     TITLE = N_("Cover Art Archive")
     HELP_URL = "/config/options_cover_art_archive.html"
+
+    OPTIONS: ClassVar[PageOptionConfigs] = {
+        'caa_image_size': {'widgets': ['cb_image_size']},
+        'caa_approved_only': {'widgets': ['cb_approved_only']},
+        'caa_restrict_image_types': {'widgets': ['restrict_images_types']},
+        'caa_image_types': {'widgets': ['select_caa_types']},
+        'caa_image_types_to_omit': {'widgets': ['select_caa_types']},
+    }
 
     _options_ui = Ui_CaaOptions
 
@@ -262,7 +292,7 @@ class CoverArtProviderCaa(CoverArtProvider):
         task_id = f'caa_json_{self.metadata["musicbrainz_albumid"]}'
 
         def create_request():
-            return self.album.tagger.webservice.get_url(
+            return services().webservice.get_url(
                 url=CAA_URL + self._caa_path,
                 handler=self._caa_json_downloaded,
                 priority=True,
@@ -307,8 +337,10 @@ class CoverArtProviderCaa(CoverArtProvider):
 
                     if self.restrict_types:
                         # accept only if image types matches according to included/excluded types
-                        accepted = bool(
-                            set(image['types']).intersection(self.included_types).difference(self.excluded_types)
+                        accepted = caa_image_types_accepted(
+                            image['types'],
+                            self.included_types,
+                            self.excluded_types,
                         )
                         log.debug(
                             "CAA image %s: %s  %s",
@@ -327,6 +359,12 @@ class CoverArtProviderCaa(CoverArtProvider):
                             image_data = {'width': thumbnail_list[0].width, 'height': -1}
                             filters_result = run_image_metadata_filters(image_data)
                             if not filters_result:
+                                log.debug_if(
+                                    DebugOpt.COVERART,
+                                    "CAA image skipped by metadata filter: %s (width=%d)",
+                                    image['image'],
+                                    thumbnail_list[0].width,
+                                )
                                 continue
                             # FIXME: try other urls in case of 404
                             url = thumbnail_list[0].url

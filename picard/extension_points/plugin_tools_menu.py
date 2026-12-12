@@ -1,8 +1,8 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
 # Copyright (C) 2025 Bob Swift
+# Copyright (C) 2025-2026 Philipp Wolfer
+# Copyright (C) 2026 Laurent Monin
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -15,14 +15,15 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
+
 
 from PyQt6.QtCore import (
     QObject,
     pyqtSignal,
 )
 
+from picard.extension_points.item_actions import BaseAction
 from picard.plugin import ExtensionPoint
 
 
@@ -31,9 +32,9 @@ class Signaler(QObject):
 
 
 signaler = Signaler()
-ext_point_plugin_tools_items = ExtensionPoint(label='plugin_tools_items')
+ext_point_plugin_tools_items = ExtensionPoint[type[BaseAction]](label='plugin_tools_items')
 
 
-def register_tools_menu_action(action):
+def register_tools_menu_action(action: type[BaseAction]) -> None:
     ext_point_plugin_tools_items.register(action.__module__, action)
     signaler.plugin_tools_updated.emit()

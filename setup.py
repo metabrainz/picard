@@ -1,18 +1,16 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
 # Copyright (C) 2006-2008, 2011-2014, 2017 Lukáš Lalinský
 # Copyright (C) 2007 Santiago M. Mola
 # Copyright (C) 2008 Robert Kaye
-# Copyright (C) 2008-2009, 2018-2025 Philipp Wolfer
+# Copyright (C) 2008-2009, 2018-2026 Philipp Wolfer
 # Copyright (C) 2009 Carlin Mangar
 # Copyright (C) 2011-2012, 2014, 2016-2018 Wieland Hoffmann
 # Copyright (C) 2011-2014 Michael Wiencek
 # Copyright (C) 2012, 2017 Frederik “Freso” S. Olesen
 # Copyright (C) 2013-2014 Johannes Dewender
-# Copyright (C) 2013-2015, 2017-2020 Laurent Monin
+# Copyright (C) 2013-2015, 2017-2021, 2023-2026 Laurent Monin
 # Copyright (C) 2014, 2017 Sophist-UK
 # Copyright (C) 2016 Rahul Raturi
 # Copyright (C) 2016-2017 Ville Skyttä
@@ -22,6 +20,10 @@
 # Copyright (C) 2018 virusMac
 # Copyright (C) 2019 Kurt Mosiejczuk
 # Copyright (C) 2020 Jason E. Hale
+# Copyright (C) 2022 jesus2099
+# Copyright (C) 2024 Martin
+# Copyright (C) 2025 Bob Swift
+# Copyright (C) 2026 OscarL
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -34,8 +36,7 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
 import datetime
@@ -47,14 +48,17 @@ import re
 import stat
 import sys
 import tempfile
+from typing import ClassVar
 
 from setuptools import (
     Command,
+    Extension,
     setup,
 )
 from setuptools.command.build import build
 from setuptools.command.editable_wheel import editable_wheel
 from setuptools.command.install import install
+from setuptools.modified import newer
 
 
 # required for PEP 517
@@ -68,6 +72,7 @@ from picard import (  # noqa: E402
     PICARD_DISPLAY_NAME,
     PICARD_VERSION,
 )
+from picard.env import parse_bool_env  # noqa: E402
 
 
 if sys.version_info < (3, 10):  # noqa: UP036
@@ -78,19 +83,6 @@ APPDATA_FILE = PICARD_APP_ID + '.appdata.xml'
 APPDATA_FILE_TEMPLATE = APPDATA_FILE + '.in'
 DESKTOP_FILE = PICARD_APP_ID + '.desktop'
 DESKTOP_FILE_TEMPLATE = DESKTOP_FILE + '.in'
-
-
-def newer(source, target):
-    """Return true if 'source' exists and is more recently modified than
-    'target', or if 'source' exists and 'target' doesn't.  Return false if
-    both exist and 'target' is the same age or younger than 'source'.
-    Raise FileNotFoundError if 'source' does not exist.
-    """
-    if not os.path.exists(source):
-        raise FileNotFoundError('file "%s" does not exist' % os.path.abspath(source))
-    if not os.path.exists(target):
-        return True
-    return os.path.getmtime(source) > os.path.getmtime(target)
 
 
 class picard_build_locales(Command):
@@ -121,8 +113,7 @@ class picard_install(install):
     user_options = install.user_options + [
         ('disable-autoupdate', None, 'disable update checking and hide settings for it'),
     ]
-
-    sub_commands = install.sub_commands
+    boolean_options: ClassVar[list[str]] = ['disable-autoupdate']
 
     def initialize_options(self):
         install.initialize_options(self)
@@ -132,16 +123,14 @@ class picard_install(install):
         install.finalize_options(self)
         self.distribution.get_command_obj('build').disable_autoupdate = self.disable_autoupdate
 
-    def run(self):
-        install.run(self)
-
 
 class picard_build(build):
     user_options = build.user_options + [
         ('disable-autoupdate', None, 'disable update checking and hide settings for it'),
         ('build-number=', None, 'build number (integer)'),
-        ('disable-locales', None, ''),
+        ('disable-locales', None, 'skip building locales'),
     ]
+    boolean_options: ClassVar[list[str]] = ['disable-autoupdate', 'disable-locales']
 
     def initialize_options(self):
         super().initialize_options()
@@ -158,8 +147,7 @@ class picard_build(build):
         if self.disable_autoupdate is None:
             # Support setting this option with an environment variable as
             # a workaround for https://tickets.metabrainz.org/browse/PICARD-3003
-            env_autoupdate = os.environ.get('PICARD_DISABLE_AUTOUPDATE')
-            self.disable_autoupdate = bool(env_autoupdate and env_autoupdate != '0')
+            self.disable_autoupdate = parse_bool_env('PICARD_DISABLE_AUTOUPDATE')
         if not self.disable_locales:
             self.sub_commands.append(('build_locales', None))
 
@@ -197,7 +185,7 @@ class picard_build(build):
             )
 
             self.run_command('build_appxmanifest')
-        elif sys.platform not in {'darwin', 'haiku1', 'win32'}:
+        elif sys.platform not in {'darwin', 'haiku', 'win32'}:
             self.run_command('build_appdata')
             self.run_command('build_desktop_file')
         super().run()
@@ -233,7 +221,7 @@ def ui_files():
 
 class picard_build_ui(Command):
     description = "build Qt UI files and resources"
-    user_options = [
+    user_options: ClassVar[list[tuple[str, str | None, str]]] = [
         ("files=", None, "comma-separated list of files to rebuild"),
     ]
 
@@ -331,7 +319,6 @@ from picard.i18n import gettext as _
 
 class picard_clean_ui(Command):
     description = "clean up compiled Qt UI files and resources"
-    user_options = []
 
     def initialize_options(self):
         pass
@@ -356,9 +343,8 @@ class picard_clean_ui(Command):
 
 class picard_build_appdata(Command):
     description = 'Build appdata metadata file'
-    user_options = []
 
-    re_release = re.compile(r'^# Version (?P<version>\d+(?:\.\d+){1,2}) - (?P<date>\d{4}-\d{2}-\d{2})', re.MULTILINE)
+    re_release = re.compile(r'^## Version (?P<version>\d+(?:\.\d+){1,2}) - (?P<date>\d{4}-\d{2}-\d{2})', re.MULTILINE)
 
     def initialize_options(self):
         pass
@@ -396,7 +382,7 @@ class picard_build_appdata(Command):
 
 class picard_build_appxmanifest(Command):
     description = 'Build AppxManifest file'
-    user_options = [
+    user_options: ClassVar[list[tuple[str, str | None, str]]] = [
         ('build-number=', None, 'build number (integer)'),
     ]
 
@@ -439,7 +425,6 @@ class picard_build_appxmanifest(Command):
 
 class picard_build_desktop_file(Command):
     description = 'Build XDG desktop file'
-    user_options = []
 
     def initialize_options(self):
         pass
@@ -461,9 +446,48 @@ class picard_build_desktop_file(Command):
         )
 
 
+class picard_build_completions(Command):
+    description = 'Generate shell completion scripts for picard-cli'
+    user_options: ClassVar[list[tuple[str, str | None, str]]] = [
+        ('output-dir=', 'o', 'output directory for completion scripts (default: build/completions)'),
+    ]
+
+    def initialize_options(self):
+        self.output_dir = None
+
+    def finalize_options(self):
+        if self.output_dir is None:
+            self.output_dir = os.path.join('build', 'completions')
+
+    def run(self):
+        try:
+            import shtab
+        except ImportError:
+            sys.exit('ERROR: shtab is required. Install it with: pip install "picard[cli]"')
+
+        from picard.cli import build_root_parser
+
+        parser = build_root_parser()
+        os.makedirs(self.output_dir, exist_ok=True)
+
+        # Filename conventions per shell
+        filenames = {
+            'bash': 'picard-cli',
+            'zsh': '_picard-cli',
+            'fish': 'picard-cli.fish',
+            'tcsh': 'picard-cli.csh',
+        }
+
+        for shell in shtab.SUPPORTED_SHELLS:
+            filename = filenames.get(shell, f'picard-cli.{shell}')
+            output_path = os.path.join(self.output_dir, filename)
+            log.info('generating %s completion: %s', shell, output_path)
+            with open(output_path, 'w') as f:
+                f.write(shtab.complete(parser, shell))
+
+
 class picard_regen_appdata_pot_file(Command):
     description = 'Regenerate translations from appdata metadata and XDG desktop file templates'
-    user_options = []
 
     def initialize_options(self):
         pass
@@ -547,7 +571,6 @@ except ImportError:
 
     class picard_regen_pot_file(Command):
         description = _regen_pot_description
-        user_options = []
 
         def initialize_options(self):
             pass
@@ -573,13 +596,28 @@ def _get_option_name(obj):
     raise Exception("No such command class")
 
 
+def _extract_language_names(potfile):
+    """Returns a dict mapping ISO 639-3 codes to English language names.
+
+    Codes are read from the ``iso_code_3:xxx`` auto comments of the .pot file.
+    Entries with ``iso_code_3:null`` (language families) are skipped.
+    """
+    iso_code_3 = re.compile(r'\biso_code_3:([a-z]{3})\b')
+    languages = {}
+    for message in _parse_pot_file(potfile):
+        for comment in message.auto_comments:
+            for code in iso_code_3.findall(comment):
+                languages[code] = message.id
+    return languages
+
+
 class picard_update_constants(Command):
-    description = "Regenerate attributes.py and countries.py"
-    user_options = [
+    description = "Regenerate attributes.py, countries.py and language_names.py"
+    user_options: ClassVar[list[tuple[str, str | None, str]]] = [
         ('skip-pull', None, "skip the translation pull step"),
         ('weblate-key=', None, "Weblate API key"),
     ]
-    boolean_options = ['skip-pull']
+    boolean_options: ClassVar[list[str]] = ['skip-pull']
 
     def initialize_options(self):
         self.skip_pull = None
@@ -611,6 +649,13 @@ class picard_update_constants(Command):
             self._generate_constants_file('countries.py', 'RELEASE_COUNTRIES', countries)
         else:
             sys.exit('Failed to extract any country code/name !')
+
+        languages = _extract_language_names(os.path.join('po', 'languages', 'languages.pot'))
+
+        if languages:
+            self._generate_constants_file('language_names.py', 'LANGUAGE_NAMES', languages)
+        else:
+            sys.exit('Failed to extract any language code/name !')
 
         attributes = dict()
         attributes_potfile = os.path.join('po', 'attributes', 'attributes.pot')
@@ -648,7 +693,7 @@ class picard_update_constants(Command):
 
 class picard_patch_version(Command):
     description = "Update PICARD_BUILD_VERSION_STR for daily builds"
-    user_options = [
+    user_options: ClassVar[list[tuple[str, str | None, str]]] = [
         ('platform=', 'p', "platform for the build version, ie. osx or win"),
     ]
 
@@ -679,6 +724,7 @@ def _picard_get_locale_files():
         'picard-attributes': os.path.join('po', 'attributes'),
         'picard-constants': os.path.join('po', 'constants'),
         'picard-countries': os.path.join('po', 'countries'),
+        'picard-languages': os.path.join('po', 'languages'),
     }
     for domain, path in domain_path.items():
         for filepath in glob.glob(os.path.join(path, '*.po')):
@@ -692,6 +738,7 @@ args = {
     'data_files': [],
     'cmdclass': {
         'build': picard_build,
+        'build_completions': picard_build_completions,
         'build_locales': picard_build_locales,
         'build_ui': picard_build_ui,
         'editable_wheel': picard_editable_wheel,
@@ -706,6 +753,9 @@ args = {
         'regen_constants_pot_file': picard_regen_constants_pot_file,
         'patch_version': picard_patch_version,
     },
+    'ext_modules': [
+        Extension('picard.util._astrcmp', sources=['picard/util/_astrcmp.c']),
+    ],
     'scripts': ['scripts/' + PACKAGE_NAME],
 }
 
@@ -721,7 +771,7 @@ def make_executable(filename):
     os.chmod(filename, os.stat(filename).st_mode | stat.S_IEXEC)
 
 
-if sys.platform not in {'darwin', 'haiku1', 'win32'}:
+if sys.platform not in {'darwin', 'haiku', 'win32'}:
     args['data_files'].append(('share/applications', [PICARD_DESKTOP_NAME]))
     args['data_files'].append(('share/icons/hicolor/scalable/apps', ['resources/%s.svg' % PICARD_APP_ID]))
     for size in (16, 24, 32, 48, 128, 256):

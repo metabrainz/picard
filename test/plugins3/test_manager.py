@@ -1,8 +1,7 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
-# Copyright (C) 2024 Philipp Wolfer
+# Copyright (C) 2024, 2026 Philipp Wolfer
+# Copyright (C) 2026 Laurent Monin
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -15,8 +14,8 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
+
 
 from pathlib import Path
 import stat
@@ -34,9 +33,12 @@ from test.picardtestcase import (
 )
 from test.plugins3.helpers import (
     MockPlugin,
-    MockTagger,
+    MockPluginTagger,
     backend_init_and_commit,
+    create_test_manifest_content,
     create_test_registry,
+    make_manifest,
+    skip_if_no_git_backend,
 )
 
 from picard.config import get_config
@@ -52,6 +54,7 @@ from picard.git.factory import (
 from picard.git.ops import GitOperations
 from picard.plugin3.manager import (
     PluginDirtyError,
+    PluginInterfaceIncompatibleError,
     PluginManager,
     PluginManifestInvalidError,
     PluginNoUUIDError,
@@ -70,8 +73,8 @@ from picard.plugin3.validator import generate_uuid
 
 
 def _create_manager():
-    """Create a PluginManager with a MockTagger."""
-    return PluginManager(MockTagger())
+    """Create a PluginManager with a MockPluginTagger."""
+    return PluginManager(MockPluginTagger())
 
 
 class TestPluginManagerHelpers(PicardTestCase):
@@ -146,7 +149,7 @@ class TestPluginManagerHelpers(PicardTestCase):
 
     def test_cleanup_registers_with_tagger(self):
         """Test that cleanup is registered with tagger."""
-        mock_tagger = MockTagger()
+        mock_tagger = MockPluginTagger()
         mock_tagger.register_cleanup = Mock()
 
         manager = PluginManager(mock_tagger)
@@ -201,7 +204,7 @@ uuid = "3fa397ec-0f2a-47dd-9223-e47ce9f2d692"
             # Reset to clean state
             backend = git_backend()
             repo = backend.create_repository(repo_dir)
-            backend.reset_hard(repo, commit_id)
+            repo.reset_hard(commit_id)
             repo.free()
 
             changes = GitOperations.check_dirty_working_dir(repo_dir)
@@ -260,6 +263,7 @@ uuid = "3fa397ec-0f2a-47dd-9223-e47ce9f2d692"
     def test_update_plugin_dirty_with_discard(self):
         """Test that update_plugin works with discard_changes=True."""
         mock_plugin = Mock(spec=Plugin)
+        mock_plugin.state = PluginState.ENABLED
         mock_plugin.plugin_id = 'test-plugin'
         mock_plugin.local_path = Mock()
         mock_plugin.manifest = Mock()
@@ -345,7 +349,7 @@ uuid = "3fa397ec-0f2a-47dd-9223-e47ce9f2d692"
             # Reset to clean state
             backend = git_backend()
             repo = backend.create_repository(existing)
-            backend.reset_hard(repo, commit_id)
+            repo.reset_hard(commit_id)
             repo.free()
 
             # Modify file (uncommitted change)
@@ -520,7 +524,7 @@ uuid = "3fa397ec-0f2a-47dd-9223-e47ce9f2d692"
     @patch('picard.plugin3.manager.git_backend')
     def test_rollback_plugin_to_commit(self, mock_git_backend):
         """Test _rollback_plugin_to_commit method."""
-        manager = PluginManager(MockTagger())
+        manager = PluginManager(MockPluginTagger())
 
         # Create mock plugin
         plugin = MockPlugin()
@@ -537,7 +541,7 @@ uuid = "3fa397ec-0f2a-47dd-9223-e47ce9f2d692"
         manager._rollback_plugin_to_commit(plugin, commit_id)
 
         # Verify git reset was called
-        mock_repo.reset_to_commit.assert_called_once_with(commit_id, hard=True)
+        mock_repo.reset_hard.assert_called_once_with(commit_id)
 
         # Verify manifest was re-read
         plugin.read_manifest.assert_called_once()
@@ -545,7 +549,7 @@ uuid = "3fa397ec-0f2a-47dd-9223-e47ce9f2d692"
     @patch('picard.plugin3.manager.git_backend')
     def test_validate_manifest_or_rollback_success(self, mock_git_backend):
         """Test _validate_manifest_or_rollback with successful validation."""
-        manager = PluginManager(MockTagger())
+        manager = PluginManager(MockPluginTagger())
 
         # Create mock plugin
         plugin = MockPlugin()
@@ -561,7 +565,7 @@ uuid = "3fa397ec-0f2a-47dd-9223-e47ce9f2d692"
     @patch('picard.plugin3.manager.git_backend')
     def test_validate_manifest_or_rollback_failure(self, mock_git_backend):
         """Test _validate_manifest_or_rollback with validation failure."""
-        manager = PluginManager(MockTagger())
+        manager = PluginManager(MockPluginTagger())
 
         # Create mock plugin
         plugin = MockPlugin()
@@ -581,7 +585,7 @@ uuid = "3fa397ec-0f2a-47dd-9223-e47ce9f2d692"
                 manager._validate_manifest_or_rollback(plugin, 'old_commit')
 
             # Verify rollback was attempted
-            mock_repo.reset_to_commit.assert_called_once_with('old_commit', hard=True)
+            mock_repo.reset_hard.assert_called_once_with('old_commit')
 
             # Verify plugin was NOT re-enabled here (wrapper handles it)
             mock_enable.assert_not_called()
@@ -590,7 +594,8 @@ uuid = "3fa397ec-0f2a-47dd-9223-e47ce9f2d692"
     @patch('picard.plugin3.manager.update.git_backend')
     def test_update_plugin_rollback_on_manifest_error(self, mock_git_backend, mock_source_git):
         """Test update_plugin rolls back on manifest validation failure."""
-        manager = PluginManager(MockTagger())
+        skip_if_no_git_backend()
+        manager = PluginManager(MockPluginTagger())
         manager._registry = Mock()
         manager._metadata = Mock()
 
@@ -628,6 +633,8 @@ uuid = "3fa397ec-0f2a-47dd-9223-e47ce9f2d692"
         mock_repo.get_commit_date.return_value = 1234567890
         mock_git_backend.return_value.create_repository.return_value.__enter__.return_value = mock_repo
 
+        manager._registry_manager._fetch_version_tags = Mock(return_value=[])
+
         # Mock GitOperations
         with (
             patch('picard.plugin3.manager.update.GitOperations.check_dirty_working_dir', return_value=None),
@@ -653,7 +660,7 @@ uuid = "3fa397ec-0f2a-47dd-9223-e47ce9f2d692"
     @patch('picard.plugin3.manager.update.GitOperations')
     def test_switch_ref_rollback_on_manifest_error(self, mock_git_ops):
         """Test switch_ref rolls back on manifest validation failure."""
-        manager = PluginManager(MockTagger())
+        manager = PluginManager(MockPluginTagger())
         manager._metadata = Mock()
 
         # Create mock plugin
@@ -697,7 +704,7 @@ uuid = "3fa397ec-0f2a-47dd-9223-e47ce9f2d692"
     @patch('picard.plugin3.manager.install.shutil')
     def test_install_plugin_cleanup_on_enable_failure(self, mock_shutil, mock_validation, mock_source_git):
         """Test install_plugin cleans up on manifest validation failure during enable."""
-        manager = PluginManager(MockTagger())
+        manager = PluginManager(MockPluginTagger())
         manager._registry = Mock()
         manager._registry.find_plugin.return_value = None
         manager._metadata = Mock()
@@ -741,7 +748,7 @@ uuid = "3fa397ec-0f2a-47dd-9223-e47ce9f2d692"
 
     def test_get_plugin_versioning_scheme_with_uuid(self):
         """Test get_plugin_versioning_scheme returns scheme when plugin has a UUID."""
-        manager = PluginManager(MockTagger())
+        manager = PluginManager(MockPluginTagger())
         manager._registry = create_test_registry()
         manager._metadata = PluginMetadataManager(manager._registry)
 
@@ -755,7 +762,7 @@ uuid = "3fa397ec-0f2a-47dd-9223-e47ce9f2d692"
 
     def test_get_plugin_versioning_scheme_no_uuid(self):
         """Test get_plugin_versioning_scheme returns empty string when plugin has no UUID."""
-        manager = PluginManager(MockTagger())
+        manager = PluginManager(MockPluginTagger())
         plugin = MockPlugin()
         plugin.uuid = None
 
@@ -764,7 +771,7 @@ uuid = "3fa397ec-0f2a-47dd-9223-e47ce9f2d692"
 
     def test_get_plugin_versioning_scheme_registry_lookup(self):
         """Test get_plugin_versioning_scheme queries registry for plugins with UUID and metadata."""
-        manager = PluginManager(MockTagger())
+        manager = PluginManager(MockPluginTagger())
 
         mock_registry_plugin = Mock()
         mock_registry_plugin.versioning_scheme = 'semver'
@@ -799,7 +806,7 @@ uuid = "3fa397ec-0f2a-47dd-9223-e47ce9f2d692"
     @patch('picard.plugin3.manager.shutil')
     def test_cleanup_failed_plugin_install(self, mock_shutil):
         """Test _cleanup_failed_plugin_install helper method."""
-        manager = PluginManager(MockTagger())
+        manager = PluginManager(MockPluginTagger())
 
         # Create mock plugin and path
         plugin = MockPlugin()
@@ -827,7 +834,7 @@ uuid = "3fa397ec-0f2a-47dd-9223-e47ce9f2d692"
     @unittest.skipUnless(IS_WIN, "read-only file attribute only blocks deletion on Windows")
     def test_safe_remove_directory_with_readonly_files(self):
         """Test _safe_remove_directory handles read-only files (e.g. .git pack files)."""
-        manager = PluginManager(MockTagger())
+        manager = PluginManager(MockPluginTagger())
         with tempfile.TemporaryDirectory() as tmpdir:
             # Create a nested structure with a read-only file, similar to .git pack files
             subdir = Path(tmpdir) / 'plugin' / '.git' / 'objects' / 'pack'
@@ -843,7 +850,7 @@ uuid = "3fa397ec-0f2a-47dd-9223-e47ce9f2d692"
     @unittest.skipIf(IS_WIN, "non-Windows test")
     def test_safe_remove_directory(self):
         """Test _safe_remove_directory removes a directory tree."""
-        manager = PluginManager(MockTagger())
+        manager = PluginManager(MockPluginTagger())
         with tempfile.TemporaryDirectory() as tmpdir:
             plugin_dir = Path(tmpdir) / 'plugin'
             plugin_dir.mkdir()
@@ -854,7 +861,7 @@ uuid = "3fa397ec-0f2a-47dd-9223-e47ce9f2d692"
 
     def test_safe_remove_directory_nonexistent(self):
         """Test _safe_remove_directory is a no-op for nonexistent paths."""
-        manager = PluginManager(MockTagger())
+        manager = PluginManager(MockPluginTagger())
         manager._safe_remove_directory(Path('/nonexistent/path'), "test")
         # No exception raised
 
@@ -929,18 +936,30 @@ class TestPluginManager(PicardTestCase):
         manager = _create_manager()
 
         # Load compatible plugin (API 3.0, 3.1)
-        plugin = manager._load_plugin(Path(get_test_data_path('testplugins3')), 'example')
+        plugin = manager._load_plugin(get_test_data_path('testplugins3'), 'example')
 
         self.assertIsNotNone(plugin)
         self.assertEqual(plugin.plugin_id, 'example')
         self.assertEqual(plugin.manifest.name(), 'Example plugin')
+
+    def test_api_version_3_1_is_supported(self):
+        """API 3.1 (plugin interfaces): a plugin requiring it is loaded."""
+        with tempfile.TemporaryDirectory() as tmpdir:
+            plugin_dir = Path(tmpdir) / 'needs-3-1'
+            plugin_dir.mkdir()
+            (plugin_dir / 'MANIFEST.toml').write_text(
+                create_test_manifest_content(uuid=generate_uuid(), api_versions=['3.1'], interfaces=['headless']),
+                encoding='utf-8',
+            )
+            plugin = _create_manager()._load_plugin(Path(tmpdir), 'needs-3-1')
+        self.assertIsNotNone(plugin)
 
     def test_api_version_compatibility_incompatible_old(self):
         """Test that plugins with old incompatible API versions are rejected."""
         manager = _create_manager()
 
         # Load incompatible plugin (API 2.0, 2.1)
-        plugin = manager._load_plugin(Path(get_test_data_path('testplugins3')), 'incompatible')
+        plugin = manager._load_plugin(get_test_data_path('testplugins3'), 'incompatible')
 
         self.assertIsNone(plugin)
 
@@ -949,9 +968,175 @@ class TestPluginManager(PicardTestCase):
         manager = _create_manager()
 
         # Load plugin requiring future API (3.5, 3.6)
-        plugin = manager._load_plugin(Path(get_test_data_path('testplugins3')), 'newer-api')
+        plugin = manager._load_plugin(get_test_data_path('testplugins3'), 'newer-api')
 
         self.assertIsNone(plugin)
+
+
+class TestPluginInterfaceCompatibility(PicardTestCase):
+    """Plugins are only loaded for the interfaces they declare."""
+
+    @staticmethod
+    def _manager(interface):
+        return PluginManager(MockPluginTagger(interface=interface))
+
+    @staticmethod
+    def _plugin(name, interfaces=None):
+        return MockPlugin(name, manifest=make_manifest(interfaces, name=name))
+
+    def test_interface(self):
+        self.assertEqual(self._manager('headless').interface, 'headless')
+        self.assertEqual(self._manager('qt-gui').interface, 'qt-gui')
+
+    def test_no_interface_without_application(self):
+        self.assertIsNone(PluginManager().interface)
+
+    def test_no_interface_when_application_declares_none(self):
+        self.assertIsNone(_create_manager().interface)
+
+    def test_everything_is_compatible_without_interface(self):
+        manager = PluginManager()
+        for interfaces in (None, ['qt-gui'], ['headless'], ['web']):
+            with self.subTest(interfaces=interfaces):
+                self.assertTrue(manager.is_plugin_compatible(self._plugin('p', interfaces)))
+
+    def test_compatibility_in_headless(self):
+        manager = self._manager('headless')
+        self.assertFalse(manager.is_plugin_compatible(self._plugin('p')))
+        self.assertFalse(manager.is_plugin_compatible(self._plugin('p', ['qt-gui'])))
+        self.assertTrue(manager.is_plugin_compatible(self._plugin('p', ['headless'])))
+        self.assertTrue(manager.is_plugin_compatible(self._plugin('p', ['qt-gui', 'headless'])))
+
+    def test_compatibility_in_gui(self):
+        manager = self._manager('qt-gui')
+        self.assertTrue(manager.is_plugin_compatible(self._plugin('p')))
+        self.assertTrue(manager.is_plugin_compatible(self._plugin('p', ['qt-gui', 'headless'])))
+        self.assertFalse(manager.is_plugin_compatible(self._plugin('p', ['headless'])))
+
+    def test_init_plugins_skips_incompatible_plugins(self):
+        manager = self._manager('headless')
+        gui_only = self._plugin('gui-only')
+        both = self._plugin('both', ['qt-gui', 'headless'])
+        headless_only = self._plugin('headless-only', ['headless'])
+        manager._plugins = [gui_only, both, headless_only]
+        manager._enabled_plugins = {gui_only.uuid, both.uuid, headless_only.uuid}
+
+        manager.init_plugins()
+
+        gui_only.enable.assert_not_called()
+        both.enable.assert_called_once_with(manager._tagger)
+        headless_only.enable.assert_called_once_with(manager._tagger)
+
+    def test_init_plugins_keeps_skipped_plugins_listed_and_enabled(self):
+        """Skipping does not change the plugin list nor the enabled flag, shared by all interfaces."""
+        manager = self._manager('headless')
+        gui_only = self._plugin('gui-only')
+        manager._plugins = [gui_only]
+        manager._enabled_plugins = {gui_only.uuid}
+
+        manager.init_plugins()
+
+        self.assertEqual(manager.plugins, [gui_only])
+        self.assertEqual(manager._enabled_plugins, {gui_only.uuid})
+        self.assertEqual(manager._init_failed_plugins, [])
+
+    def test_enable_plugin_refuses_incompatible_plugin(self):
+        manager = self._manager('headless')
+        plugin = self._plugin('gui-only')
+        manager._plugins = [plugin]
+
+        with self.assertRaises(PluginInterfaceIncompatibleError) as context:
+            manager.enable_plugin(plugin)
+
+        self.assertEqual(context.exception.plugin_id, 'gui-only')
+        self.assertEqual(context.exception.supported, ('qt-gui',))
+        self.assertEqual(context.exception.interface, 'headless')
+        self.assertIn('qt-gui', str(context.exception))
+        self.assertIn('headless', str(context.exception))
+        plugin.load_module.assert_not_called()
+        plugin.enable.assert_not_called()
+        self.assertNotIn(plugin.uuid, manager._enabled_plugins)
+
+    def test_enable_plugin_reads_the_manifest_first(self):
+        """A plugin whose manifest is not read yet (as right after a git install) is checked on its manifest."""
+        with tempfile.TemporaryDirectory() as tmpdir:
+            plugin_dir = Path(tmpdir) / 'not-read'
+            plugin_dir.mkdir()
+            (plugin_dir / 'MANIFEST.toml').write_text(create_test_manifest_content(uuid=generate_uuid()))
+            (plugin_dir / '__init__.py').write_text('def enable(api):\n    pass\n')
+            manager = self._manager('qt-gui')
+            plugin = Plugin(Path(tmpdir), 'not-read')
+            manager._plugins = [plugin]
+            self.assertIsNone(plugin.manifest)
+
+            manager.enable_plugin(plugin)
+
+            self.assertEqual(plugin.state, PluginState.ENABLED)
+            self.assertIn(plugin.uuid, manager._enabled_plugins)
+            plugin.disable()
+
+    def test_incompatible_error_without_interfaces(self):
+        error = PluginInterfaceIncompatibleError('p', (), 'qt-gui')
+        self.assertEqual(
+            str(error), 'Plugin p supports no interface, but Picard is running as qt-gui: it cannot be enabled'
+        )
+
+    def test_enable_plugin_compatible_plugin(self):
+        manager = self._manager('headless')
+        plugin = self._plugin('headless-only', ['headless'])
+        manager._plugins = [plugin]
+
+        manager.enable_plugin(plugin)
+
+        plugin.enable.assert_called_once_with(manager._tagger)
+        self.assertIn(plugin.uuid, manager._enabled_plugins)
+
+    def test_enable_plugin_without_interface(self):
+        """Without a running interface (picard-cli plugins) the plugin is only flagged as enabled."""
+        manager = PluginManager()
+        plugin = self._plugin('gui-only')
+        manager._plugins = [plugin]
+
+        manager.enable_plugin(plugin)
+
+        self.assertIn(plugin.uuid, manager._enabled_plugins)
+
+    def _installer_manager(self, enable_error):
+        manager = _create_manager()
+        manager._primary_plugin_dir = Path('/nonexistent/plugins')
+        manager._cleanup_failed_plugin_install = Mock()
+        manager.enable_plugin = Mock(side_effect=enable_error)
+        return manager
+
+    def test_install_keeps_incompatible_plugin(self):
+        """Not supporting the interface is not an installation failure: nothing is rolled back."""
+        error = PluginInterfaceIncompatibleError('p', ('qt-gui',), 'headless')
+        manager = self._installer_manager(error)
+
+        plugin = manager._installer._create_and_register_plugin('p', make_manifest(), True)
+
+        self.assertIn(plugin, manager.plugins)
+        manager._cleanup_failed_plugin_install.assert_not_called()
+
+    def test_install_rolls_back_on_other_enable_errors(self):
+        manager = self._installer_manager(RuntimeError('boom'))
+
+        with self.assertRaises(RuntimeError):
+            manager._installer._create_and_register_plugin('p', make_manifest(), True)
+
+        manager._cleanup_failed_plugin_install.assert_called_once()
+
+    def test_init_plugins_loads_everything_without_interface(self):
+        manager = PluginManager(MockPluginTagger())
+        gui_only = self._plugin('gui-only')
+        headless_only = self._plugin('headless-only', ['headless'])
+        manager._plugins = [gui_only, headless_only]
+        manager._enabled_plugins = {gui_only.uuid, headless_only.uuid}
+
+        manager.init_plugins()
+
+        gui_only.enable.assert_called_once()
+        headless_only.enable.assert_called_once()
 
 
 class TestPluginErrors(PicardTestCase):
@@ -972,6 +1157,7 @@ class TestPluginErrors(PicardTestCase):
         # Create a plugin that will fail to load
         bad_uuid = 'bad-uuid-1234'
         bad_plugin = Mock(spec=Plugin)
+        bad_plugin.local_path = Path('')
         bad_plugin.plugin_id = 'bad-plugin'
         bad_plugin.manifest = Mock()
         bad_plugin.manifest.uuid = bad_uuid
@@ -1027,3 +1213,69 @@ class TestPluginErrors(PicardTestCase):
 
             # Should not be added twice
             self.assertEqual(len(manager._plugin_dirs), initial_count)
+
+
+class TestFetchAllGitRefsLocalSource(PicardTestCase):
+    """Regression tests for listing refs of plugins installed from a local repo.
+
+    Plugins are installed as single-branch clones. fetch_all_git_refs() reuses
+    that clone to list refs. A branch created in the local source repository
+    after installation must still show up in the ref selector, not only after
+    the next restart.
+    """
+
+    def _clone_single_branch(self, source_path, target_path, branch):
+        """Clone source_path into target_path checking out a single branch."""
+        backend = git_backend()
+        repo = backend.clone_repository(source_path.as_uri(), target_path, checkout_branch=branch)
+        repo.free()
+
+    def test_branch_added_to_source_after_install_is_listed(self):
+        """A branch created in the local source after install is listed."""
+        skip_if_no_git_backend()
+
+        from test.plugins3.helpers import (
+            backend_create_branch,
+            create_git_repo_with_backend,
+        )
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            tmp = Path(tmpdir)
+
+            # rdswift's local copy of the repo (the install source), on 'main'.
+            source_path = tmp / 'source'
+            create_git_repo_with_backend(source_path, {'MANIFEST.toml': 'name = "Test"\n'})
+
+            # Picard's installed copy: a single-branch clone of the source.
+            clone_path = tmp / 'clone'
+            self._clone_single_branch(source_path, clone_path, 'main')
+
+            # After installation, a new branch is created in the SOURCE repo.
+            backend_create_branch(source_path, 'feature-x')
+
+            # Register an installed plugin pointing at the source URL with the
+            # single-branch clone as its local path.
+            manager = _create_manager()
+            plugin = MockPlugin(uuid='local-src-uuid', local_path=clone_path)
+            manager._plugins = [plugin]
+            manager._save_plugin_metadata(
+                PluginMetadata(
+                    name='Test',
+                    url=str(source_path),
+                    ref='main',
+                    commit='',
+                    uuid='local-src-uuid',
+                )
+            )
+
+            refs = manager.fetch_all_git_refs(str(source_path))
+
+            self.assertIsNotNone(refs)
+            branch_names = {b['name'] for b in refs['branches']}
+            self.assertIn('main', branch_names)
+            self.assertIn(
+                'feature-x',
+                branch_names,
+                "A branch created in the local source repository after install "
+                "must be listed without requiring a restart",
+            )

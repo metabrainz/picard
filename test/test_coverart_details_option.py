@@ -1,20 +1,40 @@
-# -*- coding: utf-8 -*-
+# Picard, the next-generation MusicBrainz tagger
+#
+# Copyright (C) 2025 Khoa Nguyen
+# Copyright (C) 2025-2026 Philipp Wolfer
+# Copyright (C) 2026 Bryan Roessler
+# Copyright (C) 2026 Laurent Monin
+#
+# This program is free software; you can redistribute it and/or
+# modify it under the terms of the GNU General Public License
+# as published by the Free Software Foundation; either version 2
+# of the License, or (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
-from __future__ import annotations
 
-from collections.abc import (
-    Iterable,
-    Iterator,
-)
-from dataclasses import dataclass
+from collections.abc import Iterator
 
 from PyQt6 import QtWidgets
+
+from test.ui.coverartbox_fakes import (
+    DummyButton,
+    DummyImage,
+    DummyLabel,
+    lines_to_text,
+)
 
 from picard.config import (
     Option,
     get_config,
 )
-from picard.i18n import setup_gettext
+from picard.i18n import setup_i18n
 
 import pytest
 
@@ -24,23 +44,7 @@ from picard.ui.coverartbox import CoverArtBox
 @pytest.fixture(autouse=True)
 def i18n_c_locale() -> None:
     # Ensure deterministic number formatting
-    setup_gettext(None, 'C')
-
-
-@dataclass
-class DummyImage:
-    types_text: str
-    datalength: int
-    width: int | None = None
-    height: int | None = None
-    mimetype: str | None = None
-
-    def types_as_string(self) -> str:
-        return self.types_text
-
-
-def lines_to_text(lines: Iterable[str]) -> str:
-    return "\n".join(lines)
+    setup_i18n(None, 'C')
 
 
 class _DummyThumb:
@@ -50,6 +54,7 @@ class _DummyThumb:
         self.current_pixmap_key: int | None = None
         self._visible: bool = True
         self._tooltip: str = ""
+        self.marked_for_removal: bool = False
 
     def setVisible(self, visible: bool) -> None:  # noqa: N802
         self._visible = visible
@@ -64,47 +69,20 @@ class _DummyThumb:
         return self._tooltip
 
 
-class _DummyLabel:
-    def __init__(self) -> None:
-        self._text: str = ""
-        self._visible: bool = True
-
-    def setText(self, text: str) -> None:  # noqa: N802
-        self._text = text
-
-    def text(self) -> str:
-        return self._text
-
-    def setVisible(self, visible: bool) -> None:  # noqa: N802
-        self._visible = visible
-
-    def isVisible(self) -> bool:  # noqa: N802
-        return self._visible
-
-
-class _DummyButton:
-    def __init__(self) -> None:
-        self._visible: bool = False
-
-    def setVisible(self, visible: bool) -> None:  # noqa: N802
-        self._visible = visible
-
-    def isVisible(self) -> bool:  # noqa: N802
-        return self._visible
-
-
 class CoverArtBoxLite:
     def __init__(self) -> None:
         self.item = None
-        self.cover_art_label = _DummyLabel()
-        self.cover_art_info_label = _DummyLabel()
-        self.orig_cover_art_label = _DummyLabel()
-        self.orig_cover_art_info_label = _DummyLabel()
-        self.show_details_button = _DummyButton()
+        self._removal_predicted = False
+        self.cover_art_label = DummyLabel()
+        self.cover_art_info_label = DummyLabel()
+        self.orig_cover_art_label = DummyLabel()
+        self.orig_cover_art_info_label = DummyLabel()
+        self.show_details_button = DummyButton()
         self.cover_art = _DummyThumb()
         self.orig_cover_art = _DummyThumb()
         # Bind helpers from real implementation
         self._first_image_info_lines = CoverArtBox._first_image_info_lines  # type: ignore[assignment]
+        self._format_info_text = CoverArtBox._format_info_text  # type: ignore[assignment]
 
     def isHidden(self) -> bool:  # noqa: N802
         return False
@@ -124,11 +102,11 @@ def test_option_default() -> None:
     assert opt.default is False
 
 
-@pytest.mark.skip(reason="This test fails if ran in parallel")
-def test_options_page_load_and_save() -> None:
-    from picard.ui.options.cover import CoverOptionsPage
+def test_options_page_load_and_save(patch_tagger_instance) -> None:
+    patch_tagger_instance('picard.ui.options')
+    from picard.ui.options.interface_cover_art_box import InterfaceCoverArtBoxOptionsPage
 
-    page = CoverOptionsPage()
+    page = InterfaceCoverArtBoxOptionsPage()
     page.load()
     config = get_config()
     # Default is False
@@ -223,14 +201,17 @@ def _set_details_config(
     config.setting['show_cover_art_details_mimetype'] = mime_on
 
 
-@pytest.mark.skip(reason="This test fails if ran in parallel")
-def test_options_page_children_enable_disable_and_save(_restore_cover_details_options: None) -> None:
-    from picard.ui.options.cover import CoverOptionsPage
+def test_options_page_children_enable_disable_and_save(
+    patch_tagger_instance,
+    _restore_cover_details_options: None,
+) -> None:
+    patch_tagger_instance('picard.ui.options')
+    from picard.ui.options.interface_cover_art_box import InterfaceCoverArtBoxOptionsPage
 
     # Ensure parent starts unchecked for this test
     get_config().setting['show_cover_art_details'] = False
 
-    page = CoverOptionsPage()
+    page = InterfaceCoverArtBoxOptionsPage()
     page.load()
     # Initially parent unchecked, children should be disabled (greyed out)
     assert page.ui.cb_show_cover_art_details.isChecked() is False

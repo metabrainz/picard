@@ -1,10 +1,8 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
 # Copyright (C) 2006 Lukáš Lalinský
-# Copyright (C) 2019-2021, 2025 Philipp Wolfer
-# Copyright (C) 2021, 2023-2024 Laurent Monin
+# Copyright (C) 2019-2021, 2025-2026 Philipp Wolfer
+# Copyright (C) 2021, 2023-2026 Laurent Monin
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -17,19 +15,21 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
+
+from typing import ClassVar
 
 from picard.config import get_config
 from picard.extension_points.options_pages import register_options_page
 from picard.formats.wav import WAVFile
 from picard.i18n import N_
 
-from picard.ui.forms.ui_options_tags_compatibility_wave import (
-    Ui_TagsCompatibilityOptionsPage,
+from picard.ui.forms.ui_options_tags_compatibility_wave import Ui_TagsCompatibilityOptionsPage
+from picard.ui.options import (
+    OptionsPage,
+    PageOptionConfigs,
 )
-from picard.ui.options import OptionsPage
 
 
 class TagsCompatibilityWaveOptionsPage(OptionsPage):
@@ -40,11 +40,11 @@ class TagsCompatibilityWaveOptionsPage(OptionsPage):
     ACTIVE = True
     HELP_URL = "/config/options_tags_compatibility_wave.html"
 
-    OPTIONS = (
-        ('write_wave_riff_info', ['write_wave_riff_info']),
-        ('remove_wave_riff_info', ['remove_wave_riff_info']),
-        ('wave_riff_info_encoding', ['wave_riff_info_enc_cp1252', 'wave_riff_info_enc_utf8']),
-    )
+    OPTIONS: ClassVar[PageOptionConfigs] = {
+        'write_wave_riff_info': {'widgets': ['write_wave_riff_info']},
+        'remove_wave_riff_info': {'widgets': ['remove_wave_riff_info']},
+        'wave_riff_info_encoding': {'widgets': ['wave_riff_info_enc_cp1252', 'wave_riff_info_enc_utf8']},
+    }
 
     def __init__(self, parent=None):
         super().__init__(parent=parent)

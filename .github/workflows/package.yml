@@ -22,8 +22,13 @@ on:
     - 'win.version-info.txt.in'
   pull_request:
     paths: *path-list
+  workflow_dispatch:
 
 permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
 
 jobs:
   package-macos:
@@ -58,6 +63,10 @@ jobs:
         pattern: picard-*.whl
         path: dist/
         merge-multiple: true
+    - uses: actions/download-artifact@v8
+      with:
+        pattern: picard-sdist
+        path: dist/
     - name: Prepare distributions
       run: |
         ls -l dist/
@@ -75,8 +84,8 @@ jobs:
     permissions:
       contents: write
     steps:
-    - uses: actions/checkout@v6
-    - uses: actions/setup-python@v6
+    - uses: actions/checkout@v7
+    - uses: actions/setup-python@v7
       with:
         python-version: '3.14'
     - uses: actions/download-artifact@v8
@@ -119,7 +128,7 @@ jobs:
         echo -e "*Please refer to the [download page](https://picard.musicbrainz.org/downloads/) for official download locations.*\n" > changes-$PICARD_VERSION.md
         ./scripts/tools/changelog-for-version.py $PICARD_VERSION >> changes-$PICARD_VERSION.md
     - name: Create release
-      uses: softprops/action-gh-release@v2
+      uses: softprops/action-gh-release@v3
       with:
         name: MusicBrainz Picard ${{ steps.changelog.outputs.version }}
         body_path: changes-${{ steps.changelog.outputs.version }}.md

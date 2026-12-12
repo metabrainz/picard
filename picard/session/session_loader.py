@@ -1,8 +1,9 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
+# Copyright (C) 2025 Khoa Nguyen
+# Copyright (C) 2025 Laurent Monin
 # Copyright (C) 2025 The MusicBrainz Team
+# Copyright (C) 2025-2026 Philipp Wolfer
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -15,8 +16,8 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
+
 
 """Session loading functionality.
 
@@ -24,13 +25,12 @@ This module handles loading and restoring Picard sessions from files,
 breaking down the complex loading logic into focused, manageable components.
 """
 
-from __future__ import annotations
-
 from contextlib import suppress
 from dataclasses import dataclass
 import gzip
 from pathlib import Path
 from typing import (
+    TYPE_CHECKING,
     Any,
     Protocol,
 )
@@ -42,9 +42,13 @@ from PyQt6 import QtCore
 from picard.album import Album
 from picard.album_requests import TaskType
 from picard.config import get_config
-from picard.const.defaults import EXCLUDED_OVERRIDE_TAGS
+from picard.const.defaults import (
+    EXCLUDED_OVERRIDE_TAGS,
+    INTERNAL_TAG_PREFIX,
+)
 from picard.i18n import gettext as _
 from picard.metadata import Metadata
+from picard.services import services
 from picard.session.constants import (
     RESTORABLE_CONFIG_KEYS,
     SessionConstants,
@@ -55,6 +59,12 @@ from picard.session.session_data import (
     GroupedItems,
 )
 from picard.session.track_mover import TrackMover
+from picard.workspace import workspace
+from picard.workspace_events import workspace_events
+
+
+if TYPE_CHECKING:
+    from picard.tagger import Tagger
 
 
 class ProgressReporter(Protocol):
@@ -102,7 +112,7 @@ class TaggerProgressReporter:
             return _("Loading files and albums ({files} files)…").format(files=(d or {}).get('files', 0))
 
         def msg_finalize(details_unused: dict[str, Any] | None) -> str:
-            pending = getattr(self._tagger.webservice, 'num_pending_web_requests', 0)
+            pending = getattr(services().webservice, 'num_pending_web_requests', 0)
             if pending:
                 return _("Waiting on network ({requests} requests)…").format(requests=pending)
             return _("Finalizing…")
@@ -113,6 +123,7 @@ class TaggerProgressReporter:
             'preload_cache': msg_preload,
             'load_items': msg_load_items,
             'finalize': msg_finalize,
+            'restored': _("Session restored"),
         }
 
         entry = dispatch.get(stage)
@@ -164,7 +175,7 @@ class ConfigurationManager:
         """
         tagger.clear_session()
         if get_config().setting['session_safe_restore']:
-            tagger._restoring_session = True
+            workspace().restoring_session = True
 
     def restore_options(self, options: dict[str, Any]) -> None:
         """Restore core configuration options from the session payload.
@@ -479,8 +490,7 @@ class AlbumManager:
         if not album:
             album = Album(album_id)
             self._tagger.albums[album_id] = album
-            if hasattr(self._tagger, 'album_added'):
-                self._tagger.album_added.emit(album)
+            workspace_events().album_added.emit(album)
 
         album.loaded = False
         album.metadata.clear()
@@ -539,9 +549,9 @@ class OverrideApplicator:
                 if not tr:
                     continue
                 for tag, values in tags.items():
-                    if tag in EXCLUDED_OVERRIDE_TAGS:
+                    if tag in EXCLUDED_OVERRIDE_TAGS or tag.startswith(INTERNAL_TAG_PREFIX):
                         continue
-                    tr.metadata[tag] = MetadataHandler.as_list(values)
+                    MetadataHandler.set_tag_or_delete(tr.metadata, tag, values)
                 tr.update()
 
         album.run_when_loaded(run)
@@ -549,16 +559,18 @@ class OverrideApplicator:
     def _apply_album_overrides(self, album: Album, overrides: dict[str, list[Any]]) -> None:
         def run() -> None:
             for tag, values in overrides.items():
-                album.metadata[tag] = MetadataHandler.as_list(values)
+                if tag in EXCLUDED_OVERRIDE_TAGS or tag.startswith(INTERNAL_TAG_PREFIX):
+                    continue
+                MetadataHandler.set_tag_or_delete(album.metadata, tag, values)
             album.update(update_tracks=False)
 
         album.run_when_loaded(run)
 
 
-class SessionLoader:
+class SessionLoader(QtCore.QObject):
     """Orchestrate loading and restoring Picard sessions."""
 
-    def __init__(self, tagger: Any) -> None:
+    def __init__(self, tagger: 'Tagger') -> None:
         """Initialize the session loader.
 
         Parameters
@@ -566,6 +578,7 @@ class SessionLoader:
         tagger : Any
             The Picard tagger instance.
         """
+        super().__init__(tagger)
         self.tagger = tagger
         self._progress: ProgressReporter = TaggerProgressReporter(tagger)
         self._file_reader = SessionFileReader()
@@ -744,11 +757,10 @@ class SessionLoader:
         This method checks if all file loads and web requests are finished
         before unsetting the session restoring flag.
         """
-        if not get_config().setting['session_safe_restore']:
-            return
-
-        if self.tagger._pending_files_count == 0 and not self.tagger.webservice.num_pending_web_requests:
-            self.tagger._restoring_session = False
+        wks = workspace()
+        if wks.pending_files_count == 0 and not services().webservice.num_pending_web_requests:
+            wks.restoring_session = False
+            self._progress.emit('restored')
         else:
             QtCore.QTimer.singleShot(SessionConstants.DEFAULT_RETRY_DELAY_MS, self._unset_restoring_flag_when_idle)
 

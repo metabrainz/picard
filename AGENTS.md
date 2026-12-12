@@ -28,11 +28,14 @@
 def background_task():
     self.label.setText("Done")  # CRASH!
 
+
 # ✅ Use signals or run_task callback
 from picard.util.thread import run_task
 
+
 def callback(result):
     self.label.setText(result)  # Safe - runs in main thread
+
 
 run_task(heavy_operation, callback=callback)
 ```
@@ -47,10 +50,28 @@ metadata['artist'] = 'New Artist'
 file.metadata_updated.emit()
 ```
 
+### Metadata Access
+```python
+# Metadata is always stored internally as a list of strings.
+
+# ❌ Don't use get() + split on MULTI_VALUED_JOINER to get individual values
+values = metadata.get('artist', '').split(MULTI_VALUED_JOINER)
+
+# ✅ Use getall() to get individual values as a list
+values = metadata.getall('artist')  # Returns: ['Artist 1', 'Artist 2']
+
+# ✅ Use get() or [] only for display (returns joined string)
+display = metadata['artist']  # Returns: 'Artist 1; Artist 2'
+
+# ✅ Set multiple values by passing a list (don't join them)
+metadata['artist'] = ['Artist 1', 'Artist 2']
+```
+
 ### Configuration Access
 ```python
 # ✅ Always use config.setting
 from picard import config
+
 value = config.setting['option_name']
 
 # ❌ Don't access internal structures directly
@@ -72,7 +93,9 @@ result = slow_network_call()  # UI freezes!
 # ❌ Don't use inline imports (unless breaking circular dependencies)
 def my_function():
     from picard.some_module import something
+
     return something()
+
 
 # ❌ Don't put multiple imports on one line
 from picard.plugin3.validator import generate_uuid, validate_manifest_dict
@@ -114,10 +137,12 @@ license_url = "https://www.gnu.org/licenses/gpl-2.0.html"
 ```python
 from picard.plugin3.api import PluginApi
 
+
 def enable(api: PluginApi):
     """Called when plugin is enabled."""
     api.plugin_config.register_option("my_option", "default")
     api.register_track_metadata_processor(process_metadata)
+
 
 def process_metadata(api, album, metadata, track, release):
     metadata['custom'] = api.plugin_config['my_option']
@@ -126,23 +151,23 @@ def process_metadata(api, album, metadata, track, release):
 ### Plugin Management CLI
 ```bash
 # List installed plugins
-picard-plugins list
+picard-cli plugins list
 
 # Install plugin from registry
-picard-plugins install plugin-name
+picard-cli plugins install plugin-name
 
 # Install from URL or local path
-picard-plugins install https://github.com/user/plugin.git
-picard-plugins install /path/to/plugin
+picard-cli plugins install https://github.com/user/plugin.git
+picard-cli plugins install /path/to/plugin
 
 # Update plugins
-picard-plugins update plugin-name
+picard-cli plugins update plugin-name
 
 # Remove plugin
-picard-plugins remove plugin-name
+picard-cli plugins remove plugin-name
 
 # Search registry
-picard-plugins search keyword
+picard-cli plugins search keyword
 ```
 
 **Key Files:**
@@ -200,6 +225,9 @@ When making code changes:
 4. **Run `ruff check` to catch issues** - fix any linting errors before committing
 5. **Never commit editor or agent-specific files** - Do not `git add` files from AI tool directories (`.kiro/`, `.cursor/`, `.aider*`, etc.) or any files not part of the project. Review `git diff --cached` before committing to verify only intended files are staged. When in doubt, ask the user before committing.
 6. **Don't push to remote** - without explicit user approval
+7. **Never use `git commit --no-verify`** - pre-commit hooks run `ruff format` and `ruff check` automatically; skipping them leads to CI failures. If using fixup/rebase workflows, always run `ruff format` and `ruff check` manually before the final push.
+8. **Run `ty check` on modified files** - verify no new type errors are introduced (pre-existing errors in the codebase can be ignored).
+9. **`gh pr edit` may fail with a GraphQL Projects deprecation error** - use `gh api repos/OWNER/REPO/pulls/NUMBER -X PATCH -F "body=@file.md"` as a workaround to update PR descriptions.
 
 ### Contributing
 1. **Create ticket first:** <https://tickets.metabrainz.org/projects/PICARD>
@@ -207,8 +235,9 @@ When making code changes:
 3. Make changes
 4. Run pre-commit checks (above)
 5. **PR title must start with:** `PICARD-XXXX:` (ticket number)
-6. **Don't auto-create tickets/PRs** - let humans handle this
-7. **Don't push to remote** - without explicit user approval
+6. **Use the PR template** - fill in `.github/PULL_REQUEST_TEMPLATE.md` (Summary, Problem, Solution, AI Usage, Action sections)
+7. **Don't auto-create tickets/PRs** - let humans handle this
+8. **Don't push to remote** - without explicit user approval
 
 ---
 
@@ -219,6 +248,59 @@ When making code changes:
 - **Linter:** Ruff
 - **Type hints:** Recommended for new code (existing code has limited coverage)
 - **Naming:** `PascalCase` classes, `snake_case` functions, `UPPER_SNAKE` constants
+
+### Membership Tests and Control Flow
+```python
+# Use a set literal (not a tuple/list) for membership tests against a fixed
+# set of constants. Python optimizes `in {...}`. See the ruff "literal-membership" rule.
+
+# ❌ Tuple/list literal for membership test
+if state in (State.CHANGED, State.NORMAL):
+    ...
+assert suffix in ('.pyc', '.pyo')
+
+# ✅ Set literal
+if state in {State.CHANGED, State.NORMAL}:
+    ...
+assert suffix in {'.pyc', '.pyo'}
+
+
+# Prefer a single membership test over chained equality checks.
+
+# ❌ Multiple equality checks
+if name == 'performer' or name == 'comment':
+    ...
+
+# ✅ Single membership test
+if name in {'performer', 'comment'}:
+    ...
+
+
+# Collapse a nested `else:` + `if` into a single `elif` to reduce indentation.
+# See the ruff "collapsible-else-if" rule.
+
+# ❌ Nested if inside else
+if a:
+    do_x()
+else:
+    if b:
+        do_y()
+    else:
+        do_z()
+
+# ✅ elif
+if a:
+    do_x()
+elif b:
+    do_y()
+else:
+    do_z()
+```
+
+The preview ruff rules can be checked with:
+```bash
+uv run ruff check --preview --select literal-membership,collapsible-else-if
+```
 
 ### Internationalization (i18n)
 ```python
@@ -236,6 +318,7 @@ TITLE = N_("Options")  # Translated at usage: _(TITLE)
 # Plugin translations (Plugin v3)
 from picard.plugin3.api import t_
 
+
 class ManifestTranslations:
     NAME = t_("manifest.name", "My Plugin")
     DESC = t_("manifest.description", "Plugin description")
@@ -246,6 +329,47 @@ class ManifestTranslations:
 - Regenerate: `python setup.py regen_pot_file`
 - Translations managed via [Weblate](https://translations.metabrainz.org/projects/picard/)
 - See `po/README.md` for details
+
+#### Gotcha: `picard/const/` uses a separate gettext domain
+
+Picard has **five** gettext domains (see `picard/i18n/gettext.py`), not one.
+Strings are extracted per source location, and each domain must be looked up
+with its **own** translation function at runtime:
+
+| Where the string is defined | `N_()`-marked into | Translate at runtime with |
+|---|---|---|
+| Anywhere **except** `picard/const/` | `po/picard.pot` (`main`) | `gettext()` / `_()` |
+| `picard/const/` (e.g. `tags.py`, `scripts.py`, `cover_processing.py`, `languages.py`, `locales.py`, `defaults.py`) | `po/constants/` (`constants`) | `gettext_constants()` |
+| `picard/const/countries.py` (`RELEASE_COUNTRIES`) | `po/countries/` (`countries`) | `gettext_countries()` |
+| `picard/const/language_names.py` (`LANGUAGE_NAMES`) | `po/languages/` (`languages`) | `gettext_languages()` |
+| `picard/const/attributes.py` (`MB_ATTRIBUTES`) | `po/attributes/` (`attributes`) | `pgettext_attributes()` / `gettext_attributes()` |
+
+`setup.py` deliberately excludes `const` from the main pot and extracts it
+into `po/constants/constants.pot`. So a `const/`-sourced string translated
+with the plain `_()` is looked up in the **wrong** domain, silently misses,
+and renders in English even though a translation exists.
+
+```python
+from picard.i18n import gettext as _
+from picard.i18n import gettext_constants
+
+# TagVar.longdesc / shortdesc, SCRIPTS[...], CoverResizeMode.title,
+# DEFAULT_SCRIPT_NAME, ... all originate in picard/const/
+
+# ❌ Wrong domain — always English, even in fr/de/... UI
+title = _(tagvar.shortdesc)
+name = _(DEFAULT_SCRIPT_NAME)  # or storing the raw N_() string
+
+# ✅ Constants domain
+title = gettext_constants(tagvar.shortdesc)
+name = gettext_constants(DEFAULT_SCRIPT_NAME)
+```
+
+Rule of thumb: **if the string's `N_()` lives in `picard/const/`, translate it
+with `gettext_constants()`** (or the countries/languages/attributes helper). This bug is
+easy to reintroduce — it has recurred across PRs #3453 and #3457 (PICARD-3448).
+When touching translated `const/` strings, verify the msgid resolves against
+`po/constants/*.po` (or `po/countries/`, `po/languages/`, `po/attributes/`).
 
 ### Qt UI Files
 ```bash
@@ -262,6 +386,7 @@ python setup.py build_ui
 ```python
 from PyQt6.QtCore import pyqtSignal
 
+
 class MyWidget(QWidget):
     # Define signals
     value_changed = pyqtSignal(str)
@@ -270,6 +395,25 @@ class MyWidget(QWidget):
     def some_action(self):
         # Emit signals
         self.value_changed.emit("new value")
+```
+
+Use the `QSignalBlocker` context manager to suppress signals temporarily,
+rather than manual `blockSignals(True)`/`blockSignals(False)` calls. It is
+exception-safe (signals are always unblocked, even if an exception is raised)
+and more concise.
+
+```python
+from PyQt6.QtCore import QSignalBlocker
+
+
+# ❌ Manual, not exception-safe
+widget.blockSignals(True)
+widget.setChecked(True)
+widget.blockSignals(False)
+
+# ✅ Context manager
+with QSignalBlocker(widget):
+    widget.setChecked(True)
 ```
 
 ### Readability
@@ -328,6 +472,7 @@ class MyWidget(QWidget):
 ```python
 from picard.script import script_function
 
+
 @script_function
 def func_myfunction(parser, arg1, arg2='default'):
     """$myfunction(arg1,arg2) - Description"""
@@ -344,8 +489,10 @@ def func_myfunction(parser, arg1, arg2='default'):
 ```python
 from picard.extension_points.metadata import register_track_metadata_processor
 
+
 def my_processor(album, metadata, track, release):
     metadata['custom'] = 'value'
+
 
 register_track_metadata_processor(my_processor)
 ```
@@ -356,28 +503,21 @@ register_track_metadata_processor(my_processor)
 
 ## Testing
 
-```bash
-# All tests
-pytest test/
+How to run the suite and how to write tests — the two coexisting test styles, the
+`subtest_cases` decorator for table-driven tests, and the shared `qapp` fixture for
+Qt widgets — is documented in [test/README.md](test/README.md). That document is the
+source of truth; follow it rather than relying on a copy here.
 
-# Specific file
-pytest test/test_metadata.py
+Points worth repeating because they are easy to get wrong:
 
-# With coverage
-pytest --cov=picard test/
-```
-
-### Test Structure
-```python
-from test.picardtestcase import PicardTestCase
-
-class TestMyFeature(PicardTestCase):
-    def setUp(self):
-        super().setUp()
-
-    def test_something(self):
-        self.assertEqual(expected, actual)
-```
+- Match the test style of the file you are editing. Do not convert a
+  `PicardTestCase` class to plain pytest (or the reverse) as a side effect of an
+  unrelated change.
+- `@pytest.mark.parametrize` does not work on `PicardTestCase` subclasses; the test
+  errors with a missing-argument `TypeError`. Use the `subtest_cases` decorator (or
+  `self.subTest()`) there.
+- Never create a local `QApplication`/`QCoreApplication`; it crashes under
+  `pytest-randomly` ordering.
 
 ---
 
@@ -394,6 +534,7 @@ picard --debug-opts=option1,option2
 ```python
 # In code
 from picard import log
+
 log.debug('Debug: %s', value)
 log.error('Error', exc_info=True)
 ```

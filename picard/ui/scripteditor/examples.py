@@ -1,10 +1,8 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
 # Copyright (C) 2021-2023 Bob Swift
-# Copyright (C) 2021-2025 Laurent Monin
-# Copyright (C) 2021-2024 Philipp Wolfer
+# Copyright (C) 2021-2025 Philipp Wolfer
+# Copyright (C) 2021-2026 Laurent Monin
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -17,11 +15,14 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
+
+from html import escape
 import os.path
 import random
+
+from PyQt6.QtCore import QSignalBlocker
 
 from picard.config import get_config
 from picard.file import File
@@ -143,6 +144,22 @@ class ScriptEditorExamples:
         """
         return self.example_list
 
+    def get_examples_tooltip(self, max_examples=3, width=500):
+        """Get a rich-text tooltip string showing example output filenames.
+
+        Args:
+            max_examples (int): Maximum number of examples to include.
+            width (int): Tooltip width in pixels.
+
+        Returns:
+            str: Tooltip text with bold header and escaped filenames, or empty string.
+        """
+        lines = [escape(after) for _before, after in self.example_list[:max_examples] if after]
+        if lines:
+            rows = "".join("<tr><td>" + line + "</td></tr>" for line in lines)
+            return f'<table width="{width}"><tr><td><b>' + _("Examples:") + "</b></td></tr>" + rows + "</table>"
+        return ""
+
     @staticmethod
     def synchronize_selected_example_lines(current_row, source, target):
         """Sets the current row in the target to match the current row in the source.
@@ -154,9 +171,8 @@ class ScriptEditorExamples:
         """
         if source.currentRow() != current_row:
             current_row = source.currentRow()
-            target.blockSignals(True)
-            target.setCurrentRow(current_row)
-            target.blockSignals(False)
+            with QSignalBlocker(target):
+                target.setCurrentRow(current_row)
 
     @classmethod
     def get_notes_text(cls):

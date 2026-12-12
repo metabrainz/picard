@@ -1,12 +1,10 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
 # Copyright (C) 2004 Robert Kaye
 # Copyright (C) 2006-2009, 2011-2014, 2017 Lukáš Lalinský
 # Copyright (C) 2008 Gary van der Merwe
 # Copyright (C) 2008 amckinle
-# Copyright (C) 2008-2010, 2014-2015, 2018-2025 Philipp Wolfer
+# Copyright (C) 2008-2010, 2014-2015, 2018-2026 Philipp Wolfer
 # Copyright (C) 2009 Carlin Mangar
 # Copyright (C) 2010 Andrew Barnert
 # Copyright (C) 2011-2014 Michael Wiencek
@@ -16,19 +14,21 @@
 # Copyright (C) 2013 Ionuț Ciocîrlan
 # Copyright (C) 2013 brainz34
 # Copyright (C) 2013-2014, 2017 Sophist-UK
-# Copyright (C) 2013-2015, 2017-2024 Laurent Monin
+# Copyright (C) 2013-2015, 2017-2026 Laurent Monin
 # Copyright (C) 2016 Rahul Raturi
 # Copyright (C) 2016 Simon Legner
 # Copyright (C) 2016 Suhas
 # Copyright (C) 2016-2018 Sambhav Kothari
 # Copyright (C) 2017-2018 Vishal Choudhary
 # Copyright (C) 2018 virusMac
-# Copyright (C) 2018, 2022-2023, 2025 Bob Swift
+# Copyright (C) 2018, 2022-2023, 2025-2026 Bob Swift
 # Copyright (C) 2019 Joel Lintunen
 # Copyright (C) 2020 Julius Michaelis
 # Copyright (C) 2020-2021 Gabriel Ferreira
 # Copyright (C) 2022 Kamil
 # Copyright (C) 2022 skelly37
+# Copyright (C) 2025 Khoa Nguyen
+# Copyright (C) 2026 leo60228
 # Copyright (C) 2026 metaisfacil
 #
 # This program is free software; you can redistribute it and/or
@@ -42,17 +42,12 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
 import argparse
 from collections import namedtuple
 import contextlib
-from dataclasses import (
-    dataclass,
-    field,
-)
 from functools import partial
 from hashlib import blake2b
 from io import StringIO
@@ -60,11 +55,11 @@ import logging
 import os
 from pathlib import Path
 import platform
-import re
 import shutil
 import signal
 import sys
 import time
+from typing import ClassVar
 from urllib.parse import urlparse
 from uuid import uuid4
 
@@ -82,29 +77,27 @@ from picard import (
     PICARD_FANCY_VERSION_STR,
     PICARD_ORG_NAME,
     acoustid,
-    config as _cfg,
     log,
+    mblogin,
+    oauth_redirect,
 )
 from picard.acoustid.manager import AcoustIDManager
 from picard.album import (
     Album,
-    NatAlbum,
-    run_album_post_removal_processors,
 )
 from picard.audit import setup_audit
 from picard.browser.filelookup import FileLookup
 from picard.browser.server import BrowserIntegration
+from picard.cli import get_subcommands_help
 from picard.cluster import (
     Cluster,
-    ClusterList,
-    UnclusteredFiles,
 )
 from picard.collection import load_user_collections
 from picard.config import (
     get_config,
     setup_config,
 )
-from picard.config_upgrade import upgrade_config
+from picard.config_upgrade import run_config_upgrades
 from picard.const import (
     BROWSER_INTEGRATION_LOCALHOST,
     USER_DIR,
@@ -114,30 +107,34 @@ from picard.const.appdirs import (
     sessions_folder,
 )
 from picard.const.sys import (
-    FROZEN_TEMP_PATH,
-    IS_FROZEN,
     IS_HAIKU,
     IS_MACOS,
     IS_WIN,
 )
-from picard.coverart.image import DataHash
 from picard.debug_opts import DebugOpt
 from picard.disc import (
+    ConflictingDiscTags,
     Disc,
-    dbpoweramplog,
-    eaclog,
-    scsitoc,
-    whipperlog,
+    DiscTagsError,
+    NoDiscTags,
+    toc_string_from_tags,
 )
+from picard.disc.presentation import set_disc_presentation_sink
+from picard.extension_points.event_hooks import register_file_post_save_processor
+from picard.external_services.metabrainz import metabrainz_oauth_manager
 from picard.file import File
 from picard.formats import DEFAULT_FORMATS
 from picard.formats.registry import FormatRegistry
 from picard.i18n import (
     N_,
+    get_default_localedir,
     gettext as _,
-    setup_gettext,
+    setup_i18n,
 )
+from picard.i18n.qt import Translators
+from picard.isrcsubmit import ISRCSubmitManager
 from picard.options import init_options
+from picard.plugin3.validator import Interface
 
 
 try:
@@ -156,43 +153,54 @@ except ImportError:
     PluginCLI = None
     PluginManager = None
 
-from picard.releasegroup import ReleaseGroup
+from picard.notification import (
+    notifier,
+    set_notifier_sink,
+)
 from picard.remotecommands import RemoteCommands
 from picard.session.constants import SessionConstants
 from picard.session.session_manager import (
-    export_session as _export_session,
     load_session_from_path,
     save_session_to_path,
 )
 from picard.track import (
-    NonAlbumTrack,
     Track,
 )
 from picard.util import (
     check_io_encoding,
     cli,
-    encode_filename,
-    is_hidden,
-    iter_files_from_objects,
-    mbid_validate,
-    normpath,
     periodictouch,
     pipe,
-    process_events_iter,
     system_supports_long_paths,
     thread,
+    unset_env_vars,
     versions,
     webbrowser2,
 )
+from picard.util.cdrom import get_configured_lookup_device
 from picard.util.checkupdate import UpdateCheckManager
+from picard.util.datahash import DataHash
+from picard.util.qt import (
+    install_qt_message_handler,
+)
 from picard.util.readthedocs import ReadTheDocs
-from picard.util.toc import (
-    parse_toc_itunes_cddb,
+from picard.view_presentation import set_view_presentation_sink
+from picard.view_sync import set_view_sync_sink
+from picard.view_updates import (
+    set_view_updates_sink,
 )
 from picard.webservice import WebService
 from picard.webservice.api_helpers import (
     AcoustIdAPIHelper,
     MBAPIHelper,
+)
+from picard.workspace import (
+    Workspace,
+    WorkspaceHost,
+    set_workspace_provider,
+)
+from picard.workspace_events import (
+    workspace_events,
 )
 
 import picard.resources  # noqa: F401 # pylint: disable=unused-import
@@ -207,6 +215,8 @@ from picard.ui.searchdialog.artist import ArtistSearchDialog
 from picard.ui.searchdialog.track import TrackSearchDialog
 from picard.ui.util import (
     FileDialog,
+    busy_cursor_start,
+    busy_cursor_stop,
     show_session_not_found_dialog,
 )
 
@@ -223,21 +233,30 @@ _orig_shutil_copystat = shutil.copystat
 shutil.copystat = _patched_shutil_copystat
 
 
-class Tagger(QtWidgets.QApplication):
+class Tagger(WorkspaceHost, QtWidgets.QApplication):
     tagger_stats_changed = QtCore.pyqtSignal()
     listen_port_changed = QtCore.pyqtSignal(int)
     cluster_added = QtCore.pyqtSignal(Cluster)
     cluster_removed = QtCore.pyqtSignal(Cluster)
     album_added = QtCore.pyqtSignal(Album)
     album_removed = QtCore.pyqtSignal(Album)
+    file_loaded = QtCore.pyqtSignal(File)
     _qt_translators_updated = QtCore.pyqtSignal()
 
-    __instance = None
+    # The interface plugins are loaded for (see picard.plugin3.interfaces)
+    interface = Interface.QT_GUI
+
+    __instance: 'Tagger'
 
     def __init__(self, cmdline_args, localedir, autoupdate, pipe_handler=None):
         self._bootstrap()
-        super().__init__(sys.argv)
+        # On macOS the LANG environment variable set to a full country locale causes UI issues
+        # if set when QApplication is being initialized, see PICARD-2509 and PICARD-3411.
+        # As on macOS we read the locale using system libraries later on, unset LANG here.
+        with unset_env_vars(*(('LANG',) if IS_MACOS else ())):
+            super().__init__(sys.argv)
         self.__class__.__instance = self
+        self._setup_app_icon()
         self._init_properties_from_args_or_env(cmdline_args)
         init_options()
         setup_config(app=self, filename=self._config_file)
@@ -256,21 +275,25 @@ class Tagger(QtWidgets.QApplication):
         theme.setup(self)
         check_io_encoding()
 
+        # Must be before config upgrade because upgrade dialogs need to be translated.
         self._init_gettext(config, localedir)
 
-        upgrade_config(config)
+        run_config_upgrades(config)
 
         self._qt_translators = Translators(self)
 
+        self._init_workspace_events()
         self._init_webservice()
         self._init_readthedocs()
         self._init_format_registry()
         self._init_fingerprinting()
         self._init_plugins()
         self._init_browser_integration()
-        self._init_tagger_entities()
+        self._init_entities()
 
         self._init_ui(config)
+
+        register_file_post_save_processor(self._workspace.remove_album_if_complete)
 
     def _bootstrap(self):
         """Bootstraping"""
@@ -278,6 +301,21 @@ class Tagger(QtWidgets.QApplication):
         # shutdown.
         self.exit_cleanup = []
         self.stopping = False
+
+    def _setup_app_icon(self):
+        icon = QtGui.QIcon()
+        if IS_MACOS:
+            sizes = (16, 32, 128, 256, 512)
+            icon_name = 'macos_icon'
+        else:
+            sizes = (16, 24, 32, 48, 128, 256, 512)
+            icon_name = PICARD_APP_ID
+        for size in sizes:
+            icon.addFile(
+                f":/images/{size}x{size}/{icon_name}.png",
+                QtCore.QSize(size, size),
+            )
+        self.setWindowIcon(icon)
 
     def _init_properties_from_args_or_env(self, cmdline_args):
         """Initialize properties from command line arguments or environment"""
@@ -292,12 +330,22 @@ class Tagger(QtWidgets.QApplication):
 
     def _init_logging(self, config):
         """Initialize logging & audit"""
-        log.set_verbosity(logging.DEBUG if self._debug else config.setting['log_verbosity'])
-
-        setup_audit(self._audit)
-
+        # Enabling any debug option implies debug-level logging, otherwise its
+        # log.debug() output would be silently discarded at the default
+        # verbosity. This mirrors the CLI behaviour (see picard/cli/_bootstrap.py).
         if self._debug_opts:
             DebugOpt.from_string(self._debug_opts)
+        debug = self._debug or DebugOpt.any_enabled()
+        log.set_verbosity(logging.DEBUG if debug else config.setting['log_verbosity'])
+
+        # Route Qt's own log messages through Picard's logging as soon as the
+        # log is configured, so Qt diagnostics emitted during the rest of
+        # startup are captured. Also drops the known-benign Qt-internal
+        # warnings (e.g. the spurious QSslSocket "device not open" read warning
+        # on HTTP/2 error replies).
+        install_qt_message_handler()
+
+        setup_audit(self._audit)
 
     def _init_threads(self):
         """Initialize threads"""
@@ -372,22 +420,29 @@ class Tagger(QtWidgets.QApplication):
 
         # log interesting environment variables
         log.debug("Qt Env.: %s", " ".join("%s=%r" % (k, v) for k, v in os.environ.items() if k.startswith('QT_')))
+        desktop_env_vars = (
+            'XDG_CURRENT_DESKTOP',
+            'XDG_SESSION_DESKTOP',
+            'XDG_SESSION_TYPE',
+            'DESKTOP_SESSION',
+            'KDE_FULL_SESSION',
+        )
+        log.debug(
+            "Desktop Env.: %s",
+            " ".join("%s=%r" % (k, os.environ[k]) for k in desktop_env_vars if k in os.environ),
+        )
 
     def _init_gettext(self, config, localedir):
         """Initialize gettext"""
         if not localedir:
-            # Unfortunately we cannot use importlib.resources to access the data
-            # files, as gettext expects a path to a directory for localedir.
-            basedir = FROZEN_TEMP_PATH if IS_FROZEN else os.path.dirname(__file__)
-            localedir = os.path.join(basedir, 'locale')
-        # Must be before config upgrade because upgrade dialogs need to be translated.
-        setup_gettext(localedir, config.setting['ui_language'], log.debug)
+            localedir = get_default_localedir()
+        setup_i18n(localedir, config.setting['ui_language'], log.debug)
 
     def _init_webservice(self):
         """Initialize web service/API"""
         self.webservice = WebService()
         self.register_cleanup(self.webservice.stop)
-        self.webservice.pending_requests_changed.connect(self.tagger_stats_changed)
+        self.webservice.pending_requests_changed.connect(workspace_events().tagger_stats_changed)
         self.mb_api = MBAPIHelper(self.webservice)
         load_user_collections()
 
@@ -400,10 +455,11 @@ class Tagger(QtWidgets.QApplication):
     def _init_fingerprinting(self):
         """Initialize fingerprinting"""
         acoustid_api = AcoustIdAPIHelper(self.webservice)
-        self._acoustid = acoustid.AcoustIDClient(acoustid_api)
-        self._acoustid.init()
-        self.register_cleanup(self._acoustid.done)
-        self.acoustidmanager = AcoustIDManager(acoustid_api)
+        self.acoustid_client = acoustid.AcoustIDClient(acoustid_api)
+        self.acoustid_client.init()
+        self.register_cleanup(self.acoustid_client.done)
+        self.acoustid_manager = AcoustIDManager(acoustid_api)
+        self.isrc_submit_manager = ISRCSubmitManager(self.mb_api)
 
     def _init_plugins(self):
         """Initialize and load plugins"""
@@ -444,28 +500,79 @@ class Tagger(QtWidgets.QApplication):
         self.browser_integration = BrowserIntegration()
         self.register_cleanup(self.browser_integration.stop)
         self.browser_integration.listen_port_changed.connect(self.on_listen_port_changed)
+        # Receives the redirect of a login when the browser integration does not run.
+        self._mb_login_receiver = oauth_redirect.LoginRedirectReceiver()
+        self.register_cleanup(self._mb_login_receiver.stop)
 
     def _init_readthedocs(self):
         """Initialize the ReadTheDocs information"""
         ReadTheDocs.initialize(self.webservice)
 
-    def _init_tagger_entities(self):
+    def _init_entities(self):
         """Initialize tagger objects/entities"""
-        self._pending_files_count = 0
-        self.files = {}
-        self.clusters = ClusterList()
-        self.albums = {}
-        self.release_groups = {}
-        self.mbid_redirects = {}
-        self.unclustered_files = UnclusteredFiles()
-        self.nats = None
-        # When True, we are restoring a session; skip auto-matching by MBIDs
-        self._restoring_session = False
+        # The entity registries and batch-save/restore bookkeeping now live on
+        # a Workspace. Tagger subclasses WorkspaceHost, which exposes each field
+        # as a delegating property, so existing self.tagger.<field> access is
+        # unchanged. The Workspace is also installed as the process-wide
+        # workspace provider so core code reaching the working set via
+        # workspace() sees the same object. See picard.workspace.
+        self._workspace = Workspace()
+        set_workspace_provider(self._workspace)
+
+    def _init_workspace_events(self):
+        """Forward the shared WorkspaceEvents signals onto Tagger's own signals.
+
+        The working-set-changed signals (album_added/removed,
+        cluster_added/removed, file_loaded, tagger_stats_changed) live on the
+        process-wide WorkspaceEvents facade; core emitters and GUI connectors
+        use workspace_events() directly.
+
+        Tagger keeps declaring the same signals and re-emits each facade signal
+        on its own, as a BACKWARD-COMPATIBILITY surface: plugins reach the
+        application object via PluginApi.tagger and may connect to
+        ``tagger.album_added`` / ``tagger.file_loaded`` etc. Forwarding
+        facade -> Tagger keeps those connections working even though nothing
+        emits on the Tagger signals directly anymore. (Headless has no Tagger,
+        so this forwarding simply does not exist there.)
+        """
+        events = workspace_events()
+        # Re-emit facade signals on the matching Tagger signal for plugin
+        # backward compatibility (see docstring).
+        #
+        # The facade signals carry ``object`` (PyQt_PyObject) to stay free of
+        # core-entity imports, while the Tagger signals are typed
+        # (Album/Cluster/File, i.e. QObject*). A direct signal -> signal
+        # connect is rejected by Qt as "Incompatible sender/receiver arguments"
+        # because those C++ signatures differ, so we forward through Python
+        # slots that re-emit on the typed Tagger signal instead.
+        events.album_added.connect(lambda obj: self.album_added.emit(obj))
+        events.album_removed.connect(lambda obj: self.album_removed.emit(obj))
+        events.cluster_added.connect(lambda obj: self.cluster_added.emit(obj))
+        events.cluster_removed.connect(lambda obj: self.cluster_removed.emit(obj))
+        events.file_loaded.connect(lambda obj: self.file_loaded.emit(obj))
+        events.tagger_stats_changed.connect(self.tagger_stats_changed)
 
     def _init_ui(self, config):
         """Initialize User Interface / Main Window"""
         self.enable_menu_icons(config.setting['show_menu_icons'])
         self.window = MainWindow(disable_player=self._no_player)
+        # Route core status/progress/action notifications to the main window.
+        # In headless mode no sink is installed and the facade only logs.
+        set_notifier_sink(self.window)
+        # Route core view-update suspensions (e.g. batch file moves) to the
+        # main window. In headless mode no sink is installed and they no-op.
+        set_view_updates_sink(self.window)
+        # Route core view-refresh requests (metadata box / cover-art box after
+        # load/edit) to the main window. In headless mode they no-op.
+        set_view_sync_sink(self.window)
+        # Route core presentation actions (bring the window to front for an
+        # externally triggered load) to this application object. In headless
+        # mode no sink is installed and they no-op.
+        set_view_presentation_sink(self)
+        # Route CD/disc lookup result presentation (the release picker dialog +
+        # the lookup busy cursor) to the main window. In headless mode no sink
+        # is installed and the single unambiguous match is auto-loaded.
+        set_disc_presentation_sink(self.window)
 
         # On macOS temporary files get deleted after 3 days not being accessed.
         # Touch these files regularly to keep them alive if Picard
@@ -539,7 +646,7 @@ class Tagger(QtWidgets.QApplication):
                                 or self.thread_pool.activeThreadCount() > original_main_thread_count
                                 or self.save_thread_pool.activeThreadCount() > original_save_thread_count
                                 or self.webservice.num_pending_web_requests
-                                or self._acoustid._running
+                                or self.acoustid_client.is_fingerprinting
                             ):
                                 continue
                             break
@@ -570,40 +677,6 @@ class Tagger(QtWidgets.QApplication):
         RemoteCommands.parse_commands_to_queue(commands)
         self.start_process_commands()
 
-    def iter_album_files(self):
-        for album in self.albums.values():
-            yield from album.iterfiles()
-
-    def iter_all_files(self):
-        yield from self.unclustered_files.files
-        yield from self.iter_album_files()
-        yield from self.clusters.iterfiles()
-
-    # ==============================
-    # Session export / import
-    # ==============================
-    def export_session(self) -> dict:
-        # Expose config on self for session helpers
-        self.config = _cfg
-        return _export_session(self)
-
-    def import_session(self, data: dict) -> None:
-        # This method expects a file path usually; keep a convenience for future extensions
-        raise NotImplementedError
-
-    def clear_session(self) -> None:
-        """Remove all files, clusters and albums from current UI state."""
-        with self.window.ignore_selection_changes:
-            # Remove all albums (includes NAT)
-            for album in list(self.albums.values()):
-                self.remove_album(album)
-            # Remove all left-pane clusters
-            for cluster in list(self.clusters):
-                self.remove_cluster(cluster)
-            # Remove all unclustered files
-            if self.unclustered_files.files:
-                self.remove_files(list(self.unclustered_files.files))
-
     def _init_remote_commands(self):
         self.commands = RemoteCommands.commands()
 
@@ -618,96 +691,26 @@ class Tagger(QtWidgets.QApplication):
             f()
 
     def on_listen_port_changed(self, port):
-        self.webservice.oauth_manager.redirect_uri = self._mb_login_redirect_uri()
         self.listen_port_changed.emit(port)
 
-    def _mb_login_dialog(self, parent):
-        if not parent:
-            parent = self.window
-        dialog = QtWidgets.QInputDialog(parent)
-        dialog.setWindowModality(QtCore.Qt.WindowModality.WindowModal)
-        dialog.setWindowTitle(_("MusicBrainz Account"))
-        dialog.setLabelText(_("Authorization code:"))
-        status = dialog.exec()
-        if status == QtWidgets.QDialog.DialogCode.Accepted:
-            return dialog.textValue()
-        else:
-            return None
-
-    def _mb_login_redirect_uri(self):
-        if self.browser_integration and self.browser_integration.is_running:
-            return f'http://{BROWSER_INTEGRATION_LOCALHOST}:{self.browser_integration.port}/auth'
-        else:
-            # If browser integration is disabled or not running on the standard
-            # port use out-of-band flow (with manual copying of the token).
-            return None
-
     def mb_login(self, callback, parent=None):
-        oauth_manager = self.webservice.oauth_manager
-        scopes = 'profile tag rating collection submit_isrc submit_barcode'
-        authorization_url = oauth_manager.get_authorization_url(
-            scopes, partial(self.on_mb_authorization_finished, callback)
-        )
-        webbrowser2.open(authorization_url)
-        if oauth_manager.is_oob:
-            authorization_code = self._mb_login_dialog(parent)
-            if authorization_code is not None:
-                self.webservice.oauth_manager.exchange_authorization_code(
-                    authorization_code, scopes, partial(self.on_mb_authorization_finished, callback)
-                )
-            else:
-                callback(False, None)
-
-    def on_mb_authorization_finished(self, callback, successful=False, error_msg=None):
-        if successful:
-            self.webservice.oauth_manager.fetch_username(partial(self.on_mb_login_finished, callback))
+        # The login itself is in picard.mblogin; here the browser is opened. Its
+        # redirect is received by the browser integration if it runs, else by a
+        # receiver listening only for the time of the login: MusicBrainz no
+        # longer accepts the out-of-band flow, where a code was shown to copy.
+        if self.browser_integration and self.browser_integration.is_running:
+            redirect_uri = f'http://{BROWSER_INTEGRATION_LOCALHOST}:{self.browser_integration.port}/auth'
         else:
-            callback(False, error_msg)
-
-    def on_mb_login_finished(self, callback, successful, error_msg):
-        if successful:
-            load_user_collections()
-        callback(successful, error_msg)
+            receiver = self._mb_login_receiver
+            redirect_uri = receiver.redirect_uri if receiver.start() else None
+            if redirect_uri is None:
+                callback(False, _("No free port to receive the authorization from the browser"))
+                return
+        authorization_url = mblogin.start_login(callback, redirect_uri)
+        webbrowser2.open(authorization_url)
 
     def mb_logout(self, callback):
-        self.webservice.oauth_manager.revoke_tokens(partial(self.on_mb_logout_finished, callback))
-
-    def on_mb_logout_finished(self, callback, successful, error_msg):
-        if successful:
-            load_user_collections()
-        callback(successful, error_msg)
-
-    def move_files_to_album(self, files, albumid=None, album=None):
-        """Move `files` to tracks on album `albumid`."""
-        if album is None:
-            album = self.load_album(albumid)
-        album.match_files(files)
-
-    def move_file_to_album(self, file, albumid):
-        """Move `file` to a track on album `albumid`."""
-        self.move_files_to_album([file], albumid)
-
-    def move_file_to_track(self, file, albumid, recordingid):
-        """Move `file` to recording `recordingid` on album `albumid`."""
-        album = self.load_album(albumid)
-        file.match_recordingid = recordingid
-        album.match_files([file])
-
-    def create_nats(self):
-        if self.nats is None:
-            self.nats = NatAlbum()
-            self.albums['NATS'] = self.nats
-            self.album_added.emit(self.nats)
-            self.nats.ui_item.setExpanded(True)
-        return self.nats
-
-    def move_file_to_nat(self, file, recordingid, node=None):
-        self.create_nats()
-        file.move(self.nats.unmatched_files)
-        nat = self.load_nat(recordingid, node=node)
-        nat.run_when_loaded(partial(file.move, nat))
-        if nat.loaded:
-            self.nats.update()
+        mblogin.logout(callback)
 
     def quit(self):
         self.exit()
@@ -728,9 +731,15 @@ class Tagger(QtWidgets.QApplication):
                     save_session_to_path(self, path)
 
         log.debug("Picard stopping")
-        self.run_cleanup()
-        DataHash.remove_all_files()
+        with DebugOpt.TIMINGS.timing("run_cleanup"):
+            self.run_cleanup()
+        with DebugOpt.TIMINGS.timing("DataHash.remove_all_files"):
+            DataHash.remove_all_files()
         QtCore.QCoreApplication.processEvents()
+        if sys.stdout:
+            sys.stdout.flush()
+        if sys.stderr:
+            sys.stderr.flush()
 
     def _run_init(self):
         config = get_config()
@@ -822,9 +831,16 @@ class Tagger(QtWidgets.QApplication):
         else:
             self.browser_integration.stop()
 
+    _BATCH_TIME_BUDGET = 0.050  # 50ms per batch (~20 yields/sec)
+    _callback_queue: ClassVar[list] = []
+    _callback_timer_running: bool = False
+
     def event(self, event):
         if isinstance(event, thread.ProxyToMainEvent):
-            event.run()
+            self._callback_queue.append(event)
+            if not self._callback_timer_running:
+                self._callback_timer_running = True
+                QtCore.QTimer.singleShot(0, self._process_callback_batch)
         elif event.type() == QtCore.QEvent.Type.FileOpen:
             file = event.file()
             self.add_paths([file])
@@ -836,185 +852,18 @@ class Tagger(QtWidgets.QApplication):
             return 1
         return super().event(event)
 
-    def _file_loaded(self, file, target=None, remove_file=False, unmatched_files=None):
-        config = get_config()
-        self._pending_files_count -= 1
-        if self._pending_files_count == 0:
-            self.window.suspend_while_loading_exit()
-
-        if remove_file:
-            file.remove()
-            return
-
-        if file is None:
-            return
-
-        if file.has_error():
-            self.unclustered_files.add_file(file)
-            return
-
-        file_moved = False
-        if not config.setting['ignore_file_mbids'] and not getattr(self, '_restoring_session', False):
-            recordingid = file.metadata.getall('musicbrainz_recordingid')
-            recordingid = recordingid[0] if recordingid else ''
-            is_valid_recordingid = mbid_validate(recordingid)
-
-            albumid = file.metadata.getall('musicbrainz_albumid')
-            albumid = albumid[0] if albumid else ''
-            is_valid_albumid = mbid_validate(albumid)
-
-            if is_valid_albumid and is_valid_recordingid:
-                log.debug("%r has release (%s) and recording (%s) MBIDs, moving to track…", file, albumid, recordingid)
-                self.move_file_to_track(file, albumid, recordingid)
-                file_moved = True
-            elif is_valid_albumid:
-                log.debug("%r has only release MBID (%s), moving to album…", file, albumid)
-                self.move_file_to_album(file, albumid)
-                file_moved = True
-            elif is_valid_recordingid:
-                log.debug("%r has only recording MBID (%s), moving to non-album track…", file, recordingid)
-                self.move_file_to_nat(file, recordingid)
-                file_moved = True
-
-        if not file_moved:
-            target = self.move_file(file, target)
-            if target and target != self.unclustered_files:
-                file_moved = True
-
-        if not file_moved and unmatched_files is not None:
-            unmatched_files.append(file)
-
-        # fallback on analyze if nothing else worked
-        if (
-            not file_moved
-            and not getattr(self, '_restoring_session', False)
-            and config.setting['analyze_new_files']
-            and file.can_analyze
-        ):
-            log.debug("Trying to analyze %r …", file)
-            self.analyze([file])
-
-        # Auto cluster newly added files if they are not explicitly moved elsewhere
-        if self._pending_files_count == 0 and unmatched_files and config.setting['cluster_new_files']:
-            self.cluster(unmatched_files)
-
-    def move_file(self, file, target):
-        """Moves a file to target, if possible
-
-        Returns the actual target the files has been moved to or None
-        """
-        if isinstance(target, Album):
-            # During restore place into album's unmatched bucket without matching
-            if getattr(self, '_restoring_session', False):
-                file.move(target.unmatched_files)
-            else:
-                self.move_files_to_album([file], album=target)
+    def _process_callback_batch(self) -> None:
+        """Process queued callbacks until the time budget is exhausted, then yield."""
+        deadline = time.perf_counter() + self._BATCH_TIME_BUDGET
+        count = 0
+        while self._callback_queue and time.perf_counter() < deadline:
+            self._callback_queue.pop(0).run()
+            count += 1
+        log.debug_if(DebugOpt.TIMINGS, "Callback batch: %d items, %d queued", count, len(self._callback_queue))
+        if self._callback_queue:
+            QtCore.QTimer.singleShot(0, self._process_callback_batch)
         else:
-            if isinstance(target, File) and target.parent_item:
-                target = target.parent_item
-            if not file.move(target):
-                # Ensure a file always has a parent so it shows up in UI
-                if not file.parent_item:
-                    target = self.unclustered_files
-                    file.move(target)
-                # Unsupported target, do not move the file
-                else:
-                    target = None
-        return target
-
-    def move_files(self, files, target, move_to_multi_tracks=True):
-        if target is None:
-            log.debug("Aborting move since target is invalid")
-            return
-        with self.window.suspend_while_loading, self.window.metadata_box.ignore_updates:
-            if isinstance(target, Cluster):
-                for file in process_events_iter(files):
-                    file.move(target)
-            elif isinstance(target, Track):
-                album = target.album
-                for file in process_events_iter(files):
-                    file.move(target)
-                    if move_to_multi_tracks:  # Assign next file to following track
-                        target = album.get_next_track(target) or album.unmatched_files
-            elif isinstance(target, File):
-                for file in process_events_iter(files):
-                    file.move(target.parent_item)
-            elif isinstance(target, Album):
-                self.move_files_to_album(files, album=target)
-            elif isinstance(target, ClusterList):
-                self.cluster(files)
-
-    def add_files(self, filenames, target=None):
-        """Add files to the tagger."""
-        ignoreregex = None
-        config = get_config()
-        pattern = config.setting['ignore_regex']
-        if pattern:
-            try:
-                ignoreregex = re.compile(pattern)
-            except re.error as e:
-                log.error("Failed evaluating regular expression for ignore_regex: %s", e)
-        ignore_hidden = config.setting["ignore_hidden_files"]
-        new_files = []
-        for filename in filenames:
-            filename = normpath(filename)
-            if ignore_hidden and is_hidden(filename):
-                log.debug("File ignored (hidden): %r", filename)
-                continue
-            # Ignore .smbdelete* files which Applie iOS SMB creates by renaming a file when it cannot delete it
-            if os.path.basename(filename).startswith(".smbdelete"):
-                log.debug("File ignored (.smbdelete): %r", filename)
-                continue
-            if ignoreregex is not None and ignoreregex.search(filename):
-                log.info("File ignored (matching %r): %r", pattern, filename)
-                continue
-            if filename not in self.files:
-                file = self.format_registry.open(filename)
-                if file:
-                    self.files[filename] = file
-                    new_files.append(file)
-                QtCore.QCoreApplication.processEvents()
-        if new_files:
-            log.debug("Adding files %r", new_files)
-            new_files.sort(key=lambda x: x.filename)
-            self.window.suspend_while_loading_enter()
-            self._pending_files_count += len(new_files)
-            unmatched_files = []
-            for i, file in enumerate(new_files):
-                file.load(partial(self._file_loaded, target=target, unmatched_files=unmatched_files))
-                # Calling processEvents helps processing the _file_loaded
-                # callbacks in between, which keeps the UI more responsive.
-                # Avoid calling it to often to not slow down the loading to much
-                # Using an uneven number to have the unclustered file counter
-                # not look stuck in certain digits.
-                if i % 17 == 0:
-                    QtCore.QCoreApplication.processEvents()
-
-    @staticmethod
-    def _scan_paths_recursive(paths, recursive, ignore_hidden):
-        local_paths = list(paths)
-        while local_paths:
-            current_path = normpath(local_paths.pop(0))
-            try:
-                if os.path.isdir(current_path):
-                    for entry in os.scandir(current_path):
-                        if ignore_hidden and is_hidden(entry.path):
-                            continue
-                        if recursive and entry.is_dir():
-                            local_paths.append(entry.path)
-                        else:
-                            yield entry.path
-                else:
-                    yield current_path
-            except OSError as err:
-                log.warning(err)
-
-    def add_paths(self, paths, target=None):
-        config = get_config()
-        files = self._scan_paths_recursive(
-            paths, config.setting['recursively_add_files'], config.setting["ignore_hidden_files"]
-        )
-        self.add_files(files, target=target)
+            self._callback_timer_running = False
 
     def get_file_lookup(self):
         """Return a FileLookup object."""
@@ -1036,11 +885,19 @@ class Tagger(QtWidgets.QApplication):
         lookup = self.get_file_lookup()
         config = get_config()
         if config.setting["builtin_search"] and not force_browser:
-            if not lookup.mbid_lookup(text, search['entity'], mbid_matched_callback=mbid_matched_callback):
+            # mbid_lookup dispatches an async load only when the text is a
+            # known MBID/URL (it returns True in that case). Flash only then;
+            # the fallback below opens a modal dialog, which is its own
+            # immediate feedback and needs no cursor flash.
+            if lookup.mbid_lookup(text, search['entity'], mbid_matched_callback=mbid_matched_callback):
+                notifier().flash_busy()
+            else:
                 dialog = search['dialog'](self.window)
                 dialog.search(text)
                 dialog.exec()
         else:
+            # Opens the browser / dispatches an entity search asynchronously.
+            notifier().flash_busy()
             lookup.search_entity(
                 search['entity'], text, adv, mbid_matched_callback=mbid_matched_callback, force_browser=force_browser
             )
@@ -1048,13 +905,16 @@ class Tagger(QtWidgets.QApplication):
     def collection_lookup(self):
         """Lookup the users collections on the MusicBrainz website."""
         lookup = self.get_file_lookup()
-        config = get_config()
-        lookup.collection_lookup(config.persist['oauth_username'])
+        # Result appears asynchronously; acknowledge the action immediately.
+        notifier().flash_busy()
+        lookup.collection_lookup(metabrainz_oauth_manager().username)
 
     def browser_lookup(self, item):
         """Lookup the object's metadata on the MusicBrainz website."""
         lookup = self.get_file_lookup()
-        metadata = item.metadata
+        # Result appears asynchronously (browser opens / network lookup);
+        # acknowledge the action immediately.
+        notifier().flash_busy()
         # Only lookup via MB IDs if matched to a Track or Album;
         # otherwise ignore and search by metadata details
         is_track = isinstance(item, Track)
@@ -1066,195 +926,27 @@ class Tagger(QtWidgets.QApplication):
             elif is_album:
                 lookup.album_lookup(itemid)
         else:
-            lookup.tag_lookup(
-                metadata['albumartist'] if item.is_album_like else metadata['artist'],
-                metadata['album'],
-                metadata['title'],
-                metadata['tracknumber'],
-                '' if item.is_album_like else str(metadata.length),
-                item.filename if isinstance(item, File) else '',
-            )
+            lookup.tag_lookup_item(item)
 
-    def save(self, objects):
-        """Save the specified objects."""
-        for file in iter_files_from_objects(objects, save=True):
-            file.save()
-
-    def load_mbid(self, type, mbid):
-        self.bring_tagger_front()
-        if type == 'album':
-            self.load_album(mbid)
-        elif type == 'nat':
-            self.load_nat(mbid)
-        else:
-            log.warning("Unknown type to load: %s", type)
-
-    def load_album(self, album_id, discid=None):
-        album_id = self.mbid_redirects.get(album_id, album_id)
-        album = self.albums.get(album_id)
-        if album:
-            log.debug("Album %s already loaded.", album_id)
-            album.add_discid(discid)
-            return album
-        album = Album(album_id, discid=discid)
-        self.albums[album_id] = album
-        self.album_added.emit(album)
-        album.load()
-        return album
-
-    def load_nat(self, nat_id, node=None):
-        self.create_nats()
-        nat = self.get_nat_by_id(nat_id)
-        if nat:
-            log.debug("NAT %s already loaded.", nat_id)
-            return nat
-        nat = NonAlbumTrack(nat_id)
-        self.nats.tracks.append(nat)
-        self.nats.update(True)
-        if node:
-            nat._parse_recording(node)
-        else:
-            nat.load()
-        return nat
-
-    def get_nat_by_id(self, nat_id):
-        if self.nats is not None:
-            for nat in self.nats.tracks:
-                if nat.id == nat_id:
-                    return nat
-
-    def get_release_group_by_id(self, rg_id):
-        return self.release_groups.setdefault(rg_id, ReleaseGroup(rg_id))
-
-    def remove_files(self, files, from_parent=True):
-        """Remove files from the tagger."""
-        for file in files:
-            if file.filename in self.files:
-                file.clear_lookup_task()
-                self._acoustid.stop_analyze(file)
-                del self.files[file.filename]
-                file.remove(from_parent)
-        self.tagger_stats_changed.emit()
-
-    def remove_album(self, album):
-        """Remove the specified album."""
-        log.debug("Removing %r", album)
-        if album.id not in self.albums:
-            return
-        album.stop_loading()
-        album.cancel_tasks()
-        self.remove_files(list(album.iterfiles()))
-        del self.albums[album.id]
-        if album.release_group:
-            album.release_group.remove_album(album.id)
-        if album == self.nats:
-            self.nats = None
-        self.album_removed.emit(album)
-        run_album_post_removal_processors(album)
-        self.tagger_stats_changed.emit()
-
-    def remove_nat(self, track):
-        """Remove the specified non-album track."""
-        log.debug("Removing %r", track)
-        self.remove_files(list(track.iterfiles()))
-        if not self.nats:
-            return
-        self.nats.tracks.remove(track)
-        if not self.nats.tracks:
-            self.remove_album(self.nats)
-        else:
-            self.nats.update(True)
-
-    def remove_cluster(self, cluster):
-        """Remove the specified cluster."""
-        if not cluster.special:
-            log.debug("Removing %r", cluster)
-            files = list(cluster.files)
-            cluster.files = []
-            cluster.clear_lookup_task()
-            self.remove_files(files, from_parent=False)
-            self.clusters.remove(cluster)
-            self.cluster_removed.emit(cluster)
-
-    def remove(self, objects):
-        """Remove the specified objects."""
-        files = []
-        with self.window.ignore_selection_changes:
-            for obj in objects:
-                if isinstance(obj, File):
-                    files.append(obj)
-                elif isinstance(obj, NonAlbumTrack):
-                    self.remove_nat(obj)
-                elif isinstance(obj, Track):
-                    files.extend(obj.files)
-                elif isinstance(obj, Album):
-                    self.window.set_statusbar_message(
-                        N_("Removing album %(id)s: %(artist)s - %(album)s"),
-                        {'id': obj.id, 'artist': obj.metadata['albumartist'], 'album': obj.metadata['album']},
-                    )
-                    self.remove_album(obj)
-                elif isinstance(obj, UnclusteredFiles):
-                    files.extend(list(obj.files))
-                elif isinstance(obj, Cluster):
-                    self.remove_cluster(obj)
-            if files:
-                self.remove_files(files)
-
-    def trash_files(self, files):
-        with self.window.ignore_selection_changes:
-            files_removed = []
-            for file in files:
-                success, new_location = QtCore.QFile.moveToTrash(file.filename)
-                # If the old file still exists, consider this an error. Moving to
-                # trash without write permission on the file can fail on Linux with
-                # success still being set to True.
-                if success and not os.path.exists(file.filename):
-                    # While the file has not been fully removed, update the location
-                    # to the trash location. Removing the files completely will be done
-                    # afterwards.
-                    del self.files[file.filename]
-                    file.filename = new_location
-                    self.files[new_location] = file
-                    files_removed.append(file)
-                else:
-                    self.window.set_statusbar_message(
-                        _('Failed moving "%(filename)s" to trash'), {'filename': file.filename}
-                    )
-
-            if files_removed:
-                self.remove_files(files)
-            self.window.set_statusbar_message(_('Moved %(count)i files to trash'), {'count': len(files_removed)})
-
-    def _lookup_disc(self, disc, result=None, error=None):
-        self.restore_cursor()
-        if error is not None:
-            QtWidgets.QMessageBox.critical(
-                self.window, _("CD Lookup Error"), _("Error while reading CD:\n\n%s") % error
-            )
-        else:
-            disc.lookup()
+    def _disc_read_failed(self, error):
+        busy_cursor_stop()
+        QtWidgets.QMessageBox.critical(self.window, _("CD Lookup Error"), _("Error while reading CD:\n\n%s") % error)
 
     def lookup_cd(self, device=None):
         """Reads CD from the selected drive and tries to lookup the DiscID on MusicBrainz."""
         if not device:
-            config = get_config()
-            if device := config.setting['cd_lookup_device']:
-                device = device.split(',', 1)[0]
-            else:
-                # rely on python-discid auto detection
-                device = None
+            # None relies on python-discid auto detection
+            device = get_configured_lookup_device()
 
         self.run_lookup_cd(device)
 
     def run_lookup_cd(self, device):
         disc = Disc()
-        self.set_wait_cursor()
-        thread.run_task(
-            partial(disc.read, encode_filename(device)), partial(self._lookup_disc, disc), traceback=log.is_debug()
-        )
+        busy_cursor_start()
+        disc.read_and_lookup(partial(disc.read, device), on_error=self._disc_read_failed)
 
     def lookup_discid_from_logfile(self):
-        file_chooser = FileDialog(parent=self.window)
+        file_chooser = FileDialog(parent=self.window, history_key='cd_log_file')
         file_chooser.setFileMode(QtWidgets.QFileDialog.FileMode.ExistingFile)
         file_chooser.setNameFilters(
             [
@@ -1266,209 +958,46 @@ class Tagger(QtWidgets.QApplication):
             ]
         )
         if file_chooser.exec():
-            filepath = file_chooser.selectedFiles()[0]
+            filepath = Path(file_chooser.selectedFiles()[0])
             self.run_lookup_discid_from_logfile(filepath)
 
     def run_lookup_discid_from_logfile(self, filepath):
         disc = Disc()
-        self.set_wait_cursor()
-        thread.run_task(
-            partial(self._parse_disc_ripping_log, disc, filepath),
-            partial(self._lookup_disc, disc),
-            traceback=log.is_debug(),
-        )
-
-    def _parse_disc_ripping_log(self, disc, path):
-        log_readers = (
-            eaclog.toc_from_file,
-            whipperlog.toc_from_file,
-            dbpoweramplog.toc_from_file,
-            scsitoc.toc_from_file,
-        )
-        for reader in log_readers:
-            module_name = reader.__module__
-            try:
-                log.debug('Trying to parse "%s" with %s…', path, module_name)
-                toc = reader(path)
-                break
-            except Exception:
-                log.debug('Failed parsing ripping log "%s" with %s', path, module_name, exc_info=True)
-        else:
-            msg = N_('Failed parsing ripping log "%s"')
-            log.warning(msg, path)
-            raise Exception(_(msg) % path)
-        disc.put(toc)
+        busy_cursor_start()
+        disc.read_and_lookup(partial(disc.read_log, filepath), on_error=self._disc_read_failed)
 
     def lookup_discid_from_tags(self, files):
         """Perform a CD lookup using table of contents from tags (iTunes CDDB 1)."""
-        # Try to find TOC data in tags from all files
-        toc_data = None
-        toc_source = None
-
-        for file in files:
-            # Check for itunes_cddb_1 format
-            itunes_tag = file.metadata.get('itunes_cddb_1')
-            if itunes_tag:
-                toc_data = itunes_tag
-                toc_source = 'itunes_cddb_1'
-                break
-
-        if not toc_data:
-            msg = _('Disc information could not be found')
-            self.window.set_statusbar_message(msg)
-            QtWidgets.QMessageBox.warning(self.window, _('Lookup Error'), msg)
-            return
-
-        # Gather tag from all files that have it
-        tags = []
-        for file in files:
-            if toc_source == 'itunes_cddb_1':
-                tag = file.metadata.get('itunes_cddb_1')
-            if tag:
-                tags.append(tag)
-
-        # Abort if no files have the tag
-        if not tags:
-            msg = _('Disc information could not be found')
-            self.window.set_statusbar_message(msg)
-            QtWidgets.QMessageBox.warning(self.window, _('Lookup Error'), msg)
-            return
-
-        # Ensure all tags found are identical
-        unique_tags = set(tags)
-        if len(unique_tags) != 1:
-            msg = _('Selected files contain tags with conflicting disc information')
-            self.window.set_statusbar_message(msg)
-            QtWidgets.QMessageBox.warning(self.window, _('Lookup Error'), msg)
-            return
-
-        # Parse the TOC data using the appropriate parser
         try:
-            if toc_source == 'itunes_cddb_1':
-                num_tracks, leadout_lba, track_lbas = parse_toc_itunes_cddb(toc_data)
-
-            # Validate track count matches number of files
-            if len(files) != num_tracks:
-                raise ValueError(
-                    f"Number of tracks ({num_tracks}) does not match number of selected files ({len(files)})"
-                )
-
-        except Exception as e:
-            self.window.set_statusbar_message(_('Failed to parse disc information from tags: %s') % str(e))
+            toc_string = toc_string_from_tags(files)
+        except (NoDiscTags, ConflictingDiscTags) as e:
+            msg = str(e)
+            self.window.set_statusbar_message(msg)
+            QtWidgets.QMessageBox.warning(self.window, _('Lookup Error'), msg)
             return
-
-        # Reconstruct TOC in MusicBrainz format
-        # e.g. first_track last_track leadout_lba track_lba_1 track_lba_2 ...
-        toc_string = f"1+{num_tracks}+{leadout_lba}"
-        for offset in track_lbas:
-            toc_string += f"+{offset}"
+        except DiscTagsError as e:
+            self.window.set_statusbar_message(str(e))
+            return
 
         self.window.set_statusbar_message(N_('Looking up disc from tags…'))
-        self.set_wait_cursor()
+        busy_cursor_start()
 
         # Skip dialog if exactly one match, and match files to album
         disc = Disc()
         disc.lookup_by_toc(toc_string, skip_dialog=True, files_to_match=list(files))
 
-    @property
-    def use_acoustid(self):
-        config = get_config()
-        return config.setting['fingerprinting_system'] == 'acoustid'
-
-    def analyze(self, objs):
-        """Analyze the file(s)."""
-        if not self.use_acoustid:
-            return
-        for file in iter_files_from_objects(objs):
-            if file.can_analyze:
-                file.set_pending()
-                self._acoustid.analyze(file, partial(file._lookup_finished, File.LookupType.ACOUSTID))
-
-    def generate_fingerprints(self, objs):
-        """Generate the fingerprints without matching the files."""
-        if not self.use_acoustid:
-            return
-
-        def finished(file, result):
-            file.clear_pending()
-
-        for file in iter_files_from_objects(objs):
-            file.set_pending()
-            self._acoustid.fingerprint(file, partial(finished, file))
-
-    # =======================================================================
-    #  Metadata-based lookups
-    # =======================================================================
-
-    def autotag(self, objects):
-        for obj in objects:
-            if obj.can_autotag:
-                obj.lookup_metadata()
-
     # =======================================================================
     #  Clusters
     # =======================================================================
 
-    def cluster(self, objs, callback=None):
-        """Group files with similar metadata to 'clusters'."""
-        files = tuple(iter_files_from_objects(objs))
-        if log.is_debug():
-            limit = 5
-            count = len(files)
-            remain = max(0, count - limit)
-            log.debug(
-                "Clustering %d files: %r%s", count, files[:limit], f" and {remain} more files..." if remain else ""
-            )
-        thread.run_task(partial(self._do_clustering, files), partial(self._clustering_finished, callback))
-
-    def _do_clustering(self, files):
-        # The clustering algorithm should completely run in the thread,
-        # hence do not return the iterator.
-        return tuple(Cluster.cluster(files))
-
-    def _clustering_finished(self, callback, result=None, error=None):
-        if error:
-            log.error("Error while clustering: %r", error)
-            return
-
-        with self.window.suspend_while_loading:
-            for file_cluster in process_events_iter(result):
-                files = set(file_cluster.files)
-                if len(files) > 1:
-                    cluster = self.load_cluster(file_cluster.title, file_cluster.artist)
-                else:
-                    cluster = self.unclustered_files
-                cluster.add_files(files)
-
-        if callback:
-            callback()
-
-    def load_cluster(self, name, artist):
-        for cluster in self.clusters:
-            cm = cluster.metadata
-            if name == cm['album'] and artist == cm['albumartist']:
-                return cluster
-        cluster = Cluster(name, artist)
-        self.clusters.append(cluster)
-        self.cluster_added.emit(cluster)
-        return cluster
+    # Clustering (sync cluster_files + async cluster + the apply/finish steps)
+    # lives on the Workspace; Tagger inherits the cluster() delegator from
+    # WorkspaceHost. It is kept as a delegator because api.tagger.cluster(objs)
+    # is documented plugin API.
 
     # =======================================================================
     #  Utils
     # =======================================================================
-
-    def set_wait_cursor(self):
-        """Sets the waiting cursor."""
-        super().setOverrideCursor(QtGui.QCursor(QtCore.Qt.CursorShape.WaitCursor))
-
-    def restore_cursor(self):
-        """Restores the cursor set by ``set_wait_cursor``."""
-        super().restoreOverrideCursor()
-
-    def refresh(self, objs):
-        for obj in objs:
-            if obj.can_refresh:
-                obj.load(priority=True, refresh=True)
 
     def bring_tagger_front(self):
         self.window.setWindowState(
@@ -1477,9 +1006,18 @@ class Tagger(QtWidgets.QApplication):
         self.window.raise_()
         self.window.activateWindow()
 
-    @classmethod
-    def instance(cls):
-        return cls.__instance
+    def remove_with_selection(self, objects):
+        """Remove ``objects`` keeping the tree view's selection consistent.
+
+        Sink method for :mod:`picard.view_presentation`: the main panel suspends
+        its own selection-change handling around the removal and then fixes up
+        the current selection.
+        """
+        self.window.panel.remove(objects)
+
+    @staticmethod
+    def instance() -> 'Tagger':
+        return Tagger.__instance
 
     def signal(self, signum, frame):
         log.debug("signal %i received", signum)
@@ -1560,10 +1098,17 @@ def print_help_for_commands():
 
 
 def process_cmdline_args():
+    epilog = (
+        "If one of the filenames begins with a hyphen, use -- to separate the\n"
+        "options from the filenames.\n"
+        "If a new instance will not be spawned files/directories will be passed\n"
+        "to the existing instance\n"
+        "\n" + get_subcommands_help()
+    )
+
     parser = CmdlineArgsParser(
         formatter_class=argparse.RawDescriptionHelpFormatter,
-        epilog="""If one of the filenames begins with a hyphen, use -- to separate the options from the filenames.
-If a new instance will not be spawned files/directories will be passed to the existing instance""",
+        epilog=epilog,
     )
     # Qt default arguments. Parse them so Picard does not interpret the
     # arguments as file names to load.
@@ -1673,28 +1218,12 @@ def setup_pipe_handler(cmdline_args):
     return PipeStatus(handler=pipe_handler, is_remote=is_remote)
 
 
-def minimal_init(config_file=None):
-    """Minimal initialization for CLI commands without GUI.
-
-    Returns a QCoreApplication instance with config initialized.
-    """
-    QtCore.QCoreApplication.setApplicationName(PICARD_APP_NAME)
-    QtCore.QCoreApplication.setOrganizationName(PICARD_ORG_NAME)
-
-    app = QtCore.QCoreApplication(sys.argv)
-
-    init_options()
-    setup_config(app=app, filename=config_file)
-
-    return app
-
-
 def setup_application():
     """Setup QApplication"""
     # Some libs (ie. Phonon) require those to be set
     QtWidgets.QApplication.setApplicationName(PICARD_APP_NAME)
     QtWidgets.QApplication.setOrganizationName(PICARD_ORG_NAME)
-    QtWidgets.QApplication.setDesktopFileName(PICARD_APP_NAME)
+    QtWidgets.QApplication.setDesktopFileName(PICARD_APP_ID)
 
     # HighDpiScaleFactorRoundingPolicy is available since Qt 5.14. This is
     # required to support fractional scaling on Windows properly.
@@ -1719,122 +1248,15 @@ def setup_dbus():
         pass
 
 
-# Translator priority constants (higher = installed later = searched first)
-TRANSLATOR_PRIORITY_QT_BASE = 100  # Qt base translations (highest priority)
-TRANSLATOR_PRIORITY_PLUGIN = 0  # Plugin translations (lower priority)
-
-
-@dataclass(init=True, order=True, kw_only=True)
-class Translator:
-    sort_index: int = TRANSLATOR_PRIORITY_QT_BASE
-    installed: bool = field(default=False, compare=False)
-    instance: QtCore.QTranslator = field(default=None, compare=False)
-    comment: str = field(default='', compare=False)
-
-    def __str__(self):
-        if self.sort_index == TRANSLATOR_PRIORITY_QT_BASE:
-            prefix = "Picard"
-        elif self.sort_index == TRANSLATOR_PRIORITY_PLUGIN:
-            prefix = "plugin"
-        else:
-            prefix = "unknown"
-        return f"{prefix} {self.comment}"
-
-
-class Translators:
-    def __init__(self, tagger):
-        self.tagger = tagger
-        self.tagger._qt_translators_updated.connect(self.reinstall)
-        self._translators = []
-        self._changed = False
-        self.add_default_translators()
-
-    def add_default_translators(self):
-        translator = QtCore.QTranslator(self.tagger)
-        locale = QtCore.QLocale()
-        translation_path = QtCore.QLibraryInfo.path(QtCore.QLibraryInfo.LibraryPath.TranslationsPath)
-        log.debug("Looking for Qt locale %s in %s", locale.name(), translation_path)
-        if translator.load(locale, 'qtbase_', directory=translation_path):
-            t = Translator(sort_index=TRANSLATOR_PRIORITY_QT_BASE, instance=translator, comment='Qt Base')
-            self._translators.append(t)
-            self._changed = True
-        else:
-            log.debug("Qt locale %s not available", locale.name())
-
-    def add_translator(self, translator):
-        plugin_id = getattr(translator, 'plugin_id', '')
-        comment = plugin_id if plugin_id else repr(translator)
-        if translator.isEmpty():
-            # this shouldn't happen with plugins, but safer
-            log.debug("Not adding empty translator for %s", comment)
-            return
-        t = Translator(sort_index=TRANSLATOR_PRIORITY_PLUGIN, instance=translator, comment=comment)
-        self._translators.append(t)
-        self._changed = True
-
-    def remove_translator(self, translator):
-        for t in self._translators[:]:
-            if t.instance == translator:
-                if t.installed:
-                    log.debug("Remove translator: %s", t)
-                    self.tagger.removeTranslator(t.instance)
-                self._translators.remove(t)
-                self._changed = True
-                break
-
-    def reinstall(self):
-        if not self._changed:
-            return
-        self._changed = False
-
-        # Translations are searched for in the reverse order in which they were installed,
-        # so the most recently installed translation file is searched for translations first
-        # and the earliest translation file is searched last.
-        # The search stops as soon as a translation containing a matching string is found.
-
-        # First, remove installed translators
-        for t in self._translators:
-            if t.installed:
-                self.tagger.removeTranslator(t.instance)
-                t.installed = False
-
-        # Now install new ones (higher sort_index installed last, used first)
-        installed_count = 0
-        for t in sorted(self._translators):
-            t.installed = self.tagger.installTranslator(t.instance)
-            if t.installed:
-                installed_count += 1
-
-        log.debug("%d/%d Qt Translators installed", installed_count, len(self._translators))
-        installed_index = 0
-        last = installed_count - 1
-        prefix = "Qt Translator"
-        # Iterate in reverse order, since "the most recently installed translation file is searched for translations first"
-        for t in sorted(self._translators, reverse=True):
-            if not t.installed:
-                log.debug("%s: %s failed to install", prefix, t)
-                continue
-            if installed_count > 1 and installed_index == 0:
-                log.debug("%s: %s installed (searched first)", prefix, t)
-            elif installed_count > 1 and installed_index == last:
-                log.debug("%s: %s installed (searched last)", prefix, t)
-            else:
-                log.debug("%s: %s installed", prefix, t)
-            installed_index += 1
-
-
 def main(localedir=None, autoupdate=True):
-    log.enable_default_handlers()
-
     """Main entry point to the program"""
+    log.enable_default_handlers()
     setup_application()
-
     signal.signal(signal.SIGINT, signal.SIG_DFL)
 
     cmdline_args = process_cmdline_args()
 
     if cmdline_args.long_version:
-        _ = QtCore.QCoreApplication(sys.argv)
         print_message_and_exit(versions.as_string())
     if cmdline_args.version:
         print_message_and_exit(f"{PICARD_ORG_NAME} {PICARD_APP_NAME} {PICARD_FANCY_VERSION_STR}")

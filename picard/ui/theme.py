@@ -1,10 +1,10 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
-# Copyright (C) 2019-2022, 2024-2025 Philipp Wolfer
+# Copyright (C) 2019-2022, 2024-2026 Philipp Wolfer
 # Copyright (C) 2020-2021 Gabriel Ferreira
-# Copyright (C) 2021-2024 Laurent Monin
+# Copyright (C) 2021-2026 Laurent Monin
+# Copyright (C) 2025 Khoa Nguyen
+# Copyright (C) 2025 ripstream
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -17,11 +17,13 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
+from collections.abc import Callable
 from enum import Enum
+import os
+from typing import Literal
 
 from PyQt6 import (
     QtCore,
@@ -36,6 +38,8 @@ from picard.const.sys import (
     IS_MACOS,
     IS_WIN,
 )
+from picard.debug_opts import DebugOpt
+from picard.env import parse_bool_env
 
 from picard.ui.theme_detect import get_linux_dark_mode_strategies
 
@@ -43,15 +47,31 @@ from picard.ui.theme_detect import get_linux_dark_mode_strategies
 # DRY: Common dark background color
 DARK_BG_COLOR = QtGui.QColor(51, 51, 51)
 
+
+def _should_use_fusion_style() -> bool:
+    """Whether the Qt "Fusion" style should be applied.
+
+    Fusion is used on all platforms except macOS and Haiku, which keep their
+    native style. Setting the ``PICARD_FORCE_FUSION`` environment variable to a
+    truthy value forces Fusion everywhere (notably useful on macOS), setting
+    it to a falsy value explicitly opts-out of the Fusion style and uses
+    the system's default.
+    """
+    if 'PICARD_FORCE_FUSION' in os.environ:
+        return parse_bool_env('PICARD_FORCE_FUSION')
+    return not IS_MACOS and not IS_HAIKU
+
+
 # Centralized dark mode palette for Windows and Linux
 DARK_PALETTE_COLORS = {
     QtGui.QPalette.ColorRole.Window: DARK_BG_COLOR,
     QtGui.QPalette.ColorRole.WindowText: QtCore.Qt.GlobalColor.white,
     QtGui.QPalette.ColorRole.Base: QtGui.QColor(31, 31, 31),
-    QtGui.QPalette.ColorRole.AlternateBase: DARK_BG_COLOR,
+    QtGui.QPalette.ColorRole.AlternateBase: QtGui.QColor(38, 38, 38),
     QtGui.QPalette.ColorRole.ToolTipBase: DARK_BG_COLOR,
     QtGui.QPalette.ColorRole.ToolTipText: QtCore.Qt.GlobalColor.white,
     QtGui.QPalette.ColorRole.Text: QtCore.Qt.GlobalColor.white,
+    QtGui.QPalette.ColorRole.PlaceholderText: QtCore.Qt.GlobalColor.lightGray,
     QtGui.QPalette.ColorRole.Button: DARK_BG_COLOR,
     QtGui.QPalette.ColorRole.ButtonText: QtCore.Qt.GlobalColor.white,
     QtGui.QPalette.ColorRole.BrightText: QtCore.Qt.GlobalColor.red,
@@ -61,6 +81,28 @@ DARK_PALETTE_COLORS = {
     (QtGui.QPalette.ColorGroup.Disabled, QtGui.QPalette.ColorRole.Base): QtGui.QColor(60, 60, 60),
     (QtGui.QPalette.ColorGroup.Inactive, QtGui.QPalette.ColorRole.Highlight): DARK_BG_COLOR,
     (QtGui.QPalette.ColorGroup.Inactive, QtGui.QPalette.ColorRole.HighlightedText): QtCore.Qt.GlobalColor.white,
+}
+
+# Light palette colors matching Fusion's standard light appearance.
+# Used as a fallback when setColorScheme does not take effect (e.g., Linux
+# without QT_PLATFORM_THEME=gnome) and standardPalette() remains dark.
+LIGHT_BG_COLOR = QtGui.QColor(239, 239, 239)
+
+LIGHT_PALETTE_COLORS = {
+    QtGui.QPalette.ColorRole.Window: LIGHT_BG_COLOR,
+    QtGui.QPalette.ColorRole.WindowText: QtCore.Qt.GlobalColor.black,
+    QtGui.QPalette.ColorRole.Base: QtCore.Qt.GlobalColor.white,
+    QtGui.QPalette.ColorRole.AlternateBase: LIGHT_BG_COLOR,
+    QtGui.QPalette.ColorRole.ToolTipBase: QtGui.QColor(255, 255, 220),
+    QtGui.QPalette.ColorRole.ToolTipText: QtCore.Qt.GlobalColor.black,
+    QtGui.QPalette.ColorRole.Text: QtCore.Qt.GlobalColor.black,
+    QtGui.QPalette.ColorRole.PlaceholderText: QtCore.Qt.GlobalColor.lightGray,
+    QtGui.QPalette.ColorRole.Button: LIGHT_BG_COLOR,
+    QtGui.QPalette.ColorRole.ButtonText: QtCore.Qt.GlobalColor.black,
+    QtGui.QPalette.ColorRole.BrightText: QtCore.Qt.GlobalColor.red,
+    (QtGui.QPalette.ColorGroup.Disabled, QtGui.QPalette.ColorRole.Text): QtCore.Qt.GlobalColor.darkGray,
+    (QtGui.QPalette.ColorGroup.Disabled, QtGui.QPalette.ColorRole.ButtonText): QtCore.Qt.GlobalColor.darkGray,
+    (QtGui.QPalette.ColorGroup.Disabled, QtGui.QPalette.ColorRole.Base): LIGHT_BG_COLOR,
 }
 
 
@@ -94,6 +136,15 @@ class UiTheme(Enum):
     def _missing_(cls, value):
         return cls.DEFAULT
 
+    @classmethod
+    def from_color_scheme(cls, color_scheme: QtCore.Qt.ColorScheme) -> 'UiTheme':
+        """Convert a Qt ColorScheme to a UiTheme."""
+        return cls.DARK if color_scheme == QtCore.Qt.ColorScheme.Dark else cls.LIGHT
+
+    def to_color_scheme(self) -> QtCore.Qt.ColorScheme:
+        """Convert to a Qt ColorScheme."""
+        return QtCore.Qt.ColorScheme.Dark if self == UiTheme.DARK else QtCore.Qt.ColorScheme.Light
+
 
 def get_style_hints() -> QtGui.QStyleHints | None:
     """Get style hints from QGuiApplication, returning None if unavailable."""
@@ -123,7 +174,7 @@ else:
 class MacOverrideStyle(QtWidgets.QProxyStyle):
     """Override the default style to fix some platform specific issues"""
 
-    def styleHint(self, hint, option, widget, returnData):
+    def styleHint(self, hint, option=None, widget=None, returnData=None):
         # This is disabled on macOS, but prevents collapsing tree view items easily with
         # left arrow key. Enable this consistently on all platforms.
         # See https://tickets.metabrainz.org/browse/PICARD-2417
@@ -133,9 +184,9 @@ class MacOverrideStyle(QtWidgets.QProxyStyle):
         return super().styleHint(hint, option, widget, returnData)
 
 
-def apply_dark_palette_colors(palette):
-    """Apply dark palette colors to the given palette."""
-    for key, value in DARK_PALETTE_COLORS.items():
+def _apply_palette_colors(palette: QtGui.QPalette, colors: dict) -> None:
+    """Apply a set of color definitions to the given palette."""
+    for key, value in colors.items():
         if isinstance(key, tuple):
             group, role = key
             palette.setColor(group, role, value)
@@ -143,7 +194,17 @@ def apply_dark_palette_colors(palette):
             palette.setColor(key, value)
 
 
-def set_color_scheme(color_scheme):
+def apply_dark_palette_colors(palette: QtGui.QPalette) -> None:
+    """Apply dark palette colors to the given palette."""
+    _apply_palette_colors(palette, DARK_PALETTE_COLORS)
+
+
+def apply_light_palette_colors(palette: QtGui.QPalette) -> None:
+    """Apply light palette colors to the given palette."""
+    _apply_palette_colors(palette, LIGHT_PALETTE_COLORS)
+
+
+def set_color_scheme(color_scheme: QtCore.Qt.ColorScheme) -> None:
     """Set the color scheme using style hints if available.
 
     Args:
@@ -158,49 +219,114 @@ def set_color_scheme(color_scheme):
         style_hints.setColorScheme(color_scheme)
 
 
-def apply_dark_theme_to_palette(palette: QtGui.QPalette):
-    """Apply dark theme colors to the given palette using Qt's color scheme or manual fallback.
+def palette_is_dark(palette: QtGui.QPalette) -> bool:
+    """Determine if the given palette is dark based on its base color."""
+    base_color = palette.color(QtGui.QPalette.ColorGroup.Active, QtGui.QPalette.ColorRole.Base)
+    return base_color.lightness() < 128
 
-    This method tries to use Qt's built-in color scheme first, and falls back to
-    manually applying dark colors if style hints are unavailable.
+
+def apply_dark_theme_to_palette(palette: QtGui.QPalette) -> None:
+    """Apply dark theme colors to the given palette.
+
+    The function applies a lightness check on the existing palette's base color. Only
+    if the base color appears to be light, dark colors are applied to the palette.
 
     Args:
         palette: The palette to apply dark colors to
     """
-    style_hints = get_style_hints()
-    if style_hints is not None and hasattr(QtCore.Qt, 'ColorScheme'):
-        style_hints.setColorScheme(QtCore.Qt.ColorScheme.Dark)
-        # Test whether the change was successful
-        if style_hints.colorScheme() == QtCore.Qt.ColorScheme.Dark:
-            return
-    # Fall back to manually applying dark colors
-    apply_dark_palette_colors(palette)
+    # Modern Qt should already set dark colors based on the color scheme.
+    # But if the current palette color appear to be light, explicitly apply dark
+    # colors to the palette.
+    if not palette_is_dark(palette):
+        apply_dark_palette_colors(palette)
+    elif IS_MACOS:
+        # On macOS, some inactive text colors of the default dark palette default to black.
+        # Force colors from our palette to avoid this issue.
+        fix_colors = {
+            role: DARK_PALETTE_COLORS[role]
+            for role in (
+                QtGui.QPalette.ColorRole.AlternateBase,
+                QtGui.QPalette.ColorRole.ButtonText,
+                (QtGui.QPalette.ColorGroup.Disabled, QtGui.QPalette.ColorRole.ButtonText),
+            )
+        }
+        _apply_palette_colors(palette, fix_colors)
 
 
-class BaseTheme:
+def apply_light_theme_to_palette(palette: QtGui.QPalette) -> None:
+    """Apply light theme colors to the given palette.
+
+    The function applies a lightness check on the existing palette's base color. Only
+    if the base color appears to be dark, light colors are applied to the palette.
+
+    Args:
+        palette: The palette to apply light colors to
+    """
+    # If setColorScheme worked, standardPalette() already returns a light palette.
+    # But if it didn't (e.g., Linux without proper platform theme integration),
+    # the palette may still be dark. Explicitly apply light colors in that case.
+    if palette_is_dark(palette):
+        apply_light_palette_colors(palette)
+
+
+def get_accent_color_from_palette(palette: QtGui.QPalette) -> QtGui.QColor:
+    """Returns the accent color from the palette."""
+    return palette.color(QtGui.QPalette.ColorGroup.Active, QtGui.QPalette.ColorRole.Highlight)
+
+
+def apply_accent_color_to_palette(palette: QtGui.QPalette, accent_color: QtGui.QColor) -> None:
+    """Updates the palette to use the accent color."""
+    palette.setColor(QtGui.QPalette.ColorGroup.Active, QtGui.QPalette.ColorRole.Highlight, accent_color)
+    palette.setColor(QtGui.QPalette.ColorGroup.Inactive, QtGui.QPalette.ColorRole.Highlight, accent_color)
+    accent_text_color = QtCore.Qt.GlobalColor.white if accent_color.lightness() < 160 else QtCore.Qt.GlobalColor.black
+    palette.setColor(QtGui.QPalette.ColorGroup.Active, QtGui.QPalette.ColorRole.HighlightedText, accent_text_color)
+    palette.setColor(QtGui.QPalette.ColorGroup.Inactive, QtGui.QPalette.ColorRole.HighlightedText, accent_text_color)
+    # Accent is available since Qt 6.6
+    if hasattr(QtGui.QPalette.ColorRole, 'Accent'):
+        palette.setColor(QtGui.QPalette.ColorGroup.Active, QtGui.QPalette.ColorRole.Accent, accent_color)
+        palette.setColor(QtGui.QPalette.ColorGroup.Inactive, QtGui.QPalette.ColorRole.Accent, accent_color)
+
+    link_color = QtGui.QColor()
+    link_color.setHsl(accent_color.hue(), accent_color.saturation(), 160, accent_color.alpha())
+    palette.setColor(QtGui.QPalette.ColorRole.Link, link_color)
+
+
+class BaseTheme(QtCore.QObject):
+    # Emitted after a full theme switch (dark↔light). Implies colors also changed.
+    theme_changed = QtCore.pyqtSignal()
+
+    # Emitted when interface colors change without a full theme switch.
+    colors_changed = QtCore.pyqtSignal()
+
     def __init__(self):
-        self._loaded_config_theme = UiTheme.DEFAULT
-        self._dark_theme = False
-        self._accent_color = None
-        # Registry of dark mode detection strategies for Linux DEs
-        self._dark_mode_strategies = get_linux_dark_mode_strategies()
+        super().__init__()
+        self._loaded_config_theme: UiTheme = UiTheme.DEFAULT
+        self._applied_theme: UiTheme = UiTheme.DEFAULT
+        self._accent_color: QtGui.QColor | None = None
+        self._accent_color_is_system: bool = False
+        self._applying_theme: bool = False
+        self._dark_mode_strategies: list[Callable[[], bool]] = []
+        # The OS color scheme as reported by Qt's style hints, captured at
+        # setup *before* Picard ever calls setColorScheme(). Calling
+        # setColorScheme() (done by apply_theme) mutates what colorScheme()
+        # subsequently returns, so we must not read it back to detect the OS
+        # theme once a runtime theme switch happened. Refreshed on genuine OS
+        # changes via the colorSchemeChanged signal.
+        self._system_color_scheme: QtCore.Qt.ColorScheme | None = None
 
-    def _detect_linux_dark_mode(self) -> bool:
-        # Iterate through all registered strategies
-        for strategy in self._dark_mode_strategies:
-            if strategy():
-                return True
-        log.debug("No Linux system dark mode detected, defaulting to light mode.")
-        return False
-
-    def setup(self, app):
+    def setup(self, app: QtWidgets.QApplication) -> None:
+        self._app = app
         config = get_config()
-        ui_theme = config.setting['ui_theme']
-        self._loaded_config_theme = UiTheme(config.setting['ui_theme'])
-
+        wanted_theme = UiTheme(config.setting['ui_theme'])
+        self._loaded_config_theme = wanted_theme
         # Use the new fusion style from PyQt6 for a modern and consistent look
         # across all OSes, except for macOS and Haiku.
-        if not IS_MACOS and not IS_HAIKU:
+        #
+        # The PICARD_FORCE_FUSION environment variable forces the Fusion style
+        # on every platform, including macOS and Haiku. This is mainly useful on
+        # macOS, where Fusion is otherwise not used; it has no visible effect on
+        # platforms that already default to Fusion.
+        if _should_use_fusion_style():
             app.setStyle('Fusion')
         elif IS_MACOS:
             app.setStyle(MacOverrideStyle(app.style()))
@@ -209,193 +335,285 @@ class BaseTheme:
             'QGroupBox::title { /* PICARD-1206, Qt bug workaround */ }',
         )
 
-        # Set color scheme based on theme configuration (Qt 6.5+)
-        if hasattr(QtCore.Qt, 'ColorScheme'):
-            if self._loaded_config_theme == UiTheme.DARK:
-                set_color_scheme(QtCore.Qt.ColorScheme.Dark)
-            elif self._loaded_config_theme == UiTheme.LIGHT:
-                set_color_scheme(QtCore.Qt.ColorScheme.Light)
-            else:
-                # For DEFAULT theme, let Qt follow system settings
-                set_color_scheme(QtCore.Qt.ColorScheme.Unknown)
+        if style_hints := get_style_hints():
+            # Capture the OS color scheme now, before apply_theme() calls
+            # setColorScheme() below and thereby overwrites what colorScheme()
+            # reports. This cached value is what get_system_theme() trusts.
+            self._system_color_scheme = style_hints.colorScheme()
+            style_hints.colorSchemeChanged.connect(self._on_color_scheme_changed)
 
-        palette = QtGui.QPalette(app.palette())
-        base_color = palette.color(QtGui.QPalette.ColorGroup.Active, QtGui.QPalette.ColorRole.Base)
-        self._dark_theme = base_color.lightness() < 128
-        self._accent_color = None
-        if self._dark_theme:
-            self._accent_color = palette.color(QtGui.QPalette.ColorGroup.Active, QtGui.QPalette.ColorRole.Highlight)
+        # Determine the system accent color before applying the theme,
+        # so apply_theme() can include it in the palette.
+        system_accent_color = self.get_system_accent_color()
+        if system_accent_color:
+            self._accent_color = system_accent_color
+            self._accent_color_is_system = True
 
-        # Linux-specific: If DEFAULT theme, try to detect system dark mode
-        # Do not apply override if already dark theme, or if a subclass already
-        # determined a dark theme state (e.g., WindowsTheme via registry on tests).
-        is_dark_theme = self.is_dark_theme
-        if (
-            not self._dark_theme
-            and not is_dark_theme
-            and not IS_WIN
-            and not IS_MACOS
-            and not IS_HAIKU
-            and self._loaded_config_theme == UiTheme.DEFAULT
-        ):
-            is_dark_theme = self._detect_linux_dark_mode()
-            if is_dark_theme:
-                # Apply dark theme to palette using Qt's color scheme or manual fallback
-                apply_dark_theme_to_palette(palette)
-                self._dark_theme = True
-                self._accent_color = palette.color(QtGui.QPalette.ColorGroup.Active, QtGui.QPalette.ColorRole.Highlight)
-            else:
-                self._dark_theme = False
-                self._accent_color = None
+        # If no system accent color was found, use whatever the palette provides
+        if not self._accent_color:
+            self._accent_color = get_accent_color_from_palette(app.palette())
 
-        accent_color = self.accent_color
-        if accent_color:
-            accent_color_str = accent_color.name(QtGui.QColor.NameFormat.HexArgb)
+        if self._accent_color:
+            accent_color_str = self._accent_color.name(QtGui.QColor.NameFormat.HexArgb)
         else:
             accent_color_str = "None"
 
+        # Apply dark/light theme based on configuration or system settings
+        if wanted_theme == UiTheme.DEFAULT:
+            wanted_theme = self.get_system_theme(app)
+        self.apply_theme(app, wanted_theme)
+
         log.debug(
-            "Theme: %s (%s) dark=%s accent_color=%s",
-            ui_theme,
+            "Theme (%s): config=%s applied=%s accent_color=%s",
             self.__class__.__name__,
-            is_dark_theme,
+            self._loaded_config_theme.value,
+            self._applied_theme.value,
             accent_color_str,
         )
 
-        self.update_palette(palette, is_dark_theme, accent_color)
+        if DebugOpt.THEME.enabled:
+            self._log_setup_diagnostics(app)
+
+    def _on_color_scheme_changed(self, color_scheme: QtCore.Qt.ColorScheme) -> None:
+        if self._applying_theme:
+            return
+        # This fired outside of our own apply_theme() (Qt delivers the echo
+        # from our setColorScheme() synchronously, while _applying_theme is
+        # still set, so it is filtered above). Treat it as a genuine OS change
+        # and refresh the cached OS scheme so get_system_theme() keeps tracking
+        # the operating system.
+        self._system_color_scheme = color_scheme
+        log.debug_if(
+            DebugOpt.THEME,
+            "Theme: system colorSchemeChanged signal received: %s",
+            color_scheme.name,
+        )
+        config = get_config()
+        wanted_theme = UiTheme(config.setting['ui_theme'])
+        if wanted_theme == UiTheme.DEFAULT:
+            ui_theme = UiTheme.from_color_scheme(color_scheme)
+            if ui_theme != self._applied_theme:
+                log.debug_if(
+                    DebugOpt.THEME,
+                    "Theme: applying system theme change to %s",
+                    ui_theme.value,
+                )
+                self.apply_theme(self._app, ui_theme)
+
+    def _log_setup_diagnostics(self, app: QtWidgets.QApplication) -> None:
+        """Log detailed theme diagnostics at startup."""
+        palette = app.palette()
+        base_color = palette.color(QtGui.QPalette.ColorGroup.Active, QtGui.QPalette.ColorRole.Base)
+        highlight_color = palette.color(QtGui.QPalette.ColorGroup.Active, QtGui.QPalette.ColorRole.Highlight)
+        window_color = palette.color(QtGui.QPalette.ColorGroup.Active, QtGui.QPalette.ColorRole.Window)
+        text_color = palette.color(QtGui.QPalette.ColorGroup.Active, QtGui.QPalette.ColorRole.Text)
+        style_hints = get_style_hints()
+        color_scheme_supported = style_hints is not None
+        app_style = app.style()
+        if color_scheme_supported and hasattr(style_hints, 'colorScheme'):
+            current_scheme = style_hints.colorScheme().name
+        else:
+            current_scheme = "N/A"
+        log.debug(
+            "Theme diagnostics: style=%s platform=%s "
+            "color_scheme_supported=%s current_scheme=%s "
+            "accent_color_is_system=%s",
+            app_style.objectName() if app_style else "None",
+            QtGui.QGuiApplication.platformName(),
+            color_scheme_supported,
+            current_scheme,
+            self._accent_color_is_system,
+        )
+        log.debug(
+            "Theme palette: base=%s (lightness=%d) window=%s text=%s highlight=%s",
+            base_color.name(),
+            base_color.lightness(),
+            window_color.name(),
+            text_color.name(),
+            highlight_color.name(),
+        )
+
+    def _log_apply_theme_diagnostics(self, palette: QtGui.QPalette, ui_theme: UiTheme) -> None:
+        """Log palette info after theme application."""
+        base_color = palette.color(QtGui.QPalette.ColorGroup.Active, QtGui.QPalette.ColorRole.Base)
+        highlight_color = palette.color(QtGui.QPalette.ColorGroup.Active, QtGui.QPalette.ColorRole.Highlight)
+        log.debug(
+            "Theme apply_theme: target=%s base=%s (lightness=%d) highlight=%s",
+            ui_theme.value,
+            base_color.name(),
+            base_color.lightness(),
+            highlight_color.name(),
+        )
+
+    def get_system_theme(self, app: QtWidgets.QApplication) -> Literal[UiTheme.DARK, UiTheme.LIGHT]:
+        # Iterate through all registered strategies
+        if any(strategy() for strategy in self._dark_mode_strategies):
+            return UiTheme.DARK
+
+        # Use the OS color scheme captured at setup (and refreshed on genuine
+        # OS changes via colorSchemeChanged), NOT the live colorScheme().
+        # Picard calls setColorScheme() when applying a theme, which overwrites
+        # what colorScheme() reports; reading it back here would make us detect
+        # the *last applied* theme rather than the operating system's theme.
+        # See PICARD-2442: switching Dark -> Default used to stay dark because
+        # the live colorScheme() still reported the Dark value Picard had set.
+        color_scheme = self._system_color_scheme
+        if color_scheme is not None:
+            if color_scheme == QtCore.Qt.ColorScheme.Dark:
+                log.debug("System color scheme reported as dark.")
+                return UiTheme.DARK
+            if color_scheme == QtCore.Qt.ColorScheme.Light:
+                log.debug("System color scheme reported as light.")
+                return UiTheme.LIGHT
+            # Unknown/unspecified: fall through to the palette-based heuristic.
+
+        # Fallback for platforms/Qt versions without a usable color scheme hint.
+        # Use the style's standard palette rather than the live application
+        # palette: app.palette() may have been overridden by a runtime theme
+        # switch (e.g. the user selected Dark and then switched back to
+        # Default), which would otherwise make us misdetect the system theme.
+        style = app.style()
+        reference_palette = style.standardPalette() if style else app.palette()
+        if palette_is_dark(reference_palette):
+            log.debug("No system dark mode detected, but standard palette is dark.")
+            return UiTheme.DARK
+
+        log.debug("No system dark mode detected, defaulting to light mode.")
+        return UiTheme.LIGHT
+
+    def get_system_accent_color(self) -> QtGui.QColor | None:
+        return None
+
+    def apply_theme(self, app: QtWidgets.QApplication, ui_theme: UiTheme) -> None:
+        """Apply a theme to the application.
+
+        This method is safe to call multiple times at runtime to switch
+        between dark and light themes.  Emits theme_changed after the
+        palette has been updated.
+        """
+        if ui_theme == self._applied_theme:
+            return
+        self._applying_theme = True
+        # setColorScheme tells Qt which color scheme we want. On Linux this
+        # is unreliable for native widgets but still needed so that
+        # style.standardPalette() returns the correct base palette.
+        set_color_scheme(ui_theme.to_color_scheme())
+        # Get a fresh base palette from the style (preferred) or create a new one
+        style = app.style()
+        palette = style.standardPalette() if style else QtGui.QPalette()
+        if ui_theme == UiTheme.DARK:
+            apply_dark_theme_to_palette(palette)
+        else:
+            apply_light_theme_to_palette(palette)
+        if self._accent_color:
+            apply_accent_color_to_palette(palette, self._accent_color)
         app.setPalette(palette)
 
-    @property
-    def is_dark_theme(self):
-        if self._loaded_config_theme == UiTheme.DARK:
-            return True
-        elif self._loaded_config_theme == UiTheme.LIGHT:
-            return False
-        else:
-            return self._dark_theme
+        if DebugOpt.THEME.enabled:
+            self._log_apply_theme_diagnostics(palette, ui_theme)
+        # Force all widgets to refresh their style and repaint.
+        # Unpolish + polish forces the style to recompute, and update()
+        # schedules a repaint. Use QWidget.update() directly to avoid
+        # calling overridden update() methods with different signatures.
+        if style and hasattr(app, 'allWidgets'):
+            for widget in app.allWidgets():
+                style.unpolish(widget)
+                style.polish(widget)
+                QtWidgets.QWidget.update(widget)
+        self._applied_theme = ui_theme
+        self._applying_theme = False
+        self.theme_changed.emit()
 
     @property
-    def accent_color(self):  # pylint: disable=no-self-use
+    def is_dark_theme(self) -> bool:
+        return self._applied_theme == UiTheme.DARK
+
+    @property
+    def accent_color(self) -> QtGui.QColor | None:  # pylint: disable=no-self-use
         return self._accent_color
 
-    # pylint: disable=no-self-use
-    def update_palette(self, palette, dark_theme, accent_color):
-        if accent_color:
-            accent_text_color = (
-                QtCore.Qt.GlobalColor.white if accent_color.lightness() < 160 else QtCore.Qt.GlobalColor.black
-            )
-            palette.setColor(QtGui.QPalette.ColorGroup.Active, QtGui.QPalette.ColorRole.Highlight, accent_color)
-            palette.setColor(
-                QtGui.QPalette.ColorGroup.Active, QtGui.QPalette.ColorRole.HighlightedText, accent_text_color
-            )
 
-            link_color = QtGui.QColor()
-            link_color.setHsl(accent_color.hue(), accent_color.saturation(), 160, accent_color.alpha())
-            palette.setColor(QtGui.QPalette.ColorRole.Link, link_color)
+class GenericTheme(BaseTheme):
+    """Generic theme detection."""
+
+    def __init__(self):
+        super().__init__()
+        # Registry of dark mode detection strategies for Linux DEs
+        self._dark_mode_strategies = get_linux_dark_mode_strategies()
 
 
-# Move `WindowsTheme` to outside of IS_WIN to enable testing.
 class WindowsTheme(BaseTheme):
-    """Windows dark mode theme."""
+    """Windows dark mode theme detection."""
 
-    def setup(self, app):
-        app.setStyle('Fusion')
-        super().setup(app)
-
-    @property
-    def is_dark_theme(self):
-        if self._loaded_config_theme != UiTheme.DEFAULT:
-            return self._loaded_config_theme == UiTheme.DARK
-        dark_theme = False
+    def get_system_theme(self, app: QtWidgets.QApplication) -> Literal[UiTheme.DARK, UiTheme.LIGHT]:
+        assert winreg, "winreg is required on Windows"
         try:
             with winreg.OpenKey(
                 winreg.HKEY_CURRENT_USER,
                 r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize",
             ) as key:
                 dark_theme = winreg.QueryValueEx(key, "AppsUseLightTheme")[0] == 0
+                return UiTheme.DARK if dark_theme else UiTheme.LIGHT
         except OSError:
             log.warning("Failed reading AppsUseLightTheme from registry")
-        return dark_theme
+            return UiTheme.LIGHT
 
-    @property
-    def accent_color(self):
-        accent_color = None
+    def get_system_accent_color(self) -> QtGui.QColor | None:
+        assert winreg, "winreg is required on Windows"
         try:
             with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\DWM") as key:
                 accent_color_dword = winreg.QueryValueEx(key, "ColorizationColor")[0]
                 accent_color_hex = '#{:06x}'.format(accent_color_dword & 0xFFFFFF)
-                accent_color = QtGui.QColor(accent_color_hex)
+                return QtGui.QColor(accent_color_hex)
         except OSError:
             log.warning("Failed reading ColorizationColor from registry")
-        return accent_color
+            return None
 
-    def update_palette(self, palette, dark_theme, accent_color):
-        # Adapt to Windows 10 color scheme (dark / light theme and accent color)
-        super().update_palette(palette, dark_theme, accent_color)
-        if dark_theme:
-            # Apply dark theme to palette using Qt's color scheme or manual fallback
-            apply_dark_theme_to_palette(palette)
+
+class MacTheme(BaseTheme):
+    """macOS dark mode theme detection."""
+
+    def get_system_theme(self, app: QtWidgets.QApplication) -> Literal[UiTheme.DARK, UiTheme.LIGHT]:
+        if OS_SUPPORTS_THEMES and AppKit:
+            # Default procedure to identify the current appearance (theme)
+            appearance = AppKit.NSAppearance.currentAppearance()
+            try:
+                basic_appearance = appearance.bestMatchFromAppearancesWithNames_(
+                    [
+                        AppKit.NSAppearanceNameAqua,
+                        AppKit.NSAppearanceNameDarkAqua,
+                    ]
+                )
+                dark_appearance = basic_appearance == AppKit.NSAppearanceNameDarkAqua
+                return UiTheme.DARK if dark_appearance else UiTheme.LIGHT
+            except AttributeError:
+                return UiTheme.LIGHT
+        else:
+            return UiTheme.LIGHT
+
+    def apply_theme(self, app: QtWidgets.QApplication, ui_theme: UiTheme) -> None:
+        super().apply_theme(app, ui_theme)
+
+        # MacOS uses a NSAppearance object to change the current application appearance
+        # We call this even if UiTheme is the default, preventing MacOS from switching on-the-fly
+        if OS_SUPPORTS_THEMES and AppKit:
+            try:
+                if ui_theme == UiTheme.DARK:
+                    appearance = AppKit.NSAppearance._darkAquaAppearance()
+                else:
+                    appearance = AppKit.NSAppearance._aquaAppearance()
+                AppKit.NSApplication.sharedApplication().setAppearance_(appearance)
+            except AttributeError:
+                pass
 
 
 if IS_WIN:
     theme = WindowsTheme()
-
 elif IS_MACOS:
-    dark_appearance = False
-    if OS_SUPPORTS_THEMES and AppKit:
-        # Default procedure to identify the current appearance (theme)
-        appearance = AppKit.NSAppearance.currentAppearance()
-        try:
-            basic_appearance = appearance.bestMatchFromAppearancesWithNames_(
-                [
-                    AppKit.NSAppearanceNameAqua,
-                    AppKit.NSAppearanceNameDarkAqua,
-                ]
-            )
-            dark_appearance = basic_appearance == AppKit.NSAppearanceNameDarkAqua
-        except AttributeError:
-            pass
-
-    class MacTheme(BaseTheme):
-        def setup(self, app):
-            super().setup(app)
-
-            if self._loaded_config_theme != UiTheme.DEFAULT:
-                dark_theme = self._loaded_config_theme == UiTheme.DARK
-            else:
-                dark_theme = dark_appearance
-
-            # MacOS uses a NSAppearance object to change the current application appearance
-            # We call this even if UiTheme is the default, preventing MacOS from switching on-the-fly
-            if OS_SUPPORTS_THEMES and AppKit:
-                try:
-                    if dark_theme:
-                        appearance = AppKit.NSAppearance._darkAquaAppearance()
-                    else:
-                        appearance = AppKit.NSAppearance._aquaAppearance()
-                    AppKit.NSApplication.sharedApplication().setAppearance_(appearance)
-                except AttributeError:
-                    pass
-
-        @property
-        def is_dark_theme(self):
-            if not OS_SUPPORTS_THEMES:
-                # Fall back to generic dark color palette detection
-                return super().is_dark_theme
-            elif self._loaded_config_theme == UiTheme.DEFAULT:
-                return dark_appearance
-            else:
-                return self._loaded_config_theme == UiTheme.DARK
-
-        # pylint: disable=no-self-use
-        def update_palette(self, palette, dark_theme, accent_color):
-            pass  # No palette changes, theme is fully handled by Qt
-
     theme = MacTheme()
-
 else:
-    theme = BaseTheme()
+    theme = GenericTheme()
 
 
-def setup(app):
+def setup(app: QtWidgets.QApplication) -> None:
     theme.setup(app)

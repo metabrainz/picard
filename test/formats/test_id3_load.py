@@ -1,8 +1,7 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
-# Copyright (C) 2025 Laurent Monin
+# Copyright (C) 2025-2026 Laurent Monin
+# Copyright (C) 2026 Philipp Wolfer
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -15,10 +14,12 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
-from unittest.mock import MagicMock
+
+from unittest.mock import (
+    MagicMock,
+)
 
 from mutagen.id3 import (
     APIC,
@@ -36,6 +37,7 @@ from mutagen.id3 import (
 from test.picardtestcase import (
     PicardTestCase,
     get_test_data_path,
+    subtest_cases,
 )
 
 from picard.formats.id3 import ID3File
@@ -47,8 +49,8 @@ class TestID3Load(PicardTestCase):
 
     def setUp(self):
         super().setUp()
-        self.id3_file = ID3File(get_test_data_path("test.mp3"))
-        self.id3_file.tagger = self.tagger
+        self.patch_tagger_instance('picard.item')
+        self.id3_file = ID3File(str(get_test_data_path("test.mp3")))
 
     def test_load_tit1_frame(self):
         frame = MagicMock(spec=TIT1)
@@ -106,26 +108,27 @@ class TestID3Load(PicardTestCase):
         frame.FrameID = 'USLT'
         frame.desc = 'Test Lyrics'
         frame.text = 'These are the lyrics.'
+        frame.lang = 'eng'
         metadata = Metadata()
         config_params = {}
         self.id3_file._load_uslt_frame(frame, metadata, config_params)
-        self.assertIn('lyrics:Test Lyrics', metadata)
-        self.assertEqual(metadata['lyrics:Test Lyrics'], 'These are the lyrics.')
+        self.assertIn('lyrics:eng:Test Lyrics', metadata)
+        self.assertEqual(metadata['lyrics:eng:Test Lyrics'], 'These are the lyrics.')
 
     def test_load_sylt_frame(self):
         frame = MagicMock(spec=SYLT)
         frame.FrameID = 'SYLT'
         frame.type = 1
         frame.format = 2
-        frame.lang = 'ENG'
+        frame.lang = 'eng'
         frame.desc = 'Test Lyrics'
         frame.text = [('These are the lyrics.', 0), ('etc.', 1000)]
         metadata = Metadata()
         config_params = {'file_length': 120, 'filename': 'test.mp3'}
         self.id3_file._load_sylt_frame(frame, metadata, config_params)
-        self.assertIn('syncedlyrics:ENG:Test Lyrics', metadata)
+        self.assertIn('syncedlyrics:eng:Test Lyrics', metadata)
         self.assertEqual(
-            metadata['syncedlyrics:ENG:Test Lyrics'], '[00:00.000]<00:00.000>These are the lyrics.<00:01.000>etc.'
+            metadata['syncedlyrics:eng:Test Lyrics'], '[00:00.000]<00:00.000>These are the lyrics.<00:01.000>etc.'
         )
 
     def test_load_sylt_frame_no_lang(self):
@@ -183,23 +186,27 @@ class TestID3Load(PicardTestCase):
         self.id3_file._load_apic_frame(frame, metadata, config_params)
         self.assertEqual(len(metadata.images), 1)
 
-    def test_load_popm_frame(self):
+    @subtest_cases(
+        "id3_rating,expected",
+        [
+            # ID3 stores ratings in a 0-255 range; Picard maps them onto the
+            # fixed 0..(RATING_STEPS - 1) scale via round(rating / 255 * 5).
+            (0, '0'),  # round(0.000) -> 0
+            (127, '2'),  # round(2.490) -> 2 (just below the midpoint)
+            (128, '3'),  # round(2.510) -> 3 (just above the midpoint)
+            (255, '5'),  # round(5.000) -> 5 (top of the scale)
+        ],
+    )
+    def test_load_popm_frame(self, id3_rating, expected):
         frame = MagicMock(spec=POPM)
         frame.FrameID = 'POPM'
         frame.email = 'user@example.com'
-        frame.rating = 127
+        frame.rating = id3_rating
         metadata = Metadata()
-        config_params = {'rating_user_email': 'user@example.com', 'rating_steps': 5}
+        config_params = {'rating_user_email': 'user@example.com'}
         self.id3_file._load_popm_frame(frame, metadata, config_params)
         self.assertIn('~rating', metadata)
-        self.assertEqual(metadata['~rating'], '2')
-
-        # Test with another rating_steps value
-        metadata = Metadata()
-        config_params = {'rating_user_email': 'user@example.com', 'rating_steps': 10}
-        self.id3_file._load_popm_frame(frame, metadata, config_params)
-        self.assertIn('~rating', metadata)
-        self.assertEqual(metadata['~rating'], '4')
+        self.assertEqual(metadata['~rating'], expected)
 
     def test_load_standard_text_frame_COMM(self):
         frame = MagicMock(spec=COMM)
@@ -210,8 +217,8 @@ class TestID3Load(PicardTestCase):
         metadata = Metadata()
         config_params = {}
         self.id3_file._load_standard_text_frame(frame, metadata, config_params)
-        self.assertIn('comment:Test Comment', metadata)
-        self.assertEqual(metadata['comment:Test Comment'], 'This is a test comment.')
+        self.assertIn('comment::Test Comment', metadata)
+        self.assertEqual(metadata['comment::Test Comment'], 'This is a test comment.')
 
     def test_load_standard_text_frame_TALB(self):
         frame = MagicMock(spec=TALB)

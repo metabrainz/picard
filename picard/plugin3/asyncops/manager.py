@@ -1,9 +1,7 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
 # Copyright (C) 2025 Philipp Wolfer
-# Copyright (C) 2025 Laurent Monin
+# Copyright (C) 2025-2026 Laurent Monin
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -16,8 +14,8 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
+
 
 """Async wrapper for PluginManager operations."""
 
@@ -33,13 +31,14 @@ class AsyncPluginManager:
     def __init__(self, manager: PluginManager):
         self._manager = manager
 
-    def install_plugin(self, url, ref=None, reinstall=False, progress_callback=None, callback=None):
+    def install_plugin(self, url, ref=None, reinstall=False, no_git=False, progress_callback=None, callback=None):
         """Install plugin asynchronously.
 
         Args:
             url: Plugin URL or registry ID
             ref: Optional git ref
             reinstall: Whether to reinstall if exists
+            no_git: If True, treat a git directory as a local non-git plugin
             progress_callback: Optional callback for progress updates
             callback: Called with OperationResult on completion
         """
@@ -51,7 +50,7 @@ class AsyncPluginManager:
                     ProgressUpdate(operation='install', message=f'Installing from {url}...', percent=0),
                 )
 
-            plugin_id = self._manager.install_plugin(url, ref, reinstall, enable_after_install=True)
+            plugin_id = self._manager.install_plugin(url, ref, reinstall, enable_after_install=True, no_git=no_git)
 
             if progress_callback:
                 to_main(

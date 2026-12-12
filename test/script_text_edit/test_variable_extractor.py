@@ -1,8 +1,9 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
+# Copyright (C) 2025 Khoa Nguyen
 # Copyright (C) 2025 The MusicBrainz Team
+# Copyright (C) 2026 Laurent Monin
+# Copyright (C) 2026 Philipp Wolfer
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -15,8 +16,8 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
+
 
 """Comprehensive unit tests for VariableExtractor class.
 
@@ -190,6 +191,7 @@ class TestASTTraversal:
         variables = set()
         variable_extractor._collect_from_ast(mock_function, variables)
         # Should not add anything since we can't easily mock the static name extraction
+        assert variables == set()
 
     def test_collect_from_ast_expression_node(self, variable_extractor: VariableExtractor) -> None:
         """Test AST collection from expression nodes."""
@@ -200,12 +202,7 @@ class TestASTTraversal:
         variables = set()
         variable_extractor._collect_from_ast(mock_expression, variables)
         # Should not add anything since we can't easily mock the traversal
-
-    def test_extract_static_name_success(self, variable_extractor: VariableExtractor) -> None:
-        """Test successful static name extraction."""
-        # This test is complex to mock properly, so we'll test the integration instead
-        # The actual functionality is tested through the integration tests
-        pass
+        assert variables == set()
 
     def test_extract_static_name_failure(self, variable_extractor: VariableExtractor) -> None:
         """Test static name extraction failure."""

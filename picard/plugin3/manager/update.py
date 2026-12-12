@@ -1,8 +1,7 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
-# Copyright (C) 2024-2025 Philipp Wolfer
+# Copyright (C) 2024-2026 Philipp Wolfer
+# Copyright (C) 2025-2026 Laurent Monin
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -15,8 +14,8 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
+
 
 from typing import NamedTuple
 
@@ -34,13 +33,18 @@ from picard.plugin3.manager.errors import (
     PluginBlacklistedError,
     PluginCommitPinnedError,
     PluginDirtyError,
+    PluginInterfaceIncompatibleError,
+    PluginNoSourceError,
 )
 from picard.plugin3.plugin import (
     PluginSourceGit,
     PluginState,
     short_commit_id,
 )
-from picard.plugin3.plugin_metadata import PluginMetadata
+from picard.plugin3.plugin_metadata import (
+    PluginMetadata,
+    is_local_plugin,
+)
 from picard.plugin3.ref_item import RefItem
 
 
@@ -64,7 +68,8 @@ class UpdateCheck(NamedTuple):
     new_commit: str
     commit_date: int
     old_ref: str
-    new_ref: str
+    new_ref: str | None
+    new_ref_type: str | None = None
 
 
 class UpdateAllResult(NamedTuple):
@@ -72,8 +77,8 @@ class UpdateAllResult(NamedTuple):
 
     plugin_id: str
     success: bool
-    result: UpdateResult
-    error: str
+    result: UpdateResult | None = None
+    error: str | None = None
 
 
 class PluginUpdater:
@@ -97,6 +102,13 @@ class PluginUpdater:
             if was_enabled:
                 try:
                     self.manager.enable_plugin(plugin)
+                except PluginInterfaceIncompatibleError as e:
+                    # The new version does not support this interface: it is not loaded, but
+                    # stays enabled, as the flag is shared by all the interfaces
+                    log.warning('%s, it stays enabled for the other interfaces', e)
+                    self.manager._enabled_plugins.add(plugin.uuid)
+                    self.manager._save_config()
+                    self.manager.plugin_reenable_failed.emit(plugin, e)
                 except Exception as e:
                     log.warning("Failed to re-enable plugin %s", plugin.plugin_id, exc_info=True)
                     self.manager.plugin_reenable_failed.emit(plugin, e)
@@ -109,6 +121,23 @@ class PluginUpdater:
         except Exception:
             try_reenable()
             raise
+
+    def _reload_local_plugin(self, plugin):
+        """Reload a local non-git plugin (disable → re-read manifest → enable)."""
+
+        def perform_reload():
+            plugin.read_manifest()
+            return UpdateResult(
+                old_version='',
+                new_version='',
+                old_commit='',
+                new_commit='',
+                old_ref_item=RefItem('local'),
+                new_ref_item=RefItem('local'),
+                commit_date=0,
+            )
+
+        return self._with_plugin_state_management(plugin, perform_reload)
 
     def _check_dirty_working_dir(self, plugin, discard_changes):
         """Check for uncommitted changes if not discarding."""
@@ -136,8 +165,13 @@ class PluginUpdater:
 
     def update_plugin(self, plugin, discard_changes=False):
         """Update a single plugin to latest version."""
-        self.manager._ensure_plugin_url(plugin, 'update')
         uuid, metadata = self.manager._get_plugin_uuid_and_metadata(plugin)
+
+        # Local non-git plugins: reload instead of git update
+        if is_local_plugin(metadata):
+            return self._reload_local_plugin(plugin)
+
+        self.manager._ensure_plugin_url(plugin, 'update')
 
         # Check for uncommitted changes and commit pinning
         self._check_dirty_working_dir(plugin, discard_changes)
@@ -209,7 +243,7 @@ class PluginUpdater:
                 old_commit,
                 new_commit,
                 self._create_ref_item(old_ref, old_commit, ref_type),
-                self._create_ref_item(source.ref, new_commit, getattr(source, 'resolved_ref_type', None)),
+                self._create_ref_item(source.ref, new_commit, source.resolved_ref_type),
                 commit_date,
             )
 
@@ -251,6 +285,11 @@ class PluginUpdater:
 
     def switch_ref(self, plugin, ref, discard_changes=False):
         """Switch plugin to a different git ref."""
+        # Local non-git plugins cannot switch refs
+        metadata = self.manager._get_plugin_metadata(plugin.uuid) if plugin.uuid else None
+        if is_local_plugin(metadata):
+            raise PluginNoSourceError(plugin.plugin_id, 'switch ref')
+
         self.manager._ensure_plugin_url(plugin, 'switch ref')
 
         # Convert GitRef to string for GitOperations (which still expects strings)
@@ -339,7 +378,7 @@ class PluginUpdater:
             )
 
             for r in repo.list_references():
-                if r.ref_type == GitRefType.TAG and (r.shortname == metadata.ref or r.name == metadata.ref):
+                if r.ref_type == GitRefType.TAG and metadata.ref in {r.shortname, r.name}:
                     is_tag_installation = True
                     resolved_ref_info = f"tag {metadata.ref}"
                     break
@@ -471,7 +510,15 @@ class PluginUpdater:
         else:
             display_old_ref = old_ref
 
-        display_new_ref = new_ref if new_ref else (short_commit_id(latest_commit) if is_detached else None)
+        if new_ref:
+            display_new_ref = new_ref
+            new_ref_type = 'tag'
+        elif is_detached:
+            display_new_ref = short_commit_id(latest_commit)
+            new_ref_type = 'commit'
+        else:
+            display_new_ref = None
+            new_ref_type = 'branch'
 
         return UpdateCheck(
             plugin_id=plugin.plugin_id,
@@ -480,6 +527,7 @@ class PluginUpdater:
             commit_date=latest_commit_date,
             old_ref=display_old_ref,
             new_ref=display_new_ref,
+            new_ref_type=new_ref_type,
         )
 
     def _check_single_plugin_update(self, plugin, metadata, skip_fetch):

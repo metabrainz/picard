@@ -1,10 +1,8 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
 # Copyright (C) 2006 Lukáš Lalinský
-# Copyright (C) 2019-2021, 2023, 2025 Philipp Wolfer
-# Copyright (C) 2021, 2023-2024 Laurent Monin
+# Copyright (C) 2019-2021, 2023, 2025-2026 Philipp Wolfer
+# Copyright (C) 2021, 2023-2026 Laurent Monin
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -17,20 +15,21 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
 from functools import partial
+from typing import ClassVar
 
 from picard.config import get_config
 from picard.extension_points.options_pages import register_options_page
 from picard.i18n import N_
 
-from picard.ui.forms.ui_options_tags_compatibility_id3 import (
-    Ui_TagsCompatibilityOptionsPage,
+from picard.ui.forms.ui_options_tags_compatibility_id3 import Ui_TagsCompatibilityOptionsPage
+from picard.ui.options import (
+    OptionsPage,
+    PageOptionConfigs,
 )
-from picard.ui.options import OptionsPage
 
 
 class TagsCompatibilityID3OptionsPage(OptionsPage):
@@ -41,13 +40,13 @@ class TagsCompatibilityID3OptionsPage(OptionsPage):
     ACTIVE = True
     HELP_URL = "/config/options_tags_compatibility_id3.html"
 
-    OPTIONS = (
-        ('write_id3v23', ['write_id3v23', 'write_id3v24']),
-        ('id3v2_encoding', ['enc_utf8', 'enc_utf16', 'enc_iso88591']),
-        ('id3v23_join_with', ['id3v23_join_with']),
-        ('itunes_compatible_grouping', ['itunes_compatible_grouping']),
-        ('write_id3v1', ['write_id3v1']),
-    )
+    OPTIONS: ClassVar[PageOptionConfigs] = {
+        'write_id3v23': {'widgets': ['write_id3v23', 'write_id3v24']},
+        'id3v2_encoding': {'widgets': ['enc_utf8', 'enc_utf16', 'enc_iso88591']},
+        'id3v23_join_with': {'widgets': ['id3v23_join_with']},
+        'itunes_compatible_grouping': {'widgets': ['itunes_compatible_grouping']},
+        'write_id3v1': {'widgets': ['write_id3v1']},
+    }
 
     def __init__(self, parent=None):
         super().__init__(parent=parent)

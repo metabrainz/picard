@@ -1,9 +1,7 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
 # Copyright (C) 2019-2022 Philipp Wolfer
-# Copyright (C) 2020-2024 Laurent Monin
+# Copyright (C) 2020-2025 Laurent Monin
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -16,8 +14,7 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
 from PyQt6 import (
@@ -25,6 +22,8 @@ from PyQt6 import (
     QtGui,
     QtWidgets,
 )
+
+from picard.ui.util import keep_cursor_after_removal
 
 
 class EditableListView(QtWidgets.QListView):
@@ -94,10 +93,9 @@ class EditableListView(QtWidgets.QListView):
         if not rows:
             return
         model = self.model()
-        for row in sorted(rows, reverse=True):
-            model.removeRow(row)
-        first_selected_row = rows[0]
-        self.select_row(first_selected_row)
+        with keep_cursor_after_removal(self):
+            for row in sorted(rows, reverse=True):
+                model.removeRow(row)
 
     def move_selected_rows_up(self):
         rows = self.get_selected_rows()

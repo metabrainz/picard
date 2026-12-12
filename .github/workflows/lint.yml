@@ -11,12 +11,13 @@ on:
     - 'po/appstream/*.po'
   pull_request:
     paths: *path-list
+  workflow_dispatch:
 
 jobs:
   ruff:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - name: Check for changes
         id: changes
         uses: dorny/paths-filter@v4
@@ -27,12 +28,12 @@ jobs:
               - 'pyproject.toml'
               - '**/*.py'
       - name: Ruff lint
-        uses: astral-sh/ruff-action@v3
+        uses: astral-sh/ruff-action@v4.1.0
         if: steps.changes.outputs.src == 'true'
         with:
           args: "check --output-format=github"
       - name: Ruff format check
-        uses: astral-sh/ruff-action@v3
+        uses: astral-sh/ruff-action@v4.1.0
         if: steps.changes.outputs.src == 'true'
         with:
           args: "format --diff"
@@ -40,37 +41,37 @@ jobs:
   pymarkdown:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
-      - name: Install pymarkdownlnt
-        run: pip install pymarkdownlnt
+      - uses: actions/checkout@v7
       - name: Check for changes
         id: changes
         uses: dorny/paths-filter@v4
         with:
+          list-files: shell
           filters: |
             src:
               - '.github/workflows/lint.yml'
-              - 'pyproject.toml'
+              - '.pre-commit-config.yaml'
               - '**/*.md'
-      - name: Run pymarkdownlnt
+            md:
+              - '**/*.md'
+      - name: Install uv
         if: steps.changes.outputs.src == 'true'
-        run: pymarkdownlnt scan -r .
+        uses: astral-sh/setup-uv@v10.4.0
+      - name: Run pymarkdown
+        if: steps.changes.outputs.md == 'true'
+        run: uvx pre-commit run pymarkdown --files ${{ steps.changes.outputs.md_files }}
 
   check-keys:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - name: Check settings keys
         run: python scripts/tools/check_settings.py
 
   validate-xdg-metadata:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
-      - name: Set up Python
-        uses: actions/setup-python@v6
-        with:
-          python-version: '3.13'
+      - uses: actions/checkout@v7
       - name: Check for changes
         id: changes
         uses: dorny/paths-filter@v4
@@ -83,6 +84,11 @@ jobs:
               - 'po/appstream/*.po'
               - 'NEWS.md'
               - 'setup.py'
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        if: steps.changes.outputs.src == 'true'
+        with:
+          python-version: '3.13'
       - name: Install utils
         if: steps.changes.outputs.src == 'true'
         run: |
@@ -93,7 +99,13 @@ jobs:
         if: steps.changes.outputs.src == 'true'
         run: |
           python setup.py build_appdata
-          appstreamcli validate --pedantic --explain org.musicbrainz.Picard.appdata.xml
+          output=$(appstreamcli validate --strict --pedantic --explain org.musicbrainz.Picard.appdata.xml)
+          echo "$output"
+          if [[ "$output" == *"releases-info-missing"* ]];
+          then
+            echo "The appdata file has a missing or empty <releases> tag."
+            exit 1
+          fi
       - name: Validate desktop file
         if: steps.changes.outputs.src == 'true'
         run: |

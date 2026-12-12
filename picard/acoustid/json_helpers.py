@@ -1,11 +1,10 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
 # Copyright (C) 2017 Sambhav Kothari
-# Copyright (C) 2018-2020, 2023 Philipp Wolfer
+# Copyright (C) 2018-2020, 2023, 2026 Philipp Wolfer
 # Copyright (C) 2020 Ray Bouchard
-# Copyright (C) 2020-2021 Laurent Monin
+# Copyright (C) 2020-2021, 2025-2026 Laurent Monin
+# Copyright (C) 2025 Bob Swift
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -18,8 +17,10 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
+
+
+from typing import Any
 
 
 """
@@ -29,11 +30,11 @@ to do that conversion process.
 """
 
 
-def _make_releases_node(recording):
+def _make_releases_node(recording: dict[str, Any]) -> list[dict[str, Any]]:
     release_list = []
     for release_group in recording['releasegroups']:
         for release in release_group['releases']:
-            release_mb = {}
+            release_mb: dict[str, Any] = {}
             release_mb['id'] = release['id']
             release_mb['release-group'] = {}
             release_mb['release-group']['id'] = release_group['id']
@@ -60,7 +61,7 @@ def _make_releases_node(recording):
 
             release_mb['media'] = []
             for medium in release['mediums']:
-                media_mb = {}
+                media_mb: dict[str, Any] = {}
                 if 'format' in medium:
                     media_mb['format'] = medium['format']
 
@@ -73,7 +74,11 @@ def _make_releases_node(recording):
                 if 'tracks' in medium:
                     media_mb['track'] = medium['tracks']
                     for track_mb in media_mb['track']:
-                        track_mb['number'] = track_mb['position']
+                        position = track_mb['position']
+                        if position is not None:
+                            if 'track-offset' not in media_mb:
+                                media_mb['track-offset'] = position - 1
+                            track_mb['number'] = str(position)
 
                 release_mb['media'].append(media_mb)
 
@@ -93,7 +98,7 @@ def _make_releases_node(recording):
     return release_list
 
 
-def _make_artist_node(artist):
+def _make_artist_node(artist: dict[str, Any]) -> dict[str, str]:
     artist_node = {
         'name': artist['name'],
         'sort-name': artist['name'],
@@ -102,10 +107,10 @@ def _make_artist_node(artist):
     return artist_node
 
 
-def _make_artist_credit_node(artists):
+def _make_artist_credit_node(artists: list[dict[str, Any]]) -> list[dict[str, Any]]:
     artist_list = []
     for i, artist in enumerate(artists):
-        node = {
+        node: dict[str, Any] = {
             'artist': _make_artist_node(artist),
             'name': artist['name'],
         }
@@ -115,11 +120,11 @@ def _make_artist_credit_node(artists):
     return artist_list
 
 
-def parse_recording(recording):
+def parse_recording(recording: dict[str, Any]) -> dict[str, Any] | None:
     if 'id' not in recording:  # we have no metadata for this recording
-        return
+        return None
 
-    recording_mb = {
+    recording_mb: dict[str, Any] = {
         'id': recording['id'],
     }
 
@@ -144,5 +149,5 @@ def parse_recording(recording):
     return recording_mb
 
 
-def recording_has_metadata(recording):
+def recording_has_metadata(recording: dict[str, Any]) -> bool:
     return 'id' in recording and recording.get('title') is not None

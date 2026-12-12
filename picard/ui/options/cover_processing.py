@@ -1,10 +1,9 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
-# Copyright (C) 2024, 2026 Bob Swift
 # Copyright (C) 2024 Giorgio Fontanive
-# Copyright (C) 2025 Philipp Wolfer
+# Copyright (C) 2024, 2026 Bob Swift
+# Copyright (C) 2025-2026 Laurent Monin
+# Copyright (C) 2025-2026 Philipp Wolfer
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -17,11 +16,11 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
 from functools import partial
+from typing import ClassVar
 
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QSpinBox
@@ -36,13 +35,16 @@ from picard.const.cover_processing import (
 from picard.extension_points.options_pages import register_options_page
 from picard.i18n import (
     N_,
-    _,
+    gettext_constants,
 )
 
 from picard.ui.forms.ui_options_cover_processing import (
     Ui_CoverProcessingOptionsPage,
 )
-from picard.ui.options import OptionsPage
+from picard.ui.options import (
+    OptionsPage,
+    PageOptionConfigs,
+)
 
 
 class CoverProcessingOptionsPage(OptionsPage):
@@ -52,37 +54,49 @@ class CoverProcessingOptionsPage(OptionsPage):
     SORT_ORDER = 0
     HELP_URL = "/config/options_cover_art_processing.html"
 
-    OPTIONS = (
-        ('filter_cover_by_size', ['filtering']),
-        ('cover_minimum_width', ['filtering_width_label', 'filtering_width_value', 'px_label1']),
-        ('cover_minimum_height', ['filtering_height_label', 'filtering_height_value', 'px_label2']),
-        ('cover_tags_enlarge', ['tags_scale_up']),
-        ('cover_tags_resize', ['tags_scale_down']),
-        ('cover_tags_resize_target_width', ['tags_resize_width_label', 'tags_resize_width_value', 'px_label5']),
-        ('cover_tags_resize_target_height', ['tags_resize_height_label', 'tags_resize_height_value', 'px_label6']),
-        ('cover_tags_resize_mode', ['tags_resize_mode']),
-        ('cover_tags_convert_images', ['convert_tags']),
-        ('cover_tags_convert_to_format', ['convert_tags_label', 'convert_tags_format']),
-        ('cover_file_enlarge', ['file_scale_up']),
-        ('cover_file_resize', ['file_scale_down']),
-        ('cover_file_resize_target_width', ['file_resize_width_label', 'file_resize_width_value', 'px_label3']),
-        ('cover_file_resize_target_height', ['file_resize_height_label', 'file_resize_height_value', 'px_label4']),
-        ('cover_file_resize_mode', ['file_resize_mode']),
-        ('cover_file_convert_images', ['convert_file']),
-        ('cover_file_convert_to_format', ['convert_file_label', 'convert_file_format']),
-        ('cover_image_quality', ['cover_image_quality_label', 'cover_image_quality_value', 'percent_label']),
-    )
+    OPTIONS: ClassVar[PageOptionConfigs] = {
+        'filter_cover_by_size': {'widgets': ['filtering']},
+        'cover_minimum_width': {'widgets': ['filtering_width_value']},
+        'cover_minimum_height': {'widgets': ['filtering_height_value']},
+        'cover_tags_enlarge': {'widgets': ['tags_scale_up']},
+        'cover_tags_resize': {'widgets': ['tags_scale_down']},
+        'cover_tags_resize_target_width': {'widgets': ['tags_resize_width_value']},
+        'cover_tags_resize_target_height': {'widgets': ['tags_resize_height_value']},
+        'cover_tags_resize_mode': {'widgets': ['tags_resize_mode']},
+        'cover_tags_convert_images': {'widgets': ['convert_tags']},
+        'cover_tags_convert_to_format': {'widgets': ['convert_tags_format']},
+        'cover_file_enlarge': {'widgets': ['file_scale_up']},
+        'cover_file_resize': {'widgets': ['file_scale_down']},
+        'cover_file_resize_target_width': {'widgets': ['file_resize_width_value']},
+        'cover_file_resize_target_height': {'widgets': ['file_resize_height_value']},
+        'cover_file_resize_mode': {'widgets': ['file_resize_mode']},
+        'cover_file_convert_images': {'widgets': ['convert_file']},
+        'cover_file_convert_to_format': {'widgets': ['convert_file_format']},
+        'cover_image_quality': {'widgets': ['cover_image_quality_value']},
+    }
 
     def __init__(self, parent=None):
         super().__init__(parent)
         self.ui = Ui_CoverProcessingOptionsPage()
         self.ui.setupUi(self)
 
+        self.apply_option_bounds(self.ui.filtering_width_value, 'cover_minimum_width')
+        self.apply_option_bounds(self.ui.filtering_height_value, 'cover_minimum_height')
+        self.apply_option_bounds(self.ui.tags_resize_width_value, 'cover_tags_resize_target_width')
+        self.apply_option_bounds(self.ui.tags_resize_height_value, 'cover_tags_resize_target_height')
+        self.apply_option_bounds(self.ui.file_resize_width_value, 'cover_file_resize_target_width')
+        self.apply_option_bounds(self.ui.file_resize_height_value, 'cover_file_resize_target_height')
+        self.apply_option_bounds(self.ui.cover_image_quality_value, 'cover_image_quality')
+
         for resize_mode in COVER_RESIZE_MODES:
-            self.ui.tags_resize_mode.addItem(resize_mode.title, resize_mode.mode.value)
-            self.ui.file_resize_mode.addItem(resize_mode.title, resize_mode.mode.value)
-            self.ui.tags_resize_mode.setItemData(resize_mode.mode, _(resize_mode.tooltip), Qt.ItemDataRole.ToolTipRole)
-            self.ui.file_resize_mode.setItemData(resize_mode.mode, _(resize_mode.tooltip), Qt.ItemDataRole.ToolTipRole)
+            self.ui.tags_resize_mode.addItem(gettext_constants(resize_mode.title), resize_mode.mode.value)
+            self.ui.file_resize_mode.addItem(gettext_constants(resize_mode.title), resize_mode.mode.value)
+            self.ui.tags_resize_mode.setItemData(
+                resize_mode.mode, gettext_constants(resize_mode.tooltip), Qt.ItemDataRole.ToolTipRole
+            )
+            self.ui.file_resize_mode.setItemData(
+                resize_mode.mode, gettext_constants(resize_mode.tooltip), Qt.ItemDataRole.ToolTipRole
+            )
 
         for item in list(ImageFormat):
             if item.can_convert and item.value in ALLOWED_QT_FORMATS:

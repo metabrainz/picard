@@ -1,8 +1,6 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
-# Copyright (C) 2026 iron-prog
+# Copyright (C) 2026 Deepak Tiwari
 # Copyright (C) 2026 Laurent Monin
 #
 # This program is free software; you can redistribute it and/or
@@ -16,8 +14,8 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
+
 
 import os
 import tempfile
@@ -179,6 +177,7 @@ class TestFileIdentity(PicardTestCase):
         self.assertFalse(id2)
 
     @unittest.skipIf(IS_WIN, "chmod doesn't work the same on Windows")
+    @unittest.skipIf(not IS_WIN and os.geteuid() == 0, "test fails for root user")
     def test_identity_comparison_unreadable_file(self):
         """Test that comparing identities raises FileIdentityError if file becomes unreadable."""
         fname = self._write_temp(b"content")

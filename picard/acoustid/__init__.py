@@ -1,13 +1,11 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
 # Copyright (C) 2011 Lukáš Lalinský
 # Copyright (C) 2017-2018 Sambhav Kothari
 # Copyright (C) 2018 Vishal Choudhary
-# Copyright (C) 2018-2021, 2023-2024 Laurent Monin
-# Copyright (C) 2018-2024 Philipp Wolfer
-# Copyright (C) 2023 Bob Swift
+# Copyright (C) 2018-2021, 2023-2026 Laurent Monin
+# Copyright (C) 2018-2026 Philipp Wolfer
+# Copyright (C) 2023, 2025 Bob Swift
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -20,14 +18,10 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
-from collections import (
-    deque,
-    namedtuple,
-)
+from collections import namedtuple
 from enum import IntEnum
 from functools import partial
 import json
@@ -42,10 +36,12 @@ from picard.const.defaults import DEFAULT_FPCALC_THREADS
 from picard.const.sys import IS_WIN
 from picard.file import File
 from picard.i18n import N_
+from picard.notification import notifier
 from picard.util import (
     find_executable,
     win_prefix_longpath,
 )
+from picard.util.externalcommand import ExternalCommandRunner
 from picard.webservice.api_helpers import AcoustIdAPIHelper
 
 
@@ -54,6 +50,13 @@ class FpcalcExit(IntEnum):
     NOERROR = 0
     # fpcalc encountered errors during decoding, but could still generate a fingerprint
     DECODING_ERROR = 3
+
+
+# Safety-net timeout (seconds) for a single fpcalc invocation. fpcalc scans a
+# limited amount of audio and normally finishes within seconds; this generous
+# value only catches a genuinely stuck process without failing slow but
+# legitimate scans (large files, slow or networked storage).
+FPCALC_TIMEOUT = 120.0
 
 
 def get_score(node):
@@ -82,10 +85,19 @@ AcoustIDTask = namedtuple('AcoustIDTask', ('file', 'next_func'))
 class AcoustIDClient(QtCore.QObject):
     def __init__(self, acoustid_api: AcoustIdAPIHelper):
         super().__init__()
-        self.tagger = QtCore.QCoreApplication.instance()
-        self._queue: deque = deque()
-        self._running = 0
         self._acoustid_api = acoustid_api
+        self._fpcalc_runner = ExternalCommandRunner(max_concurrent=self.get_max_processes(), parent=self)
+
+    @property
+    def is_fingerprinting(self) -> bool:
+        """True while fpcalc fingerprint computation is queued or running.
+
+        This covers only the local fingerprint-calculation stage; the
+        subsequent AcoustID network lookup is tracked separately as a pending
+        web request. The headless event-loop driver checks both to know when a
+        scan has fully drained.
+        """
+        return self._fpcalc_runner.busy
 
     def init(self):
         pass
@@ -105,7 +117,7 @@ class AcoustIDClient(QtCore.QObject):
                 'filename': task.file.filename,
             }
             log.error("AcoustID: Lookup network error for '%(filename)s': %(error)r, %(body)s" % mparms)
-            self.tagger.window.set_statusbar_message(
+            notifier().status_message(
                 N_('AcoustID lookup network error for "%(filename)s"!'),
                 mparms,
                 echo=None,
@@ -127,7 +139,7 @@ class AcoustIDClient(QtCore.QObject):
                         'filename': task.file.filename,
                     }
                     log.error("AcoustID: Lookup error for '%(filename)s': %(error)r" % mparms)
-                    self.tagger.window.set_statusbar_message(
+                    notifier().status_message(
                         N_('AcoustID lookup failed for "%(filename)s"!'),
                         mparms,
                         echo=None,
@@ -168,7 +180,7 @@ class AcoustIDClient(QtCore.QObject):
         }
         if not result:
             log.debug("AcoustID: lookup returned no result for file '%(filename)s'" % mparms)
-            self.tagger.window.set_statusbar_message(
+            notifier().status_message(
                 N_('AcoustID lookup returned no result for file "%(filename)s"'),
                 mparms,
                 echo=None,
@@ -176,7 +188,7 @@ class AcoustIDClient(QtCore.QObject):
             task.file.clear_pending()
             return
         log.debug("AcoustID: looking up the fingerprint for file '%(filename)s'" % mparms)
-        self.tagger.window.set_statusbar_message(
+        notifier().status_message(
             N_('Looking up the fingerprint for file "%(filename)s" …'),
             mparms,
             echo=None,
@@ -191,100 +203,84 @@ class AcoustIDClient(QtCore.QObject):
             params['recordingid'] = recordingid
         self._acoustid_api.query_acoustid(partial(self._on_lookup_finished, task), **params)
 
-    def _on_fpcalc_finished(self, task, exit_code, exit_status):
-        process = self.sender()
-        finished = process.property('picard_finished')
-        if finished:
-            return
-        process.setProperty('picard_finished', True)
-        result = None
+    def _on_fpcalc_success(self, task, result):
+        # fpcalc returns the exit code 3 in case of decoding errors that
+        # still allowed it to calculate a result (ok_returncodes below).
+        if result.returncode == FpcalcExit.DECODING_ERROR:
+            log.warning(
+                "fpcalc non-critical decoding errors for %s: %s",
+                task.file,
+                result.stderr.strip(),
+            )
+        fp_result = None
         try:
-            self._running -= 1
-            self._run_next_task()
-            # fpcalc returns the exit code 3 in case of decoding errors that
-            # still allowed it to calculate a result.
-            if (
-                exit_code in {FpcalcExit.NOERROR, FpcalcExit.DECODING_ERROR}
-                and exit_status == QtCore.QProcess.ExitStatus.NormalExit
-            ):
-                if exit_code == FpcalcExit.DECODING_ERROR:
-                    error = bytes(process.readAllStandardError()).decode()
-                    log.warning(
-                        "fpcalc non-critical decoding errors for %s: %s",
-                        task.file,
-                        error,
-                    )
-                output = bytes(process.readAllStandardOutput()).decode()
-                jsondata = json.loads(output)
-                # Use only integer part of duration, floats are not allowed in lookup
-                duration = int(jsondata.get('duration'))
-                fingerprint = jsondata.get('fingerprint')
-                if fingerprint and duration:
-                    result = 'fingerprint', fingerprint, duration
-            else:
-                log.error(
-                    "Fingerprint calculator failed exit code = %r, exit status = %r, error = %s",
-                    exit_code,
-                    exit_status,
-                    process.errorString(),
-                )
+            jsondata = json.loads(result.stdout)
+            # Use only integer part of duration, floats are not allowed in lookup
+            duration = int(jsondata.get('duration'))
+            fingerprint = jsondata.get('fingerprint')
+            if fingerprint and duration:
+                fp_result = 'fingerprint', fingerprint, duration
         except (json.decoder.JSONDecodeError, UnicodeDecodeError, ValueError):
             log.error("Error reading fingerprint calculator output", exc_info=True)
         finally:
-            if result and result[0] == 'fingerprint':
-                fp_type, fingerprint, length = result
+            if fp_result is not None:
+                _fp_type, fingerprint, length = fp_result
                 # Only set the fingerprint if it was calculated without
                 # decoding errors. Otherwise fingerprints for broken files
                 # might get submitted.
-                if exit_code == FpcalcExit.NOERROR:
+                if result.returncode == FpcalcExit.NOERROR:
                     task.file.set_acoustid_fingerprint(fingerprint, length)
-            task.next_func(result)
+            task.next_func(fp_result)
 
     def _on_fpcalc_error(self, task, error):
-        process = self.sender()
-        finished = process.property('picard_finished')
-        if finished:
-            return
-        process.setProperty('picard_finished', True)
-        try:
-            self._running -= 1
-            self._run_next_task()
-            log.error(
-                "Fingerprint calculator failed error= %s (%r) program=%r arguments=%r",
-                process.errorString(),
-                error,
-                process.program(),
-                process.arguments(),
-            )
-        finally:
-            task.next_func(None)
+        log.error(
+            "Fingerprint calculator failed: %s (code=%r) args=%r",
+            error,
+            error.returncode,
+            error.args_list,
+        )
+        task.next_func(None)
 
-    def _run_next_task(self):
-        try:
-            task = self._queue.popleft()
-        except IndexError:
-            return
+    def _run_fpcalc(self, task):
         if task.file.state == File.State.REMOVED:
             log.debug("File %r was removed", task.file)
             return
-        self._running += 1
-        process = QtCore.QProcess(self)
-        process.setProperty('picard_finished', False)
-        process.finished.connect(partial(self._on_fpcalc_finished, task))
-        process.errorOccurred.connect(partial(self._on_fpcalc_error, task))
         file_path = task.file.filename
         # On Windows fpcalc.exe does not handle long paths, even if system wide
         # long path support is enabled. Ensure the path is properly prefixed.
         if IS_WIN:
             file_path = win_prefix_longpath(file_path)
-        process.start(self._fpcalc, ['-json', '-length', '120', file_path])
-        log.debug("Starting fingerprint calculator %r %r", self._fpcalc, task.file.filename)
+        self._fpcalc_runner.set_max_concurrent(self.get_max_processes())
+        # The runner may queue this behind the concurrency limit; it logs the
+        # actual process start ("Running external command"). Here we only note
+        # that the file was queued for fingerprinting.
+        log.debug("Queued fingerprint calculation for %r", task.file.filename)
+        self._fpcalc_runner.run(
+            [self._fpcalc, '-json', '-length', '120', file_path],
+            partial(self._on_fpcalc_success, task),
+            partial(self._on_fpcalc_error, task),
+            ok_returncodes=(FpcalcExit.DECODING_ERROR,),
+            timeout=FPCALC_TIMEOUT,
+            key=task.file,
+        )
 
     def analyze(self, file, next_func):
+        config = get_config()
+        if not config.setting['acoustid_apikey']:
+            # AcoustID requires a user API key for lookups. Report through the
+            # notifier so that every frontend (GUI or headless) gets the message;
+            # the key itself is a setting ('acoustid_apikey'), nothing is prompted here.
+            notifier().status_message(
+                N_('AcoustID lookup needs a user API key for file "%(filename)s": set "acoustid_apikey"'),
+                {'filename': file.filename},
+                echo=log.error,
+            )
+            file.clear_pending()
+            return
+
         fpcalc_next = partial(self._lookup_fingerprint, AcoustIDTask(file, next_func))
         task = AcoustIDTask(file, fpcalc_next)
 
-        config = get_config()
         fingerprint = task.file.acoustid_fingerprint
         if not fingerprint and not config.setting['ignore_existing_acoustid_fingerprints']:
             # use cached fingerprint from file metadata
@@ -306,17 +302,11 @@ class AcoustIDClient(QtCore.QObject):
         if task.file.state == File.State.REMOVED:
             log.debug("File %r was removed", task.file)
             return
-        self._queue.append(task)
         self._fpcalc = get_fpcalc()
-        if self._running < self.get_max_processes():
-            self._run_next_task()
+        self._run_fpcalc(task)
 
     def fingerprint(self, file, next_func):
         self._fingerprint(AcoustIDTask(file, next_func))
 
     def stop_analyze(self, file):
-        new_queue = deque()
-        for task in self._queue:
-            if task.file != file and task.file.state != File.State.REMOVED:
-                new_queue.appendleft(task)
-        self._queue = new_queue
+        self._fpcalc_runner.cancel(lambda key: key == file or getattr(key, 'state', None) == File.State.REMOVED)

@@ -1,10 +1,8 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
 # Copyright (C) 2007, 2014, 2016 Lukáš Lalinský
-# Copyright (C) 2014, 2019-2022, 2024 Philipp Wolfer
-# Copyright (C) 2014-2016, 2018-2021, 2024 Laurent Monin
+# Copyright (C) 2014, 2019-2022, 2024-2026 Philipp Wolfer
+# Copyright (C) 2014-2016, 2018-2021, 2024-2026 Laurent Monin
 # Copyright (C) 2015 Ohm Patel
 # Copyright (C) 2016 Rahul Raturi
 # Copyright (C) 2016 Wieland Hoffmann
@@ -12,11 +10,12 @@
 # Copyright (C) 2017 Antonio Larrosa
 # Copyright (C) 2017 Sambhav Kothari
 # Copyright (C) 2018 Vishal Choudhary
-# Copyright (C) 2018, 2021, 2023-2025 Bob Swift
+# Copyright (C) 2018, 2021, 2023-2026 Bob Swift
 # Copyright (C) 2020 RomFouq
 # Copyright (C) 2021 Gabriel Ferreira
 # Copyright (C) 2021 Vladislav Karbovskii
 # Copyright (C) 2024 Giorgio Fontanive
+# Copyright (C) 2025 Khoa Nguyen
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -29,19 +28,18 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
+import logging
 import os
 
 from PyQt6.QtCore import QStandardPaths
 
 from picard.const import (
     CACHE_SIZE_DISPLAY_UNIT,
-    RELEASE_PRIMARY_GROUPS,
-    RELEASE_SECONDARY_GROUPS,
 )
+from picard.const.actions import MainAction
 from picard.const.cover_processing import (
     ImageFormat,
     ResizeModes,
@@ -54,9 +52,10 @@ from picard.i18n import N_
 from picard.util import system_supports_long_paths
 from picard.util.cdrom import get_default_cdrom_drives
 
-from picard.ui.enums import MainAction
 from picard.ui.theme import UiTheme
 
+
+DEFAULT_LOG_LEVEL = logging.INFO
 
 DEFAULT_REPLACEMENT = '_'
 DEFAULT_WIN_COMPAT_REPLACEMENTS = {
@@ -70,11 +69,6 @@ DEFAULT_WIN_COMPAT_REPLACEMENTS = {
 }
 
 DEFAULT_MUSIC_DIR = QStandardPaths.writableLocation(QStandardPaths.StandardLocation.MusicLocation)
-
-DEFAULT_RELEASE_SCORE = 0.5
-DEFAULT_RELEASE_TYPE_SCORES = [
-    (g, DEFAULT_RELEASE_SCORE) for g in list(RELEASE_PRIMARY_GROUPS.keys()) + list(RELEASE_SECONDARY_GROUPS.keys())
-]
 
 
 DEFAULT_CAA_IMAGE_SIZE = 500
@@ -91,12 +85,11 @@ DEFAULT_QUERY_LIMIT = 50
 
 DEFAULT_DRIVES = get_default_cdrom_drives()
 
-DEFAULT_CA_NEVER_REPLACE_TYPE_INCLUDE = ('front',)
-DEFAULT_CA_NEVER_REPLACE_TYPE_EXCLUDE = ('matrix/runout', 'raw/unedited', 'watermark')
+DEFAULT_CA_NEVER_REPLACE_TYPES = ('front',)
 DEFAULT_CA_PROVIDERS = [
+    ('CaaReleaseGroup', True),
     ('Cover Art Archive', True),
     ('UrlRelationships', True),
-    ('CaaReleaseGroup', True),
     ('Local', False),
 ]
 DEFAULT_COVER_IMAGE_FILENAME = 'cover'
@@ -107,7 +100,11 @@ DEFAULT_PROGRAM_UPDATE_LEVEL = 0
 # On macOS it is not common that the global menu shows icons
 DEFAULT_SHOW_MENU_ICONS = not IS_MACOS
 
-DEFAULT_STARTING_DIR = QStandardPaths.writableLocation(QStandardPaths.StandardLocation.HomeLocation)
+# When running as a snap, use the real home directory instead of the snap home directory
+if home := os.environ.get('SNAP_REAL_HOME'):
+    DEFAULT_STARTING_DIR = home
+else:
+    DEFAULT_STARTING_DIR = QStandardPaths.writableLocation(QStandardPaths.StandardLocation.HomeLocation)
 
 DEFAULT_THEME_NAME = str(UiTheme.DEFAULT)
 
@@ -172,7 +169,13 @@ DEFAULT_COVER_RESIZE_MODE = ResizeModes.MAINTAIN_ASPECT_RATIO
 DEFAULT_COVER_CONVERTING_FORMAT = ImageFormat.JPEG
 DEFAULT_COVER_IMAGE_QUALITY = 90
 
-DEFAULT_QUICK_MENU_ITEMS = ['save_images_to_tags', 'save_images_to_files']
+DEFAULT_QUICK_MENU_ITEMS = [
+    'rename_files',
+    'move_files',
+    'enable_tag_saving',
+    'save_images_to_tags',
+    'save_images_to_files',
+]
 
 # Plugin registry
 # List of registry URLs to try in order (first available wins)

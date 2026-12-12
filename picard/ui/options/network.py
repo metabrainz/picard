@@ -1,10 +1,8 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
 # Copyright (C) 2006 Lukáš Lalinský
-# Copyright (C) 2013, 2018, 2020-2021, 2023-2024 Laurent Monin
-# Copyright (C) 2013, 2020-2021, 2025 Philipp Wolfer
+# Copyright (C) 2013, 2018, 2020-2021, 2023-2026 Laurent Monin
+# Copyright (C) 2013, 2020-2021, 2025-2026 Philipp Wolfer
 # Copyright (C) 2016-2017 Sambhav Kothari
 #
 # This program is free software; you can redistribute it and/or
@@ -18,47 +16,73 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
+
+from typing import ClassVar
 
 from picard.config import get_config
 from picard.const import CACHE_SIZE_DISPLAY_UNIT
+from picard.const.defaults import DEFAULT_CACHE_SIZE_IN_BYTES
 from picard.extension_points.options_pages import register_options_page
-from picard.i18n import N_
+from picard.i18n import (
+    N_,
+    gettext as _,
+)
+from picard.util import bytes2human
 
 from picard.ui.forms.ui_options_network import Ui_NetworkOptionsPage
-from picard.ui.options import OptionsPage
+from picard.ui.options import (
+    OptionsPage,
+    PageOptionConfigs,
+)
 from picard.ui.util import set_widget_fixed_width_for_text
 
 
 class NetworkOptionsPage(OptionsPage):
     NAME = 'network'
     TITLE = N_("Network")
-    PARENT = 'advanced'
-    SORT_ORDER = 10
+    PARENT = 'general'
+    SORT_ORDER = 20
     ACTIVE = True
     HELP_URL = "/config/options_network.html"
 
-    OPTIONS = (
-        ('use_proxy', ['web_proxy']),
-        ('proxy_type', ['proxy_type_socks', 'proxy_type_http']),
-        ('proxy_server_host', ['server_host']),
-        ('proxy_server_port', ['server_port']),
-        ('proxy_username', ['username']),
-        ('proxy_password', ['password']),
-        ('network_transfer_timeout_seconds', ['transfer_timeout']),
-        ('network_cache_size_bytes', ['network_cache_size']),
-        ('browser_integration', ['browser_integration']),
-        ('browser_integration_port', ['browser_integration_port']),
-        ('browser_integration_localhost_only', ['browser_integration_localhost_only']),
-    )
+    OPTIONS: ClassVar[PageOptionConfigs] = {
+        'use_proxy': {'widgets': ['web_proxy']},
+        'proxy_type': {'widgets': ['proxy_type_socks', 'proxy_type_http']},
+        'proxy_server_host': {'widgets': ['server_host']},
+        'proxy_server_port': {'widgets': ['server_port']},
+        'proxy_username': {'widgets': ['username']},
+        'proxy_password': {'widgets': ['password']},
+        'network_transfer_timeout_seconds': {'widgets': ['transfer_timeout']},
+        'network_cache_size_bytes': {'widgets': ['network_cache_size']},
+        'browser_integration': {'widgets': ['browser_integration']},
+        'browser_integration_port': {'widgets': ['browser_integration_port']},
+        'browser_integration_localhost_only': {'widgets': ['browser_integration_localhost_only']},
+    }
 
     def __init__(self, parent=None):
         super().__init__(parent=parent)
         self.ui = Ui_NetworkOptionsPage()
         self.ui.setupUi(self)
-        set_widget_fixed_width_for_text(self.ui.network_cache_size, "99999")
+        set_widget_fixed_width_for_text(self.ui.network_cache_size, "99999", padding=12)
+        self.ui.clear_network_cache.clicked.connect(self.clear_cache)
+        self.ui.clear_network_cache.setToolTip(_("Remove all locally cached network requests"))
+        self.ui.current_cache_size.setToolTip(_("Current size of the local network disk cache"))
+        default_size_mb = int(DEFAULT_CACHE_SIZE_IN_BYTES / CACHE_SIZE_DISPLAY_UNIT)
+        max_cache_tooltip = (
+            _("Maximum size of the network cache. A negative value resets to the default size (%d MB).")
+            % default_size_mb
+        )
+        self.ui.network_cache_size.setToolTip(max_cache_tooltip)
+        self.ui.label_cache_size.setToolTip(max_cache_tooltip)
+        self.ui.label_cache_max_unit.setToolTip(max_cache_tooltip)
+        # Keep the spinbox ranges in sync with the option bounds (single source
+        # of truth). The proxy port reuses the server_port spinbox widget.
+        self.apply_option_bounds(self.ui.server_port, 'proxy_server_port')
+        self.apply_option_bounds(self.ui.transfer_timeout, 'network_transfer_timeout_seconds')
+        self.apply_option_bounds(self.ui.browser_integration_port, 'browser_integration_port')
+        self.update_cache_size()
 
     def load(self):
         config = get_config()
@@ -110,6 +134,15 @@ class NetworkOptionsPage(OptionsPage):
         cache_size = self.tagger.webservice.get_valid_cache_size()
         value = int(cache_size / CACHE_SIZE_DISPLAY_UNIT)
         self.ui.network_cache_size.setText(str(value))
+
+    def update_cache_size(self):
+        size = self.tagger.webservice.get_cache_size()
+        self.ui.current_cache_size.setText(bytes2human.decimal(size))
+        self.ui.clear_network_cache.setEnabled(size > 0)
+
+    def clear_cache(self):
+        self.tagger.webservice.clear_cache()
+        self.update_cache_size()
 
 
 register_options_page(NetworkOptionsPage)

@@ -1,18 +1,16 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
 # Copyright (C) 2006-2007, 2014, 2017 Lukáš Lalinský
 # Copyright (C) 2008, 2014, 2019-2026 Philipp Wolfer
 # Copyright (C) 2012, 2017 Wieland Hoffmann
 # Copyright (C) 2012-2014 Michael Wiencek
-# Copyright (C) 2013-2016, 2018-2024 Laurent Monin
+# Copyright (C) 2013-2016, 2018-2026 Laurent Monin
 # Copyright (C) 2016 Suhas
 # Copyright (C) 2016-2018 Sambhav Kothari
 # Copyright (C) 2017 Sophist-UK
 # Copyright (C) 2018 Vishal Choudhary
 # Copyright (C) 2020-2021 Gabriel Ferreira
-# Copyright (C) 2021-2025 Bob Swift
+# Copyright (C) 2021-2026 Bob Swift
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -25,8 +23,8 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
+
 
 from collections import (
     defaultdict,
@@ -41,6 +39,7 @@ import os
 import shutil
 from typing import (
     Any,
+    ClassVar,
     TypeAlias,
 )
 
@@ -51,8 +50,12 @@ from picard import (
     PICARD_ORG_NAME,
     PICARD_VERSION,
     log,
+    tagger_instance,
 )
-from picard.profile import profile_groups_all_settings
+from picard.profile import (
+    profile_groups_add_setting,
+    setting_profile_key,
+)
 from picard.version import Version
 
 
@@ -62,15 +65,27 @@ ConfigValueType: TypeAlias = str | int | float | bool | list | tuple | dict | En
 class Option(QtCore.QObject):
     """Generic option."""
 
-    registry: dict[tuple[str, str], 'Option'] = {}
+    registry: ClassVar[dict[tuple[str, str], 'Option']] = {}
     qtype: object = None
 
-    def __init__(self, section: str, name: str, default: ConfigValueType, title: str | None = None):
+    def __init__(
+        self,
+        section: str,
+        name: str,
+        default: ConfigValueType,
+        title: str | None = None,
+        in_profile: bool = False,
+        shareable: bool = True,
+    ):
         super().__init__()
         self.section = section
         self.name = name
         self.default = default
         self.title = title
+        self.in_profile = in_profile
+        self.shareable = shareable
+        if in_profile and not title:
+            log.warning("Option '%s/%s' has in_profile=True but no title", section, name)
         self.registry[(section, name)] = self
 
         self._check_if_valid()
@@ -80,7 +95,7 @@ class Option(QtCore.QObject):
 
     def _check_if_valid(self):
         """Check if the option should be sub-classed, and log a warning."""
-        tests = {
+        tests: dict[type, type[Option]] = {
             str: TextOption,
             bool: BoolOption,
             int: IntOption,
@@ -152,17 +167,182 @@ class BoolOption(Option):
     qtype = bool
 
 
-class IntOption(Option):
-    def convert(self, value):
-        value = int(value)
-        # If the default is an IntEnum, return an IntEnum
-        if isinstance(self.default, IntEnum):
-            return type(self.default)(value)
+class OutOfBoundsError(ValueError):
+    """Raised when an option value falls outside its declared bounds.
+
+    Carries the offending ``value`` and the ``corrected`` value (the nearest
+    bound for a numeric option, or the option default for an invalid enum
+    member) so a caller can choose its own policy: clamp to ``corrected``, keep
+    the original, reject it, etc. Subclasses :class:`ValueError` so existing
+    ``except ValueError`` handlers keep working.
+    """
+
+    def __init__(self, option: 'Option', value: Any, corrected: Any):
+        self.option = option
+        self.value = value
+        self.corrected = corrected
+        super().__init__(
+            f"Option '{option.section}/{option.name}': value {value!r} is out of bounds, corrected to {corrected!r}"
+        )
+
+
+class NumericOptionBounds:
+    """Inclusive numeric bounds for an option.
+
+    A bound of ``None`` means unbounded on that side. :meth:`check` detects a
+    value outside the range and raises :class:`OutOfBoundsError` carrying the
+    nearest bound; :meth:`clamp` applies the default "auto-correct" policy on
+    top of :meth:`check`, returning the nearest bound and logging a warning.
+    Because an out-of-range stored value is unexpected (e.g. from a hand-edited
+    configuration file), clamping is reported with a warning so it can be
+    diagnosed.
+    """
+
+    def __init__(self, minimum: float | None = None, maximum: float | None = None):
+        self.minimum = self._check(minimum)
+        self.maximum = self._check(maximum)
+        if self.minimum is not None and self.maximum is not None and self.minimum > self.maximum:
+            raise ValueError(f"minimum {self.minimum!r} is greater than maximum {self.maximum!r}")
+
+    def _check(self, value):
+        if value is None:
+            return None
+        # bool is a subclass of int but is never a valid numeric bound.
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise TypeError(f"Bound {value!r} is not a numeric value")
         return value
 
+    def check(self, value, option):
+        """Return value unchanged, or raise OutOfBoundsError if out of range.
 
-class FloatOption(Option):
-    convert = float  # type: ignore[assignment]
+        Pure detection with no side effects. The raised error carries the
+        nearest bound as its ``corrected`` value so a caller can decide what to
+        do about the violation.
+        """
+        if self.minimum is not None and value < self.minimum:
+            raise OutOfBoundsError(option, value, self.minimum)
+        if self.maximum is not None and value > self.maximum:
+            raise OutOfBoundsError(option, value, self.maximum)
+        return value
+
+    def clamp(self, value, option):
+        """Clamp value to the bounds, warning (via option context) if out of range.
+
+        This is the default "auto-correct" policy used when reading an option:
+        an out-of-range value is corrected to the nearest bound and a warning is
+        logged.
+        """
+        try:
+            return self.check(value, option)
+        except OutOfBoundsError as e:
+            log.warning(
+                "Option '%s/%s': value %r is out of bounds [%r, %r], clamping to %r",
+                option.section,
+                option.name,
+                e.value,
+                self.minimum,
+                self.maximum,
+                e.corrected,
+            )
+            return e.corrected
+
+
+class BoundedNumberOption(Option):
+    """Base for numeric options that can be constrained to a range.
+
+    Pass ``bounds=(minimum, maximum)`` to constrain the value; either element
+    may be ``None`` to leave that side unbounded. A stored value outside the
+    range is clamped to the nearest bound on read.
+    """
+
+    # Subclasses should set this to int or float
+    _base_type: ClassVar[type[float | int]]
+
+    def __init__(
+        self,
+        section: str,
+        name: str,
+        default: ConfigValueType,
+        title: str | None = None,
+        in_profile: bool = False,
+        shareable: bool = True,
+        bounds: tuple[float | None, float | None] = (None, None),
+    ):
+        minimum, maximum = bounds
+        self.bounds = NumericOptionBounds(minimum, maximum)
+        super().__init__(section, name, default, title, in_profile, shareable)
+
+    def checked_convert(self, value):
+        """Convert value, raising OutOfBoundsError if it violates the bounds.
+
+        Unlike :meth:`convert` (which auto-corrects and warns), this reports a
+        violation to the caller so it can apply its own policy. Callers that want the
+        default auto-correct policy should use :meth:`convert` instead.
+        """
+        # Coerce to the numeric base type first: a value read from an INI config
+        # is a string, and the bounds comparison requires a number.
+        value = self._base_type(value)
+        try:
+            return self._base_type(self.bounds.check(value, self))
+        except OutOfBoundsError as e:
+            # Bounds may be declared as int or float on any option; make the
+            # corrected value match the option type (e.g. int option, float
+            # bound) so callers never see a value of the wrong type.
+            raise OutOfBoundsError(self, e.value, self._base_type(e.corrected)) from None
+
+    def convert(self, value):
+        # Default policy: clamp to the nearest bound and warn (see
+        # NumericOptionBounds.clamp).
+        return self._base_type(self.bounds.clamp(self._base_type(value), self))
+
+
+class IntOption(BoundedNumberOption):
+    _base_type = int
+
+    def checked_convert(self, value):
+        """Convert value, raising OutOfBoundsError if it violates the bounds.
+
+        For an IntEnum option the value must be a valid member; an invalid
+        member raises OutOfBoundsError whose ``corrected`` value is the option
+        default. For a plain int the numeric bounds are enforced via
+        :meth:`NumericOptionBounds.check`. Callers that want the default
+        auto-correct policy should use :meth:`convert` instead.
+        """
+        value = int(value)
+        # Bounds do not apply to enum options (an enum is a set of members, not
+        # an ordered range); the value must instead be a valid member.
+        if isinstance(self.default, IntEnum):
+            enum_type = type(self.default)
+            try:
+                return enum_type(value)
+            except ValueError:
+                raise OutOfBoundsError(self, value, self.default) from None
+        return super().checked_convert(value)
+
+    def convert(self, value):
+        # Default policy: an out-of-range value (or an invalid enum member) is
+        # corrected to the nearest bound / the option default and reported with
+        # a warning, mirroring NumericOptionBounds.clamp. This keeps a stale value
+        # (e.g. from a hand-edited config or an outdated profile) usable on read.
+        if isinstance(self.default, IntEnum):
+            try:
+                return self.checked_convert(value)
+            except OutOfBoundsError as e:
+                log.warning(
+                    "Option '%s/%s': %r is not a valid %s, using default %r",
+                    self.section,
+                    self.name,
+                    e.value,
+                    type(self.default).__name__,
+                    e.corrected,
+                )
+                return e.corrected
+        else:
+            return super().convert(value)
+
+
+class FloatOption(BoundedNumberOption):
+    _base_type = float
 
 
 class ListOption(Option):
@@ -184,8 +364,16 @@ class ConfigUpgradeError(Exception):
     pass
 
 
+_SENTINEL = object()
+
+
 class ConfigSection(QtCore.QObject):
-    """Configuration section."""
+    """Pure key-value configuration storage.
+
+    Provides typed option access with memoization. No profile awareness —
+    reads and writes go directly to/from the underlying QSettings store.
+    Used for sections that don't participate in profiles (e.g. 'persist', 'profiles').
+    """
 
     # Signal emitted when the value of a setting has changed.
     setting_changed = QtCore.pyqtSignal(str, object, object)
@@ -196,6 +384,12 @@ class ConfigSection(QtCore.QObject):
         self.__name = name
         self.__prefix = self.__name + '/'
         self._memoization: dict[str, Memovar] = defaultdict(Memovar)
+        self.display_name: str | None = None
+
+    @property
+    def section_name(self) -> str:
+        """The name of this config section."""
+        return self.__name
 
     def key(self, name):
         return self.__prefix + name
@@ -264,14 +458,35 @@ class ConfigSection(QtCore.QObject):
                 return memovar.value
         return default
 
-    def register_option(self, name: str, default: ConfigValueType) -> Option:
-        """Register an option.
+    def register_option(
+        self,
+        name: str,
+        default: ConfigValueType,
+        title: str | None = None,
+        in_profile: bool = False,
+        bounds: tuple[float | None, float | None] | None = None,
+    ) -> 'Option':
+        """Register an option in this config section.
 
         The option type is determined by the type of the default value.
-        The default must not be None.
+
+        Args:
+            name: Option name.
+            default: Default value. Must not be None. Type determines the Option subclass.
+            title: Human-readable title (used by ProfileConfigSection for profiles UI).
+            in_profile: If True, the option can be overridden by user profiles
+                (only effective in ProfileConfigSection).
+            bounds: Optional ``(minimum, maximum)`` range for numeric options.
+                Only valid for int or float defaults; either element may be
+                None to leave that side unbounded. A stored value outside the
+                range is clamped on read.
+
+        Returns:
+            The registered Option instance.
 
         Raises:
-            TypeError: If default is None.
+            TypeError: If default is None, or if bounds is given for a
+                non-numeric option.
         """
         if default is None:
             raise TypeError('Option default value must not be None')
@@ -284,18 +499,183 @@ class ConfigSection(QtCore.QObject):
             option_type = IntOption  # type: ignore[assignment]
         elif isinstance(default, float):
             option_type = FloatOption  # type: ignore[assignment]
-        elif isinstance(default, list) or isinstance(default, tuple):
+        elif isinstance(default, (list, tuple)):
             option_type = ListOption  # type: ignore[assignment]
-        elif isinstance(default, Enum):
-            option_type = Option  # type: ignore[assignment]
         else:
             option_type = Option  # type: ignore[assignment]
 
-        return option_type(self.__name, name, default)
+        kwargs: dict[str, Any] = {'title': title, 'in_profile': in_profile}
+        if bounds is not None:
+            if not issubclass(option_type, BoundedNumberOption):
+                raise TypeError('bounds are only valid for int or float options')
+            kwargs['bounds'] = bounds
+
+        return option_type(self.section_name, name, default, **kwargs)
 
 
-class SettingConfigSection(ConfigSection):
-    """Custom subclass to automatically accommodate saving and retrieving values based on user profile settings."""
+class ProfileConfigSection(ConfigSection):
+    """Configuration section with profile override support.
+
+    Reads and writes for options marked with in_profile=True are intercepted:
+    if an active profile overrides the option, the profile value is returned
+    (or written) instead of the base config value.
+
+    Used for plugin configuration sections that participate in profiles.
+    """
+
+    def __init__(self, config: 'Config', name: str):
+        super().__init__(config, name)
+        self.__qt_config = config
+
+    def __getitem__(self, name: str) -> Any:
+        opt = Option.get(self.section_name, name)
+        if opt is None:
+            return None
+        if opt.in_profile:
+            override = self._get_profile_override(name)
+            if override is not _SENTINEL:
+                return opt.convert(override)
+        return self.value(opt, opt.default)
+
+    def _profile_key(self, name: str) -> str:
+        """Return the key for this option in the profile settings dict.
+
+        Core options (section='setting') use bare name for backward compat.
+        Plugin options use 'section/name' (e.g. 'plugin.<uuid>/greeting').
+        """
+        return setting_profile_key(name, self.section_name)
+
+    def _get_all_profile_settings(self):
+        """Return the active profile settings dict, or None if unavailable."""
+        try:
+            setting_section = self.__qt_config.setting
+        except AttributeError:
+            return None
+        if setting_section.settings_override is not None:
+            return setting_section.settings_override
+        return self.__qt_config.profiles[SettingConfigSection.SETTINGS_KEY]
+
+    def _is_settings_override_active(self) -> bool:
+        """Return True if the dialog's settings override is active."""
+        try:
+            return self.__qt_config.setting.settings_override is not None
+        except AttributeError:
+            return False
+
+    def _get_profile_override(self, name: str):
+        """Check active profiles for an override of this option."""
+        all_settings = self._get_all_profile_settings()
+        if not all_settings:
+            return _SENTINEL
+        pkey = self._profile_key(name)
+        for profile_id in self._get_active_profile_ids():
+            settings = all_settings.get(profile_id)
+            if settings and pkey in settings and settings[pkey] is not None:
+                return settings[pkey]
+        return _SENTINEL
+
+    def _get_active_profile_ids(self):
+        """Yield enabled profile IDs from the global profiles list."""
+        try:
+            setting_section = self.__qt_config.setting
+        except AttributeError:
+            return
+        if setting_section.profiles_override is not None:
+            profiles = setting_section.profiles_override
+        else:
+            profiles = self.__qt_config.profiles['user_profiles']
+        if profiles:
+            for profile in profiles:
+                if profile['enabled']:
+                    yield profile['id']
+
+    def __setitem__(self, name: str, value: Any):
+        opt = Option.get(self.section_name, name)
+        if opt and opt.in_profile:
+            if self._set_profile_override(name, value):
+                return
+        super().__setitem__(name, value)
+
+    def _set_profile_override(self, name: str, value) -> bool:
+        """Write value to active profile's settings if the option is overridden there.
+
+        Returns True if the write was intercepted, False otherwise.
+        """
+        all_settings = self._get_all_profile_settings()
+        if not all_settings:
+            return False
+        pkey = self._profile_key(name)
+        is_override = self._is_settings_override_active()
+        if isinstance(value, Enum):
+            value = value.value
+        for profile_id in self._get_active_profile_ids():
+            settings = all_settings.get(profile_id)
+            if settings and pkey in settings:
+                old_value = settings[pkey]
+                settings[pkey] = value
+                if not is_override:
+                    self._save_all_profile_settings(all_settings)
+                if value != old_value:
+                    self.setting_changed.emit(name, old_value, value)
+                return True
+        return False
+
+    def _save_all_profile_settings(self, all_settings: dict):
+        """Persist profile settings to the global profiles section."""
+        key = self.__qt_config.profiles.key(SettingConfigSection.SETTINGS_KEY)
+        self.__qt_config.setValue(key, all_settings)
+        self.__qt_config.profiles._memoization[key].dirty = True
+
+    def register_option(
+        self,
+        name: str,
+        default: ConfigValueType,
+        title: str | None = None,
+        in_profile: bool = False,
+        bounds: tuple[float | None, float | None] | None = None,
+    ) -> Option:
+        """Register an option in this config section.
+
+        Extends the base class method with profile support.
+
+        Args:
+            name: Option name.
+            default: Default value. Must not be None. Type determines the Option subclass.
+            title: Human-readable title for display in profiles and quick menu.
+                Falls back to name if not provided (with a warning for in_profile options).
+            in_profile: If True, the option can be overridden by user profiles.
+            bounds: Optional ``(minimum, maximum)`` range for numeric options.
+                See :meth:`ConfigSection.register_option`.
+
+        Returns:
+            The registered Option instance.
+
+        Raises:
+            TypeError: If default is None, or if bounds is given for a
+                non-numeric option.
+        """
+        opt = super().register_option(name, default, title=title, in_profile=in_profile, bounds=bounds)
+        if in_profile:
+            group_name = self.section_name
+            group_title = self.display_name or self.section_name
+            profile_groups_add_setting(
+                group_name,
+                name,
+                (),
+                title=group_title,
+                parent='plugins',
+                section=self.section_name,
+            )
+        return opt
+
+
+class SettingConfigSection(ProfileConfigSection):
+    """Profile-aware config section with dialog override support.
+
+    Extends ProfileConfigSection with the ability to temporarily override
+    profile data during options dialog editing (profiles_override,
+    settings_override). This is the section used for Picard's global 'setting'.
+    """
 
     PROFILES_KEY = 'user_profiles'
     SETTINGS_KEY = 'user_profile_settings'
@@ -308,9 +688,6 @@ class SettingConfigSection(ConfigSection):
     def __init__(self, config: 'Config', name: str):
         super().__init__(config, name)
         self.__qt_config = config
-        self.__name = name
-        self.__prefix = self.__name + '/'
-        self._memoization = defaultdict(Memovar)
         self.init_profile_options()
         self.profiles_override = None
         self.settings_override = None
@@ -325,53 +702,6 @@ class SettingConfigSection(ConfigSection):
         for profile in profiles:
             if profile['enabled']:
                 yield profile['id']
-
-    def _get_active_profile_settings(self):
-        for profile_id in self._get_active_profile_ids():
-            yield profile_id, self._get_profile_settings(profile_id)
-
-    def _get_profile_settings(self, profile_id):
-        if self.settings_override is None:
-            # Set to None if profile_id not in profile settings
-            profile_settings = (
-                self.__qt_config.profiles[self.SETTINGS_KEY][profile_id]
-                if profile_id in self.__qt_config.profiles[self.SETTINGS_KEY]
-                else None
-            )
-        else:
-            # Set to None if profile_id not in settings_override
-            profile_settings = self.settings_override[profile_id] if profile_id in self.settings_override else None
-        if profile_settings is None:
-            log.error("Unable to find settings for user profile '%s'", profile_id)
-            return {}
-        return profile_settings
-
-    def __getitem__(self, name: str):
-        # Don't process settings that are not profile-specific
-        if name in profile_groups_all_settings():
-            for _profile_id, settings in self._get_active_profile_settings():
-                if name in settings and settings[name] is not None:
-                    return settings[name]
-        return super().__getitem__(name)
-
-    def __setitem__(self, name: str, value: Any):
-        # Don't process settings that are not profile-specific
-        if name in profile_groups_all_settings():
-            for profile_id, settings in self._get_active_profile_settings():
-                if name in settings:
-                    old_value = settings[name]
-                    self._save_profile_setting(profile_id, name, value)
-                    if value != old_value:
-                        self.setting_changed.emit(name, old_value, value)
-                    return
-        super().__setitem__(name, value)
-
-    def _save_profile_setting(self, profile_id, name, value):
-        profile_settings = self.__qt_config.profiles[self.SETTINGS_KEY]
-        profile_settings[profile_id][name] = value
-        key = self.__qt_config.profiles.key(self.SETTINGS_KEY)
-        self.__qt_config.setValue(key, profile_settings)
-        self._memoization[key].dirty = True
 
     def set_profiles_override(self, new_profiles=None):
         self.profiles_override = new_profiles
@@ -391,6 +721,33 @@ class SettingConfigSection(ConfigSection):
         finally:
             self.profiles_override = saved_profiles
             self.settings_override = saved_settings
+
+
+# Registry of core options removed from the codebase, purged from existing
+# config files when upgrade hooks run (see Config._remove_obsolete_options).
+# Populated by obsolete_options() calls in config_upgrade_hooks.py, kept here
+# to avoid a config -> config_upgrade import cycle. Each entry is (section,
+# name, obsoleted_in); see obsolete_options() for the semantics.
+_OBSOLETE_OPTIONS: list[tuple[str, str, Version]] = []
+
+
+def obsolete_options(version_str: str, *options: tuple[str, str]) -> None:
+    """Register core option keys that became obsolete in ``version_str``.
+
+    The keys are purged from the config when its upgrade hooks run, if its
+    original version predates ``version_str`` (see
+    :meth:`Config._remove_obsolete_options`). Unlike a versioned upgrade hook —
+    which runs once for configs crossing that boundary — this also cleans
+    configs already stamped at the latest version (e.g. a key that only ever
+    existed during a beta/dev cycle).
+
+    Declare these (from config_upgrade_hooks.py) next to the migration that
+    superseded the option. Each ``options`` argument is a ``(section, name)``
+    tuple naming an exact core option key, never a plugin/namespaced one.
+    """
+    version = Version.from_string(version_str)
+    for section, name in options:
+        _OBSOLETE_OPTIONS.append((section, name, version))
 
 
 class Config(QtCore.QSettings):
@@ -419,6 +776,9 @@ class Config(QtCore.QSettings):
         if 'version' not in self.application or not self.application['version']:
             TextOption('application', 'version', '0.0.0dev0')
         self._version = Version.from_string(self.application['version'])
+        # Version before any upgrade hook runs; the obsolete-options cleaner's
+        # version guard compares against this (hooks advance self._version).
+        self._original_version = self._version
 
     @classmethod
     def from_app(cls, parent):
@@ -461,6 +821,23 @@ class Config(QtCore.QSettings):
         return this
 
     def run_upgrade_hooks(self, hooks):
+        """Executes passed hooks to upgrade config version to the latest.
+
+        The obsolete-options purge is confined to this method and runs only
+        after _run_upgrade_hooks() returns normally. If any hook raises,
+        _run_upgrade_hooks() re-raises it as ConfigUpgradeError before the purge
+        line is reached, so a failed or partial migration never purges. Because
+        this is the sole caller of _remove_obsolete_options(), a partially
+        migrated config left by an earlier failed run is only ever purged once a
+        later run completes every hook.
+        """
+        self._run_upgrade_hooks(hooks)
+        # The config is now fully migrated (every applicable hook ran, and any
+        # value conversion completed): purge options retired in the meantime.
+        self._remove_obsolete_options()
+        self.sync()
+
+    def _run_upgrade_hooks(self, hooks):
         """Executes passed hooks to upgrade config version to the latest"""
         if self._version == Version(0, 0, 0, 'dev', 0):
             # This is a freshly created config
@@ -529,6 +906,41 @@ class Config(QtCore.QSettings):
         self.application['version'] = str(self._version)
         self.sync()
 
+    def _remove_obsolete_options(self):
+        """Purge _OBSOLETE_OPTIONS keys from the config.
+
+        Called once from run_upgrade_hooks() after all upgrade hooks have run,
+        so a to-be-converted option is never dropped before its converter runs,
+        and a failed migration (hook raised) never reaches this point. Two
+        guards remain, each covering a distinct case:
+
+        - version: only remove a key when the config's *original* version
+          (before any upgrade hook ran) predates the version in which the
+          option was obsoleted, so a config old enough to still use the option
+          keeps it.
+        - registry: never remove a currently-registered Option; a
+          (re)registered name is live and holds a valid value. Such a collision
+          is a programming error (caught by the test suite); skip and warn if
+          one reaches a released build.
+        """
+        for section, name, obsoleted_in in _OBSOLETE_OPTIONS:
+            if (section, name) in Option.registry:
+                log.warning(
+                    "Not removing obsolete config option %s/%s: a live option "
+                    "with the same name is registered; remove it from "
+                    "the obsolete_options() declaration",
+                    section,
+                    name,
+                )
+                continue
+            # Skip keys the config is too old to have obsoleted yet.
+            if self._original_version >= obsoleted_in:
+                continue
+            key = '%s/%s' % (section, name)
+            if self.contains(key):
+                log.debug("Removing obsolete config option %s", key)
+                self.remove(key)
+
     def _versioned_config_filename(self, version=None):
         if not version:
             version = self._version
@@ -556,7 +968,7 @@ profiles = None
 
 def setup_config(app=None, filename=None):
     if app is None:
-        app = QtCore.QCoreApplication.instance()
+        app = tagger_instance()
     global config, setting, persist, profiles
     if filename is None:
         config = Config.from_app(app)
@@ -589,9 +1001,30 @@ QuickMenuItem = namedtuple('QuickMenuItem', ['name', 'title'])
 _quick_menu_items: dict[str, dict] = {}
 
 
-def register_quick_menu_item(group_order: int, group_name: str, group_parent: str, group_title, option: Option):
-    if option.qtype is not bool or not option.title:
+def register_quick_menu_item(
+    group_order: int, group_name: str, group_parent: str | None, group_title: str, option: Option
+):
+    """Register a BoolOption for the quick settings menu.
+
+    Only BoolOptions are eligible. Non-bool options are silently skipped.
+    If the option has no title, the option name is used with a warning.
+
+    Args:
+        group_order: Sort order for the group in the menu.
+        group_name: Identifier for the options group (usually the page NAME).
+        group_parent: Parent group name, or None/empty for top-level.
+        group_title: Display title for the group.
+        option: The Option to register. Must have qtype=bool.
+    """
+    if option.qtype is not bool:
         return
+    # Plugin options are not supported in the quick settings menu yet
+    if option.section != 'setting':
+        return
+    title = option.title
+    if not title:
+        log.warning("BoolOption '%s/%s' has no title, using option name for quick menu", option.section, option.name)
+        title = option.name
     if group_name not in _quick_menu_items:
         group_parent = group_parent or ''
         _quick_menu_items[group_name] = {
@@ -600,7 +1033,7 @@ def register_quick_menu_item(group_order: int, group_name: str, group_parent: st
             'parent': group_parent,
             'options': [],
         }
-    _quick_menu_items[group_name]['options'].append(QuickMenuItem(option.name, option.title))
+    _quick_menu_items[group_name]['options'].append(QuickMenuItem(option.name, title))
 
 
 def get_quick_menu_items():

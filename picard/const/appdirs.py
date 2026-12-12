@@ -1,9 +1,8 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
-# Copyright (C) 2021-2022 Philipp Wolfer
-# Copyright (C) 2021-2024 Laurent Monin
+# Copyright (C) 2021-2022, 2025 Philipp Wolfer
+# Copyright (C) 2021-2026 Laurent Monin
+# Copyright (C) 2025 Khoa Nguyen
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -16,8 +15,7 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
 import os
@@ -40,7 +38,7 @@ QCoreApplication.setApplicationName(PICARD_APP_NAME)
 QCoreApplication.setOrganizationName(PICARD_ORG_NAME)
 
 
-def config_folder():
+def config_folder() -> str:
     return os.path.normpath(
         os.environ.get(
             'PICARD_CONFIG_DIR', QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppConfigLocation)
@@ -48,7 +46,7 @@ def config_folder():
     )
 
 
-def cache_folder():
+def cache_folder() -> str:
     return os.path.normpath(
         os.environ.get(
             'PICARD_CACHE_DIR', QStandardPaths.writableLocation(QStandardPaths.StandardLocation.CacheLocation)
@@ -56,12 +54,24 @@ def cache_folder():
     )
 
 
-def plugin_folder():
+def plugin_folder() -> str:
     appdata_folder = QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppDataLocation)
     return os.path.normpath(os.environ.get('PICARD_PLUGIN_DIR', os.path.join(appdata_folder, 'plugins3')))
 
 
-def sessions_folder():
+def shell_history_file() -> str:
+    """The file the history of the lines typed in ``picard-cli shell`` is kept in.
+
+    In the folder of the data of the application, unless the environment
+    variable PICARD_SHELL_HISTORY_FILE names another file.
+    """
+    appdata_folder = QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppDataLocation)
+    return os.path.normpath(
+        os.path.expanduser(os.environ.get('PICARD_SHELL_HISTORY_FILE', os.path.join(appdata_folder, 'shell_history')))
+    )
+
+
+def sessions_folder() -> str:
     """Get the sessions folder path.
 
     Returns

@@ -1,10 +1,8 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
-# Copyright (C) 2019-2023 Philipp Wolfer
+# Copyright (C) 2019-2023, 2026 Philipp Wolfer
 # Copyright (C) 2020 Julius Michaelis
-# Copyright (C) 2020-2021, 2023-2024 Laurent Monin
+# Copyright (C) 2020-2021, 2023-2024, 2026 Laurent Monin
 # Copyright (C) 2021 Gabriel Ferreira
 #
 # This program is free software; you can redistribute it and/or
@@ -20,6 +18,11 @@
 # You should have received a copy of the GNU General Public License
 # along with this program; if not, see <https://www.gnu.org/licenses/>.
 
+
+from abc import (
+    ABC,
+    abstractmethod,
+)
 
 from picard import log
 from picard.const.sys import (
@@ -41,7 +44,7 @@ class ProgressStatus:
         self.progress = progress
 
 
-class AbstractProgressStatusIndicator:
+class AbstractProgressStatusIndicator(ABC):
     def __init__(self):
         self._max_pending = 0
         self._last_pending = 0
@@ -69,11 +72,11 @@ class AbstractProgressStatusIndicator:
     def is_available(self) -> bool:
         return True
 
-    def hide_progress(self):
-        raise NotImplementedError
+    @abstractmethod
+    def hide_progress(self) -> None: ...
 
-    def set_progress(self, progress: float):
-        raise NotImplementedError
+    @abstractmethod
+    def set_progress(self, progress: float) -> None: ...
 
 
 if IS_WIN:

@@ -1,8 +1,9 @@
-# -*- coding: utf-8 -*-
-# pyright: reportMissingImports=false
 # Picard, the next-generation MusicBrainz tagger
 #
+# Copyright (C) 2025 Khoa Nguyen
 # Copyright (C) 2025 The MusicBrainz Team
+# Copyright (C) 2025-2026 Philipp Wolfer
+# Copyright (C) 2026 Laurent Monin
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -15,9 +16,10 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
+
+# pyright: reportMissingImports=false
 """Manage user-defined custom columns in a single dialog.
 
 The dialog shows three panes:
@@ -28,8 +30,6 @@ The dialog shows three panes:
 The UI does not expose a column "type"; all user-created columns are Script
 columns. Internally, storage still supports multiple kinds.
 """
-
-from __future__ import annotations
 
 from contextlib import contextmanager
 from dataclasses import (
@@ -143,7 +143,7 @@ class CustomColumnsManagerDialog(PicardDialog):
 
         self._title = QtWidgets.QLineEdit(self._editor_panel)
         # Set "New Custom Column" as ALWAYS the placeholder
-        self._title.setPlaceholderText(DEFAULT_NEW_COLUMN_NAME)
+        self._title.setPlaceholderText(_(DEFAULT_NEW_COLUMN_NAME))
         self._expression = ScriptTextEdit(self._editor_panel)
         self._expression.setPlaceholderText("%artist% - %title%")
         self._width = QtWidgets.QSpinBox(self._editor_panel)

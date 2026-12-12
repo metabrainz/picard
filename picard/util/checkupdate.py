@@ -1,10 +1,8 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
 # Copyright (C) 2018 Bob Swift
-# Copyright (C) 2018, 2020, 2022-2023 Philipp Wolfer
-# Copyright (C) 2018, 2020-2024 Laurent Monin
+# Copyright (C) 2018, 2020, 2022-2023, 2026 Philipp Wolfer
+# Copyright (C) 2018, 2020-2025 Laurent Monin
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -17,10 +15,10 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
+from collections.abc import Callable
 from functools import partial
 
 from PyQt6.QtWidgets import QMessageBox
@@ -39,6 +37,7 @@ from picard.i18n import (
     gettext as _,
     gettext_constants,
 )
+from picard.services import services
 from picard.util import webbrowser2
 from picard.version import (
     Version,
@@ -53,7 +52,7 @@ class UpdateCheckManager:
         self._show_always = False
         self._update_level = 0
 
-    def check_update(self, show_always=False, update_level=0, callback=None):
+    def check_update(self, show_always: bool = False, update_level: int = 0, callback: Callable | None = None):
         """Checks if an update is available.
 
         Compares the version number of the currently running instance of Picard
@@ -90,7 +89,7 @@ class UpdateCheckManager:
     def _query_available_updates(self, callback=None):
         """Gets list of releases from specified website api."""
         log.debug("Getting Picard release information from %s", PLUGINS_API['urls']['releases'])
-        self.tagger.webservice.get_url(
+        services().webservice.get_url(
             url=PLUGINS_API['urls']['releases'],
             handler=partial(self._releases_json_loaded, callback=callback),
             priority=True,
@@ -161,22 +160,21 @@ class UpdateCheckManager:
                 == QMessageBox.StandardButton.Ok
             ):
                 webbrowser2.open(self._available_versions[key]['urls']['download'])
-        else:
-            if self._show_always:
-                if self._update_level in PROGRAM_UPDATE_LEVELS:
-                    update_level = PROGRAM_UPDATE_LEVELS[self._update_level]['title']
-                else:
-                    update_level = N_("unknown")
-                QMessageBox.information(
-                    self.tagger.window,
-                    _("Picard Update"),
-                    _(
-                        "There is no update currently available for your subscribed update level: {update_level}\n\n"
-                        "Your version: {picard_old_version}\n"
-                    ).format(
-                        update_level=gettext_constants(update_level),
-                        picard_old_version=PICARD_FANCY_VERSION_STR,
-                    ),
-                    QMessageBox.StandardButton.Ok,
-                    QMessageBox.StandardButton.Ok,
-                )
+        elif self._show_always:
+            if self._update_level in PROGRAM_UPDATE_LEVELS:
+                update_level = PROGRAM_UPDATE_LEVELS[self._update_level]['title']
+            else:
+                update_level = N_("unknown")
+            QMessageBox.information(
+                self.tagger.window,
+                _("Picard Update"),
+                _(
+                    "There is no update currently available for your subscribed update level: {update_level}\n\n"
+                    "Your version: {picard_old_version}\n"
+                ).format(
+                    update_level=gettext_constants(update_level),
+                    picard_old_version=PICARD_FANCY_VERSION_STR,
+                ),
+                QMessageBox.StandardButton.Ok,
+                QMessageBox.StandardButton.Ok,
+            )

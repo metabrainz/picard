@@ -1,8 +1,9 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
 # Copyright (C) 2024 Giorgio Fontanive
+# Copyright (C) 2025-2026 Laurent Monin
+# Copyright (C) 2025-2026 Philipp Wolfer
+# Copyright (C) 2026 Bob Swift
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -15,8 +16,8 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
+
 
 from collections import defaultdict
 from copy import copy
@@ -43,14 +44,15 @@ from picard.util.imageinfo import (
 )
 
 
-ext_point_cover_art_processors = ExtensionPoint(label='cover_art_processors')
-
-
 class CoverArtProcessingError(Exception):
     pass
 
 
 class CoverArtEncodingError(CoverArtProcessingError):
+    pass
+
+
+class CoverArtDecodingError(CoverArtProcessingError):
     pass
 
 
@@ -178,7 +180,10 @@ class ImageProcessor:
         pass
 
 
-def get_cover_art_processors():
+ext_point_cover_art_processors = ExtensionPoint[ImageProcessor](label='cover_art_processors')
+
+
+def get_cover_art_processors() -> dict[ImageProcessor.Target, list[ImageProcessor]]:
     queues = defaultdict(list)
     for processor in ext_point_cover_art_processors:
         target = processor.target()
@@ -192,6 +197,6 @@ def get_cover_art_processors():
     return queues
 
 
-def register_cover_art_processor(cover_art_processor):
+def register_cover_art_processor(cover_art_processor: type[ImageProcessor]) -> None:
     instance = cover_art_processor()
     ext_point_cover_art_processors.register(cover_art_processor.__module__, instance)

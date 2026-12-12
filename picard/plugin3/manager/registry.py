@@ -1,8 +1,7 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
-# Copyright (C) 2024-2025 Philipp Wolfer
+# Copyright (C) 2024-2026 Philipp Wolfer
+# Copyright (C) 2025-2026 Laurent Monin
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -15,13 +14,13 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
+
 
 import re
 
 from picard import (
-    api_versions_tuple,
+    latest_api_version_tuple,
     log,
 )
 from picard.util import parse_versioning_scheme
@@ -82,7 +81,7 @@ class PluginRegistryManager:
             list: Plugin dictionaries with similar IDs (empty if too many matches)
         """
         all_plugins = self.manager._registry.list_plugins()
-        matches = [p for p in all_plugins if query.lower() in p['id'].lower()]
+        matches = [p for p in all_plugins if query.lower() in p.id.lower()]
         return matches if 1 <= len(matches) <= max_results else []
 
     def get_registry_plugin_latest_version(self, plugin):
@@ -132,20 +131,32 @@ class PluginRegistryManager:
             return None
 
         # Get latest supported Picard plugin API version
-        current_api = api_versions_tuple[-1] if api_versions_tuple else Version.from_string('0.0')
+        current_api = latest_api_version_tuple
 
         # Find first compatible ref
         for ref in refs:
             min_api = ref.get('min_api_version')
             max_api = ref.get('max_api_version')
 
-            # Skip if below minimum
-            if min_api and current_api < Version.from_string(min_api):
-                continue
+            # min/max_api_version come from unvalidated registry data. If a bound
+            # is present but unparseable, we cannot verify this ref's
+            # compatibility, so skip it and keep looking for one we can verify
+            # (falling back to refs[0] below if none qualify).
+            if min_api:
+                min_version = _parse_version_safely(min_api)
+                if min_version is None:
+                    log.warning("Skipping ref %r: invalid min_api_version %r", ref.get('name'), min_api)
+                    continue
+                if current_api < min_version:
+                    continue
 
-            # Skip if above maximum
-            if max_api and current_api > Version.from_string(max_api):
-                continue
+            if max_api:
+                max_version = _parse_version_safely(max_api)
+                if max_version is None:
+                    log.warning("Skipping ref %r: invalid max_api_version %r", ref.get('name'), max_api)
+                    continue
+                if current_api > max_version:
+                    continue
 
             # Compatible ref found
             return ref['name']
@@ -237,7 +248,7 @@ class PluginRegistryManager:
             return None
 
         # Use version parsing for semver/calver, lexicographic for custom regex
-        if versioning_scheme in ('semver', 'calver'):
+        if versioning_scheme in {'semver', 'calver'}:
             try:
                 current_version = _parse_version_safely(current_tag)
                 if not current_version:

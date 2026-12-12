@@ -1,8 +1,7 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
 # Copyright (C) 2024 Philipp Wolfer
+# Copyright (C) 2026 Laurent Monin
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -15,8 +14,8 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
+
 
 from pathlib import Path
 from unittest.mock import (
@@ -35,7 +34,6 @@ from picard.plugin3 import (
 from picard.plugin3.plugin import (
     PluginSourceGit,
     PluginSourceLocal,
-    PluginSourceSyncError,
 )
 
 
@@ -45,10 +43,9 @@ class TestPluginSourceGit(PicardTestCase):
         if has_git_backend():
             self.skipTest('git backend is available')
 
-        with self.assertRaises(PluginSourceSyncError) as context:
-            PluginSourceGit('https://example.com/repo.git')
-
-        self.assertIn('git backend is not available', str(context.exception))
+        source = PluginSourceGit('https://example.com/repo.git')
+        with self.assertRaises(ImportError):
+            source.sync(Path('/tmp/test-plugin'))
 
     def test_plugin_source_git_retry_on_network_error(self):
         """Test PluginSourceGit retries on network errors."""

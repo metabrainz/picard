@@ -1,0 +1,720 @@
+{
+  "artist-credit": [
+    {
+      "artist": {
+        "country": "US",
+        "disambiguation": "",
+        "id": "65f4f0c5-ef9e-490c-aee3-909e7ae6b2ab",
+        "name": "Metallica",
+        "sort-name": "Metallica",
+        "type": "Group",
+        "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+      },
+      "joinphrase": "",
+      "name": "Metallica"
+    }
+  ],
+  "asin": "B000002H97",
+  "barcode": "075596111324",
+  "country": "CA",
+  "cover-art-archive": {
+    "artwork": true,
+    "back": true,
+    "count": 6,
+    "darkened": false,
+    "front": true
+  },
+  "date": "1991-08-12",
+  "disambiguation": "",
+  "id": "2529f558-970b-33d2-a42c-41ab15a970c6",
+  "label-info": [
+    {
+      "catalog-number": "CD 61113",
+      "label": {
+        "disambiguation": "all releases with \u201cElektra\u201d or \u201cElektra Entertainment\u201d logo, 1950 to present",
+        "id": "873f9f75-af68-4872-98e2-431058e4c9a9",
+        "label-code": 192,
+        "name": "Elektra",
+        "sort-name": "Elektra",
+        "type": "Imprint",
+        "type-id": "b6285b2a-3514-3d43-80df-fcf528824ded"
+      }
+    }
+  ],
+  "media": [
+    {
+      "format": "CD",
+      "format-id": "9712d52a-4509-3d4b-a1a2-67c88c643e31",
+      "id": "199080de-4dff-315d-8d7d-5647e43ec595",
+      "position": 1,
+      "title": "",
+      "track-count": 12,
+      "track-offset": 0,
+      "tracks": [
+        {
+          "artist-credit": [
+            {
+              "artist": {
+                "country": "US",
+                "disambiguation": "",
+                "id": "65f4f0c5-ef9e-490c-aee3-909e7ae6b2ab",
+                "name": "Metallica",
+                "sort-name": "Metallica",
+                "type": "Group",
+                "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+              },
+              "joinphrase": "",
+              "name": "Metallica"
+            }
+          ],
+          "id": "6922eea8-b448-3e99-b889-0ebf920f0ce9",
+          "length": 331600,
+          "number": "1",
+          "position": 1,
+          "recording": {
+            "artist-credit": [
+              {
+                "artist": {
+                  "country": "US",
+                  "disambiguation": "",
+                  "id": "65f4f0c5-ef9e-490c-aee3-909e7ae6b2ab",
+                  "name": "Metallica",
+                  "sort-name": "Metallica",
+                  "type": "Group",
+                  "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+                },
+                "joinphrase": "",
+                "name": "Metallica"
+              }
+            ],
+            "disambiguation": "",
+            "first-release-date": "1990",
+            "id": "fe4a0608-cf7f-444a-a932-a1b77c766673",
+            "isrcs": [
+              "GBF089190013",
+              "QMKHM1900001",
+              "QMKHM1900218",
+              "USEE10001992"
+            ],
+            "length": 331560,
+            "title": "Enter Sandman",
+            "video": false
+          },
+          "title": "Enter Sandman"
+        },
+        {
+          "artist-credit": [
+            {
+              "artist": {
+                "country": "US",
+                "disambiguation": "",
+                "id": "65f4f0c5-ef9e-490c-aee3-909e7ae6b2ab",
+                "name": "Metallica",
+                "sort-name": "Metallica",
+                "type": "Group",
+                "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+              },
+              "joinphrase": "",
+              "name": "Metallica"
+            }
+          ],
+          "id": "bcf3f888-3a23-33d7-a2d6-84ade2fbd55e",
+          "length": 324600,
+          "number": "2",
+          "position": 2,
+          "recording": {
+            "artist-credit": [
+              {
+                "artist": {
+                  "country": "US",
+                  "disambiguation": "",
+                  "id": "65f4f0c5-ef9e-490c-aee3-909e7ae6b2ab",
+                  "name": "Metallica",
+                  "sort-name": "Metallica",
+                  "type": "Group",
+                  "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+                },
+                "joinphrase": "",
+                "name": "Metallica"
+              }
+            ],
+            "disambiguation": "",
+            "first-release-date": "1990",
+            "id": "a105dba3-a35b-464f-8f46-b18c21c13809",
+            "isrcs": [
+              "GBF089190014",
+              "QMKHM1900002",
+              "QMKHM1900219",
+              "USEE10001993"
+            ],
+            "length": 324666,
+            "title": "Sad but True",
+            "video": false
+          },
+          "title": "Sad but True"
+        },
+        {
+          "artist-credit": [
+            {
+              "artist": {
+                "country": "US",
+                "disambiguation": "",
+                "id": "65f4f0c5-ef9e-490c-aee3-909e7ae6b2ab",
+                "name": "Metallica",
+                "sort-name": "Metallica",
+                "type": "Group",
+                "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+              },
+              "joinphrase": "",
+              "name": "Metallica"
+            }
+          ],
+          "id": "5f999a4c-e11c-32e4-921e-0af2f4285c8e",
+          "length": 227533,
+          "number": "3",
+          "position": 3,
+          "recording": {
+            "artist-credit": [
+              {
+                "artist": {
+                  "country": "US",
+                  "disambiguation": "",
+                  "id": "65f4f0c5-ef9e-490c-aee3-909e7ae6b2ab",
+                  "name": "Metallica",
+                  "sort-name": "Metallica",
+                  "type": "Group",
+                  "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+                },
+                "joinphrase": "",
+                "name": "Metallica"
+              }
+            ],
+            "disambiguation": "",
+            "first-release-date": "1990",
+            "id": "51bd242e-0a50-4e0b-8472-13399f7d98e6",
+            "isrcs": [
+              "GBF089190015",
+              "QMKHM1900003",
+              "QMKHM1900220",
+              "USEE10001994"
+            ],
+            "length": 227640,
+            "title": "Holier Than Thou",
+            "video": false
+          },
+          "title": "Holier Than Thou"
+        },
+        {
+          "artist-credit": [
+            {
+              "artist": {
+                "country": "US",
+                "disambiguation": "",
+                "id": "65f4f0c5-ef9e-490c-aee3-909e7ae6b2ab",
+                "name": "Metallica",
+                "sort-name": "Metallica",
+                "type": "Group",
+                "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+              },
+              "joinphrase": "",
+              "name": "Metallica"
+            }
+          ],
+          "id": "746511f7-d602-357d-814e-e81b735e9e43",
+          "length": 387266,
+          "number": "4",
+          "position": 4,
+          "recording": {
+            "artist-credit": [
+              {
+                "artist": {
+                  "country": "US",
+                  "disambiguation": "",
+                  "id": "65f4f0c5-ef9e-490c-aee3-909e7ae6b2ab",
+                  "name": "Metallica",
+                  "sort-name": "Metallica",
+                  "type": "Group",
+                  "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+                },
+                "joinphrase": "",
+                "name": "Metallica"
+              }
+            ],
+            "disambiguation": "",
+            "first-release-date": "1990",
+            "id": "51d82245-53de-4f1a-864b-ca1960692ac3",
+            "isrcs": [
+              "GBF089190016",
+              "QMKHM1900004",
+              "QMKHM1900221",
+              "USEE10001995"
+            ],
+            "length": 387093,
+            "title": "The Unforgiven",
+            "video": false
+          },
+          "title": "The Unforgiven"
+        },
+        {
+          "artist-credit": [
+            {
+              "artist": {
+                "country": "US",
+                "disambiguation": "",
+                "id": "65f4f0c5-ef9e-490c-aee3-909e7ae6b2ab",
+                "name": "Metallica",
+                "sort-name": "Metallica",
+                "type": "Group",
+                "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+              },
+              "joinphrase": "",
+              "name": "Metallica"
+            }
+          ],
+          "id": "63f38a59-46e9-3445-ba86-4d5d52af8e6a",
+          "length": 404266,
+          "number": "5",
+          "position": 5,
+          "recording": {
+            "artist-credit": [
+              {
+                "artist": {
+                  "country": "US",
+                  "disambiguation": "",
+                  "id": "65f4f0c5-ef9e-490c-aee3-909e7ae6b2ab",
+                  "name": "Metallica",
+                  "sort-name": "Metallica",
+                  "type": "Group",
+                  "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+                },
+                "joinphrase": "",
+                "name": "Metallica"
+              }
+            ],
+            "disambiguation": "",
+            "first-release-date": "1990",
+            "id": "8889c63e-dc63-479b-91dc-209bb15995df",
+            "isrcs": [
+              "GBF089190017",
+              "QMKHM1900005",
+              "QMKHM1900222",
+              "USEE10001996"
+            ],
+            "length": 404200,
+            "title": "Wherever I May Roam",
+            "video": false
+          },
+          "title": "Wherever I May Roam"
+        },
+        {
+          "artist-credit": [
+            {
+              "artist": {
+                "country": "US",
+                "disambiguation": "",
+                "id": "65f4f0c5-ef9e-490c-aee3-909e7ae6b2ab",
+                "name": "Metallica",
+                "sort-name": "Metallica",
+                "type": "Group",
+                "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+              },
+              "joinphrase": "",
+              "name": "Metallica"
+            }
+          ],
+          "id": "8167cdc4-b6c5-330a-b3cc-3bc3195062cf",
+          "length": 240160,
+          "number": "6",
+          "position": 6,
+          "recording": {
+            "artist-credit": [
+              {
+                "artist": {
+                  "country": "US",
+                  "disambiguation": "",
+                  "id": "65f4f0c5-ef9e-490c-aee3-909e7ae6b2ab",
+                  "name": "Metallica",
+                  "sort-name": "Metallica",
+                  "type": "Group",
+                  "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+                },
+                "joinphrase": "",
+                "name": "Metallica"
+              }
+            ],
+            "disambiguation": "",
+            "first-release-date": "1990",
+            "id": "a130f313-bb4c-49dd-812e-976c88afa28c",
+            "isrcs": [
+              "GBF089190018",
+              "QMKHM1900006",
+              "QMKHM1900223",
+              "USEE10001997"
+            ],
+            "length": 240333,
+            "title": "Don\u2019t Tread on Me",
+            "video": false
+          },
+          "title": "Don\u2019t Tread on Me"
+        },
+        {
+          "artist-credit": [
+            {
+              "artist": {
+                "country": "US",
+                "disambiguation": "",
+                "id": "65f4f0c5-ef9e-490c-aee3-909e7ae6b2ab",
+                "name": "Metallica",
+                "sort-name": "Metallica",
+                "type": "Group",
+                "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+              },
+              "joinphrase": "",
+              "name": "Metallica"
+            }
+          ],
+          "id": "ea6b54d1-3a61-3636-bd6e-f8bac894fe8e",
+          "length": 244506,
+          "number": "7",
+          "position": 7,
+          "recording": {
+            "artist-credit": [
+              {
+                "artist": {
+                  "country": "US",
+                  "disambiguation": "",
+                  "id": "65f4f0c5-ef9e-490c-aee3-909e7ae6b2ab",
+                  "name": "Metallica",
+                  "sort-name": "Metallica",
+                  "type": "Group",
+                  "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+                },
+                "joinphrase": "",
+                "name": "Metallica"
+              }
+            ],
+            "disambiguation": "",
+            "first-release-date": "1990",
+            "id": "d225a408-8c00-4aa2-84ef-c3aa03f4158e",
+            "isrcs": [
+              "GBF089190019",
+              "QMKHM1900007",
+              "QMKHM1900224",
+              "USEE10001998"
+            ],
+            "length": 244373,
+            "title": "Through the Never",
+            "video": false
+          },
+          "title": "Through the Never"
+        },
+        {
+          "artist-credit": [
+            {
+              "artist": {
+                "country": "US",
+                "disambiguation": "",
+                "id": "65f4f0c5-ef9e-490c-aee3-909e7ae6b2ab",
+                "name": "Metallica",
+                "sort-name": "Metallica",
+                "type": "Group",
+                "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+              },
+              "joinphrase": "",
+              "name": "Metallica"
+            }
+          ],
+          "id": "d5005602-fafc-366b-84fc-c09d633f4bfe",
+          "length": 388760,
+          "number": "8",
+          "position": 8,
+          "recording": {
+            "artist-credit": [
+              {
+                "artist": {
+                  "country": "US",
+                  "disambiguation": "",
+                  "id": "65f4f0c5-ef9e-490c-aee3-909e7ae6b2ab",
+                  "name": "Metallica",
+                  "sort-name": "Metallica",
+                  "type": "Group",
+                  "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+                },
+                "joinphrase": "",
+                "name": "Metallica"
+              }
+            ],
+            "disambiguation": "",
+            "first-release-date": "1990",
+            "id": "83ed6eb7-f421-4ddd-83f2-f8be52bdee6e",
+            "isrcs": [
+              "GBF089190020",
+              "QMKHM1900008",
+              "QMKHM1900225",
+              "USEE10001999"
+            ],
+            "length": 388760,
+            "title": "Nothing Else Matters",
+            "video": false
+          },
+          "title": "Nothing Else Matters"
+        },
+        {
+          "artist-credit": [
+            {
+              "artist": {
+                "country": "US",
+                "disambiguation": "",
+                "id": "65f4f0c5-ef9e-490c-aee3-909e7ae6b2ab",
+                "name": "Metallica",
+                "sort-name": "Metallica",
+                "type": "Group",
+                "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+              },
+              "joinphrase": "",
+              "name": "Metallica"
+            }
+          ],
+          "id": "6ce57c0d-2b39-3142-9c91-b443a4e2293e",
+          "length": 256640,
+          "number": "9",
+          "position": 9,
+          "recording": {
+            "artist-credit": [
+              {
+                "artist": {
+                  "country": "US",
+                  "disambiguation": "",
+                  "id": "65f4f0c5-ef9e-490c-aee3-909e7ae6b2ab",
+                  "name": "Metallica",
+                  "sort-name": "Metallica",
+                  "type": "Group",
+                  "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+                },
+                "joinphrase": "",
+                "name": "Metallica"
+              }
+            ],
+            "disambiguation": "",
+            "first-release-date": "1990",
+            "id": "188abe05-15ee-4323-b2b2-ab3b3b946683",
+            "isrcs": [
+              "GBF089190021",
+              "QMKHM1900009",
+              "QMKHM1900226",
+              "USEE10002000"
+            ],
+            "length": 256573,
+            "title": "Of Wolf and Man",
+            "video": false
+          },
+          "title": "Of Wolf and Man"
+        },
+        {
+          "artist-credit": [
+            {
+              "artist": {
+                "country": "US",
+                "disambiguation": "",
+                "id": "65f4f0c5-ef9e-490c-aee3-909e7ae6b2ab",
+                "name": "Metallica",
+                "sort-name": "Metallica",
+                "type": "Group",
+                "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+              },
+              "joinphrase": "",
+              "name": "Metallica"
+            }
+          ],
+          "id": "4cd99961-e6f2-3afa-956c-d94a98c2f3ce",
+          "length": 308466,
+          "number": "10",
+          "position": 10,
+          "recording": {
+            "artist-credit": [
+              {
+                "artist": {
+                  "country": "US",
+                  "disambiguation": "",
+                  "id": "65f4f0c5-ef9e-490c-aee3-909e7ae6b2ab",
+                  "name": "Metallica",
+                  "sort-name": "Metallica",
+                  "type": "Group",
+                  "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+                },
+                "joinphrase": "",
+                "name": "Metallica"
+              }
+            ],
+            "disambiguation": "",
+            "first-release-date": "1990",
+            "id": "9c8ec683-c755-4f1b-a919-7618c657ea05",
+            "isrcs": [
+              "GBF089190022",
+              "QMKHM1900010",
+              "QMKHM1900227",
+              "USEE10002001"
+            ],
+            "length": 308533,
+            "title": "The God That Failed",
+            "video": false
+          },
+          "title": "The God That Failed"
+        },
+        {
+          "artist-credit": [
+            {
+              "artist": {
+                "country": "US",
+                "disambiguation": "",
+                "id": "65f4f0c5-ef9e-490c-aee3-909e7ae6b2ab",
+                "name": "Metallica",
+                "sort-name": "Metallica",
+                "type": "Group",
+                "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+              },
+              "joinphrase": "",
+              "name": "Metallica"
+            }
+          ],
+          "id": "4625552d-a790-345f-b067-49815518a1cb",
+          "length": 409626,
+          "number": "11",
+          "position": 11,
+          "recording": {
+            "artist-credit": [
+              {
+                "artist": {
+                  "country": "US",
+                  "disambiguation": "",
+                  "id": "65f4f0c5-ef9e-490c-aee3-909e7ae6b2ab",
+                  "name": "Metallica",
+                  "sort-name": "Metallica",
+                  "type": "Group",
+                  "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+                },
+                "joinphrase": "",
+                "name": "Metallica"
+              }
+            ],
+            "disambiguation": "",
+            "first-release-date": "1990",
+            "id": "25670127-8733-44db-b956-66b36ee8c3e2",
+            "isrcs": [
+              "GBF089190023",
+              "QMKHM1900011",
+              "QMKHM1900228",
+              "USEE10002002"
+            ],
+            "length": 409666,
+            "title": "My Friend of Misery",
+            "video": false
+          },
+          "title": "My Friend of Misery"
+        },
+        {
+          "artist-credit": [
+            {
+              "artist": {
+                "country": "US",
+                "disambiguation": "",
+                "id": "65f4f0c5-ef9e-490c-aee3-909e7ae6b2ab",
+                "name": "Metallica",
+                "sort-name": "Metallica",
+                "type": "Group",
+                "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+              },
+              "joinphrase": "",
+              "name": "Metallica"
+            }
+          ],
+          "id": "362369a1-be03-3c1a-b525-6ad97d3c0724",
+          "length": 233906,
+          "number": "12",
+          "position": 12,
+          "recording": {
+            "artist-credit": [
+              {
+                "artist": {
+                  "country": "US",
+                  "disambiguation": "",
+                  "id": "65f4f0c5-ef9e-490c-aee3-909e7ae6b2ab",
+                  "name": "Metallica",
+                  "sort-name": "Metallica",
+                  "type": "Group",
+                  "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+                },
+                "joinphrase": "",
+                "name": "Metallica"
+              }
+            ],
+            "disambiguation": "",
+            "first-release-date": "1990",
+            "id": "b7cc2172-6de7-4072-9eee-09b0f393db31",
+            "isrcs": [
+              "GBF089190024",
+              "QMKHM1900012",
+              "QMKHM1900229",
+              "USEE10002003"
+            ],
+            "length": 233906,
+            "title": "The Struggle Within",
+            "video": false
+          },
+          "title": "The Struggle Within"
+        }
+      ]
+    }
+  ],
+  "packaging": null,
+  "packaging-id": null,
+  "quality": "high",
+  "release-events": [
+    {
+      "area": {
+        "disambiguation": "",
+        "id": "71bbafaa-e825-3e15-8ca9-017dcad1748b",
+        "iso-3166-1-codes": [
+          "CA"
+        ],
+        "name": "Canada",
+        "sort-name": "Canada",
+        "type": null,
+        "type-id": null
+      },
+      "date": "1991-08-12"
+    }
+  ],
+  "release-group": {
+    "artist-credit": [
+      {
+        "artist": {
+          "country": "US",
+          "disambiguation": "",
+          "id": "65f4f0c5-ef9e-490c-aee3-909e7ae6b2ab",
+          "name": "Metallica",
+          "sort-name": "Metallica",
+          "type": "Group",
+          "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+        },
+        "joinphrase": "",
+        "name": "Metallica"
+      }
+    ],
+    "disambiguation": "\u201cThe Black Album\u201d",
+    "first-release-date": "1991-08-12",
+    "id": "e8f70201-8899-3f0c-9e07-5d6495bc8046",
+    "primary-type": "Album",
+    "primary-type-id": "f529b476-6e62-324f-b0aa-1f3e33d313fc",
+    "secondary-type-ids": [],
+    "secondary-types": [],
+    "title": "Metallica"
+  },
+  "status": "Official",
+  "status-id": "4e304316-386d-3409-af2e-78857eec5cfe",
+  "text-representation": {
+    "language": "eng",
+    "script": "Latn"
+  },
+  "title": "Metallica"
+}

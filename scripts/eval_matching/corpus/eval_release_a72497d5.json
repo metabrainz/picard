@@ -1,0 +1,1094 @@
+{
+  "artist-credit": [
+    {
+      "artist": {
+        "country": "US",
+        "disambiguation": "US rapper",
+        "id": "f82bcf78-5b69-4622-a5ef-73800768d9ac",
+        "name": "JAY\u2010Z",
+        "sort-name": "JAY\u2010Z",
+        "type": "Person",
+        "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+      },
+      "joinphrase": " / ",
+      "name": "Jay\u2010Z"
+    },
+    {
+      "artist": {
+        "country": "US",
+        "disambiguation": "American rock band",
+        "id": "f59c5520-5f46-4d2c-b2c4-822eabf53419",
+        "name": "Linkin Park",
+        "sort-name": "Linkin Park",
+        "type": "Group",
+        "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+      },
+      "joinphrase": "",
+      "name": "Linkin Park"
+    }
+  ],
+  "asin": "B0006FWZ20",
+  "barcode": "093624896326",
+  "country": "XE",
+  "cover-art-archive": {
+    "artwork": true,
+    "back": true,
+    "count": 9,
+    "darkened": false,
+    "front": true
+  },
+  "date": "2004-11-29",
+  "disambiguation": "",
+  "id": "a72497d5-b677-3738-8e39-16af84ddb171",
+  "label-info": [
+    {
+      "catalog-number": "9362-48963-2",
+      "label": {
+        "disambiguation": "1958\u20132019; \u201cWB\u201d logo, with or without \u201crecords\u201d beneath or on banner across",
+        "id": "c595c289-47ce-4fba-b999-b87503e8cb71",
+        "label-code": 392,
+        "name": "Warner Bros. Records",
+        "sort-name": "Warner Bros. Records",
+        "type": "Imprint",
+        "type-id": "b6285b2a-3514-3d43-80df-fcf528824ded"
+      }
+    }
+  ],
+  "media": [
+    {
+      "format": "CD",
+      "format-id": "9712d52a-4509-3d4b-a1a2-67c88c643e31",
+      "id": "e0fc8351-f4ec-34e4-8624-96ad7b6fefe1",
+      "position": 1,
+      "title": "",
+      "track-count": 6,
+      "track-offset": 0,
+      "tracks": [
+        {
+          "artist-credit": [
+            {
+              "artist": {
+                "country": "US",
+                "disambiguation": "US rapper",
+                "id": "f82bcf78-5b69-4622-a5ef-73800768d9ac",
+                "name": "JAY\u2010Z",
+                "sort-name": "JAY\u2010Z",
+                "type": "Person",
+                "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+              },
+              "joinphrase": " / ",
+              "name": "Jay\u2010Z"
+            },
+            {
+              "artist": {
+                "country": "US",
+                "disambiguation": "American rock band",
+                "id": "f59c5520-5f46-4d2c-b2c4-822eabf53419",
+                "name": "Linkin Park",
+                "sort-name": "Linkin Park",
+                "type": "Group",
+                "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+              },
+              "joinphrase": "",
+              "name": "Linkin Park"
+            }
+          ],
+          "id": "93562a7f-d27a-3f3e-8223-65170e9283e9",
+          "length": 244693,
+          "number": "1",
+          "position": 1,
+          "recording": {
+            "artist-credit": [
+              {
+                "artist": {
+                  "country": "US",
+                  "disambiguation": "US rapper",
+                  "id": "f82bcf78-5b69-4622-a5ef-73800768d9ac",
+                  "name": "JAY\u2010Z",
+                  "sort-name": "JAY\u2010Z",
+                  "type": "Person",
+                  "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+                },
+                "joinphrase": " / ",
+                "name": "Jay\u2010Z"
+              },
+              {
+                "artist": {
+                  "country": "US",
+                  "disambiguation": "American rock band",
+                  "id": "f59c5520-5f46-4d2c-b2c4-822eabf53419",
+                  "name": "Linkin Park",
+                  "sort-name": "Linkin Park",
+                  "type": "Group",
+                  "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+                },
+                "joinphrase": "",
+                "name": "Linkin Park"
+              }
+            ],
+            "disambiguation": "explicit",
+            "first-release-date": "2004-11-15",
+            "id": "3dfe34e4-2768-4179-8b3f-a8e0b3e80006",
+            "isrcs": [
+              "USWB10403678"
+            ],
+            "length": 244693,
+            "title": "Dirt Off Your Shoulder / Lying From You",
+            "video": false
+          },
+          "title": "Dirt Off Your Shoulder / Lying From You"
+        },
+        {
+          "artist-credit": [
+            {
+              "artist": {
+                "country": "US",
+                "disambiguation": "US rapper",
+                "id": "f82bcf78-5b69-4622-a5ef-73800768d9ac",
+                "name": "JAY\u2010Z",
+                "sort-name": "JAY\u2010Z",
+                "type": "Person",
+                "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+              },
+              "joinphrase": " / ",
+              "name": "Jay\u2010Z"
+            },
+            {
+              "artist": {
+                "country": "US",
+                "disambiguation": "American rock band",
+                "id": "f59c5520-5f46-4d2c-b2c4-822eabf53419",
+                "name": "Linkin Park",
+                "sort-name": "Linkin Park",
+                "type": "Group",
+                "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+              },
+              "joinphrase": "",
+              "name": "Linkin Park"
+            }
+          ],
+          "id": "83050d19-dd56-34a3-8265-cd448fb0383c",
+          "length": 156320,
+          "number": "2",
+          "position": 2,
+          "recording": {
+            "artist-credit": [
+              {
+                "artist": {
+                  "country": "US",
+                  "disambiguation": "US rapper",
+                  "id": "f82bcf78-5b69-4622-a5ef-73800768d9ac",
+                  "name": "JAY\u2010Z",
+                  "sort-name": "JAY\u2010Z",
+                  "type": "Person",
+                  "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+                },
+                "joinphrase": " / ",
+                "name": "Jay\u2010Z"
+              },
+              {
+                "artist": {
+                  "country": "US",
+                  "disambiguation": "American rock band",
+                  "id": "f59c5520-5f46-4d2c-b2c4-822eabf53419",
+                  "name": "Linkin Park",
+                  "sort-name": "Linkin Park",
+                  "type": "Group",
+                  "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+                },
+                "joinphrase": "",
+                "name": "Linkin Park"
+              }
+            ],
+            "disambiguation": "explicit",
+            "first-release-date": "2004-11-29",
+            "id": "648f62a1-8786-45a6-90fb-d9fd5a136bd6",
+            "isrcs": [
+              "USWB10403679"
+            ],
+            "length": 156320,
+            "title": "Big Pimpin\u2019 / Papercut",
+            "video": false
+          },
+          "title": "Big Pimpin\u2019 / Papercut"
+        },
+        {
+          "artist-credit": [
+            {
+              "artist": {
+                "country": "US",
+                "disambiguation": "US rapper",
+                "id": "f82bcf78-5b69-4622-a5ef-73800768d9ac",
+                "name": "JAY\u2010Z",
+                "sort-name": "JAY\u2010Z",
+                "type": "Person",
+                "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+              },
+              "joinphrase": " / ",
+              "name": "Jay\u2010Z"
+            },
+            {
+              "artist": {
+                "country": "US",
+                "disambiguation": "American rock band",
+                "id": "f59c5520-5f46-4d2c-b2c4-822eabf53419",
+                "name": "Linkin Park",
+                "sort-name": "Linkin Park",
+                "type": "Group",
+                "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+              },
+              "joinphrase": "",
+              "name": "Linkin Park"
+            }
+          ],
+          "id": "e2ac50b8-2fee-380c-94d5-a8317bfe5128",
+          "length": 211173,
+          "number": "3",
+          "position": 3,
+          "recording": {
+            "artist-credit": [
+              {
+                "artist": {
+                  "country": "US",
+                  "disambiguation": "US rapper",
+                  "id": "f82bcf78-5b69-4622-a5ef-73800768d9ac",
+                  "name": "JAY\u2010Z",
+                  "sort-name": "JAY\u2010Z",
+                  "type": "Person",
+                  "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+                },
+                "joinphrase": " / ",
+                "name": "Jay\u2010Z"
+              },
+              {
+                "artist": {
+                  "country": "US",
+                  "disambiguation": "American rock band",
+                  "id": "f59c5520-5f46-4d2c-b2c4-822eabf53419",
+                  "name": "Linkin Park",
+                  "sort-name": "Linkin Park",
+                  "type": "Group",
+                  "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+                },
+                "joinphrase": "",
+                "name": "Linkin Park"
+              }
+            ],
+            "disambiguation": "explicit",
+            "first-release-date": "2004-11-29",
+            "id": "5d8d54f1-db6b-4b84-9a8e-4b68122b063e",
+            "isrcs": [
+              "USWB10403680"
+            ],
+            "length": 211173,
+            "title": "Jigga What / Faint",
+            "video": false
+          },
+          "title": "Jigga What / Faint"
+        },
+        {
+          "artist-credit": [
+            {
+              "artist": {
+                "country": "US",
+                "disambiguation": "US rapper",
+                "id": "f82bcf78-5b69-4622-a5ef-73800768d9ac",
+                "name": "JAY\u2010Z",
+                "sort-name": "JAY\u2010Z",
+                "type": "Person",
+                "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+              },
+              "joinphrase": " / ",
+              "name": "Jay\u2010Z"
+            },
+            {
+              "artist": {
+                "country": "US",
+                "disambiguation": "American rock band",
+                "id": "f59c5520-5f46-4d2c-b2c4-822eabf53419",
+                "name": "Linkin Park",
+                "sort-name": "Linkin Park",
+                "type": "Group",
+                "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+              },
+              "joinphrase": "",
+              "name": "Linkin Park"
+            }
+          ],
+          "id": "8b2aa493-bb14-359f-8d97-55260e46f3be",
+          "length": 205280,
+          "number": "4",
+          "position": 4,
+          "recording": {
+            "artist-credit": [
+              {
+                "artist": {
+                  "country": "US",
+                  "disambiguation": "US rapper",
+                  "id": "f82bcf78-5b69-4622-a5ef-73800768d9ac",
+                  "name": "JAY\u2010Z",
+                  "sort-name": "JAY\u2010Z",
+                  "type": "Person",
+                  "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+                },
+                "joinphrase": " / ",
+                "name": "Jay\u2010Z"
+              },
+              {
+                "artist": {
+                  "country": "US",
+                  "disambiguation": "American rock band",
+                  "id": "f59c5520-5f46-4d2c-b2c4-822eabf53419",
+                  "name": "Linkin Park",
+                  "sort-name": "Linkin Park",
+                  "type": "Group",
+                  "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+                },
+                "joinphrase": "",
+                "name": "Linkin Park"
+              }
+            ],
+            "disambiguation": "explicit",
+            "first-release-date": "2004-11-29",
+            "id": "daccb724-8023-432a-854c-e0accb6c8678",
+            "isrcs": [
+              "USWB10403681",
+              "USWB12400678"
+            ],
+            "length": 205280,
+            "title": "Numb / Encore",
+            "video": false
+          },
+          "title": "Numb / Encore"
+        },
+        {
+          "artist-credit": [
+            {
+              "artist": {
+                "country": "US",
+                "disambiguation": "US rapper",
+                "id": "f82bcf78-5b69-4622-a5ef-73800768d9ac",
+                "name": "JAY\u2010Z",
+                "sort-name": "JAY\u2010Z",
+                "type": "Person",
+                "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+              },
+              "joinphrase": " / ",
+              "name": "Jay\u2010Z"
+            },
+            {
+              "artist": {
+                "country": "US",
+                "disambiguation": "American rock band",
+                "id": "f59c5520-5f46-4d2c-b2c4-822eabf53419",
+                "name": "Linkin Park",
+                "sort-name": "Linkin Park",
+                "type": "Group",
+                "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+              },
+              "joinphrase": "",
+              "name": "Linkin Park"
+            }
+          ],
+          "id": "480dd81a-a823-3052-8d6b-63d32c6bf479",
+          "length": 164866,
+          "number": "5",
+          "position": 5,
+          "recording": {
+            "artist-credit": [
+              {
+                "artist": {
+                  "country": "US",
+                  "disambiguation": "US rapper",
+                  "id": "f82bcf78-5b69-4622-a5ef-73800768d9ac",
+                  "name": "JAY\u2010Z",
+                  "sort-name": "JAY\u2010Z",
+                  "type": "Person",
+                  "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+                },
+                "joinphrase": " / ",
+                "name": "Jay\u2010Z"
+              },
+              {
+                "artist": {
+                  "country": "US",
+                  "disambiguation": "American rock band",
+                  "id": "f59c5520-5f46-4d2c-b2c4-822eabf53419",
+                  "name": "Linkin Park",
+                  "sort-name": "Linkin Park",
+                  "type": "Group",
+                  "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+                },
+                "joinphrase": "",
+                "name": "Linkin Park"
+              }
+            ],
+            "disambiguation": "explicit",
+            "first-release-date": "2004-11-29",
+            "id": "9be2b5c5-717f-4bf5-9f12-4c14a96fde58",
+            "isrcs": [
+              "USWB10403682"
+            ],
+            "length": 164866,
+            "title": "Izzo / In the End",
+            "video": false
+          },
+          "title": "Izzo / In the End"
+        },
+        {
+          "artist-credit": [
+            {
+              "artist": {
+                "country": "US",
+                "disambiguation": "US rapper",
+                "id": "f82bcf78-5b69-4622-a5ef-73800768d9ac",
+                "name": "JAY\u2010Z",
+                "sort-name": "JAY\u2010Z",
+                "type": "Person",
+                "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+              },
+              "joinphrase": " / ",
+              "name": "Jay\u2010Z"
+            },
+            {
+              "artist": {
+                "country": "US",
+                "disambiguation": "American rock band",
+                "id": "f59c5520-5f46-4d2c-b2c4-822eabf53419",
+                "name": "Linkin Park",
+                "sort-name": "Linkin Park",
+                "type": "Group",
+                "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+              },
+              "joinphrase": "",
+              "name": "Linkin Park"
+            }
+          ],
+          "id": "4dea65ad-9cd5-334a-bb09-a3344b00374d",
+          "length": 297826,
+          "number": "6",
+          "position": 6,
+          "recording": {
+            "artist-credit": [
+              {
+                "artist": {
+                  "country": "US",
+                  "disambiguation": "US rapper",
+                  "id": "f82bcf78-5b69-4622-a5ef-73800768d9ac",
+                  "name": "JAY\u2010Z",
+                  "sort-name": "JAY\u2010Z",
+                  "type": "Person",
+                  "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+                },
+                "joinphrase": " / ",
+                "name": "Jay\u2010Z"
+              },
+              {
+                "artist": {
+                  "country": "US",
+                  "disambiguation": "American rock band",
+                  "id": "f59c5520-5f46-4d2c-b2c4-822eabf53419",
+                  "name": "Linkin Park",
+                  "sort-name": "Linkin Park",
+                  "type": "Group",
+                  "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+                },
+                "joinphrase": "",
+                "name": "Linkin Park"
+              }
+            ],
+            "disambiguation": "explicit",
+            "first-release-date": "2004-11-15",
+            "id": "d6199ea7-fe69-45c7-b455-59bdaa58f257",
+            "isrcs": [
+              "USWB10403683"
+            ],
+            "length": 295826,
+            "title": "Points of Authority / 99 Problems / One Step Closer",
+            "video": false
+          },
+          "title": "Points of Authority / 99 Problems / One Step Closer"
+        }
+      ]
+    },
+    {
+      "format": "DVD-Video",
+      "format-id": "bb71fd58-ff93-32b4-a201-4ad1b2a80e5f",
+      "id": "d44c95c5-1a43-387b-a539-07f6c08da552",
+      "position": 2,
+      "title": "",
+      "track-count": 7,
+      "track-offset": 0,
+      "tracks": [
+        {
+          "artist-credit": [
+            {
+              "artist": {
+                "country": "US",
+                "disambiguation": "US rapper",
+                "id": "f82bcf78-5b69-4622-a5ef-73800768d9ac",
+                "name": "JAY\u2010Z",
+                "sort-name": "JAY\u2010Z",
+                "type": "Person",
+                "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+              },
+              "joinphrase": " / ",
+              "name": "Jay\u2010Z"
+            },
+            {
+              "artist": {
+                "country": "US",
+                "disambiguation": "American rock band",
+                "id": "f59c5520-5f46-4d2c-b2c4-822eabf53419",
+                "name": "Linkin Park",
+                "sort-name": "Linkin Park",
+                "type": "Group",
+                "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+              },
+              "joinphrase": "",
+              "name": "Linkin Park"
+            }
+          ],
+          "id": "a1151d98-67c4-3895-af18-303318e06f54",
+          "length": 84000,
+          "number": "1",
+          "position": 1,
+          "recording": {
+            "artist-credit": [
+              {
+                "artist": {
+                  "country": "US",
+                  "disambiguation": "US rapper",
+                  "id": "f82bcf78-5b69-4622-a5ef-73800768d9ac",
+                  "name": "JAY\u2010Z",
+                  "sort-name": "JAY\u2010Z",
+                  "type": "Person",
+                  "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+                },
+                "joinphrase": " / ",
+                "name": "Jay\u2010Z"
+              },
+              {
+                "artist": {
+                  "country": "US",
+                  "disambiguation": "American rock band",
+                  "id": "f59c5520-5f46-4d2c-b2c4-822eabf53419",
+                  "name": "Linkin Park",
+                  "sort-name": "Linkin Park",
+                  "type": "Group",
+                  "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+                },
+                "joinphrase": "",
+                "name": "Linkin Park"
+              }
+            ],
+            "disambiguation": "",
+            "first-release-date": "2004-11-29",
+            "id": "9ca8d9d8-9d5a-4852-9733-9f4747632125",
+            "isrcs": [],
+            "length": 33000,
+            "title": "Intro",
+            "video": true
+          },
+          "title": "Intro"
+        },
+        {
+          "artist-credit": [
+            {
+              "artist": {
+                "country": "US",
+                "disambiguation": "US rapper",
+                "id": "f82bcf78-5b69-4622-a5ef-73800768d9ac",
+                "name": "JAY\u2010Z",
+                "sort-name": "JAY\u2010Z",
+                "type": "Person",
+                "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+              },
+              "joinphrase": " / ",
+              "name": "Jay\u2010Z"
+            },
+            {
+              "artist": {
+                "country": "US",
+                "disambiguation": "American rock band",
+                "id": "f59c5520-5f46-4d2c-b2c4-822eabf53419",
+                "name": "Linkin Park",
+                "sort-name": "Linkin Park",
+                "type": "Group",
+                "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+              },
+              "joinphrase": "",
+              "name": "Linkin Park"
+            }
+          ],
+          "id": "b6184595-a97c-38c2-a182-1f00fa6c182e",
+          "length": 268000,
+          "number": "2",
+          "position": 2,
+          "recording": {
+            "artist-credit": [
+              {
+                "artist": {
+                  "country": "US",
+                  "disambiguation": "US rapper",
+                  "id": "f82bcf78-5b69-4622-a5ef-73800768d9ac",
+                  "name": "JAY\u2010Z",
+                  "sort-name": "JAY\u2010Z",
+                  "type": "Person",
+                  "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+                },
+                "joinphrase": " / ",
+                "name": "Jay\u2010Z"
+              },
+              {
+                "artist": {
+                  "country": "US",
+                  "disambiguation": "American rock band",
+                  "id": "f59c5520-5f46-4d2c-b2c4-822eabf53419",
+                  "name": "Linkin Park",
+                  "sort-name": "Linkin Park",
+                  "type": "Group",
+                  "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+                },
+                "joinphrase": "",
+                "name": "Linkin Park"
+              }
+            ],
+            "disambiguation": "",
+            "first-release-date": "2004-11-29",
+            "id": "c4d62c71-0506-4fea-a6be-20161a3a3a45",
+            "isrcs": [],
+            "length": 268000,
+            "title": "Dirt Off Your Shoulder / Lying From You",
+            "video": true
+          },
+          "title": "Dirt Off Your Shoulder / Lying From You"
+        },
+        {
+          "artist-credit": [
+            {
+              "artist": {
+                "country": "US",
+                "disambiguation": "US rapper",
+                "id": "f82bcf78-5b69-4622-a5ef-73800768d9ac",
+                "name": "JAY\u2010Z",
+                "sort-name": "JAY\u2010Z",
+                "type": "Person",
+                "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+              },
+              "joinphrase": " / ",
+              "name": "Jay\u2010Z"
+            },
+            {
+              "artist": {
+                "country": "US",
+                "disambiguation": "American rock band",
+                "id": "f59c5520-5f46-4d2c-b2c4-822eabf53419",
+                "name": "Linkin Park",
+                "sort-name": "Linkin Park",
+                "type": "Group",
+                "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+              },
+              "joinphrase": "",
+              "name": "Linkin Park"
+            }
+          ],
+          "id": "7fa74f82-d840-3d94-8458-98f7d5385993",
+          "length": 156000,
+          "number": "3",
+          "position": 3,
+          "recording": {
+            "artist-credit": [
+              {
+                "artist": {
+                  "country": "US",
+                  "disambiguation": "US rapper",
+                  "id": "f82bcf78-5b69-4622-a5ef-73800768d9ac",
+                  "name": "JAY\u2010Z",
+                  "sort-name": "JAY\u2010Z",
+                  "type": "Person",
+                  "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+                },
+                "joinphrase": " / ",
+                "name": "Jay\u2010Z"
+              },
+              {
+                "artist": {
+                  "country": "US",
+                  "disambiguation": "American rock band",
+                  "id": "f59c5520-5f46-4d2c-b2c4-822eabf53419",
+                  "name": "Linkin Park",
+                  "sort-name": "Linkin Park",
+                  "type": "Group",
+                  "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+                },
+                "joinphrase": "",
+                "name": "Linkin Park"
+              }
+            ],
+            "disambiguation": "",
+            "first-release-date": "2004-11-29",
+            "id": "e5403a7c-cf01-42a7-a5e5-71db0eedadf3",
+            "isrcs": [],
+            "length": 156000,
+            "title": "Big Pimpin\u2019 / Papercut",
+            "video": true
+          },
+          "title": "Big Pimpin\u2019 / Papercut"
+        },
+        {
+          "artist-credit": [
+            {
+              "artist": {
+                "country": "US",
+                "disambiguation": "US rapper",
+                "id": "f82bcf78-5b69-4622-a5ef-73800768d9ac",
+                "name": "JAY\u2010Z",
+                "sort-name": "JAY\u2010Z",
+                "type": "Person",
+                "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+              },
+              "joinphrase": " / ",
+              "name": "Jay\u2010Z"
+            },
+            {
+              "artist": {
+                "country": "US",
+                "disambiguation": "American rock band",
+                "id": "f59c5520-5f46-4d2c-b2c4-822eabf53419",
+                "name": "Linkin Park",
+                "sort-name": "Linkin Park",
+                "type": "Group",
+                "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+              },
+              "joinphrase": "",
+              "name": "Linkin Park"
+            }
+          ],
+          "id": "5e0c61c8-878c-38ce-b531-158628f5d041",
+          "length": 248000,
+          "number": "4",
+          "position": 4,
+          "recording": {
+            "artist-credit": [
+              {
+                "artist": {
+                  "country": "US",
+                  "disambiguation": "US rapper",
+                  "id": "f82bcf78-5b69-4622-a5ef-73800768d9ac",
+                  "name": "JAY\u2010Z",
+                  "sort-name": "JAY\u2010Z",
+                  "type": "Person",
+                  "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+                },
+                "joinphrase": " / ",
+                "name": "Jay\u2010Z"
+              },
+              {
+                "artist": {
+                  "country": "US",
+                  "disambiguation": "American rock band",
+                  "id": "f59c5520-5f46-4d2c-b2c4-822eabf53419",
+                  "name": "Linkin Park",
+                  "sort-name": "Linkin Park",
+                  "type": "Group",
+                  "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+                },
+                "joinphrase": "",
+                "name": "Linkin Park"
+              }
+            ],
+            "disambiguation": "",
+            "first-release-date": "2004-11-29",
+            "id": "7cd76b0b-73fd-4e48-a691-41a0c91b3256",
+            "isrcs": [],
+            "length": 248000,
+            "title": "Jigga What / Faint",
+            "video": true
+          },
+          "title": "Jigga What / Faint"
+        },
+        {
+          "artist-credit": [
+            {
+              "artist": {
+                "country": "US",
+                "disambiguation": "US rapper",
+                "id": "f82bcf78-5b69-4622-a5ef-73800768d9ac",
+                "name": "JAY\u2010Z",
+                "sort-name": "JAY\u2010Z",
+                "type": "Person",
+                "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+              },
+              "joinphrase": " / ",
+              "name": "Jay\u2010Z"
+            },
+            {
+              "artist": {
+                "country": "US",
+                "disambiguation": "American rock band",
+                "id": "f59c5520-5f46-4d2c-b2c4-822eabf53419",
+                "name": "Linkin Park",
+                "sort-name": "Linkin Park",
+                "type": "Group",
+                "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+              },
+              "joinphrase": "",
+              "name": "Linkin Park"
+            }
+          ],
+          "id": "2eb84139-f78c-3c09-ba4a-c1059bda8dd1",
+          "length": 209000,
+          "number": "5",
+          "position": 5,
+          "recording": {
+            "artist-credit": [
+              {
+                "artist": {
+                  "country": "US",
+                  "disambiguation": "US rapper",
+                  "id": "f82bcf78-5b69-4622-a5ef-73800768d9ac",
+                  "name": "JAY\u2010Z",
+                  "sort-name": "JAY\u2010Z",
+                  "type": "Person",
+                  "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+                },
+                "joinphrase": " / ",
+                "name": "Jay\u2010Z"
+              },
+              {
+                "artist": {
+                  "country": "US",
+                  "disambiguation": "American rock band",
+                  "id": "f59c5520-5f46-4d2c-b2c4-822eabf53419",
+                  "name": "Linkin Park",
+                  "sort-name": "Linkin Park",
+                  "type": "Group",
+                  "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+                },
+                "joinphrase": "",
+                "name": "Linkin Park"
+              }
+            ],
+            "disambiguation": "",
+            "first-release-date": "2004-11-29",
+            "id": "bc264735-06dd-41a5-b755-924567f2258c",
+            "isrcs": [],
+            "length": 209000,
+            "title": "Numb / Encore",
+            "video": true
+          },
+          "title": "Numb / Encore"
+        },
+        {
+          "artist-credit": [
+            {
+              "artist": {
+                "country": "US",
+                "disambiguation": "US rapper",
+                "id": "f82bcf78-5b69-4622-a5ef-73800768d9ac",
+                "name": "JAY\u2010Z",
+                "sort-name": "JAY\u2010Z",
+                "type": "Person",
+                "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+              },
+              "joinphrase": " / ",
+              "name": "Jay\u2010Z"
+            },
+            {
+              "artist": {
+                "country": "US",
+                "disambiguation": "American rock band",
+                "id": "f59c5520-5f46-4d2c-b2c4-822eabf53419",
+                "name": "Linkin Park",
+                "sort-name": "Linkin Park",
+                "type": "Group",
+                "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+              },
+              "joinphrase": "",
+              "name": "Linkin Park"
+            }
+          ],
+          "id": "9e718ad7-37c4-3b09-9779-e08c77032aa8",
+          "length": 160000,
+          "number": "6",
+          "position": 6,
+          "recording": {
+            "artist-credit": [
+              {
+                "artist": {
+                  "country": "US",
+                  "disambiguation": "US rapper",
+                  "id": "f82bcf78-5b69-4622-a5ef-73800768d9ac",
+                  "name": "JAY\u2010Z",
+                  "sort-name": "JAY\u2010Z",
+                  "type": "Person",
+                  "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+                },
+                "joinphrase": " / ",
+                "name": "Jay\u2010Z"
+              },
+              {
+                "artist": {
+                  "country": "US",
+                  "disambiguation": "American rock band",
+                  "id": "f59c5520-5f46-4d2c-b2c4-822eabf53419",
+                  "name": "Linkin Park",
+                  "sort-name": "Linkin Park",
+                  "type": "Group",
+                  "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+                },
+                "joinphrase": "",
+                "name": "Linkin Park"
+              }
+            ],
+            "disambiguation": "",
+            "first-release-date": "2004-11-29",
+            "id": "917b11f9-2e42-4662-a326-e45329493b74",
+            "isrcs": [],
+            "length": 160000,
+            "title": "Izzo / In the End",
+            "video": true
+          },
+          "title": "Izzo / In the End"
+        },
+        {
+          "artist-credit": [
+            {
+              "artist": {
+                "country": "US",
+                "disambiguation": "US rapper",
+                "id": "f82bcf78-5b69-4622-a5ef-73800768d9ac",
+                "name": "JAY\u2010Z",
+                "sort-name": "JAY\u2010Z",
+                "type": "Person",
+                "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+              },
+              "joinphrase": " / ",
+              "name": "Jay\u2010Z"
+            },
+            {
+              "artist": {
+                "country": "US",
+                "disambiguation": "American rock band",
+                "id": "f59c5520-5f46-4d2c-b2c4-822eabf53419",
+                "name": "Linkin Park",
+                "sort-name": "Linkin Park",
+                "type": "Group",
+                "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+              },
+              "joinphrase": "",
+              "name": "Linkin Park"
+            }
+          ],
+          "id": "91985594-d54e-3525-a0ad-c263eed3ae0f",
+          "length": 467000,
+          "number": "7",
+          "position": 7,
+          "recording": {
+            "artist-credit": [
+              {
+                "artist": {
+                  "country": "US",
+                  "disambiguation": "US rapper",
+                  "id": "f82bcf78-5b69-4622-a5ef-73800768d9ac",
+                  "name": "JAY\u2010Z",
+                  "sort-name": "JAY\u2010Z",
+                  "type": "Person",
+                  "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+                },
+                "joinphrase": " / ",
+                "name": "Jay\u2010Z"
+              },
+              {
+                "artist": {
+                  "country": "US",
+                  "disambiguation": "American rock band",
+                  "id": "f59c5520-5f46-4d2c-b2c4-822eabf53419",
+                  "name": "Linkin Park",
+                  "sort-name": "Linkin Park",
+                  "type": "Group",
+                  "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+                },
+                "joinphrase": "",
+                "name": "Linkin Park"
+              }
+            ],
+            "disambiguation": "",
+            "first-release-date": "2004-11-29",
+            "id": "db93cea0-25e7-4549-bb35-cbac518cb1fd",
+            "isrcs": [],
+            "length": 467000,
+            "title": "Points of Authority / 99 Problems / One Step Closer",
+            "video": true
+          },
+          "title": "Points of Authority / 99 Problems / One Step Closer"
+        }
+      ]
+    }
+  ],
+  "packaging": "Jewel Case",
+  "packaging-id": "ec27701a-4a22-37f4-bfac-6616e0f9750a",
+  "quality": "normal",
+  "release-events": [
+    {
+      "area": {
+        "disambiguation": "",
+        "id": "89a675c2-3e37-3518-b83c-418bad59a85a",
+        "iso-3166-1-codes": [
+          "XE"
+        ],
+        "name": "Europe",
+        "sort-name": "Europe",
+        "type": null,
+        "type-id": null
+      },
+      "date": "2004-11-29"
+    }
+  ],
+  "release-group": {
+    "artist-credit": [
+      {
+        "artist": {
+          "country": "US",
+          "disambiguation": "US rapper",
+          "id": "f82bcf78-5b69-4622-a5ef-73800768d9ac",
+          "name": "JAY\u2010Z",
+          "sort-name": "JAY\u2010Z",
+          "type": "Person",
+          "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+        },
+        "joinphrase": " / ",
+        "name": "Jay\u2010Z"
+      },
+      {
+        "artist": {
+          "country": "US",
+          "disambiguation": "American rock band",
+          "id": "f59c5520-5f46-4d2c-b2c4-822eabf53419",
+          "name": "Linkin Park",
+          "sort-name": "Linkin Park",
+          "type": "Group",
+          "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+        },
+        "joinphrase": "",
+        "name": "Linkin Park"
+      }
+    ],
+    "disambiguation": "",
+    "first-release-date": "2004-11-29",
+    "id": "8ef859e3-feb2-4dd1-93da-22b91280d768",
+    "primary-type": "EP",
+    "primary-type-id": "6d0c5bf6-7a33-3420-a519-44fc63eedebf",
+    "secondary-type-ids": [],
+    "secondary-types": [],
+    "title": "Collision Course"
+  },
+  "status": "Official",
+  "status-id": "4e304316-386d-3409-af2e-78857eec5cfe",
+  "text-representation": {
+    "language": "eng",
+    "script": "Latn"
+  },
+  "title": "MTV Ultimate Mash\u2010Ups Presents: Collision Course"
+}

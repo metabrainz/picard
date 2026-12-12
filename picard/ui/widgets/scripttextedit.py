@@ -1,12 +1,11 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
 # Copyright (C) 2006-2007, 2009 Lukáš Lalinský
 # Copyright (C) 2014 m42i
-# Copyright (C) 2020-2024 Laurent Monin
-# Copyright (C) 2020-2024 Philipp Wolfer
+# Copyright (C) 2020-2026 Laurent Monin
+# Copyright (C) 2020-2026 Philipp Wolfer
 # Copyright (C) 2021-2022, 2025 Bob Swift
+# Copyright (C) 2025 Khoa Nguyen
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -19,11 +18,9 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
-from collections.abc import Callable
 import contextlib
 import re
 import unicodedata
@@ -47,7 +44,6 @@ from PyQt6.QtWidgets import (
 
 from picard.config import get_config
 from picard.const.sys import IS_MACOS
-from picard.extension_points.script_variables import get_plugin_variable_names
 from picard.i18n import gettext as _
 from picard.script import (
     ScriptFunctionDocError,
@@ -65,6 +61,8 @@ from picard.tags.docs import display_tag_tooltip
 
 from picard.ui import FONT_FAMILY_MONOSPACE
 from picard.ui.colors import interface_colors
+from picard.ui.theme import theme
+from picard.ui.util import context_menu_global_pos
 from picard.ui.widgets.completion_provider import CompletionChoicesProvider
 from picard.ui.widgets.context_detector import (
     TAG_NAME_FIRST_ARG_FUNCTIONS,
@@ -72,6 +70,7 @@ from picard.ui.widgets.context_detector import (
     CompletionMode,
     ContextDetector,
 )
+from picard.ui.widgets.plaintextedit import PlainTextEdit
 from picard.ui.widgets.user_script_scanner import UserScriptScanner
 from picard.ui.widgets.variable_extractor import VariableExtractor
 
@@ -112,15 +111,7 @@ class TaggerScriptSyntaxHighlighter(QtGui.QSyntaxHighlighter):
     def __init__(self, document):
         super().__init__(document)
 
-        self.textcharformats = {
-            'escape': HighlightFormat(fg_color='syntax_hl_escape'),
-            'func': HighlightFormat(fg_color='syntax_hl_func', bold=True),
-            'noop': HighlightFormat(fg_color='syntax_hl_noop', bold=True, italic=True),
-            'special': HighlightFormat(fg_color='syntax_hl_special'),
-            'unicode': HighlightFormat(fg_color='syntax_hl_unicode'),
-            'unknown_func': HighlightFormat(fg_color='syntax_hl_error', italic=True),
-            'var': HighlightFormat(fg_color='syntax_hl_var'),
-        }
+        self._build_formats()
 
         self.rules = list(self.func_rules())
         self.rules.extend(
@@ -132,6 +123,24 @@ class TaggerScriptSyntaxHighlighter(QtGui.QSyntaxHighlighter):
                 HighlightRule('special', r"(?<!\\)[(),]"),
             )
         )
+
+        theme.colors_changed.connect(self._refresh_colors)
+
+    def _build_formats(self):
+        self.textcharformats = {
+            'escape': HighlightFormat(fg_color='syntax_hl_escape'),
+            'func': HighlightFormat(fg_color='syntax_hl_func', bold=True),
+            'noop': HighlightFormat(fg_color='syntax_hl_noop', bold=True, italic=True),
+            'special': HighlightFormat(fg_color='syntax_hl_special'),
+            'unicode': HighlightFormat(fg_color='syntax_hl_unicode'),
+            'unknown_func': HighlightFormat(fg_color='syntax_hl_error', italic=True),
+            'var': HighlightFormat(fg_color='syntax_hl_var'),
+        }
+
+    def _refresh_colors(self):
+        """Rebuild highlight formats with current colors and rehighlight."""
+        self._build_formats()
+        self.rehighlight()
 
     def func_rules(self):
         for func_name in script_function_names():
@@ -199,7 +208,6 @@ class ScriptCompleter(QCompleter):
         parser: ScriptParser | None = None,
         variable_extractor: VariableExtractor | None = None,
         context_detector: ContextDetector | None = None,
-        plugin_variable_provider: Callable[[], set[str]] | None = None,
         choices_provider: CompletionChoicesProvider | None = None,
         user_script_scanner: UserScriptScanner | None = None,
     ):
@@ -229,10 +237,7 @@ class ScriptCompleter(QCompleter):
         self.highlighted.connect(self.set_highlighted)
 
         # IOC for plugin variables and choices provider
-        self._plugin_variable_provider = plugin_variable_provider or get_plugin_variable_names
-        self._choices_provider = choices_provider or CompletionChoicesProvider(
-            self._plugin_variable_provider, self._user_script_scanner
-        )
+        self._choices_provider = choices_provider or CompletionChoicesProvider(self._user_script_scanner)
 
         # Initialize the model with initial choices
         self._model.setStringList(list(self.choices))
@@ -348,6 +353,8 @@ class FunctionScriptToken(DocumentedScriptToken):
         if self._doc.characterAt(position) != '$':
             return None
         function = self._read_allowed_chars(position + 1)
+        if not function:
+            return None
         try:
             return script_function_documentation(function, 'html')
         except ScriptFunctionDocUnknownFunctionError:
@@ -366,6 +373,8 @@ class VariableScriptToken(DocumentedScriptToken):
         if self._doc.characterAt(position) != '%':
             return None
         tag = self._read_allowed_chars(position + 1)
+        if not tag:
+            return None
         return display_tag_tooltip(tag)
 
 
@@ -407,11 +416,11 @@ def _replace_control_chars(text):
             yield ch
 
 
-class ScriptTextEdit(QTextEdit):
+class ScriptTextEdit(PlainTextEdit):
     autocomplete_trigger_chars = re.compile('[$%A-Za-z0-9_(]')
 
     def __init__(self, parent):
-        super().__init__(parent)
+        super().__init__(parent, font_family=FONT_FAMILY_MONOSPACE)
         config = get_config()
         self.highlighter = TaggerScriptSyntaxHighlighter(self.document())
         self.initialize_completer()
@@ -419,9 +428,7 @@ class ScriptTextEdit(QTextEdit):
         # Initialize dynamic variables from current (possibly empty) script content.
         self.completer.update_dynamic_variables(self.toPlainText())
 
-        self.setFontFamily(FONT_FAMILY_MONOSPACE)
         self.setMouseTracking(True)
-        self.setAcceptRichText(False)
         self.wordwrap_action = QAction(_("&Word wrap script"), self)
         self.wordwrap_action.setToolTip(_("Word wrap long lines in the editor"))
         self.wordwrap_action.triggered.connect(self.update_wordwrap)
@@ -450,7 +457,7 @@ class ScriptTextEdit(QTextEdit):
         menu.addSeparator()
         menu.addAction(self.wordwrap_action)
         menu.addAction(self.show_tooltips_action)
-        menu.exec(event.globalPos())
+        menu.exec(context_menu_global_pos(self, event))
 
     def mouseMoveEvent(self, event):
         if self._show_tooltips:
@@ -496,19 +503,16 @@ class ScriptTextEdit(QTextEdit):
             char = doc.characterAt(position)
             for token in list(documented_tokens):
                 if token.is_start_char(char):
-                    return token.get_tooltip(position)
+                    tooltip = token.get_tooltip(position)
+                    if tooltip:
+                        return tooltip
                 elif not token.is_allowed_char(char, position):
                     documented_tokens.remove(token)
             position -= 1
         return None
 
-    def insertFromMimeData(self, source):
-        text = _clean_text(source.text())
-        # Create a new data object, as modifying the existing one does not
-        # work on Windows if copying from outside the Qt app.
-        source = QtCore.QMimeData()
-        source.setText(text)
-        return super().insertFromMimeData(source)
+    def clean_pasted_text(self, text):
+        return _clean_text(text)
 
     def setPlainText(self, text):
         super().setPlainText(text)

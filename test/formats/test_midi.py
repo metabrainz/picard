@@ -1,9 +1,7 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
-# Copyright (C) 2019-2021 Philipp Wolfer
-# Copyright (C) 2020-2022 Laurent Monin
+# Copyright (C) 2019-2021, 2026 Philipp Wolfer
+# Copyright (C) 2020-2022, 2025-2026 Laurent Monin
 # Copyright (C) 2024 Suryansh Shakya
 #
 # This program is free software; you can redistribute it and/or
@@ -17,9 +15,10 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
+
+from types import MappingProxyType
 
 from picard.formats import midi
 
@@ -31,13 +30,16 @@ from .common import (
 
 class MIDITest(CommonTests.SimpleFormatsTestCase):
     testfile = 'test.mid'
-    expected_info = {
-        'length': 127997,
-        '~format': 'Standard MIDI File',
-        '~filesize': '8444',
-    }
-    unexpected_info = ['~video']
+    expected_info = MappingProxyType(
+        {
+            'length': 127997,
+            '~format': 'Standard MIDI File',
+            '~filesize': '8444',
+        }
+    )
+    unexpected_info = ('~video',)
 
     def test_supports_tag(self):
         for tag in TAGS:
-            self.assertFalse(midi.MIDIFile.supports_tag(tag))
+            with self.subTest(tag=tag):
+                self.assertFalse(midi.MIDIFile.supports_tag(tag))

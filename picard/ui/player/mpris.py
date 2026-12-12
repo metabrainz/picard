@@ -1,7 +1,6 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
+# Copyright (C) 2026 Laurent Monin
 # Copyright (C) 2026 Philipp Wolfer
 #
 # This program is free software; you can redistribute it and/or
@@ -17,10 +16,10 @@
 # You should have received a copy of the GNU General Public License
 # along with this program; if not, see <https://www.gnu.org/licenses/>.
 
+
 from enum import Enum
 
 from PyQt6.QtCore import (
-    QCoreApplication,
     QMetaType,
     QObject,
     QUrl,
@@ -40,7 +39,10 @@ from PyQt6.QtDBus import (
 from picard import (
     PICARD_APP_ID,
     PICARD_DISPLAY_NAME,
+    log,
+    tagger_instance,
 )
+from picard.const.sys import IS_SNAP
 from picard.file import File
 
 from .player import (
@@ -50,7 +52,8 @@ from .player import (
 )
 
 
-MPRIS2_DBUS_BUS_NAME = 'org.mpris.MediaPlayer2.picard'
+MPRIS2_PLAYER_ID = 'picard' if IS_SNAP else PICARD_APP_ID
+MPRIS2_DBUS_BUS_NAME = f'org.mpris.MediaPlayer2.{MPRIS2_PLAYER_ID}'
 MPRIS2_DBUS_OBJECT_PATH = '/org/mpris/MediaPlayer2'
 MPRIS2_DBUS_INTERFACE = 'org.mpris.MediaPlayer2'
 MPRIS2_DBUS_INTERFACE_PLAYER = 'org.mpris.MediaPlayer2.Player'
@@ -80,8 +83,16 @@ class MPRIS2NowPlayingService:
 
         dbus = QDBusConnection.sessionBus()
         self._mpris2_service = MPRIS2Service(dbus, self._player)
-        dbus.registerService(MPRIS2_DBUS_BUS_NAME)
-        dbus.registerObject(MPRIS2_DBUS_OBJECT_PATH, self._mpris2_service)
+        if not dbus.registerService(MPRIS2_DBUS_BUS_NAME):
+            log.warning(
+                'Failed to register MPRIS2 DBus service "%s": %s', MPRIS2_DBUS_BUS_NAME, dbus.lastError().message()
+            )
+            return
+        if not dbus.registerObject(MPRIS2_DBUS_OBJECT_PATH, self._mpris2_service):
+            log.warning(
+                'Failed to register MPRIS2 DBus object "%s": %s', MPRIS2_DBUS_OBJECT_PATH, dbus.lastError().message()
+            )
+            return
 
     def disable(self):
         if not self._mpris2_service:
@@ -217,7 +228,8 @@ class MediaPlayer2Adaptor(QDBusAbstractAdaptor):
 
     @Fullscreen.setter  # type: ignore[no-redef]
     def Fullscreen(self, value):
-        raise NotImplementedError()
+        # Not supported
+        pass
 
     @pyqtProperty(bool)
     def CanSetFullscreen(self):
@@ -250,7 +262,7 @@ class MediaPlayer2Adaptor(QDBusAbstractAdaptor):
 
     @pyqtSlot()
     def Raise(self):
-        tagger = QCoreApplication.instance()
+        tagger = tagger_instance()
         tagger.bring_tagger_front()
 
     @pyqtSlot()
@@ -262,7 +274,6 @@ class MediaPlayer2Adaptor(QDBusAbstractAdaptor):
 class MediaPlayer2PlayerAdaptor(QDBusAbstractAdaptor):
     """See https://specifications.freedesktop.org/mpris/latest/Player_Interface.html"""
 
-    # TODO: Actually trigger
     Seeked = pyqtSignal('qlonglong')
 
     def __init__(self, parent: MPRIS2Service, player: Player):

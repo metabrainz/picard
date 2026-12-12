@@ -1,0 +1,1891 @@
+{
+  "artist-credit": [
+    {
+      "artist": {
+        "country": "US",
+        "disambiguation": "US rapper",
+        "id": "f82bcf78-5b69-4622-a5ef-73800768d9ac",
+        "name": "JAY\u2010Z",
+        "sort-name": "JAY\u2010Z",
+        "type": "Person",
+        "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+      },
+      "joinphrase": "",
+      "name": "Jay\u2010Z"
+    }
+  ],
+  "asin": "B000078JKX",
+  "barcode": "044006338026",
+  "country": "US",
+  "cover-art-archive": {
+    "artwork": true,
+    "back": true,
+    "count": 4,
+    "darkened": false,
+    "front": true
+  },
+  "date": "2002-11-12",
+  "disambiguation": "clean/edited",
+  "id": "2c5e4198-24cf-3c95-a16e-83be8e877dfa",
+  "label-info": [
+    {
+      "catalog-number": "440 063 380-2",
+      "label": {
+        "disambiguation": "",
+        "id": "4cccc72a-0bd0-433a-905e-dad87871397d",
+        "label-code": null,
+        "name": "Roc\u2010A\u2010Fella Records",
+        "sort-name": "Roc\u2010A\u2010Fella Records",
+        "type": "Original Production",
+        "type-id": "7aaa37fe-2def-3476-b359-80245850062d"
+      }
+    }
+  ],
+  "media": [
+    {
+      "format": "CD",
+      "format-id": "9712d52a-4509-3d4b-a1a2-67c88c643e31",
+      "id": "43ad3795-a9d6-3daf-8c59-610c30281d58",
+      "position": 1,
+      "title": "The Gift",
+      "track-count": 11,
+      "track-offset": 0,
+      "tracks": [
+        {
+          "artist-credit": [
+            {
+              "artist": {
+                "country": "US",
+                "disambiguation": "US rapper",
+                "id": "f82bcf78-5b69-4622-a5ef-73800768d9ac",
+                "name": "JAY\u2010Z",
+                "sort-name": "JAY\u2010Z",
+                "type": "Person",
+                "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+              },
+              "joinphrase": " feat. ",
+              "name": "Jay\u2010Z"
+            },
+            {
+              "artist": {
+                "country": "US",
+                "disambiguation": "",
+                "id": "ebcd0bad-75ef-4203-b7b3-7af38a9ef198",
+                "name": "Faith Evans",
+                "sort-name": "Evans, Faith",
+                "type": "Person",
+                "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+              },
+              "joinphrase": " & ",
+              "name": "Faith Evans"
+            },
+            {
+              "artist": {
+                "country": "US",
+                "disambiguation": "",
+                "id": "d5d97b2b-b83b-4976-814a-056d9076c8c3",
+                "name": "The Notorious B.I.G.",
+                "sort-name": "Notorious B.I.G., The",
+                "type": "Person",
+                "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+              },
+              "joinphrase": "",
+              "name": "Notorious B.I.G."
+            }
+          ],
+          "id": "925e6d02-fb7a-3a12-9fba-65b427432527",
+          "length": 252093,
+          "number": "1",
+          "position": 1,
+          "recording": {
+            "artist-credit": [
+              {
+                "artist": {
+                  "country": "US",
+                  "disambiguation": "US rapper",
+                  "id": "f82bcf78-5b69-4622-a5ef-73800768d9ac",
+                  "name": "JAY\u2010Z",
+                  "sort-name": "JAY\u2010Z",
+                  "type": "Person",
+                  "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+                },
+                "joinphrase": " feat. ",
+                "name": "Jay\u2010Z"
+              },
+              {
+                "artist": {
+                  "country": "US",
+                  "disambiguation": "",
+                  "id": "ebcd0bad-75ef-4203-b7b3-7af38a9ef198",
+                  "name": "Faith Evans",
+                  "sort-name": "Evans, Faith",
+                  "type": "Person",
+                  "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+                },
+                "joinphrase": " & ",
+                "name": "Faith Evans"
+              },
+              {
+                "artist": {
+                  "country": "US",
+                  "disambiguation": "",
+                  "id": "d5d97b2b-b83b-4976-814a-056d9076c8c3",
+                  "name": "The Notorious B.I.G.",
+                  "sort-name": "Notorious B.I.G., The",
+                  "type": "Person",
+                  "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+                },
+                "joinphrase": "",
+                "name": "Notorious B.I.G."
+              }
+            ],
+            "disambiguation": "clean",
+            "first-release-date": "2002-11-12",
+            "id": "71e2504d-dbe4-45e7-84ce-a2545dec9686",
+            "isrcs": [
+              "USDJ20201185"
+            ],
+            "length": 252027,
+            "title": "A Dream",
+            "video": false
+          },
+          "title": "A Dream"
+        },
+        {
+          "artist-credit": [
+            {
+              "artist": {
+                "country": "US",
+                "disambiguation": "US rapper",
+                "id": "f82bcf78-5b69-4622-a5ef-73800768d9ac",
+                "name": "JAY\u2010Z",
+                "sort-name": "JAY\u2010Z",
+                "type": "Person",
+                "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+              },
+              "joinphrase": "",
+              "name": "Jay\u2010Z"
+            }
+          ],
+          "id": "773e1142-cc95-32b3-8c46-a1036656be6e",
+          "length": 261000,
+          "number": "2",
+          "position": 2,
+          "recording": {
+            "artist-credit": [
+              {
+                "artist": {
+                  "country": "US",
+                  "disambiguation": "US rapper",
+                  "id": "f82bcf78-5b69-4622-a5ef-73800768d9ac",
+                  "name": "JAY\u2010Z",
+                  "sort-name": "JAY\u2010Z",
+                  "type": "Person",
+                  "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+                },
+                "joinphrase": "",
+                "name": "Jay\u2010Z"
+              }
+            ],
+            "disambiguation": "clean",
+            "first-release-date": "2002-11-12",
+            "id": "0bace7a1-0d0a-4c5e-95a6-248ffbf10265",
+            "isrcs": [
+              "USDJ20201182"
+            ],
+            "length": 260853,
+            "title": "Hovi Baby",
+            "video": false
+          },
+          "title": "Hovi Baby"
+        },
+        {
+          "artist-credit": [
+            {
+              "artist": {
+                "country": "US",
+                "disambiguation": "US rapper",
+                "id": "f82bcf78-5b69-4622-a5ef-73800768d9ac",
+                "name": "JAY\u2010Z",
+                "sort-name": "JAY\u2010Z",
+                "type": "Person",
+                "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+              },
+              "joinphrase": " feat. ",
+              "name": "Jay\u2010Z"
+            },
+            {
+              "artist": {
+                "country": "US",
+                "disambiguation": "Andre Young, rap producer",
+                "id": "5f6ab597-f57a-40da-be9e-adad48708203",
+                "name": "Dr. Dre",
+                "sort-name": "Dre, Dr.",
+                "type": "Person",
+                "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+              },
+              "joinphrase": ", ",
+              "name": "Dr. Dre"
+            },
+            {
+              "artist": {
+                "country": "US",
+                "disambiguation": "William Michael Griffin Jr., American rapper",
+                "id": "2792b097-0b1d-4c50-97f6-f7f097f86438",
+                "name": "Rakim",
+                "sort-name": "Rakim",
+                "type": "Person",
+                "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+              },
+              "joinphrase": " & ",
+              "name": "Rakim"
+            },
+            {
+              "artist": {
+                "country": "US",
+                "disambiguation": "US R&B singer",
+                "id": "c42d7b98-e57f-4ff2-86f2-bc77b51d3c1e",
+                "name": "Truth Hurts",
+                "sort-name": "Truth Hurts",
+                "type": "Person",
+                "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+              },
+              "joinphrase": "",
+              "name": "Truth Hurts"
+            }
+          ],
+          "id": "324aac4f-710a-39ad-9970-1d4aea04a6f5",
+          "length": 357240,
+          "number": "3",
+          "position": 3,
+          "recording": {
+            "artist-credit": [
+              {
+                "artist": {
+                  "country": "US",
+                  "disambiguation": "US rapper",
+                  "id": "f82bcf78-5b69-4622-a5ef-73800768d9ac",
+                  "name": "JAY\u2010Z",
+                  "sort-name": "JAY\u2010Z",
+                  "type": "Person",
+                  "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+                },
+                "joinphrase": " feat. ",
+                "name": "Jay\u2010Z"
+              },
+              {
+                "artist": {
+                  "country": "US",
+                  "disambiguation": "Andre Young, rap producer",
+                  "id": "5f6ab597-f57a-40da-be9e-adad48708203",
+                  "name": "Dr. Dre",
+                  "sort-name": "Dre, Dr.",
+                  "type": "Person",
+                  "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+                },
+                "joinphrase": ", ",
+                "name": "Dr. Dre"
+              },
+              {
+                "artist": {
+                  "country": "US",
+                  "disambiguation": "William Michael Griffin Jr., American rapper",
+                  "id": "2792b097-0b1d-4c50-97f6-f7f097f86438",
+                  "name": "Rakim",
+                  "sort-name": "Rakim",
+                  "type": "Person",
+                  "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+                },
+                "joinphrase": " & ",
+                "name": "Rakim"
+              },
+              {
+                "artist": {
+                  "country": "US",
+                  "disambiguation": "US R&B singer",
+                  "id": "c42d7b98-e57f-4ff2-86f2-bc77b51d3c1e",
+                  "name": "Truth Hurts",
+                  "sort-name": "Truth Hurts",
+                  "type": "Person",
+                  "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+                },
+                "joinphrase": "",
+                "name": "Truth Hurts"
+              }
+            ],
+            "disambiguation": "clean",
+            "first-release-date": "2002-11-12",
+            "id": "5c6f0678-fdc9-4e5c-b342-5986c1df4f97",
+            "isrcs": [
+              "USDJ20201187"
+            ],
+            "length": 357240,
+            "title": "The Watcher 2",
+            "video": false
+          },
+          "title": "The Watcher 2"
+        },
+        {
+          "artist-credit": [
+            {
+              "artist": {
+                "country": "US",
+                "disambiguation": "US rapper",
+                "id": "f82bcf78-5b69-4622-a5ef-73800768d9ac",
+                "name": "JAY\u2010Z",
+                "sort-name": "JAY\u2010Z",
+                "type": "Person",
+                "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+              },
+              "joinphrase": " feat. ",
+              "name": "Jay\u2010Z"
+            },
+            {
+              "artist": {
+                "country": "US",
+                "disambiguation": "",
+                "id": "859d0860-d480-4efd-970c-c05d5f1776b8",
+                "name": "Beyonc\u00e9",
+                "sort-name": "Beyonc\u00e9",
+                "type": "Person",
+                "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+              },
+              "joinphrase": "",
+              "name": "Beyonc\u00e9 Knowles"
+            }
+          ],
+          "id": "23516243-87ad-34de-aa9b-13962b6c623b",
+          "length": 205560,
+          "number": "4",
+          "position": 4,
+          "recording": {
+            "artist-credit": [
+              {
+                "artist": {
+                  "country": "US",
+                  "disambiguation": "US rapper",
+                  "id": "f82bcf78-5b69-4622-a5ef-73800768d9ac",
+                  "name": "JAY\u2010Z",
+                  "sort-name": "JAY\u2010Z",
+                  "type": "Person",
+                  "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+                },
+                "joinphrase": " feat. ",
+                "name": "Jay\u2010Z"
+              },
+              {
+                "artist": {
+                  "country": "US",
+                  "disambiguation": "",
+                  "id": "859d0860-d480-4efd-970c-c05d5f1776b8",
+                  "name": "Beyonc\u00e9",
+                  "sort-name": "Beyonc\u00e9",
+                  "type": "Person",
+                  "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+                },
+                "joinphrase": "",
+                "name": "Beyonc\u00e9 Knowles"
+              }
+            ],
+            "disambiguation": "clean",
+            "first-release-date": "2002-11-12",
+            "id": "5d49a6b8-779b-4fbc-96dd-809c26b9c69c",
+            "isrcs": [
+              "USDJ20201109"
+            ],
+            "length": 205520,
+            "title": "\u201903 Bonnie & Clyde",
+            "video": false
+          },
+          "title": "\u201903 Bonnie & Clyde"
+        },
+        {
+          "artist-credit": [
+            {
+              "artist": {
+                "country": "US",
+                "disambiguation": "US rapper",
+                "id": "f82bcf78-5b69-4622-a5ef-73800768d9ac",
+                "name": "JAY\u2010Z",
+                "sort-name": "JAY\u2010Z",
+                "type": "Person",
+                "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+              },
+              "joinphrase": "",
+              "name": "Jay\u2010Z"
+            }
+          ],
+          "id": "7bbb2407-479c-33c0-a8e2-1f191aa70a25",
+          "length": 281266,
+          "number": "5",
+          "position": 5,
+          "recording": {
+            "artist-credit": [
+              {
+                "artist": {
+                  "country": "US",
+                  "disambiguation": "US rapper",
+                  "id": "f82bcf78-5b69-4622-a5ef-73800768d9ac",
+                  "name": "JAY\u2010Z",
+                  "sort-name": "JAY\u2010Z",
+                  "type": "Person",
+                  "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+                },
+                "joinphrase": "",
+                "name": "Jay\u2010Z"
+              }
+            ],
+            "disambiguation": "clean",
+            "first-release-date": "2002-11-12",
+            "id": "865d7866-8aa1-42d0-b838-fcb2e8198520",
+            "isrcs": [
+              "USDJ20201203"
+            ],
+            "length": 281000,
+            "title": "Excuse Me Miss",
+            "video": false
+          },
+          "title": "Excuse Me Miss"
+        },
+        {
+          "artist-credit": [
+            {
+              "artist": {
+                "country": "US",
+                "disambiguation": "US rapper",
+                "id": "f82bcf78-5b69-4622-a5ef-73800768d9ac",
+                "name": "JAY\u2010Z",
+                "sort-name": "JAY\u2010Z",
+                "type": "Person",
+                "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+              },
+              "joinphrase": " feat. ",
+              "name": "Jay\u2010Z"
+            },
+            {
+              "artist": {
+                "country": "JM",
+                "disambiguation": "Jamaican reggae/dancehall",
+                "id": "c3da3346-2643-48a7-93cd-011f6834b3d7",
+                "name": "Sean Paul",
+                "sort-name": "Sean Paul",
+                "type": "Person",
+                "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+              },
+              "joinphrase": "",
+              "name": "Sean Paul"
+            }
+          ],
+          "id": "814d5392-4798-3e3b-9e20-525f72593153",
+          "length": 293973,
+          "number": "6",
+          "position": 6,
+          "recording": {
+            "artist-credit": [
+              {
+                "artist": {
+                  "country": "US",
+                  "disambiguation": "US rapper",
+                  "id": "f82bcf78-5b69-4622-a5ef-73800768d9ac",
+                  "name": "JAY\u2010Z",
+                  "sort-name": "JAY\u2010Z",
+                  "type": "Person",
+                  "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+                },
+                "joinphrase": " feat. ",
+                "name": "Jay\u2010Z"
+              },
+              {
+                "artist": {
+                  "country": "JM",
+                  "disambiguation": "Jamaican reggae/dancehall",
+                  "id": "c3da3346-2643-48a7-93cd-011f6834b3d7",
+                  "name": "Sean Paul",
+                  "sort-name": "Sean Paul",
+                  "type": "Person",
+                  "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+                },
+                "joinphrase": "",
+                "name": "Sean Paul"
+              }
+            ],
+            "disambiguation": "clean",
+            "first-release-date": "2002-11-12",
+            "id": "4c03db1b-6ed1-403a-8267-6eef98829d64",
+            "isrcs": [
+              "USDJ20201205"
+            ],
+            "length": 294000,
+            "title": "What They Gonna Do",
+            "video": false
+          },
+          "title": "What They Gonna Do"
+        },
+        {
+          "artist-credit": [
+            {
+              "artist": {
+                "country": "US",
+                "disambiguation": "US rapper",
+                "id": "f82bcf78-5b69-4622-a5ef-73800768d9ac",
+                "name": "JAY\u2010Z",
+                "sort-name": "JAY\u2010Z",
+                "type": "Person",
+                "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+              },
+              "joinphrase": " feat. ",
+              "name": "Jay\u2010Z"
+            },
+            {
+              "artist": {
+                "country": "US",
+                "disambiguation": "",
+                "id": "ea5103ad-44ee-486b-a90e-b052beb5e87b",
+                "name": "LaToiya Williams",
+                "sort-name": "Williams, LaToiya",
+                "type": "Person",
+                "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+              },
+              "joinphrase": "",
+              "name": "LaToiya Williams"
+            }
+          ],
+          "id": "ae0aca8c-4a70-3ad7-b455-e39279dd6c70",
+          "length": 232666,
+          "number": "7",
+          "position": 7,
+          "recording": {
+            "artist-credit": [
+              {
+                "artist": {
+                  "country": "US",
+                  "disambiguation": "US rapper",
+                  "id": "f82bcf78-5b69-4622-a5ef-73800768d9ac",
+                  "name": "JAY\u2010Z",
+                  "sort-name": "JAY\u2010Z",
+                  "type": "Person",
+                  "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+                },
+                "joinphrase": " feat. ",
+                "name": "Jay\u2010Z"
+              },
+              {
+                "artist": {
+                  "country": "US",
+                  "disambiguation": "",
+                  "id": "ea5103ad-44ee-486b-a90e-b052beb5e87b",
+                  "name": "LaToiya Williams",
+                  "sort-name": "Williams, LaToiya",
+                  "type": "Person",
+                  "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+                },
+                "joinphrase": "",
+                "name": "LaToiya Williams"
+              }
+            ],
+            "disambiguation": "clean",
+            "first-release-date": "2002-11-12",
+            "id": "fedb0e4d-ee4e-482e-b4c4-afb38ddcaf72",
+            "isrcs": [
+              "USDJ20201207"
+            ],
+            "length": 232680,
+            "title": "All Around the World",
+            "video": false
+          },
+          "title": "All Around the World"
+        },
+        {
+          "artist-credit": [
+            {
+              "artist": {
+                "country": "US",
+                "disambiguation": "US rapper",
+                "id": "f82bcf78-5b69-4622-a5ef-73800768d9ac",
+                "name": "JAY\u2010Z",
+                "sort-name": "JAY\u2010Z",
+                "type": "Person",
+                "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+              },
+              "joinphrase": " feat. ",
+              "name": "Jay\u2010Z"
+            },
+            {
+              "artist": {
+                "country": "US",
+                "disambiguation": "",
+                "id": "9724aa19-fdf9-49d0-9f9d-944e462e2a5c",
+                "name": "Big Boi",
+                "sort-name": "Big Boi",
+                "type": "Person",
+                "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+              },
+              "joinphrase": ", ",
+              "name": "Big Boi"
+            },
+            {
+              "artist": {
+                "country": "US",
+                "disambiguation": "",
+                "id": "47864525-aea7-439a-800f-17c57e51cbcc",
+                "name": "Killer Mike",
+                "sort-name": "Killer Mike",
+                "type": "Person",
+                "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+              },
+              "joinphrase": " & ",
+              "name": "Killer Mike"
+            },
+            {
+              "artist": {
+                "country": "US",
+                "disambiguation": "US rapper",
+                "id": "0bc858a1-3573-4216-9423-c96dd8c72919",
+                "name": "Twista",
+                "sort-name": "Twista",
+                "type": "Person",
+                "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+              },
+              "joinphrase": "",
+              "name": "Twista"
+            }
+          ],
+          "id": "30b7d7b7-2b7b-32d4-86b7-3a5c9c411fcd",
+          "length": 360333,
+          "number": "8",
+          "position": 8,
+          "recording": {
+            "artist-credit": [
+              {
+                "artist": {
+                  "country": "US",
+                  "disambiguation": "US rapper",
+                  "id": "f82bcf78-5b69-4622-a5ef-73800768d9ac",
+                  "name": "JAY\u2010Z",
+                  "sort-name": "JAY\u2010Z",
+                  "type": "Person",
+                  "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+                },
+                "joinphrase": " feat. ",
+                "name": "Jay\u2010Z"
+              },
+              {
+                "artist": {
+                  "country": "US",
+                  "disambiguation": "",
+                  "id": "9724aa19-fdf9-49d0-9f9d-944e462e2a5c",
+                  "name": "Big Boi",
+                  "sort-name": "Big Boi",
+                  "type": "Person",
+                  "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+                },
+                "joinphrase": ", ",
+                "name": "Big Boi"
+              },
+              {
+                "artist": {
+                  "country": "US",
+                  "disambiguation": "",
+                  "id": "47864525-aea7-439a-800f-17c57e51cbcc",
+                  "name": "Killer Mike",
+                  "sort-name": "Killer Mike",
+                  "type": "Person",
+                  "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+                },
+                "joinphrase": " & ",
+                "name": "Killer Mike"
+              },
+              {
+                "artist": {
+                  "country": "US",
+                  "disambiguation": "US rapper",
+                  "id": "0bc858a1-3573-4216-9423-c96dd8c72919",
+                  "name": "Twista",
+                  "sort-name": "Twista",
+                  "type": "Person",
+                  "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+                },
+                "joinphrase": "",
+                "name": "Twista"
+              }
+            ],
+            "disambiguation": "clean",
+            "first-release-date": "2002-11-12",
+            "id": "95866eac-fcf3-46dd-81e2-407b148066ac",
+            "isrcs": [
+              "USDJ20201209"
+            ],
+            "length": 360333,
+            "title": "Poppin\u2019 Tags",
+            "video": false
+          },
+          "title": "Poppin\u2019 Tags"
+        },
+        {
+          "artist-credit": [
+            {
+              "artist": {
+                "country": "US",
+                "disambiguation": "US rapper",
+                "id": "f82bcf78-5b69-4622-a5ef-73800768d9ac",
+                "name": "JAY\u2010Z",
+                "sort-name": "JAY\u2010Z",
+                "type": "Person",
+                "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+              },
+              "joinphrase": "",
+              "name": "Jay\u2010Z"
+            }
+          ],
+          "id": "cc4cb29b-d269-3d42-bd86-44350e8fc7db",
+          "length": 259200,
+          "number": "9",
+          "position": 9,
+          "recording": {
+            "artist-credit": [
+              {
+                "artist": {
+                  "country": "US",
+                  "disambiguation": "US rapper",
+                  "id": "f82bcf78-5b69-4622-a5ef-73800768d9ac",
+                  "name": "JAY\u2010Z",
+                  "sort-name": "JAY\u2010Z",
+                  "type": "Person",
+                  "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+                },
+                "joinphrase": "",
+                "name": "Jay\u2010Z"
+              }
+            ],
+            "disambiguation": "clean",
+            "first-release-date": "2002-11-12",
+            "id": "98e3df7e-bba2-4fe4-8fa7-c8efb7703987",
+            "isrcs": [
+              "USDJ20201211"
+            ],
+            "length": 259027,
+            "title": "F**k All Nite",
+            "video": false
+          },
+          "title": "F**k All Nite"
+        },
+        {
+          "artist-credit": [
+            {
+              "artist": {
+                "country": "US",
+                "disambiguation": "US rapper",
+                "id": "f82bcf78-5b69-4622-a5ef-73800768d9ac",
+                "name": "JAY\u2010Z",
+                "sort-name": "JAY\u2010Z",
+                "type": "Person",
+                "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+              },
+              "joinphrase": "",
+              "name": "Jay\u2010Z"
+            }
+          ],
+          "id": "c17bf1b3-2b0b-3ddc-a1e4-4dff09f3f4b3",
+          "length": 258533,
+          "number": "10",
+          "position": 10,
+          "recording": {
+            "artist-credit": [
+              {
+                "artist": {
+                  "country": "US",
+                  "disambiguation": "US rapper",
+                  "id": "f82bcf78-5b69-4622-a5ef-73800768d9ac",
+                  "name": "JAY\u2010Z",
+                  "sort-name": "JAY\u2010Z",
+                  "type": "Person",
+                  "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+                },
+                "joinphrase": "",
+                "name": "Jay\u2010Z"
+              }
+            ],
+            "disambiguation": "clean",
+            "first-release-date": "2002-11-12",
+            "id": "688f5492-66e2-4ed5-a0f5-7a45c2ebb89a",
+            "isrcs": [
+              "USDJ20201213"
+            ],
+            "length": 258717,
+            "title": "The Bounce",
+            "video": false
+          },
+          "title": "The Bounce"
+        },
+        {
+          "artist-credit": [
+            {
+              "artist": {
+                "country": "US",
+                "disambiguation": "US rapper",
+                "id": "f82bcf78-5b69-4622-a5ef-73800768d9ac",
+                "name": "JAY\u2010Z",
+                "sort-name": "JAY\u2010Z",
+                "type": "Person",
+                "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+              },
+              "joinphrase": "",
+              "name": "Jay\u2010Z"
+            }
+          ],
+          "id": "ff0b7481-9c18-34df-af27-3a824cb8aab0",
+          "length": 222266,
+          "number": "11",
+          "position": 11,
+          "recording": {
+            "artist-credit": [
+              {
+                "artist": {
+                  "country": "US",
+                  "disambiguation": "US rapper",
+                  "id": "f82bcf78-5b69-4622-a5ef-73800768d9ac",
+                  "name": "JAY\u2010Z",
+                  "sort-name": "JAY\u2010Z",
+                  "type": "Person",
+                  "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+                },
+                "joinphrase": "",
+                "name": "Jay\u2010Z"
+              }
+            ],
+            "disambiguation": "clean",
+            "first-release-date": "2002-11-12",
+            "id": "76f9d52b-ba0b-42d8-a7e8-0c9c1eb6adcf",
+            "isrcs": [
+              "USDJ20201215"
+            ],
+            "length": 222853,
+            "title": "I Did It My Way",
+            "video": false
+          },
+          "title": "I Did It My Way"
+        }
+      ]
+    },
+    {
+      "format": "CD",
+      "format-id": "9712d52a-4509-3d4b-a1a2-67c88c643e31",
+      "id": "412c27aa-3365-3a72-bf4b-d7312390da8f",
+      "position": 2,
+      "title": "The Curse",
+      "track-count": 14,
+      "track-offset": 0,
+      "tracks": [
+        {
+          "artist-credit": [
+            {
+              "artist": {
+                "country": "US",
+                "disambiguation": "US rapper",
+                "id": "f82bcf78-5b69-4622-a5ef-73800768d9ac",
+                "name": "JAY\u2010Z",
+                "sort-name": "JAY\u2010Z",
+                "type": "Person",
+                "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+              },
+              "joinphrase": "",
+              "name": "Jay\u2010Z"
+            }
+          ],
+          "id": "1dd8baa4-d355-34f9-b8b8-ccd888776f71",
+          "length": 235600,
+          "number": "1",
+          "position": 1,
+          "recording": {
+            "artist-credit": [
+              {
+                "artist": {
+                  "country": "US",
+                  "disambiguation": "US rapper",
+                  "id": "f82bcf78-5b69-4622-a5ef-73800768d9ac",
+                  "name": "JAY\u2010Z",
+                  "sort-name": "JAY\u2010Z",
+                  "type": "Person",
+                  "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+                },
+                "joinphrase": "",
+                "name": "Jay\u2010Z"
+              }
+            ],
+            "disambiguation": "clean",
+            "first-release-date": "2002-11-12",
+            "id": "5395d51e-ee03-44f3-9c5b-514c19aeaecd",
+            "isrcs": [
+              "USDJ20201217"
+            ],
+            "length": 235600,
+            "title": "Diamond Is Forever",
+            "video": false
+          },
+          "title": "Diamond Is Forever"
+        },
+        {
+          "artist-credit": [
+            {
+              "artist": {
+                "country": "US",
+                "disambiguation": "US rapper",
+                "id": "f82bcf78-5b69-4622-a5ef-73800768d9ac",
+                "name": "JAY\u2010Z",
+                "sort-name": "JAY\u2010Z",
+                "type": "Person",
+                "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+              },
+              "joinphrase": " feat. ",
+              "name": "Jay\u2010Z"
+            },
+            {
+              "artist": {
+                "country": "US",
+                "disambiguation": "",
+                "id": "0ef3f425-9bd2-4216-9dd2-219d2fe90f1f",
+                "name": "Lenny Kravitz",
+                "sort-name": "Kravitz, Lenny",
+                "type": "Person",
+                "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+              },
+              "joinphrase": "",
+              "name": "Lenny Kravitz"
+            }
+          ],
+          "id": "0051093e-802f-37aa-8e50-284f4b239241",
+          "length": 265493,
+          "number": "2",
+          "position": 2,
+          "recording": {
+            "artist-credit": [
+              {
+                "artist": {
+                  "country": "US",
+                  "disambiguation": "US rapper",
+                  "id": "f82bcf78-5b69-4622-a5ef-73800768d9ac",
+                  "name": "JAY\u2010Z",
+                  "sort-name": "JAY\u2010Z",
+                  "type": "Person",
+                  "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+                },
+                "joinphrase": " feat. ",
+                "name": "Jay\u2010Z"
+              },
+              {
+                "artist": {
+                  "country": "US",
+                  "disambiguation": "",
+                  "id": "0ef3f425-9bd2-4216-9dd2-219d2fe90f1f",
+                  "name": "Lenny Kravitz",
+                  "sort-name": "Kravitz, Lenny",
+                  "type": "Person",
+                  "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+                },
+                "joinphrase": "",
+                "name": "Lenny Kravitz"
+              }
+            ],
+            "disambiguation": "clean",
+            "first-release-date": "2002-11-12",
+            "id": "d3d66222-8c2e-48f4-83cf-b11bed73d126",
+            "isrcs": [
+              "USDJ20201241"
+            ],
+            "length": 265493,
+            "title": "Guns & Roses",
+            "video": false
+          },
+          "title": "Guns & Roses"
+        },
+        {
+          "artist-credit": [
+            {
+              "artist": {
+                "country": "US",
+                "disambiguation": "US rapper",
+                "id": "f82bcf78-5b69-4622-a5ef-73800768d9ac",
+                "name": "JAY\u2010Z",
+                "sort-name": "JAY\u2010Z",
+                "type": "Person",
+                "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+              },
+              "joinphrase": " feat. ",
+              "name": "Jay\u2010Z"
+            },
+            {
+              "artist": {
+                "country": "US",
+                "disambiguation": "New York hip hop duo Billy Danze and Lil\u2019 Fame",
+                "id": "dbe35fab-1b3a-469b-87f0-6a54ef8de3c4",
+                "name": "M.O.P.",
+                "sort-name": "M.O.P.",
+                "type": "Group",
+                "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+              },
+              "joinphrase": "",
+              "name": "M.O.P."
+            }
+          ],
+          "id": "73768e33-6dd6-373c-9288-513147df6f21",
+          "length": 267240,
+          "number": "3",
+          "position": 3,
+          "recording": {
+            "artist-credit": [
+              {
+                "artist": {
+                  "country": "US",
+                  "disambiguation": "US rapper",
+                  "id": "f82bcf78-5b69-4622-a5ef-73800768d9ac",
+                  "name": "JAY\u2010Z",
+                  "sort-name": "JAY\u2010Z",
+                  "type": "Person",
+                  "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+                },
+                "joinphrase": " feat. ",
+                "name": "Jay\u2010Z"
+              },
+              {
+                "artist": {
+                  "country": "US",
+                  "disambiguation": "New York hip hop duo Billy Danze and Lil\u2019 Fame",
+                  "id": "dbe35fab-1b3a-469b-87f0-6a54ef8de3c4",
+                  "name": "M.O.P.",
+                  "sort-name": "M.O.P.",
+                  "type": "Group",
+                  "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+                },
+                "joinphrase": "",
+                "name": "M.O.P."
+              }
+            ],
+            "disambiguation": "clean",
+            "first-release-date": "2002-11-12",
+            "id": "c2e5f363-c446-48b4-843b-85aeea144cc3",
+            "isrcs": [
+              "USDJ20201178"
+            ],
+            "length": 267240,
+            "title": "U Don\u2019t Know (remix)",
+            "video": false
+          },
+          "title": "U Don\u2019t Know (remix)"
+        },
+        {
+          "artist-credit": [
+            {
+              "artist": {
+                "country": "US",
+                "disambiguation": "US rapper",
+                "id": "f82bcf78-5b69-4622-a5ef-73800768d9ac",
+                "name": "JAY\u2010Z",
+                "sort-name": "JAY\u2010Z",
+                "type": "Person",
+                "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+              },
+              "joinphrase": "",
+              "name": "Jay\u2010Z"
+            }
+          ],
+          "id": "4456503e-9b12-30d2-8682-0537280a14c9",
+          "length": 298826,
+          "number": "4",
+          "position": 4,
+          "recording": {
+            "artist-credit": [
+              {
+                "artist": {
+                  "country": "US",
+                  "disambiguation": "US rapper",
+                  "id": "f82bcf78-5b69-4622-a5ef-73800768d9ac",
+                  "name": "JAY\u2010Z",
+                  "sort-name": "JAY\u2010Z",
+                  "type": "Person",
+                  "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+                },
+                "joinphrase": "",
+                "name": "Jay\u2010Z"
+              }
+            ],
+            "disambiguation": "clean",
+            "first-release-date": "2002-11-12",
+            "id": "9a997c31-8d0e-454e-9441-fe587d496c8d",
+            "isrcs": [
+              "USDJ20201240"
+            ],
+            "length": 298867,
+            "title": "Meet the Parents",
+            "video": false
+          },
+          "title": "Meet the Parents"
+        },
+        {
+          "artist-credit": [
+            {
+              "artist": {
+                "country": "US",
+                "disambiguation": "US rapper",
+                "id": "f82bcf78-5b69-4622-a5ef-73800768d9ac",
+                "name": "JAY\u2010Z",
+                "sort-name": "JAY\u2010Z",
+                "type": "Person",
+                "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+              },
+              "joinphrase": " feat. ",
+              "name": "Jay\u2010Z"
+            },
+            {
+              "artist": {
+                "country": "US",
+                "disambiguation": "",
+                "id": "b544133a-b262-451e-84b6-7bea2e61ce60",
+                "name": "Beanie Sigel",
+                "sort-name": "Sigel, Beanie",
+                "type": "Person",
+                "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+              },
+              "joinphrase": " & ",
+              "name": "Beanie Sigel"
+            },
+            {
+              "artist": {
+                "country": "US",
+                "disambiguation": "US rapper Brad Jordan",
+                "id": "7d0b6027-8132-4417-8c4c-ef0bbf9161c0",
+                "name": "Scarface",
+                "sort-name": "Scarface",
+                "type": "Person",
+                "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+              },
+              "joinphrase": "",
+              "name": "Scarface"
+            }
+          ],
+          "id": "bc24ea03-901d-39e9-8b65-ba685dc4d935",
+          "length": 337640,
+          "number": "5",
+          "position": 5,
+          "recording": {
+            "artist-credit": [
+              {
+                "artist": {
+                  "country": "US",
+                  "disambiguation": "US rapper",
+                  "id": "f82bcf78-5b69-4622-a5ef-73800768d9ac",
+                  "name": "JAY\u2010Z",
+                  "sort-name": "JAY\u2010Z",
+                  "type": "Person",
+                  "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+                },
+                "joinphrase": " feat. ",
+                "name": "Jay\u2010Z"
+              },
+              {
+                "artist": {
+                  "country": "US",
+                  "disambiguation": "",
+                  "id": "b544133a-b262-451e-84b6-7bea2e61ce60",
+                  "name": "Beanie Sigel",
+                  "sort-name": "Sigel, Beanie",
+                  "type": "Person",
+                  "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+                },
+                "joinphrase": " & ",
+                "name": "Beanie Sigel"
+              },
+              {
+                "artist": {
+                  "country": "US",
+                  "disambiguation": "US rapper Brad Jordan",
+                  "id": "7d0b6027-8132-4417-8c4c-ef0bbf9161c0",
+                  "name": "Scarface",
+                  "sort-name": "Scarface",
+                  "type": "Person",
+                  "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+                },
+                "joinphrase": "",
+                "name": "Scarface"
+              }
+            ],
+            "disambiguation": "clean",
+            "first-release-date": "2002-11-12",
+            "id": "0307f2a0-5654-4bc0-a201-2ceb092d2f91",
+            "isrcs": [
+              "USDJ20201242"
+            ],
+            "length": 337600,
+            "title": "Some How Some Way",
+            "video": false
+          },
+          "title": "Some How Some Way"
+        },
+        {
+          "artist-credit": [
+            {
+              "artist": {
+                "country": "US",
+                "disambiguation": "US rapper",
+                "id": "f82bcf78-5b69-4622-a5ef-73800768d9ac",
+                "name": "JAY\u2010Z",
+                "sort-name": "JAY\u2010Z",
+                "type": "Person",
+                "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+              },
+              "joinphrase": "",
+              "name": "Jay\u2010Z"
+            }
+          ],
+          "id": "f790dd78-da03-3b7e-a462-d0f5304368aa",
+          "length": 271866,
+          "number": "6",
+          "position": 6,
+          "recording": {
+            "artist-credit": [
+              {
+                "artist": {
+                  "country": "US",
+                  "disambiguation": "US rapper",
+                  "id": "f82bcf78-5b69-4622-a5ef-73800768d9ac",
+                  "name": "JAY\u2010Z",
+                  "sort-name": "JAY\u2010Z",
+                  "type": "Person",
+                  "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+                },
+                "joinphrase": "",
+                "name": "Jay\u2010Z"
+              }
+            ],
+            "disambiguation": "clean",
+            "first-release-date": "2002-11-12",
+            "id": "9789c144-f0a4-48a8-9c12-4205601b014d",
+            "isrcs": [
+              "USDJ20201234"
+            ],
+            "length": 271867,
+            "title": "Some People Hate",
+            "video": false
+          },
+          "title": "Some People Hate"
+        },
+        {
+          "artist-credit": [
+            {
+              "artist": {
+                "country": "US",
+                "disambiguation": "US rapper",
+                "id": "f82bcf78-5b69-4622-a5ef-73800768d9ac",
+                "name": "JAY\u2010Z",
+                "sort-name": "JAY\u2010Z",
+                "type": "Person",
+                "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+              },
+              "joinphrase": "",
+              "name": "Jay\u2010Z"
+            }
+          ],
+          "id": "0c3c6415-82e3-3eac-876d-82cee5a7b837",
+          "length": 289373,
+          "number": "7",
+          "position": 7,
+          "recording": {
+            "artist-credit": [
+              {
+                "artist": {
+                  "country": "US",
+                  "disambiguation": "US rapper",
+                  "id": "f82bcf78-5b69-4622-a5ef-73800768d9ac",
+                  "name": "JAY\u2010Z",
+                  "sort-name": "JAY\u2010Z",
+                  "type": "Person",
+                  "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+                },
+                "joinphrase": "",
+                "name": "Jay\u2010Z"
+              }
+            ],
+            "disambiguation": "clean",
+            "first-release-date": "2002-11-12",
+            "id": "7718e4e9-bb02-408f-821a-f3adbc2a5b26",
+            "isrcs": [
+              "USDJ20201232"
+            ],
+            "length": 289360,
+            "title": "Blueprint\u00b2",
+            "video": false
+          },
+          "title": "Blueprint\u00b2"
+        },
+        {
+          "artist-credit": [
+            {
+              "artist": {
+                "country": "US",
+                "disambiguation": "US rapper",
+                "id": "f82bcf78-5b69-4622-a5ef-73800768d9ac",
+                "name": "JAY\u2010Z",
+                "sort-name": "JAY\u2010Z",
+                "type": "Person",
+                "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+              },
+              "joinphrase": " feat. ",
+              "name": "Jay\u2010Z"
+            },
+            {
+              "artist": {
+                "country": "US",
+                "disambiguation": "US rapper Chris Ries",
+                "id": "b9692402-8b5e-4d30-807f-1fda7db397b3",
+                "name": "Young Chris",
+                "sort-name": "Young Chris",
+                "type": "Person",
+                "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+              },
+              "joinphrase": "",
+              "name": "Young Chris"
+            }
+          ],
+          "id": "ef7fc5ea-3bf3-30b3-80f9-f8ce4fa96b95",
+          "length": 277986,
+          "number": "8",
+          "position": 8,
+          "recording": {
+            "artist-credit": [
+              {
+                "artist": {
+                  "country": "US",
+                  "disambiguation": "US rapper",
+                  "id": "f82bcf78-5b69-4622-a5ef-73800768d9ac",
+                  "name": "JAY\u2010Z",
+                  "sort-name": "JAY\u2010Z",
+                  "type": "Person",
+                  "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+                },
+                "joinphrase": " feat. ",
+                "name": "Jay\u2010Z"
+              },
+              {
+                "artist": {
+                  "country": "US",
+                  "disambiguation": "US rapper Chris Ries",
+                  "id": "b9692402-8b5e-4d30-807f-1fda7db397b3",
+                  "name": "Young Chris",
+                  "sort-name": "Young Chris",
+                  "type": "Person",
+                  "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+                },
+                "joinphrase": "",
+                "name": "Young Chris"
+              }
+            ],
+            "disambiguation": "clean",
+            "first-release-date": "2002-11-12",
+            "id": "ef08a74c-a60b-44d3-a0a5-c2670dd80d3e",
+            "isrcs": [
+              "USDJ20201230"
+            ],
+            "length": 278000,
+            "title": "N***a Please",
+            "video": false
+          },
+          "title": "N***a Please"
+        },
+        {
+          "artist-credit": [
+            {
+              "artist": {
+                "country": "US",
+                "disambiguation": "US rapper",
+                "id": "f82bcf78-5b69-4622-a5ef-73800768d9ac",
+                "name": "JAY\u2010Z",
+                "sort-name": "JAY\u2010Z",
+                "type": "Person",
+                "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+              },
+              "joinphrase": "",
+              "name": "Jay\u2010Z"
+            }
+          ],
+          "id": "01221efa-eab1-3405-9a9b-ae773d9429d5",
+          "length": 214373,
+          "number": "9",
+          "position": 9,
+          "recording": {
+            "artist-credit": [
+              {
+                "artist": {
+                  "country": "US",
+                  "disambiguation": "US rapper",
+                  "id": "f82bcf78-5b69-4622-a5ef-73800768d9ac",
+                  "name": "JAY\u2010Z",
+                  "sort-name": "JAY\u2010Z",
+                  "type": "Person",
+                  "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+                },
+                "joinphrase": "",
+                "name": "Jay\u2010Z"
+              }
+            ],
+            "disambiguation": "clean",
+            "first-release-date": "2002-11-12",
+            "id": "c5b0bb16-0907-4d60-bfc7-c9c58769895d",
+            "isrcs": [
+              "USDJ20201221"
+            ],
+            "length": 214373,
+            "title": "2 Many Hoes",
+            "video": false
+          },
+          "title": "2 Many Hoes"
+        },
+        {
+          "artist-credit": [
+            {
+              "artist": {
+                "country": "US",
+                "disambiguation": "US rapper",
+                "id": "f82bcf78-5b69-4622-a5ef-73800768d9ac",
+                "name": "JAY\u2010Z",
+                "sort-name": "JAY\u2010Z",
+                "type": "Person",
+                "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+              },
+              "joinphrase": " feat. ",
+              "name": "Jay\u2010Z"
+            },
+            {
+              "artist": {
+                "country": "US",
+                "disambiguation": "",
+                "id": "48db8d53-98c7-4ec8-8d49-00a89ebad8d4",
+                "name": "Memphis Bleek",
+                "sort-name": "Bleek, Memphis",
+                "type": "Person",
+                "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+              },
+              "joinphrase": ", ",
+              "name": "Memphis Bleek"
+            },
+            {
+              "artist": {
+                "country": "US",
+                "disambiguation": "US rapper Leslie Pridgen",
+                "id": "5d008bf9-2958-4640-a5de-dcdcebe711a4",
+                "name": "Freeway",
+                "sort-name": "Freeway",
+                "type": "Person",
+                "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+              },
+              "joinphrase": ", ",
+              "name": "Freeway"
+            },
+            {
+              "artist": {
+                "country": "US",
+                "disambiguation": "US rap duo",
+                "id": "41762041-1e55-48c8-8f77-45e342e52ba9",
+                "name": "Young Gunz",
+                "sort-name": "Young Gunz",
+                "type": "Group",
+                "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+              },
+              "joinphrase": ", ",
+              "name": "Young Gunz"
+            },
+            {
+              "artist": {
+                "country": "US",
+                "disambiguation": "a.k.a. Peedi Peedi",
+                "id": "412e1375-4ff4-4026-9be1-d9307a7dfa0e",
+                "name": "Peedi Crakk",
+                "sort-name": "Peedi Crakk",
+                "type": "Person",
+                "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+              },
+              "joinphrase": ", ",
+              "name": "Peedi Crakk"
+            },
+            {
+              "artist": {
+                "country": "US",
+                "disambiguation": "US rapper Kenneth Johnson, previously \"Sparks\"",
+                "id": "d93f0584-b950-4a24-b45a-129d410fc417",
+                "name": "Omillio Sparks",
+                "sort-name": "Omillio Sparks",
+                "type": "Person",
+                "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+              },
+              "joinphrase": " & ",
+              "name": "Sparks"
+            },
+            {
+              "artist": {
+                "country": "US",
+                "disambiguation": "US R&B singer on Roc-a-Fella",
+                "id": "e99e2d8a-4516-4b22-ab93-65ded3b58297",
+                "name": "Rell",
+                "sort-name": "Rell",
+                "type": "Person",
+                "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+              },
+              "joinphrase": "",
+              "name": "Rell"
+            }
+          ],
+          "id": "1ea47394-0a26-3fc3-a8d1-575da5a488fe",
+          "length": 228800,
+          "number": "10",
+          "position": 10,
+          "recording": {
+            "artist-credit": [
+              {
+                "artist": {
+                  "country": "US",
+                  "disambiguation": "US rapper",
+                  "id": "f82bcf78-5b69-4622-a5ef-73800768d9ac",
+                  "name": "JAY\u2010Z",
+                  "sort-name": "JAY\u2010Z",
+                  "type": "Person",
+                  "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+                },
+                "joinphrase": " feat. ",
+                "name": "Jay\u2010Z"
+              },
+              {
+                "artist": {
+                  "country": "US",
+                  "disambiguation": "",
+                  "id": "48db8d53-98c7-4ec8-8d49-00a89ebad8d4",
+                  "name": "Memphis Bleek",
+                  "sort-name": "Bleek, Memphis",
+                  "type": "Person",
+                  "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+                },
+                "joinphrase": ", ",
+                "name": "Memphis Bleek"
+              },
+              {
+                "artist": {
+                  "country": "US",
+                  "disambiguation": "US rapper Leslie Pridgen",
+                  "id": "5d008bf9-2958-4640-a5de-dcdcebe711a4",
+                  "name": "Freeway",
+                  "sort-name": "Freeway",
+                  "type": "Person",
+                  "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+                },
+                "joinphrase": ", ",
+                "name": "Freeway"
+              },
+              {
+                "artist": {
+                  "country": "US",
+                  "disambiguation": "US rap duo",
+                  "id": "41762041-1e55-48c8-8f77-45e342e52ba9",
+                  "name": "Young Gunz",
+                  "sort-name": "Young Gunz",
+                  "type": "Group",
+                  "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+                },
+                "joinphrase": ", ",
+                "name": "Young Gunz"
+              },
+              {
+                "artist": {
+                  "country": "US",
+                  "disambiguation": "a.k.a. Peedi Peedi",
+                  "id": "412e1375-4ff4-4026-9be1-d9307a7dfa0e",
+                  "name": "Peedi Crakk",
+                  "sort-name": "Peedi Crakk",
+                  "type": "Person",
+                  "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+                },
+                "joinphrase": ", ",
+                "name": "Peedi Crakk"
+              },
+              {
+                "artist": {
+                  "country": "US",
+                  "disambiguation": "US rapper Kenneth Johnson, previously \"Sparks\"",
+                  "id": "d93f0584-b950-4a24-b45a-129d410fc417",
+                  "name": "Omillio Sparks",
+                  "sort-name": "Omillio Sparks",
+                  "type": "Person",
+                  "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+                },
+                "joinphrase": " & ",
+                "name": "Sparks"
+              },
+              {
+                "artist": {
+                  "country": "US",
+                  "disambiguation": "US R&B singer on Roc-a-Fella",
+                  "id": "e99e2d8a-4516-4b22-ab93-65ded3b58297",
+                  "name": "Rell",
+                  "sort-name": "Rell",
+                  "type": "Person",
+                  "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+                },
+                "joinphrase": "",
+                "name": "Rell"
+              }
+            ],
+            "disambiguation": "clean",
+            "first-release-date": "2002-11-12",
+            "id": "c843d501-139f-45c8-83f6-2040856f5900",
+            "isrcs": [
+              "USDJ20201226"
+            ],
+            "length": 227400,
+            "title": "As One",
+            "video": false
+          },
+          "title": "As One"
+        },
+        {
+          "artist-credit": [
+            {
+              "artist": {
+                "country": "US",
+                "disambiguation": "US rapper",
+                "id": "f82bcf78-5b69-4622-a5ef-73800768d9ac",
+                "name": "JAY\u2010Z",
+                "sort-name": "JAY\u2010Z",
+                "type": "Person",
+                "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+              },
+              "joinphrase": "",
+              "name": "Jay\u2010Z"
+            }
+          ],
+          "id": "82ad6eb9-d47c-35b2-813d-725fcad0f4ea",
+          "length": 281991,
+          "number": "11",
+          "position": 11,
+          "recording": {
+            "artist-credit": [
+              {
+                "artist": {
+                  "country": "US",
+                  "disambiguation": "US rapper",
+                  "id": "f82bcf78-5b69-4622-a5ef-73800768d9ac",
+                  "name": "JAY\u2010Z",
+                  "sort-name": "JAY\u2010Z",
+                  "type": "Person",
+                  "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+                },
+                "joinphrase": "",
+                "name": "Jay\u2010Z"
+              }
+            ],
+            "disambiguation": "clean",
+            "first-release-date": "2002-11-12",
+            "id": "0226adf7-1181-45ef-a307-9d83a261d5f6",
+            "isrcs": [
+              "USDJ20201224"
+            ],
+            "length": 282000,
+            "title": "A Ballad for the Fallen Soldier",
+            "video": false
+          },
+          "title": "A Ballad for the Fallen Soldier"
+        },
+        {
+          "artist-credit": [
+            {
+              "artist": {
+                "country": "US",
+                "disambiguation": "US rapper",
+                "id": "f82bcf78-5b69-4622-a5ef-73800768d9ac",
+                "name": "JAY\u2010Z",
+                "sort-name": "JAY\u2010Z",
+                "type": "Person",
+                "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+              },
+              "joinphrase": "",
+              "name": "Jay\u2010Z"
+            }
+          ],
+          "id": "3cbd6220-d7c6-3332-bcfe-274037e31494",
+          "length": 178702,
+          "number": "12",
+          "position": 12,
+          "recording": {
+            "artist-credit": [
+              {
+                "artist": {
+                  "country": "US",
+                  "disambiguation": "US rapper",
+                  "id": "f82bcf78-5b69-4622-a5ef-73800768d9ac",
+                  "name": "JAY\u2010Z",
+                  "sort-name": "JAY\u2010Z",
+                  "type": "Person",
+                  "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+                },
+                "joinphrase": "",
+                "name": "Jay\u2010Z"
+              }
+            ],
+            "disambiguation": "clean",
+            "first-release-date": "2002-11-12",
+            "id": "a7f368f6-ed1b-4c0c-b3c7-9f2006810b8d",
+            "isrcs": [
+              "USDJ20201243"
+            ],
+            "length": 176427,
+            "title": "Show You How",
+            "video": false
+          },
+          "title": "Show You How"
+        },
+        {
+          "artist-credit": [
+            {
+              "artist": {
+                "country": "US",
+                "disambiguation": "US rapper",
+                "id": "f82bcf78-5b69-4622-a5ef-73800768d9ac",
+                "name": "JAY\u2010Z",
+                "sort-name": "JAY\u2010Z",
+                "type": "Person",
+                "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+              },
+              "joinphrase": "",
+              "name": "Jay\u2010Z"
+            }
+          ],
+          "id": "78df5ec3-3958-3057-855b-ed3818827543",
+          "length": 158840,
+          "number": "13",
+          "position": 13,
+          "recording": {
+            "artist-credit": [
+              {
+                "artist": {
+                  "country": "US",
+                  "disambiguation": "US rapper",
+                  "id": "f82bcf78-5b69-4622-a5ef-73800768d9ac",
+                  "name": "JAY\u2010Z",
+                  "sort-name": "JAY\u2010Z",
+                  "type": "Person",
+                  "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+                },
+                "joinphrase": "",
+                "name": "Jay\u2010Z"
+              }
+            ],
+            "disambiguation": "clean",
+            "first-release-date": "2002-11-12",
+            "id": "1975dad9-3919-4ddf-b750-9ba8cdd06583",
+            "isrcs": [
+              "USDJ20201228"
+            ],
+            "length": 157533,
+            "title": "B*****s & Sisters",
+            "video": false
+          },
+          "title": "B*****s & Sisters"
+        },
+        {
+          "artist-credit": [
+            {
+              "artist": {
+                "country": "US",
+                "disambiguation": "US rapper",
+                "id": "f82bcf78-5b69-4622-a5ef-73800768d9ac",
+                "name": "JAY\u2010Z",
+                "sort-name": "JAY\u2010Z",
+                "type": "Person",
+                "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+              },
+              "joinphrase": "",
+              "name": "Jay\u2010Z"
+            }
+          ],
+          "id": "f55dca32-083d-39ce-822d-11806c0540ce",
+          "length": 226995,
+          "number": "14",
+          "position": 14,
+          "recording": {
+            "artist-credit": [
+              {
+                "artist": {
+                  "country": "US",
+                  "disambiguation": "US rapper",
+                  "id": "f82bcf78-5b69-4622-a5ef-73800768d9ac",
+                  "name": "JAY\u2010Z",
+                  "sort-name": "JAY\u2010Z",
+                  "type": "Person",
+                  "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+                },
+                "joinphrase": "",
+                "name": "Jay\u2010Z"
+              }
+            ],
+            "disambiguation": "clean",
+            "first-release-date": "2002-11-12",
+            "id": "ecb38083-5776-45de-9fa5-8136bdbade99",
+            "isrcs": [
+              "USDJ20201244"
+            ],
+            "length": 227000,
+            "title": "What They Gonna Do, Part II",
+            "video": false
+          },
+          "title": "What They Gonna Do, Part II"
+        }
+      ]
+    }
+  ],
+  "packaging": null,
+  "packaging-id": null,
+  "quality": "high",
+  "release-events": [
+    {
+      "area": {
+        "disambiguation": "",
+        "id": "489ce91b-6658-3307-9877-795b68554c98",
+        "iso-3166-1-codes": [
+          "US"
+        ],
+        "name": "United States",
+        "sort-name": "United States",
+        "type": null,
+        "type-id": null
+      },
+      "date": "2002-11-12"
+    }
+  ],
+  "release-group": {
+    "artist-credit": [
+      {
+        "artist": {
+          "country": "US",
+          "disambiguation": "US rapper",
+          "id": "f82bcf78-5b69-4622-a5ef-73800768d9ac",
+          "name": "JAY\u2010Z",
+          "sort-name": "JAY\u2010Z",
+          "type": "Person",
+          "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+        },
+        "joinphrase": "",
+        "name": "Jay\u2010Z"
+      }
+    ],
+    "disambiguation": "",
+    "first-release-date": "2002-11-12",
+    "id": "c0cdbbdd-006d-3f4a-90bb-31e259d839e4",
+    "primary-type": "Album",
+    "primary-type-id": "f529b476-6e62-324f-b0aa-1f3e33d313fc",
+    "secondary-type-ids": [],
+    "secondary-types": [],
+    "title": "The Blueprint\u00b2: The Gift & The Curse"
+  },
+  "status": "Official",
+  "status-id": "4e304316-386d-3409-af2e-78857eec5cfe",
+  "text-representation": {
+    "language": "eng",
+    "script": "Latn"
+  },
+  "title": "The Blueprint\u00b2: The Gift & The Curse"
+}

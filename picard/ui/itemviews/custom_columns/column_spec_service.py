@@ -1,7 +1,7 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
+# Copyright (C) 2025 Khoa Nguyen
+# Copyright (C) 2025 Philipp Wolfer
 # Copyright (C) 2025 The MusicBrainz Team
 #
 # This program is free software; you can redistribute it and/or
@@ -15,8 +15,8 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
+
 
 """Custom column specification service for Picard's item views.
 
@@ -33,6 +33,7 @@ from collections.abc import Iterable
 from dataclasses import replace
 
 from picard.config import get_config
+from picard.i18n import gettext as _
 
 from picard.ui.itemviews.custom_columns.shared import (
     ALIGN_LEFT_NAME,
@@ -148,10 +149,11 @@ class ColumnSpecService:
             existing_titles = {spec.title for spec in current_specs if spec.title}
 
         # Use base title if it doesn't exist, otherwise generate incremented title
-        if DEFAULT_NEW_COLUMN_NAME not in existing_titles:
-            unique_title = DEFAULT_NEW_COLUMN_NAME
+        default_title = _(DEFAULT_NEW_COLUMN_NAME)
+        if default_title not in existing_titles:
+            unique_title = default_title
         else:
-            unique_title = next_incremented_title(DEFAULT_NEW_COLUMN_NAME, existing_titles)
+            unique_title = next_incremented_title(default_title, existing_titles)
         return CustomColumnSpec(
             title=unique_title,
             key=ColumnSpecService.allocate_new_key(),

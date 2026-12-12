@@ -1,8 +1,7 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
 # Copyright (C) 2026 Bob Swift
+# Copyright (C) 2026 Philipp Wolfer
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -15,8 +14,7 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
 from picard import log
@@ -54,7 +52,7 @@ class PluginUpdateChecker:
         except Exception as e:
             log.error("Failed to refresh all plugins: %s", e, exc_info=True)
 
-    def _on_plugin_update_checks_finished(self, *args, **kwargs):
+    def _on_plugin_update_checks_finished(self, result=None, error=None):
         log.debug("Finished checking for plugin updates.")
         self.plugin_manager.refresh_updates_available.emit()
         self.plugin_manager.plugin_update_checks_complete.emit(self.updates)

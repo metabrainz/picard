@@ -1,15 +1,14 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
 # Copyright (C) 2007 Oliver Charles
 # Copyright (C) 2007, 2010-2011 Lukáš Lalinský
-# Copyright (C) 2007-2011, 2019-2025 Philipp Wolfer
+# Copyright (C) 2007-2011, 2019-2026 Philipp Wolfer
 # Copyright (C) 2011 Michael Wiencek
 # Copyright (C) 2011-2012 Wieland Hoffmann
-# Copyright (C) 2013-2015, 2018-2021, 2023-2024 Laurent Monin
+# Copyright (C) 2013-2015, 2018-2021, 2023-2026 Laurent Monin
 # Copyright (C) 2016-2017 Sambhav Kothari
 # Copyright (C) 2024 Giorgio Fontanive
+# Copyright (C) 2026 Bryan Roessler
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -22,16 +21,16 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
+
 
 from collections.abc import Generator
 from functools import partial
 import traceback
 
-from PyQt6 import QtCore
-
-from picard import log
+from picard import (
+    log,
+)
 from picard.album import Album
 from picard.album_requests import TaskType
 from picard.config import get_config
@@ -52,11 +51,15 @@ from picard.coverart.setters import (
     CoverArtSetter,
     CoverArtSetterMode,
 )
+from picard.debug_opts import DebugOpt
 from picard.extension_points.metadata import register_album_metadata_processor
 from picard.i18n import N_
 from picard.metadata import Metadata
+from picard.notification import notifier
+from picard.services import services
 from picard.util import (
     imageinfo,
+    resolve_fs_path,
     thread,
 )
 
@@ -74,10 +77,43 @@ class CoverArt:
     def __repr__(self):
         return "%s for %r" % (self.__class__.__name__, self.album)
 
+    _COVERART_SELECTION_SETTINGS = (
+        'ca_providers',
+        'embed_only_one_front_image',
+        'save_only_one_front_image',
+        'save_images_to_tags',
+        'save_images_to_files',
+        'save_images_overwrite',
+        'remove_images_from_tags',
+        'cover_image_filename',
+        'image_type_as_filename',
+        'filter_cover_by_size',
+        'cover_minimum_width',
+        'cover_minimum_height',
+        'dont_replace_with_smaller_cover',
+        'dont_replace_cover_of_types',
+        'dont_replace_included_types',
+        'caa_approved_only',
+        'caa_image_size',
+        'caa_restrict_image_types',
+        'caa_image_types',
+        'caa_image_types_to_omit',
+    )
+
     def retrieve(self):
         """Retrieve available cover art images for the release"""
         config = get_config()
         if config.setting['save_images_to_tags'] or config.setting['save_images_to_files']:
+            log.debug_if(
+                DebugOpt.COVERART,
+                msg_func=lambda: (
+                    "Cover art selection settings for %s: %s"
+                    % (
+                        self.album,
+                        ', '.join(f"{k}={config.setting[k]!r}" for k in self._COVERART_SELECTION_SETTINGS),
+                    )
+                ),
+            )
             self.providers = cover_art_providers()
             self._queue_generator = self._start_queue()
             self.next_in_queue()
@@ -98,15 +134,26 @@ class CoverArt:
             self._queue_generator = None
             self.image_processing.wait_for_processing()
 
+    def _all_images_satisfied(self, config=None) -> bool:
+        """Check if all configured image needs have been met.
+
+        Returns True if no more images need to be downloaded, considering
+        both embedding and external file settings symmetrically.
+        """
+        if not self.front_image_found:
+            return False
+        if config is None:
+            config = get_config()
+        need_more_for_tags = config.setting['save_images_to_tags'] and not config.setting['embed_only_one_front_image']
+        need_more_for_files = config.setting['save_images_to_files'] and not config.setting['save_only_one_front_image']
+        return not need_more_for_tags and not need_more_for_files
+
     def _start_queue(self) -> Generator[None, None, None]:
         """Creates a generator that processes all cover art providers.
         The generator will yield if async providers are loading data, otherwise
         it iterates over queued images and processes them.
         """
         config = get_config()
-        save_images_to_tags = config.setting['save_images_to_tags']
-        save_images_to_files = config.setting['save_images_to_files']
-        embed_only_one_front_image = config.setting['embed_only_one_front_image']
 
         while True:
             if self.album.id not in self.album.tagger.albums:
@@ -114,13 +161,7 @@ class CoverArt:
                 log.debug(f'Cover art processing aborted, {self.album} got removed')
                 return
 
-            if (
-                self.front_image_found
-                and save_images_to_tags
-                and not save_images_to_files
-                and embed_only_one_front_image
-            ):
-                # no need to continue
+            if self._all_images_satisfied(config):
                 return
 
             while self._queue_empty():
@@ -161,7 +202,7 @@ class CoverArt:
                 log.debug("Trying cover art provider %s …", provider.name)
                 result = instance.queue_images()
             else:
-                log.debug("Skipping cover art provider %s …", provider.name)
+                log.debug_if(DebugOpt.COVERART, "Skipping cover art provider %s …", provider.name)
         except BaseException:
             log.error(traceback.format_exc())
             raise
@@ -182,7 +223,7 @@ class CoverArt:
         # local files, load image data from filesystem
         elif image.url and image.url.scheme() == 'file':
             try:
-                path = image.url.toLocalFile()
+                path = resolve_fs_path(image.url.toLocalFile())
                 with open(path, 'rb') as file:
                     data = file.read()
                     image_info = imageinfo.identify(data)
@@ -210,7 +251,7 @@ class CoverArt:
             task_id = f'coverart_{id(image)}'
 
             def create_request():
-                return self.album.tagger.webservice.download_url(
+                return services().webservice.download_url(
                     url=image.url,
                     handler=partial(self._coverart_downloaded, image),
                     priority=True,
@@ -230,6 +271,7 @@ class CoverArt:
     def _process_image_data(self, image: CoverArtImage, data, image_info):
         # Skip image if it gets filtered
         if image.can_be_filtered and not run_image_filters(data, image_info, self.album, image):
+            log.debug_if(DebugOpt.COVERART, "Image filtered out: %r", image)
             thread.to_main(self.next_in_queue)
             return
 
@@ -244,7 +286,10 @@ class CoverArt:
         if error:
             self.album.error_append("Coverart processing_error: %s" % error)
         self.album.complete_task(f'coverart_processing_{id(image)}')
-        self._set_metadata(image)
+        if image.datahash is None:
+            log.warning("Not storing cover art image without data: %r", image)
+        else:
+            self._set_metadata(image)
 
         # next_in_queue must not be called directly but passed to main loop.
         # Otherwise the already executing generator function will be called twice.
@@ -253,7 +298,7 @@ class CoverArt:
     def _set_metadata(self, image: CoverArtImage):
         if image.can_be_saved_to_metadata:
             log.debug("Storing to metadata: %r", image)
-            setter = CoverArtSetter(CoverArtSetterMode.REPLACE, image, self.album)
+            setter = CoverArtSetter(CoverArtSetterMode.REPLACE, image, self.album, update_orig=True)
             setter.set_coverart()
             # If the image already was a front image,
             # there might still be some other non-CAA front
@@ -312,8 +357,7 @@ class CoverArt:
 
     def _message(self, *args, **kwargs):
         """Display message to status bar"""
-        tagger = QtCore.QCoreApplication.instance()
-        tagger.window.set_statusbar_message(*args, **kwargs)
+        notifier().status_message(*args, **kwargs)
 
 
 def _retrieve_coverart(album, metadata, release):

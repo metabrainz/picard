@@ -1,8 +1,7 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
-# Copyright (C) 2024 Philipp Wolfer
+# Copyright (C) 2024, 2026 Philipp Wolfer
+# Copyright (C) 2026 Laurent Monin
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -15,16 +14,14 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
-import json
+
 import os
 from pathlib import Path
 import tempfile
 from unittest.mock import (
     Mock,
-    patch,
 )
 
 from test.picardtestcase import PicardTestCase
@@ -54,6 +51,10 @@ def mock_webservice_fetch(response_data, error=None):
 
 
 class TestRegistryAdvanced(PicardTestCase):
+    def setUp(self):
+        super().setUp()
+        self.patch_app_instance('picard.plugin3.registry')
+
     def test_get_local_path_remote_url(self):
         """Test get_local_path returns None for remote URLs."""
         self.assertIsNone(get_local_path('https://github.com/user/repo.git'))
@@ -82,25 +83,22 @@ class TestRegistryAdvanced(PicardTestCase):
 
             test_url = 'https://test.example.com/registry.toml'
             url_hash = hash_string(test_url)
-            cache_file = cache_dir / f'plugin_registry_{url_hash}.json'
-            cache_file.write_text('invalid json{')
+            cache_file = cache_dir / f'plugin_registry_{url_hash}.toml'
+            cache_file.write_text('invalid toml{{{')
 
             # Mock WebService to return valid TOML data
-            mock_tagger = Mock()
-            mock_tagger.webservice = Mock()
-            mock_tagger.webservice.get_url = mock_webservice_fetch(b'plugins = []\nblacklist = []')
+            self.tagger.webservice.get_url = mock_webservice_fetch(b'plugins = []\nblacklist = []')
 
             result = {}
 
             def callback(success, error):
                 result['success'] = success
 
-            with patch('picard.plugin3.registry.QtCore.QCoreApplication.instance', return_value=mock_tagger):
-                registry = PluginRegistry(registry_url=test_url, cache_dir=tmpdir)
-                registry.fetch_registry(callback=callback)
-                # Should have fetched and created data
-                self.assertTrue(result['success'])
-                self.assertTrue(registry.is_registry_loaded())
+            registry = PluginRegistry(registry_url=test_url, cache_dir=tmpdir)
+            registry.fetch_registry(callback=callback)
+            # Should have fetched and created data
+            self.assertTrue(result['success'])
+            self.assertTrue(registry.is_registry_loaded())
 
     def test_registry_fetch_local_file(self):
         """Test registry can load from local file path."""
@@ -120,29 +118,33 @@ class TestRegistryAdvanced(PicardTestCase):
 
     def test_registry_save_cache_error(self):
         """Test registry handles cache save errors gracefully."""
-        toml_content = '[[plugins]]\n\n[[blacklist]]\n'
+        with tempfile.TemporaryDirectory() as tmpdir:
+            # Make cache dir read-only to prevent writing
+            cache_dir = Path(tmpdir) / 'cache'
+            cache_dir.mkdir()
 
-        registry_file = _write_temp_toml(toml_content)
+            registry = PluginRegistry(
+                registry_url='https://test.example.com/registry.toml',
+                cache_dir=str(cache_dir),
+            )
 
-        try:
-            with tempfile.TemporaryDirectory() as tmpdir:
-                registry = PluginRegistry(registry_url=registry_file, cache_dir=tmpdir)
+            # Make cache dir read-only after registry init
+            cache_dir.chmod(0o444)
 
-                # Patch json.dump to fail on cache save
-                original_dump = json.dump
+            self.tagger.webservice.get_url = mock_webservice_fetch(b'plugins = []\nblacklist = []')
 
-                def failing_dump(obj, fp, *args, **kwargs):
-                    # Check if we're writing to cache (not reading from registry file)
-                    if hasattr(fp, 'name') and 'plugin_registry_' in fp.name:
-                        raise OSError('Write failed')
-                    return original_dump(obj, fp, *args, **kwargs)
+            result = {}
 
-                with patch('picard.plugin3.registry.json.dump', side_effect=failing_dump):
-                    registry.fetch_registry()
-                    # Should not raise, just log warning
-                    self.assertTrue(registry.is_registry_loaded())
-        finally:
-            Path(registry_file).unlink(missing_ok=True)
+            def callback(success, error):
+                result['success'] = success
+
+            try:
+                registry.fetch_registry(use_cache=False, callback=callback)
+                # Should not raise, just log warning
+                self.assertTrue(result['success'])
+                self.assertTrue(registry.is_registry_loaded())
+            finally:
+                cache_dir.chmod(0o755)
 
     def test_blacklist_uuid_and_url(self):
         """Test blacklist with both UUID and URL."""

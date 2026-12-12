@@ -1,9 +1,7 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
-# Copyright (C) 2019-2021, 2024 Philipp Wolfer
-# Copyright (C) 2020-2022 Laurent Monin
+# Copyright (C) 2019-2021, 2024-2026 Philipp Wolfer
+# Copyright (C) 2020-2022, 2025-2026 Laurent Monin
 # Copyright (C) 2024 Suryansh Shakya
 #
 # This program is free software; you can redistribute it and/or
@@ -17,9 +15,10 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
+
+from types import MappingProxyType
 
 from mutagen.asf import ASFByteArrayAttribute
 
@@ -29,11 +28,13 @@ from test.picardtestcase import (
 )
 
 from picard.formats import asf
+from picard.metadata import Metadata
 
 from .common import (
     CommonTests,
     load_metadata,
     load_raw,
+    save_and_load_metadata,
     save_metadata,
     save_raw,
     skipUnlessTestfile,
@@ -53,7 +54,14 @@ class CommonAsfTests:
             self.assertTrue(fmt.supports_tag('discnumber'))
             self.assertTrue(fmt.supports_tag('lyrics:lead'))
             for tag in self.replaygain_tags.keys():
-                self.assertTrue(fmt.supports_tag(tag))
+                with self.subTest(tag=tag):
+                    self.assertTrue(fmt.supports_tag(tag))
+
+        @skipUnlessTestfile
+        def test_albumartists(self):
+            metadata = Metadata({'albumartists': ['Artist1', 'Artist2']})
+            loaded_metadata = save_and_load_metadata(self.format_registry, self.filename, metadata)
+            self.assertEqual(loaded_metadata.getall('albumartists'), ['Artist1', 'Artist2'])
 
         @skipUnlessTestfile
         def test_ci_tags_preserve_case(self):
@@ -92,50 +100,56 @@ class CommonAsfTests:
 class ASFTest(CommonAsfTests.AsfTestCase):
     testfile = 'test.asf'
     supports_ratings = True
-    expected_info = {
-        'length': 92,
-        '~channels': '2',
-        '~sample_rate': '44100',
-        '~bitrate': '128.0',
-        '~filesize': '3744',
-    }
+    expected_info = MappingProxyType(
+        {
+            'length': 92,
+            '~channels': '2',
+            '~sample_rate': '44100',
+            '~bitrate': '128.0',
+            '~filesize': '3744',
+        }
+    )
 
 
 class WMATest(CommonAsfTests.AsfTestCase):
     testfile = 'test.wma'
     supports_ratings = True
-    expected_info = {
-        'length': 139,
-        '~channels': '2',
-        '~sample_rate': '44100',
-        '~bitrate': '64.0',
-        '~filesize': '8164',
-    }
-    unexpected_info = ['~video']
+    expected_info = MappingProxyType(
+        {
+            'length': 139,
+            '~channels': '2',
+            '~sample_rate': '44100',
+            '~bitrate': '64.0',
+            '~filesize': '8164',
+        }
+    )
+    unexpected_info = ('~video',)
 
 
 class WMVTest(CommonAsfTests.AsfTestCase):
     testfile = 'test.wmv'
     supports_ratings = True
-    expected_info = {
-        'length': 565,
-        '~channels': '2',
-        '~sample_rate': '44100',
-        '~bitrate': '128.0',
-        '~video': '1',
-        '~filesize': '7373',
-    }
+    expected_info = MappingProxyType(
+        {
+            'length': 565,
+            '~channels': '2',
+            '~sample_rate': '44100',
+            '~bitrate': '128.0',
+            '~video': '1',
+            '~filesize': '7373',
+        }
+    )
 
 
 class AsfUtilTest(PicardTestCase):
-    test_cases = [
+    test_cases = (
         # Empty MIME, description and data
         (('', b'', 2, ''), b'\x02\x00\x00\x00\x00\x00\x00\x00\x00'),
         # MIME, description set, 1 byte data
         (('M', b'x', 2, 'D'), b'\x02\x01\x00\x00\x00M\x00\x00\x00D\x00\x00\x00x'),
         # Empty MIME and description, 3 byte data
         (('', b'abc', 0, ''), b'\x00\x03\x00\x00\x00\x00\x00\x00\x00abc'),
-    ]
+    )
 
     def test_pack_and_unpack_image(self):
         mime = 'image/png'

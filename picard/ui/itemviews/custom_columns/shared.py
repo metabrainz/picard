@@ -1,8 +1,9 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
+# Copyright (C) 2025 Khoa Nguyen
 # Copyright (C) 2025 The MusicBrainz Team
+# Copyright (C) 2025-2026 Philipp Wolfer
+# Copyright (C) 2026 Laurent Monin
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -15,12 +16,10 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
+
 
 """Shared helpers for custom columns."""
-
-from __future__ import annotations
 
 from collections.abc import Iterable
 from dataclasses import dataclass
@@ -45,12 +44,15 @@ class ColumnIndex(IntEnum):
 
 
 # Public headers for specs-related UIs (manager table, dialogs, etc.)
+# Marked with N_() for extraction only; these are module-level constants
+# evaluated once at import (before the UI locale is active), so they must be
+# translated with _() at the point of use to reflect the active locale.
 COLUMN_INPUT_FIELD_NAMES: dict[ColumnIndex, str] = {
-    ColumnIndex.TITLE: _("Column Title"),
-    ColumnIndex.TYPE: _("Type"),
-    ColumnIndex.EXPRESSION: _("Expression"),
-    ColumnIndex.ALIGN: _("Align"),
-    ColumnIndex.WIDTH: _("Width"),
+    ColumnIndex.TITLE: N_("Column Title"),
+    ColumnIndex.TYPE: N_("Type"),
+    ColumnIndex.EXPRESSION: N_("Expression"),
+    ColumnIndex.ALIGN: N_("Align"),
+    ColumnIndex.WIDTH: N_("Width"),
 }
 
 
@@ -70,7 +72,9 @@ _ALIGN_TOKEN_TO_ENUM: dict[str, ColumnAlign] = {
     ALIGN_RIGHT_NAME: ColumnAlign.RIGHT,
 }
 
-DEFAULT_NEW_COLUMN_NAME: str = _("Untitled")
+# Marked with N_() for extraction; translate with _() at the point of use
+# (module-level constant, evaluated at import before the UI locale is active).
+DEFAULT_NEW_COLUMN_NAME: str = N_("Untitled")
 
 
 def parse_add_to(add_to: str | None) -> set[str]:

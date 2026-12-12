@@ -1,13 +1,11 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
-# Copyright (C) 2014-2015, 2018-2019, 2021, 2024 Laurent Monin
+# Copyright (C) 2014-2015, 2018-2019, 2021, 2024-2025 Laurent Monin
 # Copyright (C) 2015 Rahul Raturi
 # Copyright (C) 2016 Ville Skyttä
 # Copyright (C) 2016 Wieland Hoffmann
 # Copyright (C) 2017 Sambhav Kothari
-# Copyright (C) 2019-2020 Philipp Wolfer
+# Copyright (C) 2019-2020, 2025-2026 Philipp Wolfer
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -20,10 +18,13 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
+from abc import (
+    ABCMeta,
+    abstractmethod,
+)
 from enum import Enum
 import traceback
 from typing import TYPE_CHECKING
@@ -70,7 +71,7 @@ class ProviderOptions(OptionsPage):
             self.ui.setupUi(self)
 
 
-class CoverArtProviderMetaClass(type):
+class CoverArtProviderMetaClass(type, metaclass=ABCMeta):
     """Provide default properties name & title for CoverArtProvider
     It is recommended to use those in place of NAME and TITLE that might not be defined
     """
@@ -112,10 +113,11 @@ class CoverArtProvider(HasDisplayTitle, metaclass=CoverArtProviderMetaClass):
     def enabled(self):
         return not self.coverart.front_image_found
 
+    @abstractmethod
     def queue_images(self) -> QueueState:
         # this method has to return CoverArtProvider.QueueState.FINISHED or
         # CoverArtProvider.QueueState.WAIT
-        raise NotImplementedError
+        ...
 
     def error(self, msg):
         self.coverart.album.error_append(msg)

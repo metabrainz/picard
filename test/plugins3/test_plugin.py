@@ -1,8 +1,7 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
-# Copyright (C) 2024 Philipp Wolfer
+# Copyright (C) 2024, 2026 Philipp Wolfer
+# Copyright (C) 2026 Laurent Monin
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -15,8 +14,8 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
+
 
 from pathlib import Path
 import tempfile
@@ -36,6 +35,7 @@ from test.plugins3.helpers import (
     backend_create_tag,
     backend_init_and_commit,
     create_git_repo_with_backend,
+    make_manifest,
     skip_if_no_git_backend,
 )
 
@@ -104,11 +104,10 @@ class TestPluginManifestReading(PicardTestCase):
 
 class TestPluginSource(PicardTestCase):
     def test_plugin_source_base_not_implemented(self):
-        """Test PluginSource.sync() raises NotImplementedError."""
-        source = PluginSource()
+        """Test PluginSource cannot be instantiated directly."""
 
-        with self.assertRaises(NotImplementedError):
-            source.sync(Path('/tmp'))
+        with self.assertRaises(TypeError):
+            PluginSource()
 
 
 class TestPluginSourceGitInit(PicardTestCase):
@@ -151,6 +150,34 @@ class TestGitRemoteCallbacks(PicardTestCase):
         with patch('builtins.print') as mock_print:
             callbacks._transfer_progress(mock_stats)
             mock_print.assert_not_called()
+
+    def test_git_remote_callbacks_credentials_credential_types(self):
+        """Regression test for PICARD-3403.
+
+        _credentials() must resolve credentials using the
+        pygit2.enums.CredentialType flag enum. The legacy pygit2.GIT_CREDENTIAL_*
+        module constants were removed in pygit2 1.20.0, so referencing them
+        raised AttributeError whenever git authentication was required.
+        """
+        if not has_git_backend():
+            self.skipTest('git backend not available')
+
+        # Inline import: pygit2 is an optional dependency and may be absent.
+        import pygit2
+        from pygit2.enums import CredentialType
+
+        backend = git_backend()
+
+        # SSH key credentials requested.
+        callbacks = backend.create_remote_callbacks()
+        result = callbacks._credentials('url', 'git', CredentialType.SSH_KEY)
+        self.assertIsInstance(result, pygit2.Keypair)
+
+        # Username/password credentials requested. Use fresh callbacks because
+        # the first attempt is remembered to avoid authentication loops.
+        callbacks = backend.create_remote_callbacks()
+        result = callbacks._credentials('url', 'git', CredentialType.USERPASS_PLAINTEXT)
+        self.assertIsInstance(result, pygit2.Username)
 
 
 class TestPluginSourceGitUpdate(PicardTestCase):
@@ -208,7 +235,7 @@ class TestPluginGetCurrentCommitId(PicardTestCase):
     def setUp(self):
         super().setUp()
         skip_if_no_git_backend()
-        self.tmpdir = tempfile.mkdtemp()
+        self.tmpdir = self.mktmpdir()
 
     def test_returns_full_commit_id(self):
         repo_path = Path(self.tmpdir) / 'test-plugin'
@@ -242,6 +269,32 @@ class TestPluginGetCurrentCommitId(PicardTestCase):
         self.assertIsNone(plugin.get_current_commit_id())
 
 
+class TestPluginGetCurrentCommitDate(PicardTestCase):
+    def setUp(self):
+        super().setUp()
+        skip_if_no_git_backend()
+        self.tmpdir = self.mktmpdir()
+
+    def test_returns_timestamp(self):
+        repo_path = Path(self.tmpdir) / 'test-plugin'
+        create_git_repo_with_backend(repo_path, {'__init__.py': ''})
+        plugin = Plugin(Path(self.tmpdir), 'test-plugin')
+        result = plugin.get_current_commit_date()
+        self.assertIsInstance(result, int)
+        self.assertGreater(result, 0)
+
+    def test_returns_none_no_local_path(self):
+        plugin = Plugin(Path(self.tmpdir), 'test-plugin')
+        plugin.local_path = None
+        self.assertIsNone(plugin.get_current_commit_date())
+
+    def test_returns_none_no_git_dir(self):
+        repo_path = Path(self.tmpdir) / 'test-plugin'
+        repo_path.mkdir()
+        plugin = Plugin(Path(self.tmpdir), 'test-plugin')
+        self.assertIsNone(plugin.get_current_commit_date())
+
+
 class TestPluginNameAndStr(PicardTestCase):
     def test_str_returns_plugin_id(self):
         plugin = Plugin(Path('/tmp'), 'my-plugin')
@@ -260,19 +313,16 @@ class TestPluginNameAndStr(PicardTestCase):
         self.assertEqual(plugin.name(), 'my-plugin')
 
     def test_lt_compares_by_name(self):
-        import picard.i18n
-
         QLocale.setDefault(QLocale('en'))
-        picard.i18n._qcollator = QCollator()
-
-        p1 = Plugin(Path('/tmp'), 'alpha')
-        p1.manifest = Mock()
-        p1.manifest.name_i18n.return_value = 'Alpha'
-        p2 = Plugin(Path('/tmp'), 'beta')
-        p2.manifest = Mock()
-        p2.manifest.name_i18n.return_value = 'Beta'
-        self.assertTrue(p1 < p2)
-        self.assertFalse(p2 < p1)
+        with patch('picard.i18n.collate._qcollator', new=QCollator()):
+            p1 = Plugin(Path('/tmp'), 'alpha')
+            p1.manifest = Mock()
+            p1.manifest.name_i18n.return_value = 'Alpha'
+            p2 = Plugin(Path('/tmp'), 'beta')
+            p2.manifest = Mock()
+            p2.manifest.name_i18n.return_value = 'Beta'
+            self.assertTrue(p1 < p2)
+            self.assertFalse(p2 < p1)
 
 
 class TestPluginDisable(PicardTestCase):
@@ -320,6 +370,7 @@ class TestPluginDisable(PicardTestCase):
             plugin.disable()
 
         mock_api._remove_qt_translator.assert_called_once()
+        mock_api._cancel_all_commands.assert_called_once()
         self.assertNotIn('picard.plugins.my-plugin', mock_api_cls._instances)
         self.assertNotIn('picard.plugins.my-plugin', mock_api_cls._module_cache)
         self.assertNotIn('picard.plugins.my-plugin.sub', mock_api_cls._module_cache)
@@ -329,7 +380,7 @@ class TestPluginSourceGitSync(PicardTestCase):
     def setUp(self):
         super().setUp()
         skip_if_no_git_backend()
-        self.tmpdir = tempfile.mkdtemp()
+        self.tmpdir = self.mktmpdir()
 
     def test_sync_existing_repo_fetches(self):
         """Sync into existing repo directory triggers fetch path."""
@@ -379,7 +430,7 @@ class TestPluginSourceGitFindLatestTag(PicardTestCase):
     def setUp(self):
         super().setUp()
         skip_if_no_git_backend()
-        self.tmpdir = tempfile.mkdtemp()
+        self.tmpdir = self.mktmpdir()
 
     def _create_tagged_repo(self, tags):
         """Create a repo with multiple tagged commits."""
@@ -431,3 +482,35 @@ class TestPluginSourceGitFindLatestTag(PicardTestCase):
         with backend.create_repository(repo_path) as repo:
             result = source._find_latest_tag(repo, '2024.1.1')
         self.assertEqual(result, '2024.12.30')
+
+
+class TestPluginSupportsInterface(PicardTestCase):
+    def _plugin(self, interfaces=None):
+        plugin = Plugin(Path('/tmp'), 'test-plugin')
+        plugin.manifest = make_manifest(interfaces)
+        return plugin
+
+    def test_declared(self):
+        plugin = self._plugin(['qt-gui', 'headless'])
+        self.assertTrue(plugin.supports_interface('qt-gui'))
+        self.assertTrue(plugin.supports_interface('headless'))
+        self.assertFalse(plugin.supports_interface('web'))
+
+    def test_headless_only(self):
+        plugin = self._plugin(['headless'])
+        self.assertTrue(plugin.supports_interface('headless'))
+        self.assertFalse(plugin.supports_interface('qt-gui'))
+
+    def test_not_declared_means_qt_gui(self):
+        plugin = self._plugin()
+        self.assertTrue(plugin.supports_interface('qt-gui'))
+        self.assertFalse(plugin.supports_interface('headless'))
+
+    def test_manifest_not_read(self):
+        plugin = Plugin(Path('/tmp'), 'test-plugin')
+        self.assertFalse(plugin.supports_interface('qt-gui'))
+        self.assertEqual(plugin.interfaces, ())
+
+    def test_interfaces(self):
+        self.assertEqual(self._plugin(['headless']).interfaces, ('headless',))
+        self.assertEqual(self._plugin().interfaces, ('qt-gui',))

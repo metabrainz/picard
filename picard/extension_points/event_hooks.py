@@ -1,5 +1,3 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
 # Copyright (C) 2004 Robert Kaye
@@ -20,7 +18,7 @@
 # Copyright (C) 2013, 2018 Calvin Walton
 # Copyright (C) 2013-2014 Ionuț Ciocîrlan
 # Copyright (C) 2013-2015, 2017, 2021 Sophist-UK
-# Copyright (C) 2013-2015, 2017-2024 Laurent Monin
+# Copyright (C) 2013-2015, 2017-2024, 2026 Laurent Monin
 # Copyright (C) 2016 Rahul Raturi
 # Copyright (C) 2016 Suhas
 # Copyright (C) 2016 Ville Skyttä
@@ -34,6 +32,7 @@
 # Copyright (C) 2021, 2023 Bob Swift
 # Copyright (C) 2022 skelly37
 # Copyright (C) 2024 Suryansh Shakya
+# Copyright (C) 2025 frcooper
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -46,21 +45,27 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
-from picard.album import album_post_removal_processors
+from collections.abc import Callable
+
+from picard.album import (
+    Album,
+    album_post_removal_processors,
+)
 from picard.file import (
+    File,
     file_post_addition_to_track_processors,
     file_post_load_processors,
     file_post_removal_to_track_processors,
     file_post_save_processors,
     file_pre_save_processors,
 )
+from picard.track import Track
 
 
-def register_album_post_removal_processor(function, priority=0):
+def register_album_post_removal_processor(function: Callable[[Album], None], priority: int = 0) -> None:
     """Registers an album-removed processor.
     Args:
         function: function to call after album removal, it will be passed the album object
@@ -71,7 +76,7 @@ def register_album_post_removal_processor(function, priority=0):
     album_post_removal_processors.register(function.__module__, function, priority)
 
 
-def register_file_post_load_processor(function, priority=0):
+def register_file_post_load_processor(function: Callable[[File], None], priority: int = 0) -> None:
     """Registers a file-loaded processor.
 
     Args:
@@ -83,7 +88,7 @@ def register_file_post_load_processor(function, priority=0):
     file_post_load_processors.register(function.__module__, function, priority)
 
 
-def register_file_post_addition_to_track_processor(function, priority=0):
+def register_file_post_addition_to_track_processor(function: Callable[[Track, File], None], priority: int = 0) -> None:
     """Registers a file-added-to-track processor.
 
     Args:
@@ -95,7 +100,7 @@ def register_file_post_addition_to_track_processor(function, priority=0):
     file_post_addition_to_track_processors.register(function.__module__, function, priority)
 
 
-def register_file_post_removal_from_track_processor(function, priority=0):
+def register_file_post_removal_from_track_processor(function: Callable[[Track, File], None], priority: int = 0) -> None:
     """Registers a file-removed-from-track processor.
 
     Args:
@@ -107,7 +112,7 @@ def register_file_post_removal_from_track_processor(function, priority=0):
     file_post_removal_to_track_processors.register(function.__module__, function, priority)
 
 
-def register_file_pre_save_processor(function, priority=0):
+def register_file_pre_save_processor(function: Callable[[File], None], priority: int = 0) -> None:
     """Registers file pre-save processor.
 
     Called before saving tags and any rename / move operations.
@@ -123,7 +128,7 @@ def register_file_pre_save_processor(function, priority=0):
     file_pre_save_processors.register(function.__module__, function, priority)
 
 
-def register_file_post_save_processor(function, priority=0):
+def register_file_post_save_processor(function: Callable[[File], None], priority: int = 0) -> None:
     """Registers file saved processor.
 
     Args:

@@ -1,7 +1,22 @@
-# -*- coding: utf-8 -*-
+# Picard, the next-generation MusicBrainz tagger
+#
+# Copyright (C) 2026 Laurent Monin
+#
+# This program is free software; you can redistribute it and/or
+# modify it under the terms of the GNU General Public License
+# as published by the Free Software Foundation; either version 2
+# of the License, or (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
+
 
 from pathlib import Path
-import tempfile
 from unittest.mock import (
     Mock,
     patch,
@@ -59,6 +74,33 @@ class TestPluginMetadataFromDict(PicardTestCase):
         data = {'url': 'u', 'ref': 'r', 'commit': 'c', 'unknown_field': 'x'}
         m = PluginMetadata.from_dict(data)
         self.assertEqual(m.url, 'u')
+
+    def test_missing_required_field_does_not_crash(self):
+        """from_dict() must tolerate stored config missing a required field.
+
+        Regression test: url/ref/commit have no defaults, so a persisted
+        plugins3_metadata entry missing one of them (e.g. hand-edited config or
+        written by a different Picard version) made cls(**data) raise
+        TypeError: missing required positional argument, breaking plugin
+        listing/install/enable. Missing required fields now default to ''.
+        """
+        m = PluginMetadata.from_dict({'url': 'https://x/y', 'ref': 'main'})
+        self.assertEqual(m.url, 'https://x/y')
+        self.assertEqual(m.ref, 'main')
+        self.assertEqual(m.commit, '')
+
+    def test_all_required_fields_missing_does_not_crash(self):
+        m = PluginMetadata.from_dict({'name': 'Foo'})
+        self.assertEqual(m.name, 'Foo')
+        self.assertEqual(m.url, '')
+        self.assertEqual(m.ref, '')
+        self.assertEqual(m.commit, '')
+
+    def test_empty_dict_does_not_crash(self):
+        m = PluginMetadata.from_dict({})
+        self.assertEqual(m.url, '')
+        self.assertEqual(m.ref, '')
+        self.assertEqual(m.commit, '')
 
 
 class TestPluginMetadataGetGitRef(PicardTestCase):
@@ -156,7 +198,7 @@ class TestGetCurrentRefInfo(PicardTestCase):
     def setUp(self):
         super().setUp()
         skip_if_no_git_backend()
-        self.tmpdir = tempfile.mkdtemp()
+        self.tmpdir = self.mktmpdir()
         self.registry = Mock()
         self.manager = PluginMetadataManager(self.registry)
 

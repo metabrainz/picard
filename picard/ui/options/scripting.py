@@ -1,17 +1,16 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
 # Copyright (C) 2006-2007, 2009 Lukáš Lalinský
 # Copyright (C) 2009 Nikolai Prokoschenko
-# Copyright (C) 2009-2010, 2019-2023, 2025 Philipp Wolfer
+# Copyright (C) 2009-2010, 2019-2023, 2025-2026 Philipp Wolfer
 # Copyright (C) 2011-2013 Michael Wiencek
-# Copyright (C) 2013-2015, 2017-2024 Laurent Monin
+# Copyright (C) 2013-2015, 2017-2026 Laurent Monin
 # Copyright (C) 2014 m42i
 # Copyright (C) 2016-2017 Sambhav Kothari
 # Copyright (C) 2016-2017 Suhas
 # Copyright (C) 2018 Vishal Choudhary
 # Copyright (C) 2021 Bob Swift
+# Copyright (C) 2025 Khoa Nguyen
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -24,11 +23,10 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
-import os
+from typing import ClassVar
 
 from PyQt6 import QtCore
 
@@ -55,6 +53,7 @@ from picard.ui import (
     PicardDialog,
     SingletonDialog,
 )
+from picard.ui.colors import stylesheet_validation_error
 from picard.ui.forms.ui_options_script import Ui_ScriptingOptionsPage
 from picard.ui.forms.ui_scripting_documentation_dialog import (
     Ui_ScriptingDocumentationDialog,
@@ -63,6 +62,7 @@ from picard.ui.moveable_list_view import MoveableListView
 from picard.ui.options import (
     OptionsCheckError,
     OptionsPage,
+    PageOptionConfigs,
 )
 from picard.ui.util import qlistwidget_items
 from picard.ui.widgets.scriptdocumentation import ScriptingDocumentationWidget
@@ -79,6 +79,7 @@ class ScriptFileError(OptionsCheckError):
 
 class ScriptingDocumentationDialog(PicardDialog, SingletonDialog):
     defaultsize = QtCore.QSize(570, 400)
+    modality = QtCore.Qt.WindowModality.NonModal
 
     def __init__(self, parent=None):
         super().__init__(parent=parent)
@@ -105,16 +106,10 @@ class ScriptingOptionsPage(OptionsPage):
     ACTIVE = True
     HELP_URL = "/config/options_scripting.html"
 
-    OPTIONS = (
-        ('enable_tagger_scripts', ['enable_tagger_scripts']),
-        ('list_of_scripts', ['script_list']),
-    )
-
-    default_script_directory = os.path.normpath(
-        QtCore.QStandardPaths.writableLocation(QtCore.QStandardPaths.StandardLocation.DocumentsLocation)
-    )
-    default_script_extension = "ptsp"
-
+    OPTIONS: ClassVar[PageOptionConfigs] = {
+        'enable_tagger_scripts': {'widgets': ['enable_tagger_scripts']},
+        'list_of_scripts': {'widgets': ['script_list']},
+    }
     # Debounce interval for script validation in the options page.
     # Validation should wait for a brief pause in typing, but still feel timely.
     _SCRIPT_VALIDATION_DEBOUNCE_MS = 350
@@ -203,11 +198,10 @@ class ScriptingOptionsPage(OptionsPage):
         """Export the current script to an external file. Export can be either as a plain text
         script or a naming script package.
         """
-        list_items = self.ui.script_list.selectedItems()
-        if not list_items:
+        list_item = self._selected_script_item()
+        if not list_item:
             return
 
-        list_item = list_items[0]
         content = list_item.script.content
         if content:
             name = list_item.script.name.strip()
@@ -223,9 +217,8 @@ class ScriptingOptionsPage(OptionsPage):
             self.ui.script_list.add_script()
 
     def script_selected(self):
-        list_items = self.ui.script_list.selectedItems()
-        if list_items:
-            list_item = list_items[0]
+        list_item = self._selected_script_item()
+        if list_item:
             self.ui.tagger_script.setEnabled(True)
             self.ui.tagger_script.setText(list_item.script.content)
             self.ui.tagger_script.setFocus(QtCore.Qt.FocusReason.OtherFocusReason)
@@ -240,6 +233,11 @@ class ScriptingOptionsPage(OptionsPage):
             self.ui.export_button.setEnabled(False)
 
     def _on_text_changed(self):
+        # Immediately update the script content
+        list_item = self._selected_script_item()
+        if list_item:
+            list_item.script.content = self.ui.tagger_script.toPlainText()
+
         # Restart the debounce timer on every edit.
         self._debounce_timer.start()
 
@@ -248,11 +246,9 @@ class ScriptingOptionsPage(OptionsPage):
         self.live_update_and_check()
 
     def live_update_and_check(self):
-        list_items = self.ui.script_list.selectedItems()
-        if not list_items:
+        list_item = self._selected_script_item()
+        if not list_item:
             return
-        list_item = list_items[0]
-        list_item.script.content = self.ui.tagger_script.toPlainText()
         self.ui.script_error.setStyleSheet("")
         self.ui.script_error.setText("")
         # Ensure the error bar is not visible unless there actually is an error.
@@ -261,7 +257,7 @@ class ScriptingOptionsPage(OptionsPage):
             self.check()
         except OptionsCheckError as e:
             list_item.has_error = True
-            self.ui.script_error.setStyleSheet(self.STYLESHEET_ERROR)
+            self.ui.script_error.setStyleSheet(stylesheet_validation_error())
             self.ui.script_error.setText(e.info)
             self.ui.script_error.show()
             return
@@ -298,6 +294,12 @@ class ScriptingOptionsPage(OptionsPage):
         if last_selected_script:
             self.ui.script_list.setCurrentItem(last_selected_script)
             last_selected_script.setSelected(True)
+
+    def _selected_script_item(self):
+        list_items = self.ui.script_list.selectedItems()
+        if list_items:
+            return list_items[0]
+        return None
 
     def _all_scripts(self):
         for item in qlistwidget_items(self.ui.script_list):

@@ -25,16 +25,17 @@ jobs:
       UV_FROZEN: 1
 
     steps:
-    - uses: actions/checkout@v6
+    - uses: actions/checkout@v7
       with:
-        fetch-depth: 0  # Fetch entire history, needed for setting the build number
-    - run: git fetch --depth=1 origin +refs/tags/release-*:refs/tags/release-*
+        fetch-depth: 1000
+        fetch-tags: true
     - name: Set up Python
-      uses: actions/setup-python@v6
+      uses: actions/setup-python@v7
       with:
-        python-version: '3.14'
+        python-version: '3.15'
+        check-latest: true
     - name: Install uv
-      uses: astral-sh/setup-uv@v7
+      uses: astral-sh/setup-uv@v10.4.0
     - name: Setup Windows build environment
       run: |
         & .\scripts\package\win-setup.ps1 `
@@ -43,27 +44,22 @@ jobs:
         Add-Content $env:GITHUB_PATH "C:\Program Files (x86)\Windows Kits\10\bin\10.0.26100.0\x64"
         New-Item -Name .\artifacts -ItemType Directory
       env:
-        DISCID_VERSION: 0.6.5
-        DISCID_SHA256SUM: a1198731d417a04b3d8499bcc10b6a8ddcab06476c855ebff0fb4134888b1be5
-        FPCALC_VERSION: 1.6.0
-        FPCALC_SHA256SUM: 30179d3d0dc4cc92f1a0995c1a2e523fb4867724c2ee6a6ceae474f8e4d6937a
+        DISCID_VERSION: 0.7.0
+        DISCID_SHA256SUM: 9a7b655e30401b6b5d5d0b2906c758e0d759619ed7f60e512f369e581473c555
+        FPCALC_VERSION: 1.6.2
+        FPCALC_SHA256SUM: b74369726676670af3ab0eadff45f960cf969fdf4a87a971ba37eaf8d530e874
     - name: Install gettext
       run: |
         & .\scripts\package\win-setup-gettext.ps1 `
           -GettextVersion $Env:GETTEXT_VERSION -GettextSha256Sum $Env:GETTEXT_SHA256SUM
         Add-Content $env:GITHUB_PATH (Join-Path -Path (Resolve-Path .) -ChildPath gettext\bin)
       env:
-        GETTEXT_VERSION: 0.22.4
-        GETTEXT_SHA256SUM: 220068ac0b9e7aedda03534a3088e584640ac1e639800b3a0baa9410aa6d012a
+        GETTEXT_VERSION: "1.0"
+        GETTEXT_SHA256SUM: fe844fcbeb49d29daa79bedf1e559ba0b2a9606c19b3a3c968d1383a1f707b5a
     - name: Install dependencies
       run: uv sync --group build --group dev --extra plugins
     - name: Patch build version
-      if: startsWith(github.ref, 'refs/tags/') != true
-      run: |
-        $ReleaseTag = $(git describe --match "release-*" --abbrev=0 --always HEAD)
-        $BuildNumber = $(git rev-list --count "$ReleaseTag..HEAD")
-        Add-Content $Env:GITHUB_ENV "BUILD_NUMBER=$BuildNumber"
-        uv run python setup.py patch_version --platform=$BuildNumber.$(git rev-parse --short HEAD)
+      run: uv run bash -c "./scripts/tools/patch-version.sh"
     - name: Run tests
       timeout-minutes: 30
       run: uv run pytest --verbose
@@ -73,12 +69,14 @@ jobs:
         uv run python setup.py clean
     - name: Build TaskbarLib.tlb
       run: |
-          call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat"
-          midl TaskbarLib.idl /tlb TaskbarLib.tlb
+        call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat"
+        midl TaskbarLib.idl /tlb TaskbarLib.tlb
       shell: cmd
     - name: Build
       run: |
-        uv run python setup.py build --build-number=$Env:BUILD_NUMBER --disable-locales
+        $ReleaseTag = $(git describe --match "release-*" --abbrev=0 --always HEAD)
+        $BuildNumber = $(git rev-list --count "$ReleaseTag..HEAD")
+        uv run python setup.py build --build-number=$BuildNumber --disable-locales
         uv run python setup.py build_locales
         uv run python setup.py build_ext -i
         uv run pyinstaller --noconfirm --clean picard.spec
@@ -86,12 +84,13 @@ jobs:
           & .\scripts\package\win-build-fixes.ps1 dist\picard
           Copy-Item .\resources\win10\* .\dist\picard
           dist\picard\_internal\fpcalc -version
+          dist\picard\picard-cli.exe --help
         }
       env:
         PICARD_BUILD_PORTABLE: ${{ matrix.setup.build-portable }}
         PICARD_DISABLE_AUTOUPDATE: ${{ matrix.setup.disable-autoupdate }}
     - name: Azure login
-      uses: azure/login@v3
+      uses: azure/login@v3.1.0
       if: env.CODESIGN == 'true'
       with:
         client-id: ${{ secrets.AZURE_CLIENT_ID }}
@@ -99,7 +98,7 @@ jobs:
         subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
         enable-AzPSSession: true
     - name: Sign picard.exe
-      uses: azure/artifact-signing-action@v1
+      uses: azure/artifact-signing-action@v2.0.0
       if: matrix.setup.type != 'portable' && env.CODESIGN == 'true'
       with:
         endpoint: ${{ secrets.AZURE_ENDPOINT }}
@@ -123,20 +122,20 @@ jobs:
       if: matrix.setup.type == 'msix-package'
       run: |
         uv run python setup.py build_appxmanifest --build-number=$Env:BUILD_NUMBER
-        Remove-Item .\dist\picard\picard-plugins.exe
+        Remove-Item .\dist\picard\picard-cli.exe
         & .\scripts\package\win-package-appx.ps1 dist\picard
         Move-Item .\dist\*.msix .\artifacts
     - name: Build Windows 10 store app package
       if: matrix.setup.type == 'store-app'
       run: |
         uv run python setup.py build_appxmanifest --build-number=$Env:BUILD_NUMBER
-        Remove-Item .\dist\picard\picard-plugins.exe
+        Remove-Item .\dist\picard\picard-cli.exe
         & .\scripts\package\win-package-appx.ps1 dist\picard
         Move-Item .\dist\*.msix .\artifacts
       env:
         PICARD_APPX_PUBLISHER: CN=0A9169B7-05A3-4ED9-8876-830F17846709
     - name: Sign final executable
-      uses: azure/artifact-signing-action@v1
+      uses: azure/artifact-signing-action@v2.0.0
       if: matrix.setup.type != 'store-app' && env.CODESIGN == 'true'
       with:
         endpoint: ${{ secrets.AZURE_ENDPOINT }}

@@ -1,12 +1,13 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
+# Copyright (C) 2025 Khoa Nguyen
 # Copyright (C) 2025 The MusicBrainz Team
+# Copyright (C) 2026 Laurent Monin
+# Copyright (C) 2026 Philipp Wolfer
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
-# as published by the GNU General Public License Foundation; either version 2
+# as published by the Free Software Foundation; either version 2
 # of the License, or (at your option) any later version.
 #
 # This program is distributed in the hope that it will be useful,
@@ -15,8 +16,7 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
 from collections import namedtuple
@@ -35,23 +35,14 @@ from picard.ui.itemviews.custom_columns.protocols import (
     ColumnValueProvider,
     DelegateProvider,
 )
+from picard.ui.match_icons import (
+    match_icons,
+    similarity_to_level,
+)
 
 
 # Structured container for delegate item data
 MatchItemData = namedtuple("MatchItemData", ["obj", "column", "stats"])
-
-
-# Mapping of minimum percentage threshold to icon index.
-# Checked in descending order so the highest matching threshold wins.
-THRESHOLD_TO_ICON_INDEX = {
-    1.0: 5,  # 100%
-    0.9: 4,  # 90%
-    0.8: 3,  # 80%
-    0.7: 2,  # 70%
-    0.6: 1,  # 60%
-    0.5: 0,  # 50%
-    0.0: 0,  # <50%
-}
 
 
 class MatchQualityProvider(ColumnValueProvider, DelegateProvider):
@@ -222,29 +213,11 @@ class MatchQualityColumnDelegate(QtWidgets.QStyledItemDelegate):
 
         total = stats.get('total', 0)
         if total == 0:
-            # Avoid circular import: ui.itemviews.__init__ → columns → match_quality_column
-            from picard.ui.itemviews import FileItem
-
-            if hasattr(FileItem, 'match_pending_icons') and len(FileItem.match_pending_icons) > 5:
-                return FileItem.match_pending_icons[5]
-            return None
+            return match_icons[0]
 
         matched = stats.get('matched', 0)
         percentage = matched / total if total else 0.0
-
-        # Determine which icon index to use based on percentage using thresholds
-        icon_index = 0
-        for threshold in sorted(THRESHOLD_TO_ICON_INDEX.keys(), reverse=True):
-            if percentage >= threshold:
-                icon_index = THRESHOLD_TO_ICON_INDEX[threshold]
-                break
-
-        # Avoid circular import: ui.itemviews.__init__ → columns → match_quality_column
-        from picard.ui.itemviews import FileItem
-
-        if hasattr(FileItem, 'match_icons') and icon_index < len(FileItem.match_icons):
-            return FileItem.match_icons[icon_index]
-        return None
+        return match_icons[similarity_to_level(percentage)]
 
     def _format_tooltip_text(self, stats: dict[str, int]) -> str:
         """Format stats into a detailed tooltip string.
@@ -309,7 +282,15 @@ class MatchQualityColumnDelegate(QtWidgets.QStyledItemDelegate):
         if option.state & QtWidgets.QStyle.StateFlag.State_Selected:
             fill_brush = option.palette.highlight()
         else:
-            fill_brush = option.palette.base()
+            # Honor the item's background brush (the match-similarity tint set
+            # via QTreeWidgetItem.setBackground) so this delegate-drawn cell
+            # stays consistent with the rest of the row. Fall back to the
+            # palette base when the item has no explicit background.
+            background = index.data(QtCore.Qt.ItemDataRole.BackgroundRole)
+            if isinstance(background, QtGui.QBrush) and background.style() != QtCore.Qt.BrushStyle.NoBrush:
+                fill_brush = background
+            else:
+                fill_brush = option.palette.base()
         painter.fillRect(option.rect, fill_brush)
 
         # Get item data

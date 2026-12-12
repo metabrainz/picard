@@ -1,9 +1,9 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
-# Copyright (C) 2024 Bob Swift
 # Copyright (C) 2024 Giorgio Fontanive
+# Copyright (C) 2024, 2026 Bob Swift
+# Copyright (C) 2025-2026 Laurent Monin
+# Copyright (C) 2026 Philipp Wolfer
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -16,8 +16,8 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
+
 
 from collections import namedtuple
 from dataclasses import dataclass
@@ -138,7 +138,7 @@ class ImageFormat(Enum):
     PDF = 'pdf'
 
     @property
-    def title(self):
+    def title(self) -> str:
         return _INFO_MAPPING[self].name
 
     @property
@@ -153,23 +153,23 @@ class ImageFormat(Enum):
         return _INFO_MAPPING[self].extensions
 
     @property
-    def mime(self):
+    def mime(self) -> str:
         return _INFO_MAPPING[self].mime
 
     @property
-    def extension(self):
+    def extension(self) -> str:
         return _INFO_MAPPING[self].extensions[0]
 
     @property
-    def all_extensions(self):
+    def all_extensions(self) -> tuple[str, ...]:
         return _INFO_MAPPING[self].extensions
 
     @property
-    def can_convert(self):
+    def can_convert(self) -> bool:
         return _INFO_MAPPING[self].can_convert
 
     @property
-    def use_quality(self):
+    def use_quality(self) -> bool:
         return _INFO_MAPPING[self].use_quality
 
     def __repr__(self):
@@ -227,4 +227,4 @@ def get_image_format_from_format(format_string: str) -> ImageFormat | None:
 COVER_PROCESSING_SLEEP = 0.001
 
 
-ALLOWED_QT_FORMATS: set[str] = {str(x, 'utf-8') for x in QtGui.QImageWriter.supportedImageFormats()}  # type: ignore[call-overload]
+ALLOWED_QT_FORMATS: set[str] = {x.data().decode('utf-8') for x in QtGui.QImageWriter.supportedImageFormats()}

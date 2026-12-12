@@ -1,8 +1,9 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
+# Copyright (C) 2025 Khoa Nguyen
+# Copyright (C) 2025 Philipp Wolfer
 # Copyright (C) 2025 The MusicBrainz Team
+# Copyright (C) 2025-2026 Laurent Monin
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -15,8 +16,7 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
 """Pytest-wide defaulting config for Picard tests.
@@ -37,45 +37,63 @@ What this conftest currently does:
 """
 
 from contextlib import suppress
+import os
+from pathlib import Path
+import sys
 from types import SimpleNamespace
+
+from test.fakeconfig import FakeConfigSection
+from test.isolation import USER_ENVIRONMENT_ROOT
 
 import pytest
 
 
-def _make_defaulting_section(section_name, initial=None):
-    """Create a dict-like settings section that defaults to Option defaults.
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-    The object supports dict access, plus `raw_value(name, qtype=None)` and
-    `key(name)` methods used across the codebase.
+
+@pytest.fixture(scope="session", autouse=True)
+def _user_environment_is_isolated():
+    """Fail early if something resolves the files of the user outside of the temporary directory.
+
+    Catches a path computed before ``_isolate_user_environment`` ran (an import
+    done too early), which would let the tests touch the real files.
     """
+    from picard.const.appdirs import (
+        cache_folder,
+        config_folder,
+        plugin_folder,
+    )
 
-    class _Section(dict):
-        def __init__(self, name, data=None):
-            super().__init__(data or {})
-            self._section_name = name
+    checked = {
+        'config_folder()': config_folder(),
+        'cache_folder()': cache_folder(),
+        'plugin_folder()': plugin_folder(),
+    }
+    if sys.platform.startswith('linux'):
+        checked['Path.home()'] = str(Path.home())
+    outside = {name: path for name, path in checked.items() if not Path(path).is_relative_to(USER_ENVIRONMENT_ROOT)}
+    assert not outside, f"the tests would use the files of the user, not {USER_ENVIRONMENT_ROOT}: {outside}"
 
-        def __getitem__(self, name):
-            if dict.__contains__(self, name):
-                return dict.__getitem__(self, name)
-            # Late import to ensure Option registry is available
-            from picard.config import Option
 
-            opt = Option.get(self._section_name, name)
-            if opt is not None:
-                return opt.default
-            raise KeyError(name)
+@pytest.fixture(scope="session", autouse=True)
+def qapp():
+    """Session-scoped QApplication instance shared by all tests that need Qt.
 
-        def raw_value(self, name, qtype=None):  # qtype kept for API compatibility
-            return dict.get(self, name)
+    This ensures a single QApplication lives for the entire test session,
+    preventing crashes when test ordering (pytest-randomly) places tests
+    that create a QCoreApplication before tests that create widgets.
+    """
+    from PyQt6.QtWidgets import QApplication
 
-        def key(self, name):
-            return f"{self._section_name}/{name}"
+    app = QApplication.instance()
+    if app is None:
+        app = QApplication([])
+    return app
 
-        def remove(self, name):
-            with suppress(KeyError):
-                del self[name]
 
-    return _Section(section_name, initial)
+def _make_defaulting_section(section_name, initial=None):
+    """Create a dict-like settings section that defaults to Option defaults (see test/fakeconfig.py)."""
+    return FakeConfigSection(section_name, initial)
 
 
 @pytest.fixture(autouse=True)
@@ -125,3 +143,32 @@ def _install_defaulting_config(monkeypatch):
 
     # Yield control to test session
     yield
+
+
+@pytest.fixture()
+def patch_tagger_instance(monkeypatch):
+    """Patch ``tagger_instance`` in one or more modules to return a shared MockTagger.
+
+    Usage in a test::
+
+        def test_something(patch_tagger_instance):
+            patch_tagger_instance('picard.ui.options')
+            ...
+
+    Returns a callable that accepts module path strings.  The underlying
+    mock tagger is available as the ``tagger`` attribute on the callable.
+    """
+    from test.picardtestcase import MockTagger
+
+    tagger = MockTagger()
+
+    def _patch(*modules):
+        for module_path in modules:
+            import importlib
+
+            module = importlib.import_module(module_path)
+            monkeypatch.setattr(module, 'tagger_instance', lambda: tagger)
+        return tagger
+
+    _patch.tagger = tagger
+    return _patch

@@ -1,8 +1,9 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
+# Copyright (C) 2025 Khoa Nguyen
 # Copyright (C) 2025 The MusicBrainz Team
+# Copyright (C) 2026 Laurent Monin
+# Copyright (C) 2026 Philipp Wolfer
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -15,8 +16,8 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
+
 
 """Comprehensive tests for AST parsing methods in ScriptCompleter.
 
@@ -97,88 +98,6 @@ def mock_ast_nodes() -> dict[str, Any]:
         'if_function': if_function,
         'nested_set_function': nested_set_function,
     }
-
-
-# Test data fixtures for parametrized tests
-@pytest.fixture
-def basic_script_tests() -> list[dict[str, Any]]:
-    """Basic script test cases for parametrized testing."""
-    return [
-        {
-            'script': '$set(var1, "value1")\n$set(var2, "value2")',
-            'expected_vars': {'var1', 'var2'},
-            'description': 'basic two variables',
-        },
-        {'script': '$set(test_var, "value")', 'expected_vars': {'test_var'}, 'description': 'single variable'},
-        {
-            'script': '$set(var_with_underscore, "value")',
-            'expected_vars': {'var_with_underscore'},
-            'description': 'variable with underscore',
-        },
-        {'script': '$set(var123, "value")', 'expected_vars': {'var123'}, 'description': 'variable with numbers'},
-        {'script': '', 'expected_vars': set(), 'description': 'empty script'},
-        {'script': '   ', 'expected_vars': set(), 'description': 'whitespace only'},
-    ]
-
-
-@pytest.fixture
-def nested_script_tests() -> list[dict[str, Any]]:
-    """Nested script test cases for parametrized testing."""
-    return [
-        {
-            'script': '$set(outer, $if(1, $set(inner, "value"), "default"))',
-            'expected_vars': {'outer', 'inner'},
-            'description': 'nested if with set',
-        },
-        {
-            'script': '$set(outer, $set(inner, "value"))',
-            'expected_vars': {'outer', 'inner'},
-            'description': 'nested set functions',
-        },
-        {
-            'script': '''$set(level1, $if(1, $set(level2, "value"), $set(level3, "value")))
-$set(level4, $set(level5, $set(level6, "value")))''',
-            'expected_vars': {'level1', 'level2', 'level3', 'level4', 'level5', 'level6'},
-            'description': 'multiple nested functions',
-        },
-    ]
-
-
-@pytest.fixture
-def error_handling_tests() -> list[dict[str, Any]]:
-    """Error handling test cases for parametrized testing."""
-    return [
-        {'script': '$set(incomplete', 'expected_vars': set(), 'description': 'incomplete syntax'},
-        {'script': '%artist% - %album%', 'expected_vars': set(), 'description': 'no set statements'},
-        {
-            'script': '$set($if(1, "test", "else"), "value")',
-            'expected_vars': set(),
-            'description': 'dynamic expression in set',
-        },
-    ]
-
-
-@pytest.fixture
-def special_character_tests() -> list[dict[str, Any]]:
-    """Special character test cases for parametrized testing."""
-    return [
-        {'script': '$set(variable_ñ, "value")', 'expected_vars': {'variable_ñ'}, 'description': 'unicode characters'},
-        {
-            'script': '$set(_leading_underscore, "value")',
-            'expected_vars': {'_leading_underscore'},
-            'description': 'leading underscore',
-        },
-        {
-            'script': '$set(trailing_underscore_, "value")',
-            'expected_vars': {'trailing_underscore_'},
-            'description': 'trailing underscore',
-        },
-        {
-            'script': '$set(multiple__underscores, "value")',
-            'expected_vars': {'multiple__underscores'},
-            'description': 'multiple underscores',
-        },
-    ]
 
 
 # Helper functions for common test patterns
@@ -512,3 +431,16 @@ $set(regular_var, "value")'''
         assert '%variable%' not in result
         assert '%artist%' not in result
         assert 'regular_var' in result
+
+
+@pytest.mark.parametrize(
+    "script",
+    [
+        "$noop($set(foo,1))",
+        "$noop(\n$set(foo,1)\n)",
+        "$set(bar,1)$noop($set(foo,$if(%a%,x)))",
+    ],
+)
+def test_variables_set_inside_noop_are_extracted(completer: ScriptCompleter, script: str) -> None:
+    """Variables set in a commented-out block still show up in completion."""
+    assert "foo" in completer._extract_set_variables(script)

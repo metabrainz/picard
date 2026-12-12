@@ -8,8 +8,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: picard 2.9.1\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2025-08-17 03:06+0200\n"
-"PO-Revision-Date: 2026-03-04 21:11+0000\n"
+"POT-Creation-Date: 2026-11-26 15:16+0100\n"
+"PO-Revision-Date: 2026-10-04 16:43+0000\n"
 "Last-Translator: Marc Riera <marc@marcriera.cat>\n"
 "Language-Team: Catalan <https://translations.metabrainz.org/projects/picard/"
 "3/constants/ca/>\n"
@@ -18,26 +18,26 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 5.16.1\n"
+"X-Generator: Weblate 2026.10\n"
 "Generated-By: Babel 2.12.1\n"
 
-#: picard/const/__init__.py:148
+#: picard/const/__init__.py:192
 msgid "Stable releases only"
 msgstr "Només versions estables"
 
-#: picard/const/__init__.py:155
+#: picard/const/__init__.py:199
 msgid "Stable and Beta releases"
 msgstr "Versions estables i beta"
 
-#: picard/const/__init__.py:162
+#: picard/const/__init__.py:206
 msgid "Stable, Beta and Dev releases"
 msgstr "Versions estables, beta i de desenvolupament"
 
-#: picard/const/cover_processing.py:46
+#: picard/const/cover_processing.py:51
 msgid "Maintain aspect ratio"
 msgstr "Mantén la relació d'aspecte"
 
-#: picard/const/cover_processing.py:48
+#: picard/const/cover_processing.py:53
 msgid ""
 "<p>Scale the source image so that it fits within the target dimensions.</"
 "p><p>One of the final image dimensions may be less than the target dimension "
@@ -52,11 +52,11 @@ msgstr ""
 "redimensionada a unes dimensions objectiu de 1000x1000 donarà com a resultat "
 "una imatge final de 1000x500.</p>"
 
-#: picard/const/cover_processing.py:61
+#: picard/const/cover_processing.py:66
 msgid "Scale to width"
 msgstr "Escala a l'amplada"
 
-#: picard/const/cover_processing.py:63
+#: picard/const/cover_processing.py:68
 msgid ""
 "<p>Scale the width of the source image to the target width while keeping "
 "aspect ratio.</p><p>For example, a 2000x1000 image resized to a target width "
@@ -67,11 +67,11 @@ msgstr ""
 "a una amplada objectiu de 1000 donarà com a resultat una imatge final de "
 "1000x500.</p>"
 
-#: picard/const/cover_processing.py:73
+#: picard/const/cover_processing.py:78
 msgid "Scale to height"
 msgstr "Escala a l'alçada"
 
-#: picard/const/cover_processing.py:75
+#: picard/const/cover_processing.py:80
 msgid ""
 "<p>Scale the height of the source image to the target height while keeping "
 "aspect ratio.</p><p>For example, a 1000x2000 image resized to a target "
@@ -82,11 +82,11 @@ msgstr ""
 "a una alçada objectiu de 1000 donarà com a resultat una imatge final de "
 "500x1000.</p>"
 
-#: picard/const/cover_processing.py:85
+#: picard/const/cover_processing.py:90
 msgid "Crop to fit"
 msgstr "Retalla"
 
-#: picard/const/cover_processing.py:87
+#: picard/const/cover_processing.py:92
 msgid ""
 "<p>Scale the source image so that it completely fills the target dimensions "
 "in both directions.</p><p>If the source image and target dimensions have "
@@ -96,18 +96,29 @@ msgid ""
 "excess height would be center cropped resulting in the final image size of "
 "1000x1000.</p>"
 msgstr ""
+"<p>Escala la imatge original perquè ompli completament les dimensions "
+"objectiu en totes dues direccions.</p><p>Si la imatge original i les "
+"dimensions objectiu tenen relacions d'aspecte diferents, es desbordarà en "
+"una direcció, que quedarà retallada (centrada).</p><p>Per exemple, una "
+"imatge 500x1000 redimensionada a les dimensions objectiu de 1000x1000 primer "
+"s'escalarà a 1000x2000 i després es retallarà pel centre l'alçada en excés, "
+"de manera que la mida final de la imatge serà 1000x1000.</p>"
 
-#: picard/const/cover_processing.py:102
+#: picard/const/cover_processing.py:107
 msgid "Stretch to fit"
 msgstr "Ajusta"
 
-#: picard/const/cover_processing.py:104
+#: picard/const/cover_processing.py:109
 msgid ""
 "<p>Stretch the image to exactly fit the specified dimensions, distorting it "
 "if necessary.</p><p>For example, a 500x1000 image with target dimension of "
 "1000x1000 would be stretched horizontally resulting in the final image size "
 "of 1000x1000.</p>"
 msgstr ""
+"<p>Estira la imatge perquè encaixi exactament amb les dimensions "
+"especificades i la distorsiona si és necessari.</p><p>Per exemple, una "
+"imatge de 500x1000 amb unes dimensions objectiu de 1000x1000 s'estirarà "
+"horitzontalment i la mida final de la imatge serà 1000x1000.</p>"
 
 #: picard/const/defaults.py:157
 msgid "My script"
@@ -126,4172 +137,4174 @@ msgstr "(còpia)"
 msgid "{title} ({count})"
 msgstr "{title} ({count})"
 
-#: picard/const/languages.py:32 picard/const/locales.py:51
-#: picard/const/scripts.py:35
+#: picard/const/languages.py:29 picard/const/locales.py:48
+#: picard/const/scripts.py:33
 msgid "Arabic"
 msgstr "Àrab"
 
-#: picard/const/languages.py:35 picard/const/locales.py:150
+#: picard/const/languages.py:32 picard/const/locales.py:147
 msgid "Catalan"
 msgstr "Català"
 
-#: picard/const/languages.py:36 picard/const/locales.py:180
+#: picard/const/languages.py:33 picard/const/locales.py:177
 msgid "Czech"
 msgstr "Txec"
 
-#: picard/const/languages.py:38 picard/const/locales.py:188
+#: picard/const/languages.py:35 picard/const/locales.py:185
 msgid "Danish"
 msgstr "Danès"
 
-#: picard/const/languages.py:39 picard/const/locales.py:193
+#: picard/const/languages.py:36 picard/const/locales.py:190
 msgid "German"
 msgstr "Alemany"
 
-#: picard/const/languages.py:41 picard/const/locales.py:220
-#: picard/const/scripts.py:32
+#: picard/const/languages.py:38 picard/const/locales.py:217
+#: picard/const/scripts.py:30
 msgid "Greek"
 msgstr "Grec"
 
-#: picard/const/languages.py:42 picard/const/locales.py:224
+#: picard/const/languages.py:39 picard/const/locales.py:221
 msgid "English"
 msgstr "Anglès"
 
-#: picard/const/languages.py:43 picard/const/locales.py:232
+#: picard/const/languages.py:40 picard/const/locales.py:229
 msgid "English (Australia)"
 msgstr "Anglès (Austràlia)"
 
-#: picard/const/languages.py:44 picard/const/locales.py:240
+#: picard/const/languages.py:41 picard/const/locales.py:237
 msgid "English (Canada)"
 msgstr "Anglès (Canadà)"
 
-#: picard/const/languages.py:45 picard/const/locales.py:258
+#: picard/const/languages.py:42 picard/const/locales.py:255
 msgid "English (United Kingdom)"
 msgstr "Anglès (Regne Unit)"
 
-#: picard/const/languages.py:47 picard/const/locales.py:337
+#: picard/const/languages.py:44 picard/const/locales.py:334
 msgid "Spanish"
 msgstr "Castellà"
 
-#: picard/const/languages.py:48 picard/const/locales.py:366
+#: picard/const/languages.py:45 picard/const/locales.py:363
 msgid "Estonian"
 msgstr "Estonià"
 
-#: picard/const/languages.py:50 picard/const/locales.py:402
+#: picard/const/languages.py:47 picard/const/locales.py:399
 msgid "Finnish"
 msgstr "Finès"
 
-#: picard/const/languages.py:52 picard/const/locales.py:409
+#: picard/const/languages.py:49 picard/const/locales.py:406
 msgid "French"
 msgstr "Francès"
 
-#: picard/const/languages.py:53 picard/const/locales.py:415
+#: picard/const/languages.py:50 picard/const/locales.py:412
 msgid "French (Canada)"
 msgstr "Francès (Canadà)"
 
-#: picard/const/languages.py:55 picard/const/locales.py:472
+#: picard/const/languages.py:52 picard/const/locales.py:469
 msgid "Galician"
 msgstr "Gallec"
 
-#: picard/const/languages.py:56 picard/const/locales.py:500
-#: picard/const/scripts.py:36
+#: picard/const/languages.py:53 picard/const/locales.py:497
+#: picard/const/scripts.py:34
 msgid "Hebrew"
 msgstr "Hebreu"
 
-#: picard/const/languages.py:58 picard/const/locales.py:514
+#: picard/const/languages.py:55 picard/const/locales.py:511
 msgid "Hungarian"
 msgstr "Hongarès"
 
-#: picard/const/languages.py:60 picard/const/locales.py:529
+#: picard/const/languages.py:57 picard/const/locales.py:526
 msgid "Icelandic"
 msgstr "Islandès"
 
-#: picard/const/languages.py:61 picard/const/locales.py:531
+#: picard/const/languages.py:58 picard/const/locales.py:528
 msgid "Italian"
 msgstr "Italià"
 
-#: picard/const/languages.py:62 picard/const/locales.py:540
+#: picard/const/languages.py:59 picard/const/locales.py:537
 msgid "Japanese"
 msgstr "Japonès"
 
-#: picard/const/languages.py:64 picard/const/locales.py:588
+#: picard/const/languages.py:61 picard/const/locales.py:585
 msgid "Korean"
 msgstr "Coreà"
 
-#: picard/const/languages.py:65 picard/const/locales.py:637
+#: picard/const/languages.py:62 picard/const/locales.py:634
 msgid "Lithuanian"
 msgstr "Lituà"
 
-#: picard/const/languages.py:66 picard/const/locales.py:692
+#: picard/const/languages.py:63 picard/const/locales.py:689
 msgid "Malay (Malaysia)"
-msgstr ""
+msgstr "Malai (Malàisia)"
 
-#: picard/const/languages.py:67 picard/const/locales.py:708
+#: picard/const/languages.py:64 picard/const/locales.py:705
 msgid "Norwegian Bokmål"
-msgstr ""
+msgstr "Noruec bokmål"
 
-#: picard/const/languages.py:69 picard/const/locales.py:719
+#: picard/const/languages.py:66 picard/const/locales.py:716
 msgid "Dutch"
 msgstr "Neerlandès"
 
-#: picard/const/languages.py:70 picard/const/locales.py:748
+#: picard/const/languages.py:67 picard/const/locales.py:745
 msgid "Occitan"
 msgstr "Occità"
 
-#: picard/const/languages.py:71 picard/const/locales.py:775
+#: picard/const/languages.py:68 picard/const/locales.py:772
 msgid "Polish"
 msgstr "Polonès"
 
-#: picard/const/languages.py:72 picard/const/locales.py:782
+#: picard/const/languages.py:69 picard/const/locales.py:779
 msgid "Portuguese"
 msgstr "Portuguès"
 
-#: picard/const/languages.py:73 picard/const/locales.py:784
+#: picard/const/languages.py:70 picard/const/locales.py:781
 msgid "Portuguese (Brazil)"
 msgstr "Portuguès (Brasil)"
 
-#: picard/const/languages.py:74 picard/const/locales.py:813
+#: picard/const/languages.py:71 picard/const/locales.py:810
 msgid "Romanian"
 msgstr "Romanès"
 
-#: picard/const/languages.py:75 picard/const/locales.py:818
+#: picard/const/languages.py:72 picard/const/locales.py:815
 msgid "Russian"
 msgstr "Rus"
 
-#: picard/const/languages.py:77 picard/const/locales.py:876
+#: picard/const/languages.py:74 picard/const/locales.py:873
 msgid "Slovak"
 msgstr "Eslovac"
 
-#: picard/const/languages.py:78 picard/const/locales.py:878
+#: picard/const/languages.py:75 picard/const/locales.py:875
 msgid "Slovenian"
 msgstr "Eslovè"
 
-#: picard/const/languages.py:79 picard/const/locales.py:897
+#: picard/const/languages.py:76 picard/const/locales.py:894
 msgid "Albanian"
 msgstr "Albanès"
 
-#: picard/const/languages.py:81 picard/const/locales.py:923
+#: picard/const/languages.py:78 picard/const/locales.py:920
 msgid "Swedish"
 msgstr "Suec"
 
-#: picard/const/languages.py:83 picard/const/locales.py:969
+#: picard/const/languages.py:80 picard/const/locales.py:966
 msgid "Turkish"
 msgstr "Turc"
 
-#: picard/const/languages.py:84 picard/const/locales.py:986
+#: picard/const/languages.py:81 picard/const/locales.py:983
 msgid "Ukrainian"
 msgstr "Ucraïnès"
 
-#: picard/const/languages.py:85
+#: picard/const/languages.py:82
 msgid "Chinese (China)"
 msgstr "Xinès (Xina)"
 
-#: picard/const/languages.py:86
+#: picard/const/languages.py:83
 msgid "Chinese (Taiwan)"
 msgstr "Xinès (Taiwan)"
 
-#: picard/const/locales.py:30
+#: picard/const/locales.py:27
 msgid "Afar"
 msgstr "Àfar"
 
-#: picard/const/locales.py:31
+#: picard/const/locales.py:28
 msgid "Afar (Djibouti)"
-msgstr ""
+msgstr "Àfar (Djibouti)"
+
+#: picard/const/locales.py:29
+msgid "Afar (Eritrea)"
+msgstr "Àfar (Eritrea)"
+
+#: picard/const/locales.py:30
+msgid "Afar (Eritrea) (Saho)"
+msgstr "Àfar (Eritrea, saho)"
+
+#: picard/const/locales.py:31
+msgid "Afar (Ethiopia)"
+msgstr "Àfar (Etiòpia)"
 
 #: picard/const/locales.py:32
-msgid "Afar (Eritrea)"
-msgstr ""
-
-#: picard/const/locales.py:33
-msgid "Afar (Eritrea) (Saho)"
-msgstr ""
-
-#: picard/const/locales.py:34
-msgid "Afar (Ethiopia)"
-msgstr ""
-
-#: picard/const/locales.py:35
 msgid "Abkhazian"
 msgstr "Abkhaz"
 
-#: picard/const/locales.py:36
+#: picard/const/locales.py:33
 msgid "Abkhazian (Georgia)"
-msgstr ""
+msgstr "Abkhaz (Geòrgia)"
 
-#: picard/const/locales.py:37
+#: picard/const/locales.py:34
 msgid "Afrikaans"
 msgstr "Afrikaans"
 
-#: picard/const/locales.py:38
+#: picard/const/locales.py:35
 msgid "Afrikaans (Namibia)"
-msgstr ""
+msgstr "Afrikaans (Namíbia)"
+
+#: picard/const/locales.py:36
+msgid "Afrikaans (South Africa)"
+msgstr "Afrikaans (Sud-àfrica)"
+
+#: picard/const/locales.py:37
+msgid "Aghem"
+msgstr "Aghem"
+
+#: picard/const/locales.py:38
+msgid "Aghem (Cameroon)"
+msgstr "Aghem (Camerun)"
 
 #: picard/const/locales.py:39
-msgid "Afrikaans (South Africa)"
-msgstr ""
-
-#: picard/const/locales.py:40
-msgid "Aghem"
-msgstr ""
-
-#: picard/const/locales.py:41
-msgid "Aghem (Cameroon)"
-msgstr ""
-
-#: picard/const/locales.py:42
 msgid "Akan"
 msgstr "Àkan"
 
-#: picard/const/locales.py:43
+#: picard/const/locales.py:40
 msgid "Akan (Ghana)"
-msgstr ""
+msgstr "Àkan (Ghana)"
 
-#: picard/const/locales.py:44
+#: picard/const/locales.py:41
 msgid "Amharic"
 msgstr "Amhàric"
 
-#: picard/const/locales.py:45
+#: picard/const/locales.py:42
 msgid "Amharic (Ethiopia)"
-msgstr ""
+msgstr "Amhàric (Etiòpia)"
 
-#: picard/const/locales.py:46
+#: picard/const/locales.py:43
 msgid "Aragonese"
 msgstr "Aragonès"
 
-#: picard/const/locales.py:47
+#: picard/const/locales.py:44
 msgid "Aragonese (Spain)"
-msgstr ""
+msgstr "Aragonès (Espanya)"
 
-#: picard/const/locales.py:48
+#: picard/const/locales.py:45
 msgid "Obolo"
-msgstr ""
+msgstr "Obolo"
 
-#: picard/const/locales.py:49
+#: picard/const/locales.py:46
 msgid "Obolo (Nigeria)"
-msgstr ""
+msgstr "Obolo (Nigèria)"
 
-#: picard/const/locales.py:50
+#: picard/const/locales.py:47
 msgid "Syria"
 msgstr "Sirià"
 
-#: picard/const/locales.py:52
+#: picard/const/locales.py:49
 msgid "Arabic (world)"
-msgstr ""
+msgstr "Àrab (món)"
+
+#: picard/const/locales.py:50
+msgid "Arabic (United Arab Emirates)"
+msgstr "Àrab (Emirats Àrabs Units)"
+
+#: picard/const/locales.py:51
+msgid "Arabic (Bahrain)"
+msgstr "Àrab (Bahrain)"
+
+#: picard/const/locales.py:52
+msgid "Arabic (Djibouti)"
+msgstr "Àrab (Djibouti)"
 
 #: picard/const/locales.py:53
-msgid "Arabic (United Arab Emirates)"
-msgstr ""
+msgid "Arabic (Algeria)"
+msgstr "Àrab (Algèria)"
 
 #: picard/const/locales.py:54
-msgid "Arabic (Bahrain)"
-msgstr ""
+msgid "Arabic (Egypt)"
+msgstr "Àrab (Egipte)"
 
 #: picard/const/locales.py:55
-msgid "Arabic (Djibouti)"
-msgstr ""
+msgid "Arabic (Western Sahara)"
+msgstr "Àrab (Sàhara Occidental)"
 
 #: picard/const/locales.py:56
-msgid "Arabic (Algeria)"
-msgstr ""
+msgid "Arabic (Eritrea)"
+msgstr "Àrab (Eritrea)"
 
 #: picard/const/locales.py:57
-msgid "Arabic (Egypt)"
-msgstr ""
+msgid "Arabic (Israel)"
+msgstr "Àrab (Israel)"
 
 #: picard/const/locales.py:58
-msgid "Arabic (Western Sahara)"
-msgstr ""
+msgid "Arabic (Iraq)"
+msgstr "Àrab (Iraq)"
 
 #: picard/const/locales.py:59
-msgid "Arabic (Eritrea)"
-msgstr ""
+msgid "Arabic (Jordan)"
+msgstr "Àrab (Jordània)"
 
 #: picard/const/locales.py:60
-msgid "Arabic (Israel)"
-msgstr ""
+msgid "Arabic (Comoros)"
+msgstr "Àrab (Comores)"
 
 #: picard/const/locales.py:61
-msgid "Arabic (Iraq)"
-msgstr ""
+msgid "Arabic (Kuwait)"
+msgstr "Àrab (Kuwait)"
 
 #: picard/const/locales.py:62
-msgid "Arabic (Jordan)"
-msgstr ""
+msgid "Arabic (Lebanon)"
+msgstr "Àrab (Líban)"
 
 #: picard/const/locales.py:63
-msgid "Arabic (Comoros)"
-msgstr ""
+msgid "Arabic (Libya)"
+msgstr "Àrab (Líbia)"
 
 #: picard/const/locales.py:64
-msgid "Arabic (Kuwait)"
-msgstr ""
+msgid "Arabic (Morocco)"
+msgstr "Àrab (Marroc)"
 
 #: picard/const/locales.py:65
-msgid "Arabic (Lebanon)"
-msgstr ""
+msgid "Arabic (Mauritania)"
+msgstr "Àrab (Mauritània)"
 
 #: picard/const/locales.py:66
-msgid "Arabic (Libya)"
-msgstr ""
+msgid "Arabic (Oman)"
+msgstr "Àrab (Oman)"
 
 #: picard/const/locales.py:67
-msgid "Arabic (Morocco)"
-msgstr ""
+msgid "Arabic (Palestinian Territories)"
+msgstr "Àrab (Territoris palestins)"
 
 #: picard/const/locales.py:68
-msgid "Arabic (Mauritania)"
-msgstr ""
+msgid "Arabic (Qatar)"
+msgstr "Àrab (Qatar)"
 
 #: picard/const/locales.py:69
-msgid "Arabic (Oman)"
-msgstr ""
+msgid "Arabic (Saudi Arabia)"
+msgstr "Àrab (Aràbia Saudí)"
 
 #: picard/const/locales.py:70
-msgid "Arabic (Palestinian Territories)"
-msgstr ""
+msgid "Arabic (Sudan)"
+msgstr "Àrab (Sudan)"
 
 #: picard/const/locales.py:71
-msgid "Arabic (Qatar)"
-msgstr ""
+msgid "Arabic (Somalia)"
+msgstr "Àrab (Somàlia)"
 
 #: picard/const/locales.py:72
-msgid "Arabic (Saudi Arabia)"
-msgstr ""
+msgid "Arabic (South Sudan)"
+msgstr "Àrab (Sudan del Sud)"
 
 #: picard/const/locales.py:73
-msgid "Arabic (Sudan)"
-msgstr ""
+msgid "Arabic (Syria)"
+msgstr "Àrab (Síria)"
 
 #: picard/const/locales.py:74
-msgid "Arabic (Somalia)"
-msgstr ""
+msgid "Arabic (Chad)"
+msgstr "Àrab (Txad)"
 
 #: picard/const/locales.py:75
-msgid "Arabic (South Sudan)"
-msgstr ""
+msgid "Arabic (Tunisia)"
+msgstr "Àrab (Tunísia)"
 
 #: picard/const/locales.py:76
-msgid "Arabic (Syria)"
-msgstr ""
+msgid "Arabic (Yemen)"
+msgstr "Àrab (Iemen)"
 
 #: picard/const/locales.py:77
-msgid "Arabic (Chad)"
-msgstr ""
+msgid "Mapuche"
+msgstr "Mapudungu"
 
 #: picard/const/locales.py:78
-msgid "Arabic (Tunisia)"
-msgstr ""
+msgid "Mapuche (Chile)"
+msgstr "Mapudungu (Xile)"
 
 #: picard/const/locales.py:79
-msgid "Arabic (Yemen)"
-msgstr ""
-
-#: picard/const/locales.py:80
-msgid "Mapuche"
-msgstr ""
-
-#: picard/const/locales.py:81
-msgid "Mapuche (Chile)"
-msgstr ""
-
-#: picard/const/locales.py:82
 msgid "Assamese"
 msgstr "Assamès"
 
-#: picard/const/locales.py:83
+#: picard/const/locales.py:80
 msgid "Assamese (India)"
-msgstr ""
+msgstr "Assamès (Índia)"
 
-#: picard/const/locales.py:84
+#: picard/const/locales.py:81
 msgid "Asu"
-msgstr ""
+msgstr "Pare"
 
-#: picard/const/locales.py:85
+#: picard/const/locales.py:82
 msgid "Asu (Tanzania)"
-msgstr ""
+msgstr "Pare (Tanzània)"
 
-#: picard/const/locales.py:86
+#: picard/const/locales.py:83
 msgid "Asturian"
 msgstr "Asturlleonès"
 
-#: picard/const/locales.py:87
+#: picard/const/locales.py:84
 msgid "Asturian (Spain)"
-msgstr ""
+msgstr "Asturià (Espanya)"
 
-#: picard/const/locales.py:88
+#: picard/const/locales.py:85
 msgid "Azerbaijani"
 msgstr "Àzeri"
 
-#: picard/const/locales.py:89
+#: picard/const/locales.py:86
 msgid "Azerbaijani (Arabic)"
-msgstr ""
+msgstr "Àzeri (àrab)"
+
+#: picard/const/locales.py:87
+msgid "Azerbaijani (Arabic) (Iraq)"
+msgstr "Àzeri (àrab, Iraq)"
+
+#: picard/const/locales.py:88
+msgid "Azerbaijani (Arabic) (Iran)"
+msgstr "Àzeri (àrab, Iran)"
+
+#: picard/const/locales.py:89
+msgid "Azerbaijani (Arabic) (Türkiye)"
+msgstr "Àzeri (àrab, Turquia)"
 
 #: picard/const/locales.py:90
-msgid "Azerbaijani (Arabic) (Iraq)"
-msgstr ""
+msgid "Azerbaijani (Cyrillic)"
+msgstr "Àzeri (ciríl·lic)"
 
 #: picard/const/locales.py:91
-msgid "Azerbaijani (Arabic) (Iran)"
-msgstr ""
+msgid "Azerbaijani (Cyrillic) (Azerbaijan)"
+msgstr "Àzeri (ciríl·lic, Azerbaidjan)"
 
 #: picard/const/locales.py:92
-msgid "Azerbaijani (Arabic) (Türkiye)"
-msgstr ""
+msgid "Azerbaijani (Latin)"
+msgstr "Àzeri (llatí)"
 
 #: picard/const/locales.py:93
-msgid "Azerbaijani (Cyrillic)"
-msgstr ""
+msgid "Azerbaijani (Latin) (Azerbaijan)"
+msgstr "Àzeri (llatí, Azerbaidjan)"
 
 #: picard/const/locales.py:94
-msgid "Azerbaijani (Cyrillic) (Azerbaijan)"
-msgstr ""
-
-#: picard/const/locales.py:95
-msgid "Azerbaijani (Latin)"
-msgstr ""
-
-#: picard/const/locales.py:96
-msgid "Azerbaijani (Latin) (Azerbaijan)"
-msgstr ""
-
-#: picard/const/locales.py:97
 msgid "Bashkir"
 msgstr "Baixkir"
 
-#: picard/const/locales.py:98
+#: picard/const/locales.py:95
 msgid "Bashkir (Russia)"
-msgstr ""
+msgstr "Baixkir (Rússia)"
 
-#: picard/const/locales.py:99
+#: picard/const/locales.py:96
 msgid "Baluchi"
 msgstr "Balutxi"
 
-#: picard/const/locales.py:100
+#: picard/const/locales.py:97
 msgid "Baluchi (Arabic)"
-msgstr ""
+msgstr "Balutxi (àrab)"
+
+#: picard/const/locales.py:98
+msgid "Baluchi (Arabic) (Pakistan)"
+msgstr "Balutxi (àrab, Pakistan)"
+
+#: picard/const/locales.py:99
+msgid "Baluchi (Latin)"
+msgstr "Balutxi (llatí)"
+
+#: picard/const/locales.py:100
+msgid "Baluchi (Latin) (Pakistan)"
+msgstr "Balutxi (llatí, Pakistan)"
 
 #: picard/const/locales.py:101
-msgid "Baluchi (Arabic) (Pakistan)"
-msgstr ""
+msgid "Basaa"
+msgstr "Basa"
 
 #: picard/const/locales.py:102
-msgid "Baluchi (Latin)"
-msgstr ""
+msgid "Basaa (Cameroon)"
+msgstr "Basa (Camerun)"
 
 #: picard/const/locales.py:103
-msgid "Baluchi (Latin) (Pakistan)"
-msgstr ""
-
-#: picard/const/locales.py:104
-msgid "Basaa"
-msgstr ""
-
-#: picard/const/locales.py:105
-msgid "Basaa (Cameroon)"
-msgstr ""
-
-#: picard/const/locales.py:106
 msgid "Belarusian"
 msgstr "Belarús"
 
-#: picard/const/locales.py:107
+#: picard/const/locales.py:104
 msgid "Belarusian (Belarus)"
-msgstr ""
+msgstr "Belarús (Belarús)"
 
-#: picard/const/locales.py:108
+#: picard/const/locales.py:105
 msgid "Belarusian (Taraskievica orthography)"
-msgstr ""
+msgstr "Belarús (taraškievica)"
 
-#: picard/const/locales.py:109
+#: picard/const/locales.py:106
 msgid "Bemba"
 msgstr "Bemba"
 
-#: picard/const/locales.py:110
+#: picard/const/locales.py:107
 msgid "Bemba (Zambia)"
-msgstr ""
+msgstr "Bemba (Zàmbia)"
 
-#: picard/const/locales.py:111
+#: picard/const/locales.py:108
 msgid "Bena"
-msgstr ""
+msgstr "Bena"
 
-#: picard/const/locales.py:112
+#: picard/const/locales.py:109
 msgid "Bena (Tanzania)"
-msgstr ""
+msgstr "Bena (Tanzània)"
 
-#: picard/const/locales.py:113
+#: picard/const/locales.py:110
 msgid "Bulgarian"
 msgstr "Búlgar"
 
-#: picard/const/locales.py:114
+#: picard/const/locales.py:111
 msgid "Bulgarian (Bulgaria)"
-msgstr ""
+msgstr "Búlgar (Bulgària)"
+
+#: picard/const/locales.py:112
+msgid "Haryanvi"
+msgstr "Haryanvi"
+
+#: picard/const/locales.py:113
+msgid "Haryanvi (India)"
+msgstr "Haryanvi (Índia)"
+
+#: picard/const/locales.py:114
+msgid "Western Balochi"
+msgstr "Balutxi occidental"
 
 #: picard/const/locales.py:115
-msgid "Haryanvi"
-msgstr ""
+msgid "Western Balochi (United Arab Emirates)"
+msgstr "Balutxi occidental (Emirats Àrabs Units)"
 
 #: picard/const/locales.py:116
-msgid "Haryanvi (India)"
-msgstr ""
+msgid "Western Balochi (Afghanistan)"
+msgstr "Balutxi occidental (Afganistan)"
 
 #: picard/const/locales.py:117
-msgid "Western Balochi"
-msgstr ""
+msgid "Western Balochi (Iran)"
+msgstr "Balutxi occidental (Iran)"
 
 #: picard/const/locales.py:118
-msgid "Western Balochi (United Arab Emirates)"
-msgstr ""
+msgid "Western Balochi (Oman)"
+msgstr "Balutxi occidental (Oman)"
 
 #: picard/const/locales.py:119
-msgid "Western Balochi (Afghanistan)"
-msgstr ""
+msgid "Western Balochi (Pakistan)"
+msgstr "Balutxi occidental (Pakistan)"
 
 #: picard/const/locales.py:120
-msgid "Western Balochi (Iran)"
-msgstr ""
-
-#: picard/const/locales.py:121
-msgid "Western Balochi (Oman)"
-msgstr ""
-
-#: picard/const/locales.py:122
-msgid "Western Balochi (Pakistan)"
-msgstr ""
-
-#: picard/const/locales.py:123
 msgid "Bhojpuri"
 msgstr "Bhojpuri"
 
-#: picard/const/locales.py:124
+#: picard/const/locales.py:121
 msgid "Bhojpuri (India)"
-msgstr ""
+msgstr "Bhojpuri (Índia)"
 
-#: picard/const/locales.py:125
+#: picard/const/locales.py:122
 msgid "Tai Dam"
-msgstr ""
+msgstr "Tai dam"
 
-#: picard/const/locales.py:126
+#: picard/const/locales.py:123
 msgid "Tai Dam (Vietnam)"
-msgstr ""
+msgstr "Tai dam (Vietnam)"
 
-#: picard/const/locales.py:127
+#: picard/const/locales.py:124
 msgid "Bambara"
 msgstr "Bambara"
 
-#: picard/const/locales.py:128
+#: picard/const/locales.py:125
 msgid "Bambara (Mali)"
-msgstr ""
+msgstr "Bambara (Mali)"
+
+#: picard/const/locales.py:126
+msgid "Bambara (N’Ko)"
+msgstr "Bambara (n'Ko)"
+
+#: picard/const/locales.py:127
+msgid "Bambara (N’Ko) (Mali)"
+msgstr "Bambara (n'Ko, Mali)"
+
+#: picard/const/locales.py:128
+msgid "Bangla"
+msgstr "Bengalí"
 
 #: picard/const/locales.py:129
-msgid "Bambara (N’Ko)"
-msgstr ""
+msgid "Bangla (Bangladesh)"
+msgstr "Bengalí (Bangladesh)"
 
 #: picard/const/locales.py:130
-msgid "Bambara (N’Ko) (Mali)"
-msgstr ""
+msgid "Bangla (India)"
+msgstr "Bengalí (Índia)"
 
 #: picard/const/locales.py:131
-msgid "Bangla"
-msgstr ""
-
-#: picard/const/locales.py:132
-msgid "Bangla (Bangladesh)"
-msgstr ""
-
-#: picard/const/locales.py:133
-msgid "Bangla (India)"
-msgstr ""
-
-#: picard/const/locales.py:134
 msgid "Tibetan"
 msgstr "Tibetà"
 
-#: picard/const/locales.py:135
+#: picard/const/locales.py:132
 msgid "Tibetan (China)"
-msgstr ""
+msgstr "Tibetà (Xina)"
 
-#: picard/const/locales.py:136
+#: picard/const/locales.py:133
 msgid "Tibetan (India)"
-msgstr ""
+msgstr "Tibetà (Índia)"
 
-#: picard/const/locales.py:137
+#: picard/const/locales.py:134
 msgid "Breton"
 msgstr "Bretó"
 
-#: picard/const/locales.py:138
+#: picard/const/locales.py:135
 msgid "Breton (France)"
-msgstr ""
+msgstr "Bretó (França)"
 
-#: picard/const/locales.py:139
+#: picard/const/locales.py:136
 msgid "Bodo"
-msgstr ""
+msgstr "Bodo"
 
-#: picard/const/locales.py:140
+#: picard/const/locales.py:137
 msgid "Bodo (India)"
 msgstr "Bodo (Índia)"
 
-#: picard/const/locales.py:141
+#: picard/const/locales.py:138
 msgid "Bosnian"
 msgstr "Bosnià"
 
-#: picard/const/locales.py:142
+#: picard/const/locales.py:139
 msgid "Bosnian (Cyrillic)"
-msgstr ""
+msgstr "Bosnià (ciríl·lic)"
+
+#: picard/const/locales.py:140
+msgid "Bosnian (Cyrillic) (Bosnia & Herzegovina)"
+msgstr "Bosnià (ciríl·lic, Bòsnia i Hercegovina)"
+
+#: picard/const/locales.py:141
+msgid "Bosnian (Latin)"
+msgstr "Bosnià (llatí)"
+
+#: picard/const/locales.py:142
+msgid "Bosnian (Latin) (Bosnia & Herzegovina)"
+msgstr "Bosnià (llatí, Bòsnia i Hercegovina)"
 
 #: picard/const/locales.py:143
-msgid "Bosnian (Cyrillic) (Bosnia & Herzegovina)"
-msgstr ""
+msgid "Akoose"
+msgstr "Akoose"
 
 #: picard/const/locales.py:144
-msgid "Bosnian (Latin)"
-msgstr ""
+msgid "Akoose (Cameroon)"
+msgstr "Akoose (Camerun)"
 
 #: picard/const/locales.py:145
-msgid "Bosnian (Latin) (Bosnia & Herzegovina)"
-msgstr ""
-
-#: picard/const/locales.py:146
-msgid "Akoose"
-msgstr ""
-
-#: picard/const/locales.py:147
-msgid "Akoose (Cameroon)"
-msgstr ""
-
-#: picard/const/locales.py:148
 msgid "Blin"
 msgstr "Bilin"
 
-#: picard/const/locales.py:149
+#: picard/const/locales.py:146
 msgid "Blin (Eritrea)"
-msgstr ""
+msgstr "Bilin (Eritrea)"
 
-#: picard/const/locales.py:151
+#: picard/const/locales.py:148
 msgid "Catalan (Andorra)"
 msgstr "Català (Andorra)"
 
-#: picard/const/locales.py:152
+#: picard/const/locales.py:149
 msgid "Catalan (Spain)"
 msgstr "Català (Espanya)"
 
-#: picard/const/locales.py:153
+#: picard/const/locales.py:150
 msgid "Catalan (Spain Valencian)"
 msgstr "Valencià (Espanya)"
 
-#: picard/const/locales.py:154
+#: picard/const/locales.py:151
 msgid "Catalan (France)"
 msgstr "Català (França)"
 
-#: picard/const/locales.py:155
+#: picard/const/locales.py:152
 msgid "Catalan (Italy)"
 msgstr "Català (Itàlia)"
 
-#: picard/const/locales.py:156
+#: picard/const/locales.py:153
 msgid "Caddo"
 msgstr "Caddo"
 
-#: picard/const/locales.py:157
+#: picard/const/locales.py:154
 msgid "Caddo (United States)"
-msgstr ""
+msgstr "Caddo (Estats Units)"
 
-#: picard/const/locales.py:158
+#: picard/const/locales.py:155
 msgid "Atsam"
-msgstr ""
+msgstr "Atsam"
 
-#: picard/const/locales.py:159
+#: picard/const/locales.py:156
 msgid "Atsam (Nigeria)"
-msgstr ""
+msgstr "Atsam (Nigèria)"
 
-#: picard/const/locales.py:160
+#: picard/const/locales.py:157
 msgid "Chakma"
 msgstr "Chakma"
 
-#: picard/const/locales.py:161
+#: picard/const/locales.py:158
 msgid "Chakma (Bangladesh)"
-msgstr ""
+msgstr "Chakma (Bangladesh)"
 
-#: picard/const/locales.py:162
+#: picard/const/locales.py:159
 msgid "Chakma (India)"
-msgstr ""
+msgstr "Chakma (Índia)"
 
-#: picard/const/locales.py:163
+#: picard/const/locales.py:160
 msgid "Chechen"
 msgstr "Txetxè"
 
-#: picard/const/locales.py:164
+#: picard/const/locales.py:161
 msgid "Chechen (Russia)"
-msgstr ""
+msgstr "Txetxè (Rússia)"
 
-#: picard/const/locales.py:165
+#: picard/const/locales.py:162
 msgid "Cebuano"
 msgstr "Cebuà"
 
-#: picard/const/locales.py:166
+#: picard/const/locales.py:163
 msgid "Cebuano (Philippines)"
-msgstr ""
+msgstr "Cebuà (Filipines)"
 
-#: picard/const/locales.py:167
+#: picard/const/locales.py:164
 msgid "Chiga"
-msgstr ""
+msgstr "Chiga"
 
-#: picard/const/locales.py:168
+#: picard/const/locales.py:165
 msgid "Chiga (Uganda)"
-msgstr ""
+msgstr "Chiga (Uganda)"
 
-#: picard/const/locales.py:169
+#: picard/const/locales.py:166
 msgid "Choctaw"
 msgstr "Choctaw"
 
-#: picard/const/locales.py:170
+#: picard/const/locales.py:167
 msgid "Choctaw (United States)"
-msgstr ""
+msgstr "Choctaw (Estats Units)"
 
-#: picard/const/locales.py:171
+#: picard/const/locales.py:168
 msgid "Cherokee"
 msgstr "Cherokee"
 
-#: picard/const/locales.py:172
+#: picard/const/locales.py:169
 msgid "Cherokee (United States)"
-msgstr ""
+msgstr "Cherokee (Estats Units)"
+
+#: picard/const/locales.py:170
+msgid "Chickasaw"
+msgstr "Chickasaw"
+
+#: picard/const/locales.py:171
+msgid "Chickasaw (United States)"
+msgstr "Chickasaw (Estats Units)"
+
+#: picard/const/locales.py:172
+msgid "Central Kurdish"
+msgstr "Kurd central"
 
 #: picard/const/locales.py:173
-msgid "Chickasaw"
-msgstr ""
+msgid "Central Kurdish (Iraq)"
+msgstr "Kurd central (Iraq)"
 
 #: picard/const/locales.py:174
-msgid "Chickasaw (United States)"
-msgstr ""
+msgid "Central Kurdish (Iran)"
+msgstr "Kurd central (Iran)"
 
 #: picard/const/locales.py:175
-msgid "Central Kurdish"
-msgstr ""
-
-#: picard/const/locales.py:176
-msgid "Central Kurdish (Iraq)"
-msgstr ""
-
-#: picard/const/locales.py:177
-msgid "Central Kurdish (Iran)"
-msgstr ""
-
-#: picard/const/locales.py:178
 msgid "Corsican"
 msgstr "Cors"
 
-#: picard/const/locales.py:179
+#: picard/const/locales.py:176
 msgid "Corsican (France)"
-msgstr ""
+msgstr "Cors (França)"
 
-#: picard/const/locales.py:181
+#: picard/const/locales.py:178
 msgid "Czech (Czechia)"
-msgstr ""
+msgstr "Txec (Txèquia)"
 
-#: picard/const/locales.py:182
+#: picard/const/locales.py:179
 msgid "Church Slavic"
 msgstr "Eslau eclesiàstic"
 
-#: picard/const/locales.py:183
+#: picard/const/locales.py:180
 msgid "Church Slavic (Russia)"
-msgstr ""
+msgstr "Eslau eclesiàstic (Rússia)"
 
-#: picard/const/locales.py:184
+#: picard/const/locales.py:181
 msgid "Chuvash"
 msgstr "Txuvaix"
 
-#: picard/const/locales.py:185
+#: picard/const/locales.py:182
 msgid "Chuvash (Russia)"
-msgstr ""
+msgstr "Txuvaix (Rússia)"
+
+#: picard/const/locales.py:183
+msgid "Welsh"
+msgstr "Gal·lès"
+
+#: picard/const/locales.py:184
+msgid "Welsh (United Kingdom)"
+msgstr "Gal·lès (Regne Unit)"
 
 #: picard/const/locales.py:186
-msgid "Welsh"
-msgstr ""
+msgid "Danish (Denmark)"
+msgstr "Danès (Dinamarca)"
 
 #: picard/const/locales.py:187
-msgid "Welsh (United Kingdom)"
-msgstr ""
+msgid "Danish (Greenland)"
+msgstr "Danès (Groenlàndia)"
+
+#: picard/const/locales.py:188
+msgid "Taita"
+msgstr "Taita"
 
 #: picard/const/locales.py:189
-msgid "Danish (Denmark)"
-msgstr ""
-
-#: picard/const/locales.py:190
-msgid "Danish (Greenland)"
-msgstr ""
+msgid "Taita (Kenya)"
+msgstr "Taita (Kenya)"
 
 #: picard/const/locales.py:191
-msgid "Taita"
-msgstr ""
+msgid "German (Austria)"
+msgstr "Alemany (Àustria)"
 
 #: picard/const/locales.py:192
-msgid "Taita (Kenya)"
-msgstr ""
+msgid "German (Belgium)"
+msgstr "Alemany (Bèlgica)"
+
+#: picard/const/locales.py:193
+msgid "German (Switzerland)"
+msgstr "Alemany (Suïssa)"
 
 #: picard/const/locales.py:194
-msgid "German (Austria)"
-msgstr ""
+msgid "German (Germany)"
+msgstr "Alemany (Alemanya)"
 
 #: picard/const/locales.py:195
-msgid "German (Belgium)"
-msgstr ""
+msgid "German (Italy)"
+msgstr "Alemany (Itàlia)"
 
 #: picard/const/locales.py:196
-msgid "German (Switzerland)"
-msgstr ""
+msgid "German (Liechtenstein)"
+msgstr "Alemany (Liechtenstein)"
 
 #: picard/const/locales.py:197
-msgid "German (Germany)"
-msgstr ""
+msgid "German (Luxembourg)"
+msgstr "Alemany (Luxemburg)"
 
 #: picard/const/locales.py:198
-msgid "German (Italy)"
-msgstr ""
+msgid "Zarma"
+msgstr "Zarma"
 
 #: picard/const/locales.py:199
-msgid "German (Liechtenstein)"
-msgstr ""
+msgid "Zarma (Niger)"
+msgstr "Zarma (Níger)"
 
 #: picard/const/locales.py:200
-msgid "German (Luxembourg)"
-msgstr ""
-
-#: picard/const/locales.py:201
-msgid "Zarma"
-msgstr ""
-
-#: picard/const/locales.py:202
-msgid "Zarma (Niger)"
-msgstr ""
-
-#: picard/const/locales.py:203
 msgid "Dogri"
 msgstr "Dogri"
 
-#: picard/const/locales.py:204
+#: picard/const/locales.py:201
 msgid "Dogri (India)"
-msgstr ""
+msgstr "Dogri (Índia)"
+
+#: picard/const/locales.py:202
+msgid "Lower Sorbian"
+msgstr "Baix sòrab"
+
+#: picard/const/locales.py:203
+msgid "Lower Sorbian (Germany)"
+msgstr "Baix sòrab (Alemanya)"
+
+#: picard/const/locales.py:204
+msgid "Duala"
+msgstr "Douala"
 
 #: picard/const/locales.py:205
-msgid "Lower Sorbian"
-msgstr ""
+msgid "Duala (Cameroon)"
+msgstr "Douala (Camerun)"
 
 #: picard/const/locales.py:206
-msgid "Lower Sorbian (Germany)"
-msgstr ""
-
-#: picard/const/locales.py:207
-msgid "Duala"
-msgstr ""
-
-#: picard/const/locales.py:208
-msgid "Duala (Cameroon)"
-msgstr ""
-
-#: picard/const/locales.py:209
 msgid "Divehi"
 msgstr "Divehi"
 
-#: picard/const/locales.py:210
+#: picard/const/locales.py:207
 msgid "Divehi (Maldives)"
-msgstr ""
+msgstr "Divehi (Maldives)"
+
+#: picard/const/locales.py:208
+msgid "Jola-Fonyi"
+msgstr "Diola"
+
+#: picard/const/locales.py:209
+msgid "Jola-Fonyi (Senegal)"
+msgstr "Diola (Senegal)"
+
+#: picard/const/locales.py:210
+msgid "Dzongkha"
+msgstr "Dzongka"
 
 #: picard/const/locales.py:211
-msgid "Jola-Fonyi"
-msgstr ""
+msgid "Dzongkha (Bhutan)"
+msgstr "Dzongka (Bhutan)"
 
 #: picard/const/locales.py:212
-msgid "Jola-Fonyi (Senegal)"
-msgstr ""
+msgid "Embu"
+msgstr "Embu"
 
 #: picard/const/locales.py:213
-msgid "Dzongkha"
-msgstr ""
+msgid "Embu (Kenya)"
+msgstr "Embu (Kenya)"
 
 #: picard/const/locales.py:214
-msgid "Dzongkha (Bhutan)"
-msgstr ""
+msgid "Ewe"
+msgstr "Ewe"
 
 #: picard/const/locales.py:215
-msgid "Embu"
-msgstr ""
+msgid "Ewe (Ghana)"
+msgstr "Ewe (Ghana)"
 
 #: picard/const/locales.py:216
-msgid "Embu (Kenya)"
-msgstr ""
-
-#: picard/const/locales.py:217
-msgid "Ewe"
-msgstr ""
+msgid "Ewe (Togo)"
+msgstr "Ewe (Togo)"
 
 #: picard/const/locales.py:218
-msgid "Ewe (Ghana)"
-msgstr ""
+msgid "Greek (Cyprus)"
+msgstr "Grec (Xipre)"
 
 #: picard/const/locales.py:219
-msgid "Ewe (Togo)"
-msgstr ""
+msgid "Greek (Greece)"
+msgstr "Grec (Grècia)"
 
-#: picard/const/locales.py:221
-msgid "Greek (Cyprus)"
-msgstr ""
+#: picard/const/locales.py:220
+msgid "Greek (Polytonic)"
+msgstr "Grec (politònic)"
 
 #: picard/const/locales.py:222
-msgid "Greek (Greece)"
-msgstr ""
+msgid "English (world)"
+msgstr "Anglès (món)"
 
 #: picard/const/locales.py:223
-msgid "Greek (Polytonic)"
-msgstr ""
+msgid "English (Europe)"
+msgstr "Anglès (Europa)"
+
+#: picard/const/locales.py:224
+msgid "English (United Arab Emirates)"
+msgstr "Anglès (Emirats Àrabs Units)"
 
 #: picard/const/locales.py:225
-msgid "English (world)"
-msgstr ""
+msgid "English (Antigua & Barbuda)"
+msgstr "Anglès (Antigua i Barbuda)"
 
 #: picard/const/locales.py:226
-msgid "English (Europe)"
-msgstr ""
+msgid "English (Anguilla)"
+msgstr "Anglès (Anguilla)"
 
 #: picard/const/locales.py:227
-msgid "English (United Arab Emirates)"
-msgstr ""
+msgid "English (American Samoa)"
+msgstr "Anglès (Samoa Americana)"
 
 #: picard/const/locales.py:228
-msgid "English (Antigua & Barbuda)"
-msgstr ""
-
-#: picard/const/locales.py:229
-msgid "English (Anguilla)"
-msgstr ""
+msgid "English (Austria)"
+msgstr "Anglès (Àustria)"
 
 #: picard/const/locales.py:230
-msgid "English (American Samoa)"
-msgstr ""
+msgid "English (Barbados)"
+msgstr "Anglès (Barbados)"
 
 #: picard/const/locales.py:231
-msgid "English (Austria)"
-msgstr ""
+msgid "English (Belgium)"
+msgstr "Anglès (Bèlgica)"
+
+#: picard/const/locales.py:232
+msgid "English (Burundi)"
+msgstr "Anglès (Burundi)"
 
 #: picard/const/locales.py:233
-msgid "English (Barbados)"
-msgstr ""
+msgid "English (Bermuda)"
+msgstr "Anglès (Bermudes)"
 
 #: picard/const/locales.py:234
-msgid "English (Belgium)"
-msgstr ""
+msgid "English (Bahamas)"
+msgstr "Anglès (Bahames)"
 
 #: picard/const/locales.py:235
-msgid "English (Burundi)"
-msgstr ""
+msgid "English (Botswana)"
+msgstr "Anglès (Botswana)"
 
 #: picard/const/locales.py:236
-msgid "English (Bermuda)"
-msgstr ""
-
-#: picard/const/locales.py:237
-msgid "English (Bahamas)"
-msgstr ""
+msgid "English (Belize)"
+msgstr "Anglès (Belize)"
 
 #: picard/const/locales.py:238
-msgid "English (Botswana)"
-msgstr ""
+msgid "English (Cocos (Keeling) Islands)"
+msgstr "Anglès (Illes Cocos (Keeling))"
 
 #: picard/const/locales.py:239
-msgid "English (Belize)"
-msgstr ""
+msgid "English (Switzerland)"
+msgstr "Anglès (Suïssa)"
+
+#: picard/const/locales.py:240
+msgid "English (Cook Islands)"
+msgstr "Anglès (Illes Cook)"
 
 #: picard/const/locales.py:241
-msgid "English (Cocos (Keeling) Islands)"
-msgstr ""
+msgid "English (Cameroon)"
+msgstr "Anglès (Camerun)"
 
 #: picard/const/locales.py:242
-msgid "English (Switzerland)"
-msgstr ""
+msgid "English (Christmas Island)"
+msgstr "Anglès (Illa Christmas)"
 
 #: picard/const/locales.py:243
-msgid "English (Cook Islands)"
-msgstr ""
+msgid "English (Cyprus)"
+msgstr "Anglès (Xipre)"
 
 #: picard/const/locales.py:244
-msgid "English (Cameroon)"
-msgstr ""
+msgid "English (Germany)"
+msgstr "Anglès (Alemanya)"
 
 #: picard/const/locales.py:245
-msgid "English (Christmas Island)"
-msgstr ""
+msgid "English (Diego Garcia)"
+msgstr "Anglès (Diego Garcia)"
 
 #: picard/const/locales.py:246
-msgid "English (Cyprus)"
-msgstr ""
+msgid "English (Denmark)"
+msgstr "Anglès (Dinamarca)"
 
 #: picard/const/locales.py:247
-msgid "English (Germany)"
-msgstr ""
+msgid "English (Dominica)"
+msgstr "Anglès (Dominica)"
 
 #: picard/const/locales.py:248
-msgid "English (Diego Garcia)"
-msgstr ""
+msgid "English (Deseret)"
+msgstr "Anglès (Deseret)"
 
 #: picard/const/locales.py:249
-msgid "English (Denmark)"
-msgstr ""
+msgid "English (Deseret) (United States)"
+msgstr "Anglès (Deseret, Estats Units)"
 
 #: picard/const/locales.py:250
-msgid "English (Dominica)"
-msgstr ""
+msgid "English (Eritrea)"
+msgstr "Anglès (Eritrea)"
 
 #: picard/const/locales.py:251
-msgid "English (Deseret)"
-msgstr ""
+msgid "English (Finland)"
+msgstr "Anglès (Finlàndia)"
 
 #: picard/const/locales.py:252
-msgid "English (Deseret) (United States)"
-msgstr ""
+msgid "English (Fiji)"
+msgstr "Anglès (Fiji)"
 
 #: picard/const/locales.py:253
-msgid "English (Eritrea)"
-msgstr ""
+msgid "English (Falkland Islands)"
+msgstr "Anglès (Illes Falkland)"
 
 #: picard/const/locales.py:254
-msgid "English (Finland)"
-msgstr ""
-
-#: picard/const/locales.py:255
-msgid "English (Fiji)"
-msgstr ""
+msgid "English (Micronesia)"
+msgstr "Anglès (Micronèsia)"
 
 #: picard/const/locales.py:256
-msgid "English (Falkland Islands)"
-msgstr ""
+msgid "English (Grenada)"
+msgstr "Anglès (Grenada)"
 
 #: picard/const/locales.py:257
-msgid "English (Micronesia)"
-msgstr ""
+msgid "English (Guernsey)"
+msgstr "Anglès (Guernsey)"
+
+#: picard/const/locales.py:258
+msgid "English (Ghana)"
+msgstr "Anglès (Ghana)"
 
 #: picard/const/locales.py:259
-msgid "English (Grenada)"
-msgstr ""
+msgid "English (Gibraltar)"
+msgstr "Anglès (Gibraltar)"
 
 #: picard/const/locales.py:260
-msgid "English (Guernsey)"
-msgstr ""
+msgid "English (Gambia)"
+msgstr "Anglès (Gàmbia)"
 
 #: picard/const/locales.py:261
-msgid "English (Ghana)"
-msgstr ""
+msgid "English (Guam)"
+msgstr "Anglès (Guam)"
 
 #: picard/const/locales.py:262
-msgid "English (Gibraltar)"
-msgstr ""
+msgid "English (Guyana)"
+msgstr "Anglès (Guyana)"
 
 #: picard/const/locales.py:263
-msgid "English (Gambia)"
-msgstr ""
+msgid "English (Hong Kong)"
+msgstr "Anglès (Hong Kong)"
 
 #: picard/const/locales.py:264
-msgid "English (Guam)"
-msgstr ""
+msgid "English (Ireland)"
+msgstr "Anglès (Irlanda)"
 
 #: picard/const/locales.py:265
-msgid "English (Guyana)"
-msgstr ""
+msgid "English (Israel)"
+msgstr "Anglès (Israel)"
 
 #: picard/const/locales.py:266
-msgid "English (Hong Kong)"
-msgstr ""
+msgid "English (Isle of Man)"
+msgstr "Anglès (Illa de Man)"
 
 #: picard/const/locales.py:267
-msgid "English (Ireland)"
-msgstr ""
+msgid "English (India)"
+msgstr "Anglès (Índia)"
 
 #: picard/const/locales.py:268
-msgid "English (Israel)"
-msgstr ""
+msgid "English (British Indian Ocean Territory)"
+msgstr "Anglès (Territori Britànic de l'Oceà Índic)"
 
 #: picard/const/locales.py:269
-msgid "English (Isle of Man)"
-msgstr ""
+msgid "English (Jersey)"
+msgstr "Anglès (Jersey)"
 
 #: picard/const/locales.py:270
-msgid "English (India)"
-msgstr ""
+msgid "English (Jamaica)"
+msgstr "Anglès (Jamaica)"
 
 #: picard/const/locales.py:271
-msgid "English (British Indian Ocean Territory)"
-msgstr ""
+msgid "English (Kenya)"
+msgstr "Anglès (Kenya)"
 
 #: picard/const/locales.py:272
-msgid "English (Jersey)"
-msgstr ""
+msgid "English (Kiribati)"
+msgstr "Anglès (Kiribati)"
 
 #: picard/const/locales.py:273
-msgid "English (Jamaica)"
-msgstr ""
+msgid "English (St. Kitts & Nevis)"
+msgstr "Anglès (Saint Kitts i Nevis)"
 
 #: picard/const/locales.py:274
-msgid "English (Kenya)"
-msgstr ""
+msgid "English (Cayman Islands)"
+msgstr "Anglès (Illes Caiman)"
 
 #: picard/const/locales.py:275
-msgid "English (Kiribati)"
-msgstr ""
+msgid "English (St. Lucia)"
+msgstr "Anglès (Saint Lucia)"
 
 #: picard/const/locales.py:276
-msgid "English (St. Kitts & Nevis)"
-msgstr ""
+msgid "English (Liberia)"
+msgstr "Anglès (Libèria)"
 
 #: picard/const/locales.py:277
-msgid "English (Cayman Islands)"
-msgstr ""
+msgid "English (Lesotho)"
+msgstr "Anglès (Lesotho)"
 
 #: picard/const/locales.py:278
-msgid "English (St. Lucia)"
-msgstr ""
+msgid "English (Madagascar)"
+msgstr "Anglès (Madagascar)"
 
 #: picard/const/locales.py:279
-msgid "English (Liberia)"
-msgstr ""
+msgid "English (Marshall Islands)"
+msgstr "Anglès (Illes Marshall)"
 
 #: picard/const/locales.py:280
-msgid "English (Lesotho)"
-msgstr ""
+msgid "English (Macao)"
+msgstr "Anglès (Macau)"
 
 #: picard/const/locales.py:281
-msgid "English (Madagascar)"
-msgstr ""
+msgid "English (Northern Mariana Islands)"
+msgstr "Anglès (Illes Marianes del Nord)"
 
 #: picard/const/locales.py:282
-msgid "English (Marshall Islands)"
-msgstr ""
+msgid "English (Montserrat)"
+msgstr "Anglès (Montserrat)"
 
 #: picard/const/locales.py:283
-msgid "English (Macao)"
-msgstr ""
+msgid "English (Malta)"
+msgstr "Anglès (Malta)"
 
 #: picard/const/locales.py:284
-msgid "English (Northern Mariana Islands)"
-msgstr ""
+msgid "English (Mauritius)"
+msgstr "Anglès (Maurici)"
 
 #: picard/const/locales.py:285
-msgid "English (Montserrat)"
-msgstr ""
+msgid "English (Maldives)"
+msgstr "Anglès (Maldives)"
 
 #: picard/const/locales.py:286
-msgid "English (Malta)"
-msgstr ""
+msgid "English (Malawi)"
+msgstr "Anglès (Malawi)"
 
 #: picard/const/locales.py:287
-msgid "English (Mauritius)"
-msgstr ""
+msgid "English (Malaysia)"
+msgstr "Anglès (Malàisia)"
 
 #: picard/const/locales.py:288
-msgid "English (Maldives)"
-msgstr ""
+msgid "English (Namibia)"
+msgstr "Anglès (Namíbia)"
 
 #: picard/const/locales.py:289
-msgid "English (Malawi)"
-msgstr ""
+msgid "English (Norfolk Island)"
+msgstr "Anglès (Illa Norfolk)"
 
 #: picard/const/locales.py:290
-msgid "English (Malaysia)"
-msgstr ""
+msgid "English (Nigeria)"
+msgstr "Anglès (Nigèria)"
 
 #: picard/const/locales.py:291
-msgid "English (Namibia)"
-msgstr ""
+msgid "English (Netherlands)"
+msgstr "Anglès (Països Baixos)"
 
 #: picard/const/locales.py:292
-msgid "English (Norfolk Island)"
-msgstr ""
+msgid "English (Nauru)"
+msgstr "Anglès (Nauru)"
 
 #: picard/const/locales.py:293
-msgid "English (Nigeria)"
-msgstr ""
+msgid "English (Niue)"
+msgstr "Anglès (Niue)"
 
 #: picard/const/locales.py:294
-msgid "English (Netherlands)"
-msgstr ""
+msgid "English (New Zealand)"
+msgstr "Anglès (Nova Zelanda)"
 
 #: picard/const/locales.py:295
-msgid "English (Nauru)"
-msgstr ""
+msgid "English (Papua New Guinea)"
+msgstr "Anglès (Papua Nova Guinea)"
 
 #: picard/const/locales.py:296
-msgid "English (Niue)"
-msgstr ""
+msgid "English (Philippines)"
+msgstr "Anglès (Filipines)"
 
 #: picard/const/locales.py:297
-msgid "English (New Zealand)"
-msgstr ""
+msgid "English (Pakistan)"
+msgstr "Anglès (Pakistan)"
 
 #: picard/const/locales.py:298
-msgid "English (Papua New Guinea)"
-msgstr ""
+msgid "English (Pitcairn Islands)"
+msgstr "Anglès (Illes Pitcairn)"
 
 #: picard/const/locales.py:299
-msgid "English (Philippines)"
-msgstr ""
+msgid "English (Puerto Rico)"
+msgstr "Anglès (Puerto Rico)"
 
 #: picard/const/locales.py:300
-msgid "English (Pakistan)"
-msgstr ""
+msgid "English (Palau)"
+msgstr "Anglès (Palau)"
 
 #: picard/const/locales.py:301
-msgid "English (Pitcairn Islands)"
-msgstr ""
+msgid "English (Rwanda)"
+msgstr "Anglès (Ruanda)"
 
 #: picard/const/locales.py:302
-msgid "English (Puerto Rico)"
-msgstr ""
+msgid "English (Solomon Islands)"
+msgstr "Anglès (Illes Salomó)"
 
 #: picard/const/locales.py:303
-msgid "English (Palau)"
-msgstr ""
+msgid "English (Seychelles)"
+msgstr "Anglès (Seychelles)"
 
 #: picard/const/locales.py:304
-msgid "English (Rwanda)"
-msgstr ""
+msgid "English (Sudan)"
+msgstr "Anglès (Sudan)"
 
 #: picard/const/locales.py:305
-msgid "English (Solomon Islands)"
-msgstr ""
+msgid "English (Sweden)"
+msgstr "Anglès (Suècia)"
 
 #: picard/const/locales.py:306
-msgid "English (Seychelles)"
-msgstr ""
+msgid "English (Singapore)"
+msgstr "Anglès (Singapur)"
 
 #: picard/const/locales.py:307
-msgid "English (Sudan)"
-msgstr ""
+msgid "English (St. Helena)"
+msgstr "Anglès (Santa Helena)"
 
 #: picard/const/locales.py:308
-msgid "English (Sweden)"
-msgstr ""
+msgid "English (Slovenia)"
+msgstr "Anglès (Eslovènia)"
 
 #: picard/const/locales.py:309
-msgid "English (Singapore)"
-msgstr ""
+msgid "English (Sierra Leone)"
+msgstr "Anglès (Sierra Leone)"
 
 #: picard/const/locales.py:310
-msgid "English (St. Helena)"
-msgstr ""
+msgid "English (South Sudan)"
+msgstr "Anglès (Sudan del Sud)"
 
 #: picard/const/locales.py:311
-msgid "English (Slovenia)"
-msgstr ""
+msgid "English (Sint Maarten)"
+msgstr "Anglès (Sint Maarten)"
 
 #: picard/const/locales.py:312
-msgid "English (Sierra Leone)"
-msgstr ""
+msgid "English (Eswatini)"
+msgstr "Anglès (Eswatini)"
 
 #: picard/const/locales.py:313
-msgid "English (South Sudan)"
-msgstr ""
+msgid "English (Shavian)"
+msgstr "Anglès (shavià)"
 
 #: picard/const/locales.py:314
-msgid "English (Sint Maarten)"
-msgstr ""
+msgid "English (Shavian) (United Kingdom)"
+msgstr "Anglès (shavià, Regne Unit)"
 
 #: picard/const/locales.py:315
-msgid "English (Eswatini)"
-msgstr ""
+msgid "English (Turks & Caicos Islands)"
+msgstr "Anglès (Illes Turks i Caicos)"
 
 #: picard/const/locales.py:316
-msgid "English (Shavian)"
-msgstr ""
+msgid "English (Tokelau)"
+msgstr "Anglès (Tokelau)"
 
 #: picard/const/locales.py:317
-msgid "English (Shavian) (United Kingdom)"
-msgstr ""
+msgid "English (Tonga)"
+msgstr "Anglès (Tonga)"
 
 #: picard/const/locales.py:318
-msgid "English (Turks & Caicos Islands)"
-msgstr ""
+msgid "English (Trinidad & Tobago)"
+msgstr "Anglès (Trinidad i Tobago)"
 
 #: picard/const/locales.py:319
-msgid "English (Tokelau)"
-msgstr ""
+msgid "English (Tuvalu)"
+msgstr "Anglès (Tuvalu)"
 
 #: picard/const/locales.py:320
-msgid "English (Tonga)"
-msgstr ""
+msgid "English (Tanzania)"
+msgstr "Anglès (Tanzània)"
 
 #: picard/const/locales.py:321
-msgid "English (Trinidad & Tobago)"
-msgstr ""
+msgid "English (Uganda)"
+msgstr "Anglès (Uganda)"
 
 #: picard/const/locales.py:322
-msgid "English (Tuvalu)"
-msgstr ""
+msgid "English (U.S. Outlying Islands)"
+msgstr "Anglès (Illes Menors Allunyades dels Estats Units)"
 
 #: picard/const/locales.py:323
-msgid "English (Tanzania)"
-msgstr ""
+msgid "English (United States)"
+msgstr "Anglès (Estats Units)"
 
 #: picard/const/locales.py:324
-msgid "English (Uganda)"
-msgstr ""
+msgid "English (St. Vincent & Grenadines)"
+msgstr "Anglès (Saint Vincent i les Grenadines)"
 
 #: picard/const/locales.py:325
-msgid "English (U.S. Outlying Islands)"
-msgstr ""
+msgid "English (British Virgin Islands)"
+msgstr "Anglès (Illes Verges Britàniques)"
 
 #: picard/const/locales.py:326
-msgid "English (United States)"
-msgstr ""
+msgid "English (U.S. Virgin Islands)"
+msgstr "Anglès (Illes Verges dels Estats Units)"
 
 #: picard/const/locales.py:327
-msgid "English (St. Vincent & Grenadines)"
-msgstr ""
+msgid "English (Vanuatu)"
+msgstr "Anglès (Vanuatu)"
 
 #: picard/const/locales.py:328
-msgid "English (British Virgin Islands)"
-msgstr ""
+msgid "English (Samoa)"
+msgstr "Anglès (Samoa)"
 
 #: picard/const/locales.py:329
-msgid "English (U.S. Virgin Islands)"
-msgstr ""
+msgid "English (South Africa)"
+msgstr "Anglès (Sud-àfrica)"
 
 #: picard/const/locales.py:330
-msgid "English (Vanuatu)"
-msgstr ""
+msgid "English (Zambia)"
+msgstr "Anglès (Zàmbia)"
 
 #: picard/const/locales.py:331
-msgid "English (Samoa)"
-msgstr ""
+msgid "English (Zimbabwe)"
+msgstr "Anglès (Zimbàbue)"
 
 #: picard/const/locales.py:332
-msgid "English (South Africa)"
-msgstr ""
+msgid "Esperanto"
+msgstr "Esperanto"
 
 #: picard/const/locales.py:333
-msgid "English (Zambia)"
-msgstr ""
-
-#: picard/const/locales.py:334
-msgid "English (Zimbabwe)"
-msgstr ""
+msgid "Esperanto (world)"
+msgstr "Esperanto (món)"
 
 #: picard/const/locales.py:335
-msgid "Esperanto"
-msgstr ""
+msgid "Spanish (Latin America)"
+msgstr "Espanyol (Amèrica Llatina)"
 
 #: picard/const/locales.py:336
-msgid "Esperanto (world)"
-msgstr ""
+msgid "Spanish (Argentina)"
+msgstr "Espanyol (Argentina)"
+
+#: picard/const/locales.py:337
+msgid "Spanish (Bolivia)"
+msgstr "Espanyol (Bolívia)"
 
 #: picard/const/locales.py:338
-msgid "Spanish (Latin America)"
-msgstr ""
+msgid "Spanish (Brazil)"
+msgstr "Espanyol (Brasil)"
 
 #: picard/const/locales.py:339
-msgid "Spanish (Argentina)"
-msgstr ""
+msgid "Spanish (Belize)"
+msgstr "Espanyol (Belize)"
 
 #: picard/const/locales.py:340
-msgid "Spanish (Bolivia)"
-msgstr ""
+msgid "Spanish (Chile)"
+msgstr "Espanyol (Xile)"
 
 #: picard/const/locales.py:341
-msgid "Spanish (Brazil)"
-msgstr ""
+msgid "Spanish (Colombia)"
+msgstr "Espanyol (Colòmbia)"
 
 #: picard/const/locales.py:342
-msgid "Spanish (Belize)"
-msgstr ""
+msgid "Spanish (Costa Rica)"
+msgstr "Espanyol (Costa Rica)"
 
 #: picard/const/locales.py:343
-msgid "Spanish (Chile)"
-msgstr ""
+msgid "Spanish (Cuba)"
+msgstr "Espanyol (Cuba)"
 
 #: picard/const/locales.py:344
-msgid "Spanish (Colombia)"
-msgstr ""
+msgid "Spanish (Dominican Republic)"
+msgstr "Espanyol (República Dominicana)"
 
 #: picard/const/locales.py:345
-msgid "Spanish (Costa Rica)"
-msgstr ""
+msgid "Spanish (Ceuta & Melilla)"
+msgstr "Espanyol (Ceuta i Melilla)"
 
 #: picard/const/locales.py:346
-msgid "Spanish (Cuba)"
-msgstr ""
+msgid "Spanish (Ecuador)"
+msgstr "Equador (Equador)"
 
 #: picard/const/locales.py:347
-msgid "Spanish (Dominican Republic)"
-msgstr ""
+msgid "Spanish (Spain)"
+msgstr "Espanyol (Espanya)"
 
 #: picard/const/locales.py:348
-msgid "Spanish (Ceuta & Melilla)"
-msgstr ""
+msgid "Spanish (Equatorial Guinea)"
+msgstr "Espanyol (Guinea Equatorial)"
 
 #: picard/const/locales.py:349
-msgid "Spanish (Ecuador)"
-msgstr ""
+msgid "Spanish (Guatemala)"
+msgstr "Espanyol (Guatemala)"
 
 #: picard/const/locales.py:350
-msgid "Spanish (Spain)"
-msgstr ""
+msgid "Spanish (Honduras)"
+msgstr "Espanyol (Hondures)"
 
 #: picard/const/locales.py:351
-msgid "Spanish (Equatorial Guinea)"
-msgstr ""
+msgid "Spanish (Canary Islands)"
+msgstr "Espanyol (Illes Canàries)"
 
 #: picard/const/locales.py:352
-msgid "Spanish (Guatemala)"
-msgstr ""
+msgid "Spanish (Mexico)"
+msgstr "Espanyol (Mèxic)"
 
 #: picard/const/locales.py:353
-msgid "Spanish (Honduras)"
-msgstr ""
+msgid "Spanish (Nicaragua)"
+msgstr "Espanyol (Nicaragua)"
 
 #: picard/const/locales.py:354
-msgid "Spanish (Canary Islands)"
-msgstr ""
+msgid "Spanish (Panama)"
+msgstr "Espanyol (Panamà)"
 
 #: picard/const/locales.py:355
-msgid "Spanish (Mexico)"
-msgstr ""
+msgid "Spanish (Peru)"
+msgstr "Espanyol (Perú)"
 
 #: picard/const/locales.py:356
-msgid "Spanish (Nicaragua)"
-msgstr ""
+msgid "Spanish (Philippines)"
+msgstr "Espanyol (Filipines)"
 
 #: picard/const/locales.py:357
-msgid "Spanish (Panama)"
-msgstr ""
+msgid "Spanish (Puerto Rico)"
+msgstr "Espanyol (Puerto Rico)"
 
 #: picard/const/locales.py:358
-msgid "Spanish (Peru)"
-msgstr ""
+msgid "Spanish (Paraguay)"
+msgstr "Espanyol (Paraguai)"
 
 #: picard/const/locales.py:359
-msgid "Spanish (Philippines)"
-msgstr ""
+msgid "Spanish (El Salvador)"
+msgstr "Espanyol (El Salvador)"
 
 #: picard/const/locales.py:360
-msgid "Spanish (Puerto Rico)"
-msgstr ""
+msgid "Spanish (United States)"
+msgstr "Espanyol (Estats Units)"
 
 #: picard/const/locales.py:361
-msgid "Spanish (Paraguay)"
-msgstr ""
+msgid "Spanish (Uruguay)"
+msgstr "Espanyol (Uruguai)"
 
 #: picard/const/locales.py:362
-msgid "Spanish (El Salvador)"
-msgstr ""
-
-#: picard/const/locales.py:363
-msgid "Spanish (United States)"
-msgstr ""
+msgid "Spanish (Venezuela)"
+msgstr "Espanyol (Veneçuela)"
 
 #: picard/const/locales.py:364
-msgid "Spanish (Uruguay)"
-msgstr ""
+msgid "Estonian (Estonia)"
+msgstr "Estonià (Estònia)"
 
 #: picard/const/locales.py:365
-msgid "Spanish (Venezuela)"
-msgstr ""
-
-#: picard/const/locales.py:367
-msgid "Estonian (Estonia)"
-msgstr ""
-
-#: picard/const/locales.py:368
 msgid "Basque"
 msgstr "Basc"
 
-#: picard/const/locales.py:369
+#: picard/const/locales.py:366
 msgid "Basque (Spain)"
-msgstr ""
+msgstr "Basc (Espanya)"
+
+#: picard/const/locales.py:367
+msgid "Ewondo"
+msgstr "Ewondo"
+
+#: picard/const/locales.py:368
+msgid "Ewondo (Cameroon)"
+msgstr "Ewondo (Camerun)"
+
+#: picard/const/locales.py:369
+msgid "Persian"
+msgstr "Persa"
 
 #: picard/const/locales.py:370
-msgid "Ewondo"
-msgstr ""
+msgid "Persian (Afghanistan)"
+msgstr "Persa (Afganistan)"
 
 #: picard/const/locales.py:371
-msgid "Ewondo (Cameroon)"
-msgstr ""
+msgid "Persian (Iran)"
+msgstr "Persa (Iran)"
 
 #: picard/const/locales.py:372
-msgid "Persian"
-msgstr ""
+msgid "Fula"
+msgstr "Ful"
 
 #: picard/const/locales.py:373
-msgid "Persian (Afghanistan)"
-msgstr ""
+msgid "Fula (Adlam)"
+msgstr "Ful (àdlam)"
 
 #: picard/const/locales.py:374
-msgid "Persian (Iran)"
-msgstr ""
+msgid "Fula (Adlam) (Burkina Faso)"
+msgstr "Ful (àdlam, Burkina Faso)"
 
 #: picard/const/locales.py:375
-msgid "Fula"
-msgstr ""
+msgid "Fula (Adlam) (Cameroon)"
+msgstr "Ful (àdlam, Camerun)"
 
 #: picard/const/locales.py:376
-msgid "Fula (Adlam)"
-msgstr ""
+msgid "Fula (Adlam) (Ghana)"
+msgstr "Ful (àdlam, Ghana)"
 
 #: picard/const/locales.py:377
-msgid "Fula (Adlam) (Burkina Faso)"
-msgstr ""
+msgid "Fula (Adlam) (Gambia)"
+msgstr "Ful (àdlam, Gàmbia)"
 
 #: picard/const/locales.py:378
-msgid "Fula (Adlam) (Cameroon)"
-msgstr ""
+msgid "Fula (Adlam) (Guinea)"
+msgstr "Ful (àdlam, Guinea)"
 
 #: picard/const/locales.py:379
-msgid "Fula (Adlam) (Ghana)"
-msgstr ""
+msgid "Fula (Adlam) (Guinea-Bissau)"
+msgstr "Ful (àdlam, Guinea Bissau)"
 
 #: picard/const/locales.py:380
-msgid "Fula (Adlam) (Gambia)"
-msgstr ""
+msgid "Fula (Adlam) (Liberia)"
+msgstr "Ful (àdlam, Libèria)"
 
 #: picard/const/locales.py:381
-msgid "Fula (Adlam) (Guinea)"
-msgstr ""
+msgid "Fula (Adlam) (Mauritania)"
+msgstr "Ful (àdlam, Mauritània)"
 
 #: picard/const/locales.py:382
-msgid "Fula (Adlam) (Guinea-Bissau)"
-msgstr ""
+msgid "Fula (Adlam) (Niger)"
+msgstr "Ful (àdlam, Níger)"
 
 #: picard/const/locales.py:383
-msgid "Fula (Adlam) (Liberia)"
-msgstr ""
+msgid "Fula (Adlam) (Nigeria)"
+msgstr "Ful (àdlam, Nigèria)"
 
 #: picard/const/locales.py:384
-msgid "Fula (Adlam) (Mauritania)"
-msgstr ""
+msgid "Fula (Adlam) (Sierra Leone)"
+msgstr "Ful (àdlam, Sierra Leone)"
 
 #: picard/const/locales.py:385
-msgid "Fula (Adlam) (Niger)"
-msgstr ""
+msgid "Fula (Adlam) (Senegal)"
+msgstr "Ful (àdlam, Senegal)"
 
 #: picard/const/locales.py:386
-msgid "Fula (Adlam) (Nigeria)"
-msgstr ""
+msgid "Fula (Latin)"
+msgstr "Ful (llatí)"
 
 #: picard/const/locales.py:387
-msgid "Fula (Adlam) (Sierra Leone)"
-msgstr ""
+msgid "Fula (Latin) (Burkina Faso)"
+msgstr "Ful (llatí, Burkina Faso)"
 
 #: picard/const/locales.py:388
-msgid "Fula (Adlam) (Senegal)"
-msgstr ""
+msgid "Fula (Latin) (Cameroon)"
+msgstr "Ful (llatí, Camerun)"
 
 #: picard/const/locales.py:389
-msgid "Fula (Latin)"
-msgstr ""
+msgid "Fula (Latin) (Ghana)"
+msgstr "Ful (llatí, Ghana)"
 
 #: picard/const/locales.py:390
-msgid "Fula (Latin) (Burkina Faso)"
-msgstr ""
+msgid "Fula (Latin) (Gambia)"
+msgstr "Ful (llatí, Gàmbia)"
 
 #: picard/const/locales.py:391
-msgid "Fula (Latin) (Cameroon)"
-msgstr ""
+msgid "Fula (Latin) (Guinea)"
+msgstr "Ful (llatí, Guinea)"
 
 #: picard/const/locales.py:392
-msgid "Fula (Latin) (Ghana)"
-msgstr ""
+msgid "Fula (Latin) (Guinea-Bissau)"
+msgstr "Ful (llatí, Guinea Bissau)"
 
 #: picard/const/locales.py:393
-msgid "Fula (Latin) (Gambia)"
-msgstr ""
+msgid "Fula (Latin) (Liberia)"
+msgstr "Ful (llatí, Libèria)"
 
 #: picard/const/locales.py:394
-msgid "Fula (Latin) (Guinea)"
-msgstr ""
+msgid "Fula (Latin) (Mauritania)"
+msgstr "Ful (llatí, Mauritània)"
 
 #: picard/const/locales.py:395
-msgid "Fula (Latin) (Guinea-Bissau)"
-msgstr ""
+msgid "Fula (Latin) (Niger)"
+msgstr "Ful (llatí, Níger)"
 
 #: picard/const/locales.py:396
-msgid "Fula (Latin) (Liberia)"
-msgstr ""
+msgid "Fula (Latin) (Nigeria)"
+msgstr "Ful (llatí, Nigèria)"
 
 #: picard/const/locales.py:397
-msgid "Fula (Latin) (Mauritania)"
-msgstr ""
+msgid "Fula (Latin) (Sierra Leone)"
+msgstr "Ful (llatí, Sierra Leone)"
 
 #: picard/const/locales.py:398
-msgid "Fula (Latin) (Niger)"
-msgstr ""
-
-#: picard/const/locales.py:399
-msgid "Fula (Latin) (Nigeria)"
-msgstr ""
+msgid "Fula (Latin) (Senegal)"
+msgstr "Ful (llatí, Senegal)"
 
 #: picard/const/locales.py:400
-msgid "Fula (Latin) (Sierra Leone)"
-msgstr ""
+msgid "Finnish (Finland)"
+msgstr "Finès (Finlàndia)"
 
 #: picard/const/locales.py:401
-msgid "Fula (Latin) (Senegal)"
-msgstr ""
+msgid "Filipino"
+msgstr "Filipí"
+
+#: picard/const/locales.py:402
+msgid "Filipino (Philippines)"
+msgstr "Filipí (Filipines)"
 
 #: picard/const/locales.py:403
-msgid "Finnish (Finland)"
-msgstr ""
+msgid "Faroese"
+msgstr "Feroès"
 
 #: picard/const/locales.py:404
-msgid "Filipino"
-msgstr ""
+msgid "Faroese (Denmark)"
+msgstr "Feroès (Dinamarca)"
 
 #: picard/const/locales.py:405
-msgid "Filipino (Philippines)"
-msgstr ""
-
-#: picard/const/locales.py:406
-msgid "Faroese"
-msgstr ""
+msgid "Faroese (Faroe Islands)"
+msgstr "Feroès (Illes Fèroe)"
 
 #: picard/const/locales.py:407
-msgid "Faroese (Denmark)"
-msgstr ""
+msgid "French (Belgium)"
+msgstr "Francès (Bèlgica)"
 
 #: picard/const/locales.py:408
-msgid "Faroese (Faroe Islands)"
-msgstr ""
+msgid "French (Burkina Faso)"
+msgstr "Francès (Burkina Faso)"
+
+#: picard/const/locales.py:409
+msgid "French (Burundi)"
+msgstr "Francès (Burundi)"
 
 #: picard/const/locales.py:410
-msgid "French (Belgium)"
-msgstr ""
+msgid "French (Benin)"
+msgstr "Francès (Benín)"
 
 #: picard/const/locales.py:411
-msgid "French (Burkina Faso)"
-msgstr ""
-
-#: picard/const/locales.py:412
-msgid "French (Burundi)"
-msgstr ""
+msgid "French (St. Barthélemy)"
+msgstr "Francès (Saint-Barthélemy)"
 
 #: picard/const/locales.py:413
-msgid "French (Benin)"
-msgstr ""
+msgid "French (Congo - Kinshasa)"
+msgstr "Francès (Congo - Kinshasa)"
 
 #: picard/const/locales.py:414
-msgid "French (St. Barthélemy)"
-msgstr ""
+msgid "French (Central African Republic)"
+msgstr "Francès (República Centreafricana)"
+
+#: picard/const/locales.py:415
+msgid "French (Congo - Brazzaville)"
+msgstr "Francès (Congo - Brazzaville)"
 
 #: picard/const/locales.py:416
-msgid "French (Congo - Kinshasa)"
-msgstr ""
+msgid "French (Switzerland)"
+msgstr "Francès (Suïssa)"
 
 #: picard/const/locales.py:417
-msgid "French (Central African Republic)"
-msgstr ""
+msgid "French (Côte d’Ivoire)"
+msgstr "Francès (Côte d'Ivoire)"
 
 #: picard/const/locales.py:418
-msgid "French (Congo - Brazzaville)"
-msgstr ""
+msgid "French (Cameroon)"
+msgstr "Francès (Camerun)"
 
 #: picard/const/locales.py:419
-msgid "French (Switzerland)"
-msgstr ""
+msgid "French (Djibouti)"
+msgstr "Francès (Djibouti)"
 
 #: picard/const/locales.py:420
-msgid "French (Côte d’Ivoire)"
-msgstr ""
+msgid "French (Algeria)"
+msgstr "Francès (Algèria)"
 
 #: picard/const/locales.py:421
-msgid "French (Cameroon)"
-msgstr ""
+msgid "French (France)"
+msgstr "Francès (França)"
 
 #: picard/const/locales.py:422
-msgid "French (Djibouti)"
-msgstr ""
+msgid "French (Gabon)"
+msgstr "Francès (Gabon)"
 
 #: picard/const/locales.py:423
-msgid "French (Algeria)"
-msgstr ""
+msgid "French (French Guiana)"
+msgstr "Francès (Guaiana Francesa)"
 
 #: picard/const/locales.py:424
-msgid "French (France)"
-msgstr ""
+msgid "French (Guinea)"
+msgstr "Francès (Guinea)"
 
 #: picard/const/locales.py:425
-msgid "French (Gabon)"
-msgstr ""
+msgid "French (Guadeloupe)"
+msgstr "Francès (Guadalupe)"
 
 #: picard/const/locales.py:426
-msgid "French (French Guiana)"
-msgstr ""
+msgid "French (Equatorial Guinea)"
+msgstr "Francès (Guinea Equatorial)"
 
 #: picard/const/locales.py:427
-msgid "French (Guinea)"
-msgstr ""
+msgid "French (Haiti)"
+msgstr "Francès (Haití)"
 
 #: picard/const/locales.py:428
-msgid "French (Guadeloupe)"
-msgstr ""
+msgid "French (Comoros)"
+msgstr "Francès (Comores)"
 
 #: picard/const/locales.py:429
-msgid "French (Equatorial Guinea)"
-msgstr ""
+msgid "French (Luxembourg)"
+msgstr "Francès (Luxemburg)"
 
 #: picard/const/locales.py:430
-msgid "French (Haiti)"
-msgstr ""
+msgid "French (Morocco)"
+msgstr "Francès (Marroc)"
 
 #: picard/const/locales.py:431
-msgid "French (Comoros)"
-msgstr ""
+msgid "French (Monaco)"
+msgstr "Francès (Mònaco)"
 
 #: picard/const/locales.py:432
-msgid "French (Luxembourg)"
-msgstr ""
+msgid "French (St. Martin)"
+msgstr "Francès (Saint Martin)"
 
 #: picard/const/locales.py:433
-msgid "French (Morocco)"
-msgstr ""
+msgid "French (Madagascar)"
+msgstr "Francès (Madagascar)"
 
 #: picard/const/locales.py:434
-msgid "French (Monaco)"
-msgstr ""
+msgid "French (Mali)"
+msgstr "Francès (Mali)"
 
 #: picard/const/locales.py:435
-msgid "French (St. Martin)"
-msgstr ""
+msgid "French (Martinique)"
+msgstr "Francès (Martinica)"
 
 #: picard/const/locales.py:436
-msgid "French (Madagascar)"
-msgstr ""
+msgid "French (Mauritania)"
+msgstr "Francès (Mauritània)"
 
 #: picard/const/locales.py:437
-msgid "French (Mali)"
-msgstr ""
+msgid "French (Mauritius)"
+msgstr "Francès (Maurici)"
 
 #: picard/const/locales.py:438
-msgid "French (Martinique)"
-msgstr ""
+msgid "French (New Caledonia)"
+msgstr "Francès (Nova Caledònia)"
 
 #: picard/const/locales.py:439
-msgid "French (Mauritania)"
-msgstr ""
+msgid "French (Niger)"
+msgstr "Francès (Níger)"
 
 #: picard/const/locales.py:440
-msgid "French (Mauritius)"
-msgstr ""
+msgid "French (French Polynesia)"
+msgstr "Francès (Polinèsia Francesa)"
 
 #: picard/const/locales.py:441
-msgid "French (New Caledonia)"
-msgstr ""
+msgid "French (St. Pierre & Miquelon)"
+msgstr "Francès (Saint-Pierre-et-Miquelon)"
 
 #: picard/const/locales.py:442
-msgid "French (Niger)"
-msgstr ""
+msgid "French (Réunion)"
+msgstr "Francès (Illa de la Reunió)"
 
 #: picard/const/locales.py:443
-msgid "French (French Polynesia)"
-msgstr ""
+msgid "French (Rwanda)"
+msgstr "Francès (Ruanda)"
 
 #: picard/const/locales.py:444
-msgid "French (St. Pierre & Miquelon)"
-msgstr ""
+msgid "French (Seychelles)"
+msgstr "Francès (Seychelles)"
 
 #: picard/const/locales.py:445
-msgid "French (Réunion)"
-msgstr ""
+msgid "French (Senegal)"
+msgstr "Francès (Senegal)"
 
 #: picard/const/locales.py:446
-msgid "French (Rwanda)"
-msgstr ""
+msgid "French (Syria)"
+msgstr "Francès (Síria)"
 
 #: picard/const/locales.py:447
-msgid "French (Seychelles)"
-msgstr ""
+msgid "French (Chad)"
+msgstr "Francès (Txad)"
 
 #: picard/const/locales.py:448
-msgid "French (Senegal)"
-msgstr ""
+msgid "French (Togo)"
+msgstr "Francès (Togo)"
 
 #: picard/const/locales.py:449
-msgid "French (Syria)"
-msgstr ""
+msgid "French (Tunisia)"
+msgstr "Francès (Tunísia)"
 
 #: picard/const/locales.py:450
-msgid "French (Chad)"
-msgstr ""
+msgid "French (Vanuatu)"
+msgstr "Francès (Vanuatu)"
 
 #: picard/const/locales.py:451
-msgid "French (Togo)"
-msgstr ""
+msgid "French (Wallis & Futuna)"
+msgstr "Francès (Wallis i Futuna)"
 
 #: picard/const/locales.py:452
-msgid "French (Tunisia)"
-msgstr ""
+msgid "French (Mayotte)"
+msgstr "Francès (Mayotte)"
 
 #: picard/const/locales.py:453
-msgid "French (Vanuatu)"
-msgstr ""
+msgid "Northern Frisian"
+msgstr "Frisó septentrional"
 
 #: picard/const/locales.py:454
-msgid "French (Wallis & Futuna)"
-msgstr ""
+msgid "Northern Frisian (Germany)"
+msgstr "Frisó septentrional (Alemanya)"
 
 #: picard/const/locales.py:455
-msgid "French (Mayotte)"
-msgstr ""
+msgid "Friulian"
+msgstr "Friülà"
 
 #: picard/const/locales.py:456
-msgid "Northern Frisian"
-msgstr ""
+msgid "Friulian (Italy)"
+msgstr "Friülà (Itàlia)"
 
 #: picard/const/locales.py:457
-msgid "Northern Frisian (Germany)"
-msgstr ""
+msgid "Western Frisian"
+msgstr "Frisó occidental"
 
 #: picard/const/locales.py:458
-msgid "Friulian"
-msgstr ""
+msgid "Western Frisian (Netherlands)"
+msgstr "Frisó occidental (Països Baixos)"
 
 #: picard/const/locales.py:459
-msgid "Friulian (Italy)"
-msgstr ""
+msgid "Irish"
+msgstr "Irlandès"
 
 #: picard/const/locales.py:460
-msgid "Western Frisian"
-msgstr ""
+msgid "Irish (United Kingdom)"
+msgstr "Irlandès (Regne Unit)"
 
 #: picard/const/locales.py:461
-msgid "Western Frisian (Netherlands)"
-msgstr ""
+msgid "Irish (Ireland)"
+msgstr "Irlandès (Irlanda)"
 
 #: picard/const/locales.py:462
-msgid "Irish"
-msgstr ""
+msgid "Ga"
+msgstr "Ga"
 
 #: picard/const/locales.py:463
-msgid "Irish (United Kingdom)"
-msgstr ""
+msgid "Ga (Ghana)"
+msgstr "Ga (Ghana)"
 
 #: picard/const/locales.py:464
-msgid "Irish (Ireland)"
-msgstr ""
+msgid "Scottish Gaelic"
+msgstr "Gaèlic escocès"
 
 #: picard/const/locales.py:465
-msgid "Ga"
-msgstr ""
+msgid "Scottish Gaelic (United Kingdom)"
+msgstr "Gaèlic escocès (Regne Unit)"
 
 #: picard/const/locales.py:466
-msgid "Ga (Ghana)"
-msgstr ""
+msgid "Geez"
+msgstr "Gueez"
 
 #: picard/const/locales.py:467
-msgid "Scottish Gaelic"
-msgstr ""
+msgid "Geez (Eritrea)"
+msgstr "Gueez (Eritrea)"
 
 #: picard/const/locales.py:468
-msgid "Scottish Gaelic (United Kingdom)"
-msgstr ""
-
-#: picard/const/locales.py:469
-msgid "Geez"
-msgstr ""
+msgid "Geez (Ethiopia)"
+msgstr "Gueez (Etiòpia)"
 
 #: picard/const/locales.py:470
-msgid "Geez (Eritrea)"
-msgstr ""
+msgid "Galician (Spain)"
+msgstr "Gallec (Espanya)"
 
 #: picard/const/locales.py:471
-msgid "Geez (Ethiopia)"
-msgstr ""
+msgid "Guarani"
+msgstr "Guaraní"
+
+#: picard/const/locales.py:472
+msgid "Guarani (Paraguay)"
+msgstr "Guaraní (Paraguai)"
 
 #: picard/const/locales.py:473
-msgid "Galician (Spain)"
-msgstr ""
+msgid "Swiss German"
+msgstr "Alemany suís"
 
 #: picard/const/locales.py:474
-msgid "Guarani"
-msgstr ""
+msgid "Swiss German (Switzerland)"
+msgstr "Alemany suís (Suïssa)"
 
 #: picard/const/locales.py:475
-msgid "Guarani (Paraguay)"
-msgstr ""
+msgid "Swiss German (France)"
+msgstr "Alemany suís (França)"
 
 #: picard/const/locales.py:476
-msgid "Swiss German"
-msgstr ""
+msgid "Swiss German (Liechtenstein)"
+msgstr "Alemany suís (Liechtenstein)"
 
 #: picard/const/locales.py:477
-msgid "Swiss German (Switzerland)"
-msgstr ""
-
-#: picard/const/locales.py:478
-msgid "Swiss German (France)"
-msgstr ""
-
-#: picard/const/locales.py:479
-msgid "Swiss German (Liechtenstein)"
-msgstr ""
-
-#: picard/const/locales.py:480
 msgid "Gujarati"
 msgstr "Gujarati"
 
-#: picard/const/locales.py:481
+#: picard/const/locales.py:478
 msgid "Gujarati (India)"
-msgstr ""
+msgstr "Gujarati (Índia)"
+
+#: picard/const/locales.py:479
+msgid "Gusii"
+msgstr "Gusí"
+
+#: picard/const/locales.py:480
+msgid "Gusii (Kenya)"
+msgstr "Gusí (Kenya)"
+
+#: picard/const/locales.py:481
+msgid "Manx"
+msgstr "Manx"
 
 #: picard/const/locales.py:482
-msgid "Gusii"
-msgstr ""
+msgid "Manx (Isle of Man)"
+msgstr "Manx (Illa de Man)"
 
 #: picard/const/locales.py:483
-msgid "Gusii (Kenya)"
-msgstr ""
+msgid "Hausa"
+msgstr "Haussa"
 
 #: picard/const/locales.py:484
-msgid "Manx"
-msgstr ""
+msgid "Hausa (Arabic)"
+msgstr "Haussa (àrab)"
 
 #: picard/const/locales.py:485
-msgid "Manx (Isle of Man)"
-msgstr ""
+msgid "Hausa (Arabic) (Nigeria)"
+msgstr "Haussa (àrab, Nigèria)"
 
 #: picard/const/locales.py:486
-msgid "Hausa"
-msgstr ""
+msgid "Hausa (Arabic) (Sudan)"
+msgstr "Haussa (àrab, Sudan)"
 
 #: picard/const/locales.py:487
-msgid "Hausa (Arabic)"
-msgstr ""
+msgid "Hausa (Ghana)"
+msgstr "Haussa (Ghana)"
 
 #: picard/const/locales.py:488
-msgid "Hausa (Arabic) (Nigeria)"
-msgstr ""
+msgid "Hausa (Latin)"
+msgstr "Haussa (llatí)"
 
 #: picard/const/locales.py:489
-msgid "Hausa (Arabic) (Sudan)"
-msgstr ""
+msgid "Hausa (Latin) (Ghana)"
+msgstr "Haussa (llatí, Ghana)"
 
 #: picard/const/locales.py:490
-msgid "Hausa (Ghana)"
-msgstr ""
+msgid "Hausa (Latin) (Niger)"
+msgstr "Haussa (llatí, Níger)"
 
 #: picard/const/locales.py:491
-msgid "Hausa (Latin)"
-msgstr ""
+msgid "Hausa (Latin) (Nigeria)"
+msgstr "Haussa (llatí, Nigèria)"
 
 #: picard/const/locales.py:492
-msgid "Hausa (Latin) (Ghana)"
-msgstr ""
+msgid "Hausa (Niger)"
+msgstr "Haussa (Níger)"
 
 #: picard/const/locales.py:493
-msgid "Hausa (Latin) (Niger)"
-msgstr ""
+msgid "Hausa (Nigeria)"
+msgstr "Haussa (Nigèria)"
 
 #: picard/const/locales.py:494
-msgid "Hausa (Latin) (Nigeria)"
-msgstr ""
+msgid "Hausa (Sudan)"
+msgstr "Haussa (Sudan)"
 
 #: picard/const/locales.py:495
-msgid "Hausa (Niger)"
-msgstr ""
+msgid "Hawaiian"
+msgstr "Hawaià"
 
 #: picard/const/locales.py:496
-msgid "Hausa (Nigeria)"
-msgstr ""
-
-#: picard/const/locales.py:497
-msgid "Hausa (Sudan)"
-msgstr ""
+msgid "Hawaiian (United States)"
+msgstr "Hawaià (Estats Units)"
 
 #: picard/const/locales.py:498
-msgid "Hawaiian"
-msgstr ""
+msgid "Hebrew (Israel)"
+msgstr "Hebreu (Israel)"
 
 #: picard/const/locales.py:499
-msgid "Hawaiian (United States)"
-msgstr ""
+msgid "Hindi"
+msgstr "Hindi"
+
+#: picard/const/locales.py:500
+msgid "Hindi (India)"
+msgstr "Hindi (Índia)"
 
 #: picard/const/locales.py:501
-msgid "Hebrew (Israel)"
-msgstr ""
+msgid "Hindi (Latin)"
+msgstr "Hindi (llatí)"
 
 #: picard/const/locales.py:502
-msgid "Hindi"
-msgstr ""
+msgid "Hindi (Latin) (India)"
+msgstr "Hindi (llatí, Índia)"
 
 #: picard/const/locales.py:503
-msgid "Hindi (India)"
-msgstr ""
+msgid "Hmong Njua"
+msgstr "Hmong njua"
 
 #: picard/const/locales.py:504
-msgid "Hindi (Latin)"
-msgstr ""
+msgid "Hmong Njua (Nyiakeng Puachue Hmong)"
+msgstr "Hmong njua (nyiakeng puachue hmong)"
 
 #: picard/const/locales.py:505
-msgid "Hindi (Latin) (India)"
-msgstr ""
+msgid "Hmong Njua (Nyiakeng Puachue Hmong) (United States)"
+msgstr "Hmong njua (nyiakeng puachue hmong, Estats Units)"
 
 #: picard/const/locales.py:506
-msgid "Hmong Njua"
-msgstr ""
-
-#: picard/const/locales.py:507
-msgid "Hmong Njua (Nyiakeng Puachue Hmong)"
-msgstr ""
-
-#: picard/const/locales.py:508
-msgid "Hmong Njua (Nyiakeng Puachue Hmong) (United States)"
-msgstr ""
-
-#: picard/const/locales.py:509
 msgid "Croatian"
 msgstr "Croat"
 
-#: picard/const/locales.py:510
+#: picard/const/locales.py:507
 msgid "Croatian (Bosnia & Herzegovina)"
-msgstr ""
+msgstr "Croat (Bòsnia i Hercegovina)"
 
-#: picard/const/locales.py:511
+#: picard/const/locales.py:508
 msgid "Croatian (Croatia)"
-msgstr ""
+msgstr "Croat (Croàcia)"
+
+#: picard/const/locales.py:509
+msgid "Upper Sorbian"
+msgstr "Alt sòrab"
+
+#: picard/const/locales.py:510
+msgid "Upper Sorbian (Germany)"
+msgstr "Alt sòrab (Alemanya)"
 
 #: picard/const/locales.py:512
-msgid "Upper Sorbian"
-msgstr ""
+msgid "Hungarian (Hungary)"
+msgstr "Hongarès (Hongria)"
 
 #: picard/const/locales.py:513
-msgid "Upper Sorbian (Germany)"
-msgstr ""
-
-#: picard/const/locales.py:515
-msgid "Hungarian (Hungary)"
-msgstr ""
-
-#: picard/const/locales.py:516
 msgid "Armenian"
 msgstr "Armeni"
 
-#: picard/const/locales.py:517
+#: picard/const/locales.py:514
 msgid "Armenian (Armenia)"
-msgstr ""
+msgstr "Armeni (Armènia)"
+
+#: picard/const/locales.py:515
+msgid "Armenian (Armenia) (Revised Orthography)"
+msgstr "Armènia (Armènia, ortografia revisada)"
+
+#: picard/const/locales.py:516
+msgid "Interlingua"
+msgstr "Interlingua"
+
+#: picard/const/locales.py:517
+msgid "Interlingua (world)"
+msgstr "Interlingua (món)"
 
 #: picard/const/locales.py:518
-msgid "Armenian (Armenia) (Revised Orthography)"
-msgstr ""
+msgid "Indonesian"
+msgstr "Indonesi"
 
 #: picard/const/locales.py:519
-msgid "Interlingua"
-msgstr ""
+msgid "Indonesian (Indonesia)"
+msgstr "Indonesi (Indonèsia)"
 
 #: picard/const/locales.py:520
-msgid "Interlingua (world)"
-msgstr ""
+msgid "Igbo"
+msgstr "Igbo"
 
 #: picard/const/locales.py:521
-msgid "Indonesian"
-msgstr ""
+msgid "Igbo (Nigeria)"
+msgstr "Igbo (Nigèria)"
 
 #: picard/const/locales.py:522
-msgid "Indonesian (Indonesia)"
-msgstr ""
+msgid "Sichuan Yi"
+msgstr "Yi sichuan"
 
 #: picard/const/locales.py:523
-msgid "Igbo"
-msgstr ""
+msgid "Sichuan Yi (China)"
+msgstr "Yi sichuan (Xina)"
 
 #: picard/const/locales.py:524
-msgid "Igbo (Nigeria)"
-msgstr ""
+msgid "Ido"
+msgstr "Ido"
 
 #: picard/const/locales.py:525
-msgid "Sichuan Yi"
-msgstr ""
-
-#: picard/const/locales.py:526
-msgid "Sichuan Yi (China)"
-msgstr ""
+msgid "Ido (world)"
+msgstr "Ido (món)"
 
 #: picard/const/locales.py:527
-msgid "Ido"
-msgstr ""
+msgid "Icelandic (Iceland)"
+msgstr "Islandès (Islàndia)"
 
-#: picard/const/locales.py:528
-msgid "Ido (world)"
-msgstr ""
+#: picard/const/locales.py:529
+msgid "Italian (Switzerland)"
+msgstr "Italià (Suïssa)"
 
 #: picard/const/locales.py:530
-msgid "Icelandic (Iceland)"
-msgstr ""
+msgid "Italian (Italy)"
+msgstr "Itàlia (Itàlia)"
+
+#: picard/const/locales.py:531
+msgid "Italian (San Marino)"
+msgstr "Italià (San Marino)"
 
 #: picard/const/locales.py:532
-msgid "Italian (Switzerland)"
-msgstr ""
+msgid "Italian (Vatican City)"
+msgstr "Italià (Ciutat del Vaticà)"
 
 #: picard/const/locales.py:533
-msgid "Italian (Italy)"
-msgstr ""
+msgid "Inuktitut"
+msgstr "Inuktitut"
 
 #: picard/const/locales.py:534
-msgid "Italian (San Marino)"
-msgstr ""
+msgid "Inuktitut (Canada)"
+msgstr "Inuktitut (Canadà)"
 
 #: picard/const/locales.py:535
-msgid "Italian (Vatican City)"
-msgstr ""
+msgid "Inuktitut (Latin)"
+msgstr "Inuktitut (llatí)"
 
 #: picard/const/locales.py:536
-msgid "Inuktitut"
-msgstr ""
-
-#: picard/const/locales.py:537
-msgid "Inuktitut (Canada)"
-msgstr ""
+msgid "Inuktitut (Latin) (Canada)"
+msgstr "Inuktitut (llatí, Canadà)"
 
 #: picard/const/locales.py:538
-msgid "Inuktitut (Latin)"
-msgstr ""
+msgid "Japanese (Japan)"
+msgstr "Japonès (Japó)"
 
 #: picard/const/locales.py:539
-msgid "Inuktitut (Latin) (Canada)"
-msgstr ""
+msgid "Lojban"
+msgstr "Lojban"
+
+#: picard/const/locales.py:540
+msgid "Lojban (world)"
+msgstr "Lojban (món)"
 
 #: picard/const/locales.py:541
-msgid "Japanese (Japan)"
-msgstr ""
+msgid "Ngomba"
+msgstr "Ngomba"
 
 #: picard/const/locales.py:542
-msgid "Lojban"
-msgstr ""
+msgid "Ngomba (Cameroon)"
+msgstr "Ngomba (Camerun)"
 
 #: picard/const/locales.py:543
-msgid "Lojban (world)"
-msgstr ""
+msgid "Machame"
+msgstr "Machame"
 
 #: picard/const/locales.py:544
-msgid "Ngomba"
-msgstr ""
+msgid "Machame (Tanzania)"
+msgstr "Machame (Tanzània)"
 
 #: picard/const/locales.py:545
-msgid "Ngomba (Cameroon)"
-msgstr ""
-
-#: picard/const/locales.py:546
-msgid "Machame"
-msgstr ""
-
-#: picard/const/locales.py:547
-msgid "Machame (Tanzania)"
-msgstr ""
-
-#: picard/const/locales.py:548
 msgid "Javanese"
 msgstr "Javanès"
 
-#: picard/const/locales.py:549
+#: picard/const/locales.py:546
 msgid "Javanese (Indonesia)"
-msgstr ""
+msgstr "Javanès (Indonèsia)"
 
-#: picard/const/locales.py:550
+#: picard/const/locales.py:547
 msgid "Georgian"
 msgstr "Georgià"
 
-#: picard/const/locales.py:551
+#: picard/const/locales.py:548
 msgid "Georgian (Georgia)"
-msgstr ""
+msgstr "Georgià (Geòrgia)"
+
+#: picard/const/locales.py:549
+msgid "Kabyle"
+msgstr "Cabilenc"
+
+#: picard/const/locales.py:550
+msgid "Kabyle (Algeria)"
+msgstr "Cabilenc (Algèria)"
+
+#: picard/const/locales.py:551
+msgid "Jju"
+msgstr "Jju"
 
 #: picard/const/locales.py:552
-msgid "Kabyle"
-msgstr ""
+msgid "Jju (Nigeria)"
+msgstr "Jju (Nigèria)"
 
 #: picard/const/locales.py:553
-msgid "Kabyle (Algeria)"
-msgstr ""
+msgid "Kamba"
+msgstr "Kamba"
 
 #: picard/const/locales.py:554
-msgid "Jju"
-msgstr ""
+msgid "Kamba (Kenya)"
+msgstr "Kamba (Kenya)"
 
 #: picard/const/locales.py:555
-msgid "Jju (Nigeria)"
-msgstr ""
+msgid "Tyap"
+msgstr "Tyap"
 
 #: picard/const/locales.py:556
-msgid "Kamba"
-msgstr ""
+msgid "Tyap (Nigeria)"
+msgstr "Tyap (Nigèria)"
 
 #: picard/const/locales.py:557
-msgid "Kamba (Kenya)"
-msgstr ""
+msgid "Makonde"
+msgstr "Makonde"
 
 #: picard/const/locales.py:558
-msgid "Tyap"
-msgstr ""
+msgid "Makonde (Tanzania)"
+msgstr "Makonde (Tanzània)"
 
 #: picard/const/locales.py:559
-msgid "Tyap (Nigeria)"
-msgstr ""
+msgid "Kabuverdianu"
+msgstr "Crioll capverdià"
 
 #: picard/const/locales.py:560
-msgid "Makonde"
-msgstr ""
+msgid "Kabuverdianu (Cape Verde)"
+msgstr "Crioll capverdià (Cap Verd)"
 
 #: picard/const/locales.py:561
-msgid "Makonde (Tanzania)"
-msgstr ""
+msgid "Kenyang"
+msgstr "Kenyang"
 
 #: picard/const/locales.py:562
-msgid "Kabuverdianu"
-msgstr ""
+msgid "Kenyang (Cameroon)"
+msgstr "Kenyang (Camerun)"
 
 #: picard/const/locales.py:563
-msgid "Kabuverdianu (Cape Verde)"
-msgstr ""
+msgid "Koro"
+msgstr "Koro"
 
 #: picard/const/locales.py:564
-msgid "Kenyang"
-msgstr ""
+msgid "Koro (Côte d’Ivoire)"
+msgstr "Koro (Côte d'Ivoire)"
 
 #: picard/const/locales.py:565
-msgid "Kenyang (Cameroon)"
-msgstr ""
+msgid "Kaingang"
+msgstr "Kaingà"
 
 #: picard/const/locales.py:566
-msgid "Koro"
-msgstr ""
+msgid "Kaingang (Brazil)"
+msgstr "Kaingà (Brasil)"
 
 #: picard/const/locales.py:567
-msgid "Koro (Côte d’Ivoire)"
-msgstr ""
+msgid "Koyra Chiini"
+msgstr "Koyra chiini"
 
 #: picard/const/locales.py:568
-msgid "Kaingang"
-msgstr ""
+msgid "Koyra Chiini (Mali)"
+msgstr "Koyra chiini (Mali)"
 
 #: picard/const/locales.py:569
-msgid "Kaingang (Brazil)"
-msgstr ""
+msgid "Kikuyu"
+msgstr "Kikuiu"
 
 #: picard/const/locales.py:570
-msgid "Koyra Chiini"
-msgstr ""
+msgid "Kikuyu (Kenya)"
+msgstr "Kikuiu (Kenya)"
 
 #: picard/const/locales.py:571
-msgid "Koyra Chiini (Mali)"
-msgstr ""
+msgid "Kazakh"
+msgstr "Kazakh"
 
 #: picard/const/locales.py:572
-msgid "Kikuyu"
-msgstr ""
+msgid "Kazakh (Cyrillic)"
+msgstr "Kazakh (ciríl·lic)"
 
 #: picard/const/locales.py:573
-msgid "Kikuyu (Kenya)"
-msgstr ""
+msgid "Kazakh (Cyrillic) (Kazakhstan)"
+msgstr "Kazakh (ciríl·lic, Kazakhstan)"
 
 #: picard/const/locales.py:574
-msgid "Kazakh"
-msgstr ""
+msgid "Kazakh (Kazakhstan)"
+msgstr "Kazakh (Kazakhstan)"
 
 #: picard/const/locales.py:575
-msgid "Kazakh (Cyrillic)"
-msgstr ""
+msgid "Kako"
+msgstr "Kako"
 
 #: picard/const/locales.py:576
-msgid "Kazakh (Cyrillic) (Kazakhstan)"
-msgstr ""
+msgid "Kako (Cameroon)"
+msgstr "Kako (Camerun)"
 
 #: picard/const/locales.py:577
-msgid "Kazakh (Kazakhstan)"
-msgstr ""
+msgid "Kalaallisut"
+msgstr "Groenlandès"
 
 #: picard/const/locales.py:578
-msgid "Kako"
-msgstr ""
+msgid "Kalaallisut (Greenland)"
+msgstr "Groenlandès (Groenlàndia)"
 
 #: picard/const/locales.py:579
-msgid "Kako (Cameroon)"
-msgstr ""
+msgid "Kalenjin"
+msgstr "Kalenjin"
 
 #: picard/const/locales.py:580
-msgid "Kalaallisut"
-msgstr ""
+msgid "Kalenjin (Kenya)"
+msgstr "Kalenjin (Kenya)"
 
 #: picard/const/locales.py:581
-msgid "Kalaallisut (Greenland)"
-msgstr ""
-
-#: picard/const/locales.py:582
-msgid "Kalenjin"
-msgstr ""
-
-#: picard/const/locales.py:583
-msgid "Kalenjin (Kenya)"
-msgstr ""
-
-#: picard/const/locales.py:584
 msgid "Khmer"
 msgstr "Khmer"
 
-#: picard/const/locales.py:585
+#: picard/const/locales.py:582
 msgid "Khmer (Cambodia)"
-msgstr ""
+msgstr "Khmer (Cambodja)"
 
-#: picard/const/locales.py:586
+#: picard/const/locales.py:583
 msgid "Kannada"
 msgstr "Kannada"
 
-#: picard/const/locales.py:587
+#: picard/const/locales.py:584
 msgid "Kannada (India)"
-msgstr ""
+msgstr "Kannada (Índia)"
+
+#: picard/const/locales.py:586
+msgid "Korean (North Korea)"
+msgstr "Coreà (Corea del Nord)"
+
+#: picard/const/locales.py:587
+msgid "Korean (South Korea)"
+msgstr "Coreà (Corea del Sud)"
+
+#: picard/const/locales.py:588
+msgid "Konkani"
+msgstr "Concani"
 
 #: picard/const/locales.py:589
-msgid "Korean (North Korea)"
-msgstr ""
+msgid "Konkani (India)"
+msgstr "Concani (Índia)"
 
 #: picard/const/locales.py:590
-msgid "Korean (South Korea)"
-msgstr ""
-
-#: picard/const/locales.py:591
-msgid "Konkani"
-msgstr ""
-
-#: picard/const/locales.py:592
-msgid "Konkani (India)"
-msgstr ""
-
-#: picard/const/locales.py:593
 msgid "Kpelle"
 msgstr "Kpelle"
 
-#: picard/const/locales.py:594
+#: picard/const/locales.py:591
 msgid "Kpelle (Guinea)"
-msgstr ""
+msgstr "Kpelle (Guinea)"
+
+#: picard/const/locales.py:592
+msgid "Kpelle (Liberia)"
+msgstr "Kpelle (Libèria)"
+
+#: picard/const/locales.py:593
+msgid "Kashmiri"
+msgstr "Caixmiri"
+
+#: picard/const/locales.py:594
+msgid "Kashmiri (Arabic)"
+msgstr "Caixmiri (àrab)"
 
 #: picard/const/locales.py:595
-msgid "Kpelle (Liberia)"
-msgstr ""
+msgid "Kashmiri (Arabic) (India)"
+msgstr "Caixmiri (àrab, Índia)"
 
 #: picard/const/locales.py:596
-msgid "Kashmiri"
-msgstr ""
+msgid "Kashmiri (Devanagari)"
+msgstr "Caixmiri (devanagari)"
 
 #: picard/const/locales.py:597
-msgid "Kashmiri (Arabic)"
-msgstr ""
+msgid "Kashmiri (Devanagari) (India)"
+msgstr "Caixmiri (devanagari, Índia)"
 
 #: picard/const/locales.py:598
-msgid "Kashmiri (Arabic) (India)"
-msgstr ""
+msgid "Shambala"
+msgstr "Shambala"
 
 #: picard/const/locales.py:599
-msgid "Kashmiri (Devanagari)"
-msgstr ""
+msgid "Shambala (Tanzania)"
+msgstr "Shambala (Tanzània)"
 
 #: picard/const/locales.py:600
-msgid "Kashmiri (Devanagari) (India)"
-msgstr ""
+msgid "Bafia"
+msgstr "Bafia"
 
 #: picard/const/locales.py:601
-msgid "Shambala"
-msgstr ""
+msgid "Bafia (Cameroon)"
+msgstr "Bafia (Camerun)"
 
 #: picard/const/locales.py:602
-msgid "Shambala (Tanzania)"
-msgstr ""
+msgid "Colognian"
+msgstr "Kölsch"
 
 #: picard/const/locales.py:603
-msgid "Bafia"
-msgstr ""
+msgid "Colognian (Germany)"
+msgstr "Kölsch (Alemanya)"
 
 #: picard/const/locales.py:604
-msgid "Bafia (Cameroon)"
-msgstr ""
+msgid "Kurdish"
+msgstr "Kurd"
 
 #: picard/const/locales.py:605
-msgid "Colognian"
-msgstr ""
+msgid "Kurdish (Türkiye)"
+msgstr "Kurd (Turquia)"
 
 #: picard/const/locales.py:606
-msgid "Colognian (Germany)"
-msgstr ""
-
-#: picard/const/locales.py:607
-msgid "Kurdish"
-msgstr ""
-
-#: picard/const/locales.py:608
-msgid "Kurdish (Türkiye)"
-msgstr ""
-
-#: picard/const/locales.py:609
 msgid "Cornish"
 msgstr "Còrnic"
 
-#: picard/const/locales.py:610
+#: picard/const/locales.py:607
 msgid "Cornish (United Kingdom)"
-msgstr ""
+msgstr "Còrnic (Regne Unit)"
 
-#: picard/const/locales.py:611
+#: picard/const/locales.py:608
 msgid "Kyrgyz"
-msgstr ""
+msgstr "Kirguís"
 
-#: picard/const/locales.py:612
+#: picard/const/locales.py:609
 msgid "Kyrgyz (Kyrgyzstan)"
-msgstr ""
+msgstr "Kirguís (Kirguizstan)"
 
-#: picard/const/locales.py:613 picard/const/scripts.py:34
+#: picard/const/locales.py:610 picard/const/scripts.py:32
 msgid "Latin"
 msgstr "Llatí"
 
-#: picard/const/locales.py:614
+#: picard/const/locales.py:611
 msgid "Latin (Vatican City)"
-msgstr ""
+msgstr "Llatí (Ciutat del Vaticà)"
+
+#: picard/const/locales.py:612
+msgid "Langi"
+msgstr "Langi"
+
+#: picard/const/locales.py:613
+msgid "Langi (Tanzania)"
+msgstr "Langi (Tanzània)"
+
+#: picard/const/locales.py:614
+msgid "Luxembourgish"
+msgstr "Luxemburguès"
 
 #: picard/const/locales.py:615
-msgid "Langi"
-msgstr ""
+msgid "Luxembourgish (Luxembourg)"
+msgstr "Luxemburguès (Luxemburg)"
 
 #: picard/const/locales.py:616
-msgid "Langi (Tanzania)"
-msgstr ""
+msgid "Ganda"
+msgstr "Ganda"
 
 #: picard/const/locales.py:617
-msgid "Luxembourgish"
-msgstr ""
+msgid "Ganda (Uganda)"
+msgstr "Ganda (Uganda)"
 
 #: picard/const/locales.py:618
-msgid "Luxembourgish (Luxembourg)"
-msgstr ""
+msgid "Ligurian"
+msgstr "Lígur"
 
 #: picard/const/locales.py:619
-msgid "Ganda"
-msgstr ""
+msgid "Ligurian (Italy)"
+msgstr "Lígur (Itàlia)"
 
 #: picard/const/locales.py:620
-msgid "Ganda (Uganda)"
-msgstr ""
+msgid "Lakota"
+msgstr "Lakota"
 
 #: picard/const/locales.py:621
-msgid "Ligurian"
-msgstr ""
+msgid "Lakota (United States)"
+msgstr "Lakota (Estats Units)"
 
 #: picard/const/locales.py:622
-msgid "Ligurian (Italy)"
-msgstr ""
+msgid "Lombard"
+msgstr "Llombard"
 
 #: picard/const/locales.py:623
-msgid "Lakota"
-msgstr ""
+msgid "Lombard (Italy)"
+msgstr "Llombard (Itàlia)"
 
 #: picard/const/locales.py:624
-msgid "Lakota (United States)"
-msgstr ""
+msgid "Lingala"
+msgstr "Lingala"
 
 #: picard/const/locales.py:625
-msgid "Lombard"
-msgstr ""
+msgid "Lingala (Angola)"
+msgstr "Lingala (Angola)"
 
 #: picard/const/locales.py:626
-msgid "Lombard (Italy)"
-msgstr ""
+msgid "Lingala (Congo - Kinshasa)"
+msgstr "Lingala (Congo - Kinshasa)"
 
 #: picard/const/locales.py:627
-msgid "Lingala"
-msgstr ""
+msgid "Lingala (Central African Republic)"
+msgstr "Lingala (República Centreafricana)"
 
 #: picard/const/locales.py:628
-msgid "Lingala (Angola)"
-msgstr ""
+msgid "Lingala (Congo - Brazzaville)"
+msgstr "Lingala (Congo - Brazzaville)"
 
 #: picard/const/locales.py:629
-msgid "Lingala (Congo - Kinshasa)"
-msgstr ""
+msgid "Lao"
+msgstr "Laosià"
 
 #: picard/const/locales.py:630
-msgid "Lingala (Central African Republic)"
-msgstr ""
+msgid "Lao (Laos)"
+msgstr "Laosià (Laos)"
 
 #: picard/const/locales.py:631
-msgid "Lingala (Congo - Brazzaville)"
-msgstr ""
+msgid "Northern Luri"
+msgstr "Luri septentrional"
 
 #: picard/const/locales.py:632
-msgid "Lao"
-msgstr "Lao"
+msgid "Northern Luri (Iraq)"
+msgstr "Luri septentrional (Iraq)"
 
 #: picard/const/locales.py:633
-msgid "Lao (Laos)"
-msgstr ""
-
-#: picard/const/locales.py:634
-msgid "Northern Luri"
-msgstr ""
+msgid "Northern Luri (Iran)"
+msgstr "Luri septentrional (Iran)"
 
 #: picard/const/locales.py:635
-msgid "Northern Luri (Iraq)"
-msgstr ""
+msgid "Lithuanian (Lithuania)"
+msgstr "Lituà (Lituània)"
 
 #: picard/const/locales.py:636
-msgid "Northern Luri (Iran)"
-msgstr ""
+msgid "Luba-Katanga"
+msgstr "Luba katanga"
+
+#: picard/const/locales.py:637
+msgid "Luba-Katanga (Congo - Kinshasa)"
+msgstr "Luba katanga (Congo - Kinshasa)"
 
 #: picard/const/locales.py:638
-msgid "Lithuanian (Lithuania)"
-msgstr ""
+msgid "Luo"
+msgstr "Luo"
 
 #: picard/const/locales.py:639
-msgid "Luba-Katanga"
-msgstr ""
+msgid "Luo (Kenya)"
+msgstr "Luo (Kenya)"
 
 #: picard/const/locales.py:640
-msgid "Luba-Katanga (Congo - Kinshasa)"
-msgstr ""
+msgid "Luyia"
+msgstr "Luyia"
 
 #: picard/const/locales.py:641
-msgid "Luo"
-msgstr ""
+msgid "Luyia (Kenya)"
+msgstr "Luyia (Kenya)"
 
 #: picard/const/locales.py:642
-msgid "Luo (Kenya)"
-msgstr ""
+msgid "Latvian"
+msgstr "Letó"
 
 #: picard/const/locales.py:643
-msgid "Luyia"
-msgstr ""
+msgid "Latvian (Latvia)"
+msgstr "Letó (Letònia)"
 
 #: picard/const/locales.py:644
-msgid "Luyia (Kenya)"
-msgstr ""
+msgid "Maithili"
+msgstr "Maithili"
 
 #: picard/const/locales.py:645
-msgid "Latvian"
-msgstr ""
+msgid "Maithili (India)"
+msgstr "Maithili (Índia)"
 
 #: picard/const/locales.py:646
-msgid "Latvian (Latvia)"
-msgstr ""
+msgid "Masai"
+msgstr "Massai"
 
 #: picard/const/locales.py:647
-msgid "Maithili"
-msgstr ""
+msgid "Masai (Kenya)"
+msgstr "Massai (Kenya)"
 
 #: picard/const/locales.py:648
-msgid "Maithili (India)"
-msgstr ""
+msgid "Masai (Tanzania)"
+msgstr "Massai (Tanzània)"
 
 #: picard/const/locales.py:649
-msgid "Masai"
-msgstr ""
+msgid "Moksha"
+msgstr "Mordovià moksa"
 
 #: picard/const/locales.py:650
-msgid "Masai (Kenya)"
-msgstr ""
+msgid "Moksha (Russia)"
+msgstr "Mordovià moksa (Rússia)"
 
 #: picard/const/locales.py:651
-msgid "Masai (Tanzania)"
-msgstr ""
+msgid "Meru"
+msgstr "Meru"
 
 #: picard/const/locales.py:652
-msgid "Moksha"
-msgstr ""
+msgid "Meru (Kenya)"
+msgstr "Meru (Kenya)"
 
 #: picard/const/locales.py:653
-msgid "Moksha (Russia)"
-msgstr ""
+msgid "Morisyen"
+msgstr "Mauricià"
 
 #: picard/const/locales.py:654
-msgid "Meru"
-msgstr ""
+msgid "Morisyen (Mauritius)"
+msgstr "Mauricià (Maurici)"
 
 #: picard/const/locales.py:655
-msgid "Meru (Kenya)"
-msgstr ""
+msgid "Malagasy"
+msgstr "Malgaix"
 
 #: picard/const/locales.py:656
-msgid "Morisyen"
-msgstr ""
+msgid "Malagasy (Madagascar)"
+msgstr "Malgaix (Madagascar)"
 
 #: picard/const/locales.py:657
-msgid "Morisyen (Mauritius)"
-msgstr ""
+msgid "Makhuwa-Meetto"
+msgstr "Makhuwa-metto"
 
 #: picard/const/locales.py:658
-msgid "Malagasy"
-msgstr ""
+msgid "Makhuwa-Meetto (Mozambique)"
+msgstr "Makhuwa-metto (Moçambic)"
 
 #: picard/const/locales.py:659
-msgid "Malagasy (Madagascar)"
-msgstr ""
+msgid "Metaʼ"
+msgstr "Meta'"
 
 #: picard/const/locales.py:660
-msgid "Makhuwa-Meetto"
-msgstr ""
+msgid "Metaʼ (Cameroon)"
+msgstr "Meta' (Camerun)"
 
 #: picard/const/locales.py:661
-msgid "Makhuwa-Meetto (Mozambique)"
-msgstr ""
+msgid "Māori"
+msgstr "Maori"
 
 #: picard/const/locales.py:662
-msgid "Metaʼ"
-msgstr ""
+msgid "Māori (New Zealand)"
+msgstr "Maori (Nova Zelanda)"
 
 #: picard/const/locales.py:663
-msgid "Metaʼ (Cameroon)"
-msgstr ""
+msgid "Macedonian"
+msgstr "Macedoni"
 
 #: picard/const/locales.py:664
-msgid "Māori"
-msgstr ""
+msgid "Macedonian (North Macedonia)"
+msgstr "Macedoni (Macedònia del Nord)"
 
 #: picard/const/locales.py:665
-msgid "Māori (New Zealand)"
-msgstr ""
-
-#: picard/const/locales.py:666
-msgid "Macedonian"
-msgstr ""
-
-#: picard/const/locales.py:667
-msgid "Macedonian (North Macedonia)"
-msgstr ""
-
-#: picard/const/locales.py:668
 msgid "Malayalam"
 msgstr "Malaiàlam"
 
-#: picard/const/locales.py:669
+#: picard/const/locales.py:666
 msgid "Malayalam (India)"
-msgstr ""
+msgstr "Malaiàlam (Índia)"
 
-#: picard/const/locales.py:670
+#: picard/const/locales.py:667
 msgid "Mongolian"
 msgstr "Mongol"
 
-#: picard/const/locales.py:671
+#: picard/const/locales.py:668
 msgid "Mongolian (Cyrillic)"
-msgstr ""
+msgstr "Mongol (ciríl·lic)"
+
+#: picard/const/locales.py:669
+msgid "Mongolian (Cyrillic) (Mongolia)"
+msgstr "Mongol (ciríl·lic, Mongòlia)"
+
+#: picard/const/locales.py:670
+msgid "Mongolian (Mongolia)"
+msgstr "Mongol (Mongòlia)"
+
+#: picard/const/locales.py:671
+msgid "Mongolian (Mongolian)"
+msgstr "Mongol (mongol)"
 
 #: picard/const/locales.py:672
-msgid "Mongolian (Cyrillic) (Mongolia)"
-msgstr ""
+msgid "Mongolian (Mongolian) (China)"
+msgstr "Mongol (mongol, Xina)"
 
 #: picard/const/locales.py:673
-msgid "Mongolian (Mongolia)"
-msgstr ""
+msgid "Mongolian (Mongolian) (Mongolia)"
+msgstr "Mongol (mongol, Mongòlia)"
 
 #: picard/const/locales.py:674
-msgid "Mongolian (Mongolian)"
-msgstr ""
+msgid "Manipuri"
+msgstr "Manipurí"
 
 #: picard/const/locales.py:675
-msgid "Mongolian (Mongolian) (China)"
-msgstr ""
+msgid "Manipuri (Bangla)"
+msgstr "Manipurí (bengalí)"
 
 #: picard/const/locales.py:676
-msgid "Mongolian (Mongolian) (Mongolia)"
-msgstr ""
+msgid "Manipuri (Bangla) (India)"
+msgstr "Manipurí (bengalí, Índia)"
 
 #: picard/const/locales.py:677
-msgid "Manipuri"
-msgstr ""
+msgid "Manipuri (Meitei Mayek)"
+msgstr "Manipurí (meitei mayek)"
 
 #: picard/const/locales.py:678
-msgid "Manipuri (Bangla)"
-msgstr ""
+msgid "Manipuri (Meitei Mayek) (India)"
+msgstr "Manipurí (meitei mayek, Índia)"
 
 #: picard/const/locales.py:679
-msgid "Manipuri (Bangla) (India)"
-msgstr ""
+msgid "Mohawk"
+msgstr "Mohawk"
 
 #: picard/const/locales.py:680
-msgid "Manipuri (Meitei Mayek)"
-msgstr ""
+msgid "Mohawk (Canada)"
+msgstr "Mohawk (Canadà)"
 
 #: picard/const/locales.py:681
-msgid "Manipuri (Meitei Mayek) (India)"
-msgstr ""
+msgid "Marathi"
+msgstr "Marathi"
 
 #: picard/const/locales.py:682
-msgid "Mohawk"
-msgstr ""
+msgid "Marathi (India)"
+msgstr "Marathi (Índia)"
 
 #: picard/const/locales.py:683
-msgid "Mohawk (Canada)"
-msgstr ""
+msgid "Malay"
+msgstr "Malai"
 
 #: picard/const/locales.py:684
-msgid "Marathi"
-msgstr ""
+msgid "Malay (Arabic)"
+msgstr "Malai (àrab)"
 
 #: picard/const/locales.py:685
-msgid "Marathi (India)"
-msgstr ""
+msgid "Malay (Arabic) (Brunei)"
+msgstr "Malai (àrab, Brunei)"
 
 #: picard/const/locales.py:686
-msgid "Malay"
-msgstr ""
+msgid "Malay (Arabic) (Malaysia)"
+msgstr "Malai (àrab, Malàisia)"
 
 #: picard/const/locales.py:687
-msgid "Malay (Arabic)"
-msgstr ""
+msgid "Malay (Brunei)"
+msgstr "Malai (Brunei)"
 
 #: picard/const/locales.py:688
-msgid "Malay (Arabic) (Brunei)"
-msgstr ""
-
-#: picard/const/locales.py:689
-msgid "Malay (Arabic) (Malaysia)"
-msgstr ""
+msgid "Malay (Indonesia)"
+msgstr "Malai (Indonèsia)"
 
 #: picard/const/locales.py:690
-msgid "Malay (Brunei)"
-msgstr ""
+msgid "Malay (Singapore)"
+msgstr "Malai (Singapur)"
 
 #: picard/const/locales.py:691
-msgid "Malay (Indonesia)"
-msgstr ""
+msgid "Maltese"
+msgstr "Maltès"
+
+#: picard/const/locales.py:692
+msgid "Maltese (Malta)"
+msgstr "Maltès (Malta)"
 
 #: picard/const/locales.py:693
-msgid "Malay (Singapore)"
-msgstr ""
+msgid "Mundang"
+msgstr "Mundang"
 
 #: picard/const/locales.py:694
-msgid "Maltese"
-msgstr ""
+msgid "Mundang (Cameroon)"
+msgstr "Mundang (Camerun)"
 
 #: picard/const/locales.py:695
-msgid "Maltese (Malta)"
-msgstr ""
+msgid "Muscogee"
+msgstr "Creek"
 
 #: picard/const/locales.py:696
-msgid "Mundang"
-msgstr ""
+msgid "Muscogee (United States)"
+msgstr "Creek (Estats Units)"
 
 #: picard/const/locales.py:697
-msgid "Mundang (Cameroon)"
-msgstr ""
-
-#: picard/const/locales.py:698
-msgid "Muscogee"
-msgstr ""
-
-#: picard/const/locales.py:699
-msgid "Muscogee (United States)"
-msgstr ""
-
-#: picard/const/locales.py:700
 msgid "Burmese"
 msgstr "Birmà"
 
-#: picard/const/locales.py:701
+#: picard/const/locales.py:698
 msgid "Burmese (Myanmar (Burma))"
-msgstr ""
+msgstr "Birmà (Myanmar (Birmània))"
+
+#: picard/const/locales.py:699
+msgid "Erzya"
+msgstr "Mordovià erza"
+
+#: picard/const/locales.py:700
+msgid "Erzya (Russia)"
+msgstr "Mordovià erza (Rússia)"
+
+#: picard/const/locales.py:701
+msgid "Mazanderani"
+msgstr "Mazanderani"
 
 #: picard/const/locales.py:702
-msgid "Erzya"
-msgstr ""
+msgid "Mazanderani (Iran)"
+msgstr "Mazanderani (Iran)"
 
 #: picard/const/locales.py:703
-msgid "Erzya (Russia)"
-msgstr ""
+msgid "Nama"
+msgstr "Nama"
 
 #: picard/const/locales.py:704
-msgid "Mazanderani"
-msgstr ""
-
-#: picard/const/locales.py:705
-msgid "Mazanderani (Iran)"
-msgstr ""
+msgid "Nama (Namibia)"
+msgstr "Nama (Namíbia)"
 
 #: picard/const/locales.py:706
-msgid "Nama"
-msgstr ""
+msgid "Norwegian Bokmål (Norway)"
+msgstr "Noruec bokmål (Noruega)"
 
 #: picard/const/locales.py:707
-msgid "Nama (Namibia)"
-msgstr ""
+msgid "Norwegian Bokmål (Svalbard & Jan Mayen)"
+msgstr "Noruec bokmål (Svalbard i Jan Mayen)"
+
+#: picard/const/locales.py:708
+msgid "North Ndebele"
+msgstr "Ndebele septentrional"
 
 #: picard/const/locales.py:709
-msgid "Norwegian Bokmål (Norway)"
-msgstr ""
+msgid "North Ndebele (Zimbabwe)"
+msgstr "Ndebele septentrional (Zimbàbue)"
 
 #: picard/const/locales.py:710
-msgid "Norwegian Bokmål (Svalbard & Jan Mayen)"
-msgstr ""
+msgid "Low German"
+msgstr "Baix alemany"
 
 #: picard/const/locales.py:711
-msgid "North Ndebele"
-msgstr ""
+msgid "Low German (Germany)"
+msgstr "Baix alemany (Alemanya)"
 
 #: picard/const/locales.py:712
-msgid "North Ndebele (Zimbabwe)"
-msgstr ""
+msgid "Low German (Netherlands)"
+msgstr "Baix alemany (Països Baixos)"
 
 #: picard/const/locales.py:713
-msgid "Low German"
-msgstr ""
+msgid "Nepali"
+msgstr "Nepalès"
 
 #: picard/const/locales.py:714
-msgid "Low German (Germany)"
-msgstr ""
+msgid "Nepali (India)"
+msgstr "Nepalès (Índia)"
 
 #: picard/const/locales.py:715
-msgid "Low German (Netherlands)"
-msgstr ""
-
-#: picard/const/locales.py:716
-msgid "Nepali"
-msgstr ""
+msgid "Nepali (Nepal)"
+msgstr "Nepalès (Nepal)"
 
 #: picard/const/locales.py:717
-msgid "Nepali (India)"
-msgstr ""
+msgid "Dutch (Aruba)"
+msgstr "Neerlandès (Aruba)"
 
 #: picard/const/locales.py:718
-msgid "Nepali (Nepal)"
-msgstr ""
+msgid "Dutch (Belgium)"
+msgstr "Neerlandès (Bèlgica)"
+
+#: picard/const/locales.py:719
+msgid "Dutch (Caribbean Netherlands)"
+msgstr "Neerlandès (Carib Neerlandès)"
 
 #: picard/const/locales.py:720
-msgid "Dutch (Aruba)"
-msgstr ""
+msgid "Dutch (Curaçao)"
+msgstr "Neerlandès (Curaçao)"
 
 #: picard/const/locales.py:721
-msgid "Dutch (Belgium)"
-msgstr ""
+msgid "Dutch (Netherlands)"
+msgstr "Neerlandès (Països Baixos)"
 
 #: picard/const/locales.py:722
-msgid "Dutch (Caribbean Netherlands)"
-msgstr ""
+msgid "Dutch (Suriname)"
+msgstr "Neerlandès (Surinam)"
 
 #: picard/const/locales.py:723
-msgid "Dutch (Curaçao)"
-msgstr ""
+msgid "Dutch (Sint Maarten)"
+msgstr "Neerlandès (Sint Maarten)"
 
 #: picard/const/locales.py:724
-msgid "Dutch (Netherlands)"
-msgstr ""
+msgid "Kwasio"
+msgstr "Bissio"
 
 #: picard/const/locales.py:725
-msgid "Dutch (Suriname)"
-msgstr ""
+msgid "Kwasio (Cameroon)"
+msgstr "Bissio (Camerun)"
 
 #: picard/const/locales.py:726
-msgid "Dutch (Sint Maarten)"
-msgstr ""
+msgid "Norwegian Nynorsk"
+msgstr "Noruec nynorsk"
 
 #: picard/const/locales.py:727
-msgid "Kwasio"
-msgstr ""
+msgid "Norwegian Nynorsk (Norway)"
+msgstr "Noruec nynorsk (Noruega)"
 
 #: picard/const/locales.py:728
-msgid "Kwasio (Cameroon)"
-msgstr ""
+msgid "Ngiemboon"
+msgstr "Ngiemboon"
 
 #: picard/const/locales.py:729
-msgid "Norwegian Nynorsk"
-msgstr ""
+msgid "Ngiemboon (Cameroon)"
+msgstr "Ngiemboon (Camerun)"
 
 #: picard/const/locales.py:730
-msgid "Norwegian Nynorsk (Norway)"
-msgstr ""
+msgid "Norwegian"
+msgstr "Noruec"
 
 #: picard/const/locales.py:731
-msgid "Ngiemboon"
-msgstr ""
+msgid "N’Ko"
+msgstr "N'Ko"
 
 #: picard/const/locales.py:732
-msgid "Ngiemboon (Cameroon)"
-msgstr ""
+msgid "N’Ko (Guinea)"
+msgstr "N'Ko (Guinea)"
 
 #: picard/const/locales.py:733
-msgid "Norwegian"
-msgstr ""
+msgid "South Ndebele"
+msgstr "Ndebele meridional"
 
 #: picard/const/locales.py:734
-msgid "N’Ko"
-msgstr ""
+msgid "South Ndebele (South Africa)"
+msgstr "Ndebele meridional (Sud-àfrica)"
 
 #: picard/const/locales.py:735
-msgid "N’Ko (Guinea)"
-msgstr ""
+msgid "Northern Sotho"
+msgstr "Sotho septentrional"
 
 #: picard/const/locales.py:736
-msgid "South Ndebele"
-msgstr ""
+msgid "Northern Sotho (South Africa)"
+msgstr "Sotho septentrional (Sud-àfrica)"
 
 #: picard/const/locales.py:737
-msgid "South Ndebele (South Africa)"
-msgstr ""
+msgid "Nuer"
+msgstr "Nuer"
 
 #: picard/const/locales.py:738
-msgid "Northern Sotho"
-msgstr ""
+msgid "Nuer (South Sudan)"
+msgstr "Nuer (Sudan del Sud)"
 
 #: picard/const/locales.py:739
-msgid "Northern Sotho (South Africa)"
-msgstr ""
+msgid "Navajo"
+msgstr "Navaho"
 
 #: picard/const/locales.py:740
-msgid "Nuer"
-msgstr ""
+msgid "Navajo (United States)"
+msgstr "Navaho (Estats Units)"
 
 #: picard/const/locales.py:741
-msgid "Nuer (South Sudan)"
-msgstr ""
+msgid "Nyanja"
+msgstr "Nyanja"
 
 #: picard/const/locales.py:742
-msgid "Navajo"
-msgstr ""
+msgid "Nyanja (Malawi)"
+msgstr "Nyanja (Malawi)"
 
 #: picard/const/locales.py:743
-msgid "Navajo (United States)"
-msgstr ""
+msgid "Nyankole"
+msgstr "Nyankole"
 
 #: picard/const/locales.py:744
-msgid "Nyanja"
-msgstr ""
-
-#: picard/const/locales.py:745
-msgid "Nyanja (Malawi)"
-msgstr ""
+msgid "Nyankole (Uganda)"
+msgstr "Nyankole (Uganda)"
 
 #: picard/const/locales.py:746
-msgid "Nyankole"
-msgstr ""
+msgid "Occitan (Spain)"
+msgstr "Occità (Espanya)"
 
 #: picard/const/locales.py:747
-msgid "Nyankole (Uganda)"
-msgstr ""
+msgid "Occitan (France)"
+msgstr "Occità (França)"
+
+#: picard/const/locales.py:748
+msgid "Oromo"
+msgstr "Oromo"
 
 #: picard/const/locales.py:749
-msgid "Occitan (Spain)"
-msgstr ""
+msgid "Oromo (Ethiopia)"
+msgstr "Oromo (Etiòpia)"
 
 #: picard/const/locales.py:750
-msgid "Occitan (France)"
-msgstr ""
+msgid "Oromo (Kenya)"
+msgstr "Oromo (Kenya)"
 
 #: picard/const/locales.py:751
-msgid "Oromo"
-msgstr ""
+msgid "Odia"
+msgstr "Oriya"
 
 #: picard/const/locales.py:752
-msgid "Oromo (Ethiopia)"
-msgstr ""
+msgid "Odia (India)"
+msgstr "Oriya (Índia)"
 
 #: picard/const/locales.py:753
-msgid "Oromo (Kenya)"
-msgstr ""
+msgid "Ossetic"
+msgstr "Osseta"
 
 #: picard/const/locales.py:754
-msgid "Odia"
-msgstr ""
+msgid "Ossetic (Georgia)"
+msgstr "Osseta (Geòrgia)"
 
 #: picard/const/locales.py:755
-msgid "Odia (India)"
-msgstr ""
+msgid "Ossetic (Russia)"
+msgstr "Osseta (Rússia)"
 
 #: picard/const/locales.py:756
-msgid "Ossetic"
-msgstr ""
+msgid "Osage"
+msgstr "Osage"
 
 #: picard/const/locales.py:757
-msgid "Ossetic (Georgia)"
-msgstr ""
+msgid "Osage (United States)"
+msgstr "Osage (Estats Units)"
 
 #: picard/const/locales.py:758
-msgid "Ossetic (Russia)"
-msgstr ""
+msgid "Punjabi"
+msgstr "Panjabi"
 
 #: picard/const/locales.py:759
-msgid "Osage"
-msgstr ""
+msgid "Punjabi (Arabic)"
+msgstr "Panjabi (àrab)"
 
 #: picard/const/locales.py:760
-msgid "Osage (United States)"
-msgstr ""
+msgid "Punjabi (Arabic) (Pakistan)"
+msgstr "Panjabi (àrab, Pakistan)"
 
 #: picard/const/locales.py:761
-msgid "Punjabi"
-msgstr ""
+msgid "Punjabi (Gurmukhi)"
+msgstr "Panjabi (gurmukhi)"
 
 #: picard/const/locales.py:762
-msgid "Punjabi (Arabic)"
-msgstr ""
+msgid "Punjabi (Gurmukhi) (India)"
+msgstr "Panjabi (gurmukhi, Índia)"
 
 #: picard/const/locales.py:763
-msgid "Punjabi (Arabic) (Pakistan)"
-msgstr ""
+msgid "Punjabi (India)"
+msgstr "Panjabi (Índia)"
 
 #: picard/const/locales.py:764
-msgid "Punjabi (Gurmukhi)"
-msgstr ""
+msgid "Punjabi (Pakistan)"
+msgstr "Panjabi (Pakistan)"
 
 #: picard/const/locales.py:765
-msgid "Punjabi (Gurmukhi) (India)"
-msgstr ""
+msgid "Papiamento"
+msgstr "Papiament"
 
 #: picard/const/locales.py:766
-msgid "Punjabi (India)"
-msgstr ""
+msgid "Papiamento (Aruba)"
+msgstr "Papiament (Aruba)"
 
 #: picard/const/locales.py:767
-msgid "Punjabi (Pakistan)"
-msgstr ""
+msgid "Papiamento (Curaçao)"
+msgstr "Papiament (Curaçao)"
 
 #: picard/const/locales.py:768
-msgid "Papiamento"
-msgstr ""
+msgid "Nigerian Pidgin"
+msgstr "Pidgin de Nigèria"
 
 #: picard/const/locales.py:769
-msgid "Papiamento (Aruba)"
-msgstr ""
+msgid "Nigerian Pidgin (Nigeria)"
+msgstr "Pidgin de Nigèria (Nigèria)"
 
 #: picard/const/locales.py:770
-msgid "Papiamento (Curaçao)"
-msgstr ""
+msgid "Pijin"
+msgstr "Pidgin"
 
 #: picard/const/locales.py:771
-msgid "Nigerian Pidgin"
-msgstr ""
-
-#: picard/const/locales.py:772
-msgid "Nigerian Pidgin (Nigeria)"
-msgstr ""
+msgid "Pijin (Solomon Islands)"
+msgstr "Pidgin (Illes Salomó)"
 
 #: picard/const/locales.py:773
-msgid "Pijin"
-msgstr ""
+msgid "Polish (Poland)"
+msgstr "Polonès (Polònia)"
 
 #: picard/const/locales.py:774
-msgid "Pijin (Solomon Islands)"
-msgstr ""
-
-#: picard/const/locales.py:776
-msgid "Polish (Poland)"
-msgstr ""
-
-#: picard/const/locales.py:777
 msgid "Prussian"
 msgstr "Prussià"
 
-#: picard/const/locales.py:778
+#: picard/const/locales.py:775
 msgid "Prussian (world)"
-msgstr ""
+msgstr "Prussià (món)"
 
-#: picard/const/locales.py:779
+#: picard/const/locales.py:776
 msgid "Pashto"
-msgstr ""
+msgstr "Paixtu"
+
+#: picard/const/locales.py:777
+msgid "Pashto (Afghanistan)"
+msgstr "Paixtu (Afganistan)"
+
+#: picard/const/locales.py:778
+msgid "Pashto (Pakistan)"
+msgstr "Paixtu (Pakistan)"
 
 #: picard/const/locales.py:780
-msgid "Pashto (Afghanistan)"
-msgstr ""
+msgid "Portuguese (Angola)"
+msgstr "Portuguès (Angola)"
 
-#: picard/const/locales.py:781
-msgid "Pashto (Pakistan)"
-msgstr ""
+#: picard/const/locales.py:782
+msgid "Portuguese (Switzerland)"
+msgstr "Portuguès (Suïssa)"
 
 #: picard/const/locales.py:783
-msgid "Portuguese (Angola)"
-msgstr ""
+msgid "Portuguese (Cape Verde)"
+msgstr "Portuguès (Cap Verd)"
+
+#: picard/const/locales.py:784
+msgid "Portuguese (Equatorial Guinea)"
+msgstr "Portuguès (Guinea Equatorial)"
 
 #: picard/const/locales.py:785
-msgid "Portuguese (Switzerland)"
-msgstr ""
+msgid "Portuguese (Guinea-Bissau)"
+msgstr "Portuguès (Guinea Bissau)"
 
 #: picard/const/locales.py:786
-msgid "Portuguese (Cape Verde)"
-msgstr ""
+msgid "Portuguese (Luxembourg)"
+msgstr "Portuguès (Luxemburg)"
 
 #: picard/const/locales.py:787
-msgid "Portuguese (Equatorial Guinea)"
-msgstr ""
+msgid "Portuguese (Macao)"
+msgstr "Portuguès (Macau)"
 
 #: picard/const/locales.py:788
-msgid "Portuguese (Guinea-Bissau)"
-msgstr ""
+msgid "Portuguese (Mozambique)"
+msgstr "Portuguès (Moçambic)"
 
 #: picard/const/locales.py:789
-msgid "Portuguese (Luxembourg)"
-msgstr ""
+msgid "Portuguese (Portugal)"
+msgstr "Portuguès (Portugal)"
 
 #: picard/const/locales.py:790
-msgid "Portuguese (Macao)"
-msgstr ""
+msgid "Portuguese (São Tomé & Príncipe)"
+msgstr "Portuguès (São Tomé i Príncipe)"
 
 #: picard/const/locales.py:791
-msgid "Portuguese (Mozambique)"
-msgstr ""
+msgid "Portuguese (Timor-Leste)"
+msgstr "Portuguès (Timor-Leste)"
 
 #: picard/const/locales.py:792
-msgid "Portuguese (Portugal)"
-msgstr ""
+msgid "Quechua"
+msgstr "Quítxua"
 
 #: picard/const/locales.py:793
-msgid "Portuguese (São Tomé & Príncipe)"
-msgstr ""
+msgid "Quechua (Bolivia)"
+msgstr "Quítxua (Bolívia)"
 
 #: picard/const/locales.py:794
-msgid "Portuguese (Timor-Leste)"
-msgstr ""
+msgid "Quechua (Ecuador)"
+msgstr "Quítxua (Equador)"
 
 #: picard/const/locales.py:795
-msgid "Quechua"
-msgstr ""
+msgid "Quechua (Peru)"
+msgstr "Quítxua (Perú)"
 
 #: picard/const/locales.py:796
-msgid "Quechua (Bolivia)"
-msgstr ""
+msgid "Kʼicheʼ"
+msgstr "K'iche'"
 
 #: picard/const/locales.py:797
-msgid "Quechua (Ecuador)"
-msgstr ""
+msgid "Kʼicheʼ (Guatemala)"
+msgstr "K'iche' (Guatemala)"
 
 #: picard/const/locales.py:798
-msgid "Quechua (Peru)"
-msgstr ""
+msgid "Rajasthani"
+msgstr "Rajasthani"
 
 #: picard/const/locales.py:799
-msgid "Kʼicheʼ"
-msgstr ""
+msgid "Rajasthani (India)"
+msgstr "Rajasthani (Índia)"
 
 #: picard/const/locales.py:800
-msgid "Kʼicheʼ (Guatemala)"
-msgstr ""
+msgid "Rohingya"
+msgstr "Rohingya"
 
 #: picard/const/locales.py:801
-msgid "Rajasthani"
-msgstr ""
+msgid "Rohingya (Hanifi)"
+msgstr "Rohingya (hanifi)"
 
 #: picard/const/locales.py:802
-msgid "Rajasthani (India)"
-msgstr ""
+msgid "Rohingya (Hanifi) (Bangladesh)"
+msgstr "Rohingya (hanifi, Bangladesh)"
 
 #: picard/const/locales.py:803
-msgid "Rohingya"
-msgstr ""
+msgid "Rohingya (Hanifi) (Myanmar (Burma))"
+msgstr "Rohingya (hanifi, Myanmar (Birmània))"
 
 #: picard/const/locales.py:804
-msgid "Rohingya (Hanifi)"
-msgstr ""
+msgid "Riffian"
+msgstr "Rifeny"
 
 #: picard/const/locales.py:805
-msgid "Rohingya (Hanifi) (Bangladesh)"
-msgstr ""
+msgid "Riffian (Morocco)"
+msgstr "Rifeny (Marroc)"
 
 #: picard/const/locales.py:806
-msgid "Rohingya (Hanifi) (Myanmar (Burma))"
-msgstr ""
+msgid "Romansh"
+msgstr "Retoromànic"
 
 #: picard/const/locales.py:807
-msgid "Riffian"
-msgstr ""
+msgid "Romansh (Switzerland)"
+msgstr "Retoromànic (Suïssa)"
 
 #: picard/const/locales.py:808
-msgid "Riffian (Morocco)"
-msgstr ""
+msgid "Rundi"
+msgstr "Rundi"
 
 #: picard/const/locales.py:809
-msgid "Romansh"
-msgstr ""
-
-#: picard/const/locales.py:810
-msgid "Romansh (Switzerland)"
-msgstr ""
+msgid "Rundi (Burundi)"
+msgstr "Rundi (Burundi)"
 
 #: picard/const/locales.py:811
-msgid "Rundi"
-msgstr ""
+msgid "Romanian (Moldova)"
+msgstr "Romanès (Moldàvia)"
 
 #: picard/const/locales.py:812
-msgid "Rundi (Burundi)"
-msgstr ""
+msgid "Romanian (Romania)"
+msgstr "Romanès (Romania)"
+
+#: picard/const/locales.py:813
+msgid "Rombo"
+msgstr "Rombo"
 
 #: picard/const/locales.py:814
-msgid "Romanian (Moldova)"
-msgstr ""
-
-#: picard/const/locales.py:815
-msgid "Romanian (Romania)"
-msgstr ""
+msgid "Rombo (Tanzania)"
+msgstr "Rombo (Tanzània)"
 
 #: picard/const/locales.py:816
-msgid "Rombo"
-msgstr ""
+msgid "Russian (Belarus)"
+msgstr "Rus (Belarús)"
 
 #: picard/const/locales.py:817
-msgid "Rombo (Tanzania)"
-msgstr ""
+msgid "Russian (Kyrgyzstan)"
+msgstr "Rus (Kirguizstan)"
+
+#: picard/const/locales.py:818
+msgid "Russian (Kazakhstan)"
+msgstr "Rus (Kazakhstan)"
 
 #: picard/const/locales.py:819
-msgid "Russian (Belarus)"
-msgstr ""
+msgid "Russian (Moldova)"
+msgstr "Rus (Moldàvia)"
 
 #: picard/const/locales.py:820
-msgid "Russian (Kyrgyzstan)"
-msgstr ""
+msgid "Russian (Russia)"
+msgstr "Rus (Rússia)"
 
 #: picard/const/locales.py:821
-msgid "Russian (Kazakhstan)"
-msgstr ""
+msgid "Russian (Ukraine)"
+msgstr "Rus (Ucraïna)"
 
 #: picard/const/locales.py:822
-msgid "Russian (Moldova)"
-msgstr ""
+msgid "Kinyarwanda"
+msgstr "Ruandès"
 
 #: picard/const/locales.py:823
-msgid "Russian (Russia)"
-msgstr ""
+msgid "Kinyarwanda (Rwanda)"
+msgstr "Ruandès (Ruanda)"
 
 #: picard/const/locales.py:824
-msgid "Russian (Ukraine)"
-msgstr ""
+msgid "Rwa"
+msgstr "Rwo"
 
 #: picard/const/locales.py:825
-msgid "Kinyarwanda"
-msgstr ""
+msgid "Rwa (Tanzania)"
+msgstr "Rwo (Tanzània)"
 
 #: picard/const/locales.py:826
-msgid "Kinyarwanda (Rwanda)"
-msgstr ""
+msgid "Sanskrit"
+msgstr "Sànscrit"
 
 #: picard/const/locales.py:827
-msgid "Rwa"
-msgstr ""
+msgid "Sanskrit (India)"
+msgstr "Sànscrit (Índia)"
 
 #: picard/const/locales.py:828
-msgid "Rwa (Tanzania)"
-msgstr ""
+msgid "Yakut"
+msgstr "Iacut"
 
 #: picard/const/locales.py:829
-msgid "Sanskrit"
-msgstr ""
+msgid "Yakut (Russia)"
+msgstr "Iacut (Rússia)"
 
 #: picard/const/locales.py:830
-msgid "Sanskrit (India)"
-msgstr ""
+msgid "Samburu"
+msgstr "Samburu"
 
 #: picard/const/locales.py:831
-msgid "Yakut"
-msgstr ""
+msgid "Samburu (Kenya)"
+msgstr "Samburu (Kenya)"
 
 #: picard/const/locales.py:832
-msgid "Yakut (Russia)"
-msgstr ""
+msgid "Santali"
+msgstr "Santali"
 
 #: picard/const/locales.py:833
-msgid "Samburu"
-msgstr ""
+msgid "Santali (Devanagari)"
+msgstr "Santali (devanagari)"
 
 #: picard/const/locales.py:834
-msgid "Samburu (Kenya)"
-msgstr ""
+msgid "Santali (Devanagari) (India)"
+msgstr "Santali (devanagari, Índia)"
 
 #: picard/const/locales.py:835
-msgid "Santali"
-msgstr ""
+msgid "Santali (Ol Chiki)"
+msgstr "Santali (Ol Chiki)"
 
 #: picard/const/locales.py:836
-msgid "Santali (Devanagari)"
-msgstr ""
+msgid "Santali (Ol Chiki) (India)"
+msgstr "Santali (Ol Chiki, Índia)"
 
 #: picard/const/locales.py:837
-msgid "Santali (Devanagari) (India)"
-msgstr ""
+msgid "Sangu"
+msgstr "Sangu"
 
 #: picard/const/locales.py:838
-msgid "Santali (Ol Chiki)"
-msgstr ""
+msgid "Sangu (Tanzania)"
+msgstr "Sangu (Tanzània)"
 
 #: picard/const/locales.py:839
-msgid "Santali (Ol Chiki) (India)"
-msgstr ""
+msgid "Sardinian"
+msgstr "Sard"
 
 #: picard/const/locales.py:840
-msgid "Sangu"
-msgstr ""
+msgid "Sardinian (Italy)"
+msgstr "Sard (Itàlia)"
 
 #: picard/const/locales.py:841
-msgid "Sangu (Tanzania)"
-msgstr ""
+msgid "Sicilian"
+msgstr "Sicilià"
 
 #: picard/const/locales.py:842
-msgid "Sardinian"
-msgstr ""
+msgid "Sicilian (Italy)"
+msgstr "Sicilià (Itàlia)"
 
 #: picard/const/locales.py:843
-msgid "Sardinian (Italy)"
-msgstr ""
+msgid "Sindhi"
+msgstr "Sindi"
 
 #: picard/const/locales.py:844
-msgid "Sicilian"
-msgstr ""
+msgid "Sindhi (Arabic)"
+msgstr "Sindi (àrab)"
 
 #: picard/const/locales.py:845
-msgid "Sicilian (Italy)"
-msgstr ""
+msgid "Sindhi (Arabic) (Pakistan)"
+msgstr "Sindi (àrab, Pakistan)"
 
 #: picard/const/locales.py:846
-msgid "Sindhi"
-msgstr ""
+msgid "Sindhi (Devanagari)"
+msgstr "Sindi (devanagari)"
 
 #: picard/const/locales.py:847
-msgid "Sindhi (Arabic)"
-msgstr ""
+msgid "Sindhi (Devanagari) (India)"
+msgstr "Sindi (devanagari, Índia)"
 
 #: picard/const/locales.py:848
-msgid "Sindhi (Arabic) (Pakistan)"
-msgstr ""
+msgid "Southern Kurdish"
+msgstr "Kurd meridional"
 
 #: picard/const/locales.py:849
-msgid "Sindhi (Devanagari)"
-msgstr ""
+msgid "Southern Kurdish (Iraq)"
+msgstr "Kurd meridional (Iraq)"
 
 #: picard/const/locales.py:850
-msgid "Sindhi (Devanagari) (India)"
-msgstr ""
+msgid "Southern Kurdish (Iran)"
+msgstr "Kurd meridional (Iran)"
 
 #: picard/const/locales.py:851
-msgid "Southern Kurdish"
-msgstr ""
+msgid "Northern Sami"
+msgstr "Sami septentrional"
 
 #: picard/const/locales.py:852
-msgid "Southern Kurdish (Iraq)"
-msgstr ""
+msgid "Northern Sami (Finland)"
+msgstr "Sami septentrional (Finlàndia)"
 
 #: picard/const/locales.py:853
-msgid "Southern Kurdish (Iran)"
-msgstr ""
+msgid "Northern Sami (Norway)"
+msgstr "Sami septentrional (Noruega)"
 
 #: picard/const/locales.py:854
-msgid "Northern Sami"
-msgstr ""
+msgid "Northern Sami (Sweden)"
+msgstr "Sami septentrional (Suècia)"
 
 #: picard/const/locales.py:855
-msgid "Northern Sami (Finland)"
-msgstr ""
+msgid "Sena"
+msgstr "Sena"
 
 #: picard/const/locales.py:856
-msgid "Northern Sami (Norway)"
-msgstr ""
+msgid "Sena (Mozambique)"
+msgstr "Sena (Moçambic)"
 
 #: picard/const/locales.py:857
-msgid "Northern Sami (Sweden)"
-msgstr ""
+msgid "Koyraboro Senni"
+msgstr "Songhai oriental"
 
 #: picard/const/locales.py:858
-msgid "Sena"
-msgstr ""
+msgid "Koyraboro Senni (Mali)"
+msgstr "Songhai oriental (Mali)"
 
 #: picard/const/locales.py:859
-msgid "Sena (Mozambique)"
-msgstr ""
+msgid "Sango"
+msgstr "Sango"
 
 #: picard/const/locales.py:860
-msgid "Koyraboro Senni"
-msgstr ""
+msgid "Sango (Central African Republic)"
+msgstr "Sango (República Centreafricana)"
 
 #: picard/const/locales.py:861
-msgid "Koyraboro Senni (Mali)"
-msgstr ""
+msgid "Tachelhit"
+msgstr "Taixelhit"
 
 #: picard/const/locales.py:862
-msgid "Sango"
-msgstr ""
+msgid "Tachelhit (Latin)"
+msgstr "Taixelhit (llatí)"
 
 #: picard/const/locales.py:863
-msgid "Sango (Central African Republic)"
-msgstr ""
+msgid "Tachelhit (Latin) (Morocco)"
+msgstr "Taixelhit (llatí, Marroc)"
 
 #: picard/const/locales.py:864
-msgid "Tachelhit"
-msgstr ""
+msgid "Tachelhit (Tifinagh)"
+msgstr "Taixelhit (tifinag)"
 
 #: picard/const/locales.py:865
-msgid "Tachelhit (Latin)"
-msgstr ""
+msgid "Tachelhit (Tifinagh) (Morocco)"
+msgstr "Taixelhit (tifinag, Marroc)"
 
 #: picard/const/locales.py:866
-msgid "Tachelhit (Latin) (Morocco)"
-msgstr ""
+msgid "Shan"
+msgstr "Xan"
 
 #: picard/const/locales.py:867
-msgid "Tachelhit (Tifinagh)"
-msgstr ""
+msgid "Shan (Myanmar (Burma))"
+msgstr "Xan (Myanmar (Birmània))"
 
 #: picard/const/locales.py:868
-msgid "Tachelhit (Tifinagh) (Morocco)"
-msgstr ""
+msgid "Shan (Thailand)"
+msgstr "Xan (Tailàndia)"
 
 #: picard/const/locales.py:869
-msgid "Shan"
-msgstr ""
-
-#: picard/const/locales.py:870
-msgid "Shan (Myanmar (Burma))"
-msgstr ""
-
-#: picard/const/locales.py:871
-msgid "Shan (Thailand)"
-msgstr ""
-
-#: picard/const/locales.py:872
 msgid "Sinhala"
 msgstr "Singalès"
 
-#: picard/const/locales.py:873
+#: picard/const/locales.py:870
 msgid "Sinhala (Sri Lanka)"
-msgstr ""
+msgstr "Singalès (Sri Lanka)"
+
+#: picard/const/locales.py:871
+msgid "Sidamo"
+msgstr "Sidamo"
+
+#: picard/const/locales.py:872
+msgid "Sidamo (Ethiopia)"
+msgstr "Sidamo (Etiòpia)"
 
 #: picard/const/locales.py:874
-msgid "Sidamo"
-msgstr ""
+msgid "Slovak (Slovakia)"
+msgstr "Eslovac (Eslovàquia)"
 
-#: picard/const/locales.py:875
-msgid "Sidamo (Ethiopia)"
-msgstr ""
+#: picard/const/locales.py:876
+msgid "Slovenian (Slovenia)"
+msgstr "Eslovè (Eslovènia)"
 
 #: picard/const/locales.py:877
-msgid "Slovak (Slovakia)"
-msgstr ""
+msgid "Southern Sami"
+msgstr "Sami meridional"
+
+#: picard/const/locales.py:878
+msgid "Southern Sami (Norway)"
+msgstr "Sami meridional (Noruega)"
 
 #: picard/const/locales.py:879
-msgid "Slovenian (Slovenia)"
-msgstr ""
+msgid "Southern Sami (Sweden)"
+msgstr "Sami meridional (Suècia)"
 
 #: picard/const/locales.py:880
-msgid "Southern Sami"
-msgstr ""
+msgid "Lule Sami"
+msgstr "Sami lule"
 
 #: picard/const/locales.py:881
-msgid "Southern Sami (Norway)"
-msgstr ""
+msgid "Lule Sami (Norway)"
+msgstr "Sami lule (Noruega)"
 
 #: picard/const/locales.py:882
-msgid "Southern Sami (Sweden)"
-msgstr ""
+msgid "Lule Sami (Sweden)"
+msgstr "Sami lule (Suècia)"
 
 #: picard/const/locales.py:883
-msgid "Lule Sami"
-msgstr ""
+msgid "Inari Sami"
+msgstr "Sami d'Inari"
 
 #: picard/const/locales.py:884
-msgid "Lule Sami (Norway)"
-msgstr ""
+msgid "Inari Sami (Finland)"
+msgstr "Sami d'Inari (Finlàndia)"
 
 #: picard/const/locales.py:885
-msgid "Lule Sami (Sweden)"
-msgstr ""
+msgid "Skolt Sami"
+msgstr "Sami skolt"
 
 #: picard/const/locales.py:886
-msgid "Inari Sami"
-msgstr ""
+msgid "Skolt Sami (Finland)"
+msgstr "Sami skolt (Finlàndia)"
 
 #: picard/const/locales.py:887
-msgid "Inari Sami (Finland)"
-msgstr ""
+msgid "Shona"
+msgstr "Shona"
 
 #: picard/const/locales.py:888
-msgid "Skolt Sami"
-msgstr ""
+msgid "Shona (Zimbabwe)"
+msgstr "Shona (Zimbàbue)"
 
 #: picard/const/locales.py:889
-msgid "Skolt Sami (Finland)"
-msgstr ""
+msgid "Somali"
+msgstr "Somali"
 
 #: picard/const/locales.py:890
-msgid "Shona"
-msgstr ""
+msgid "Somali (Djibouti)"
+msgstr "Somali (Djibouti)"
 
 #: picard/const/locales.py:891
-msgid "Shona (Zimbabwe)"
-msgstr ""
+msgid "Somali (Ethiopia)"
+msgstr "Somali (Etiòpia)"
 
 #: picard/const/locales.py:892
-msgid "Somali"
-msgstr ""
+msgid "Somali (Kenya)"
+msgstr "Somali (Kenya)"
 
 #: picard/const/locales.py:893
-msgid "Somali (Djibouti)"
-msgstr ""
-
-#: picard/const/locales.py:894
-msgid "Somali (Ethiopia)"
-msgstr ""
+msgid "Somali (Somalia)"
+msgstr "Somali (Somàlia)"
 
 #: picard/const/locales.py:895
-msgid "Somali (Kenya)"
-msgstr ""
+msgid "Albanian (Albania)"
+msgstr "Albanès (Albània)"
 
 #: picard/const/locales.py:896
-msgid "Somali (Somalia)"
-msgstr ""
+msgid "Albanian (North Macedonia)"
+msgstr "Albanès (Macedònia del Nord)"
+
+#: picard/const/locales.py:897
+msgid "Albanian (Kosovo)"
+msgstr "Albanès (Kosovo)"
 
 #: picard/const/locales.py:898
-msgid "Albanian (Albania)"
-msgstr ""
+msgid "Serbian"
+msgstr "Serbi"
 
 #: picard/const/locales.py:899
-msgid "Albanian (North Macedonia)"
-msgstr ""
+msgid "Serbian (Cyrillic)"
+msgstr "Serbi (ciríl·lic)"
 
 #: picard/const/locales.py:900
-msgid "Albanian (Kosovo)"
-msgstr ""
+msgid "Serbian (Cyrillic) (Bosnia & Herzegovina)"
+msgstr "Serbi (ciríl·lic, Bòsnia i Hercegovina)"
 
 #: picard/const/locales.py:901
-msgid "Serbian"
-msgstr ""
+msgid "Serbian (Cyrillic) (Montenegro)"
+msgstr "Serbi (ciríl·lic, Montenegro)"
 
 #: picard/const/locales.py:902
-msgid "Serbian (Cyrillic)"
-msgstr ""
+msgid "Serbian (Cyrillic) (Serbia)"
+msgstr "Serbi (ciríl·lic, Sèrbia)"
 
 #: picard/const/locales.py:903
-msgid "Serbian (Cyrillic) (Bosnia & Herzegovina)"
-msgstr ""
+msgid "Serbian (Cyrillic) (Kosovo)"
+msgstr "Serbi (ciríl·lic, Kosovo)"
 
 #: picard/const/locales.py:904
-msgid "Serbian (Cyrillic) (Montenegro)"
-msgstr ""
+msgid "Serbian (Latin)"
+msgstr "Serbi (llatí)"
 
 #: picard/const/locales.py:905
-msgid "Serbian (Cyrillic) (Serbia)"
-msgstr ""
+msgid "Serbian (Latin) (Bosnia & Herzegovina)"
+msgstr "Serbi (llatí, Bòsnia i Hercegovina)"
 
 #: picard/const/locales.py:906
-msgid "Serbian (Cyrillic) (Kosovo)"
-msgstr ""
+msgid "Serbian (Latin) (Montenegro)"
+msgstr "Serbi (llatí, Montenegro)"
 
 #: picard/const/locales.py:907
-msgid "Serbian (Latin)"
-msgstr ""
+msgid "Serbian (Latin) (Serbia)"
+msgstr "Serbi (llatí, Sèrbia)"
 
 #: picard/const/locales.py:908
-msgid "Serbian (Latin) (Bosnia & Herzegovina)"
-msgstr ""
+msgid "Serbian (Latin) (Kosovo)"
+msgstr "Serbi (llatí, Kosovo)"
 
 #: picard/const/locales.py:909
-msgid "Serbian (Latin) (Montenegro)"
-msgstr ""
+msgid "Swati"
+msgstr "Swazi"
 
 #: picard/const/locales.py:910
-msgid "Serbian (Latin) (Serbia)"
-msgstr ""
+msgid "Swati (Eswatini)"
+msgstr "Swazi (Eswatini)"
 
 #: picard/const/locales.py:911
-msgid "Serbian (Latin) (Kosovo)"
-msgstr ""
+msgid "Swati (South Africa)"
+msgstr "Swazi (Sud-àfrica)"
 
 #: picard/const/locales.py:912
-msgid "Swati"
-msgstr ""
+msgid "Saho"
+msgstr "Saho"
 
 #: picard/const/locales.py:913
-msgid "Swati (Eswatini)"
-msgstr ""
+msgid "Saho (Eritrea)"
+msgstr "Saho (Eritrea)"
 
 #: picard/const/locales.py:914
-msgid "Swati (South Africa)"
-msgstr ""
+msgid "Southern Sotho"
+msgstr "Sotho meridional"
 
 #: picard/const/locales.py:915
-msgid "Saho"
-msgstr ""
+msgid "Southern Sotho (Lesotho)"
+msgstr "Sotho meridional (Lesotho)"
 
 #: picard/const/locales.py:916
-msgid "Saho (Eritrea)"
-msgstr ""
+msgid "Southern Sotho (South Africa)"
+msgstr "Sotho meridional (Sud-àfrica)"
 
 #: picard/const/locales.py:917
-msgid "Southern Sotho"
-msgstr ""
+msgid "Sundanese"
+msgstr "Sondanès"
 
 #: picard/const/locales.py:918
-msgid "Southern Sotho (Lesotho)"
-msgstr ""
+msgid "Sundanese (Latin)"
+msgstr "Sondanès (llatí)"
 
 #: picard/const/locales.py:919
-msgid "Southern Sotho (South Africa)"
-msgstr ""
-
-#: picard/const/locales.py:920
-msgid "Sundanese"
-msgstr "Sundanès"
+msgid "Sundanese (Latin) (Indonesia)"
+msgstr "Sondanès (llatí, Indonèsia)"
 
 #: picard/const/locales.py:921
-msgid "Sundanese (Latin)"
-msgstr ""
+msgid "Swedish (Åland Islands)"
+msgstr "Suec (Illes Åland)"
 
 #: picard/const/locales.py:922
-msgid "Sundanese (Latin) (Indonesia)"
-msgstr ""
+msgid "Swedish (Finland)"
+msgstr "Suec (Finlàndia)"
+
+#: picard/const/locales.py:923
+msgid "Swedish (Sweden)"
+msgstr "Suec (Suècia)"
 
 #: picard/const/locales.py:924
-msgid "Swedish (Åland Islands)"
-msgstr ""
+msgid "Swahili"
+msgstr "Suahili"
 
 #: picard/const/locales.py:925
-msgid "Swedish (Finland)"
-msgstr ""
+msgid "Swahili (Congo - Kinshasa)"
+msgstr "Suahili (Congo - Kinshasa)"
 
 #: picard/const/locales.py:926
-msgid "Swedish (Sweden)"
-msgstr ""
+msgid "Swahili (Kenya)"
+msgstr "Suahili (Kenya)"
 
 #: picard/const/locales.py:927
-msgid "Swahili"
-msgstr ""
+msgid "Swahili (Tanzania)"
+msgstr "Suahili (Tanzània)"
 
 #: picard/const/locales.py:928
-msgid "Swahili (Congo - Kinshasa)"
-msgstr ""
+msgid "Swahili (Uganda)"
+msgstr "Suahili (Uganda)"
 
 #: picard/const/locales.py:929
-msgid "Swahili (Kenya)"
-msgstr ""
-
-#: picard/const/locales.py:930
-msgid "Swahili (Tanzania)"
-msgstr ""
-
-#: picard/const/locales.py:931
-msgid "Swahili (Uganda)"
-msgstr ""
-
-#: picard/const/locales.py:932
 msgid "Syriac"
 msgstr "Siríac"
 
-#: picard/const/locales.py:933
+#: picard/const/locales.py:930
 msgid "Syriac (Iraq)"
-msgstr ""
+msgstr "Siríac (Iraq)"
+
+#: picard/const/locales.py:931
+msgid "Syriac (Syria)"
+msgstr "Siríac (Síria)"
+
+#: picard/const/locales.py:932
+msgid "Silesian"
+msgstr "Silesià"
+
+#: picard/const/locales.py:933
+msgid "Silesian (Poland)"
+msgstr "Silesià (Polònia)"
 
 #: picard/const/locales.py:934
-msgid "Syriac (Syria)"
-msgstr ""
-
-#: picard/const/locales.py:935
-msgid "Silesian"
-msgstr ""
-
-#: picard/const/locales.py:936
-msgid "Silesian (Poland)"
-msgstr ""
-
-#: picard/const/locales.py:937
 msgid "Tamil"
 msgstr "Tàmil"
 
-#: picard/const/locales.py:938
+#: picard/const/locales.py:935
 msgid "Tamil (India)"
-msgstr ""
+msgstr "Tàmil (Índia)"
+
+#: picard/const/locales.py:936
+msgid "Tamil (Sri Lanka)"
+msgstr "Tàmil (Sri Lanka)"
+
+#: picard/const/locales.py:937
+msgid "Tamil (Malaysia)"
+msgstr "Tàmil (Malàisia)"
+
+#: picard/const/locales.py:938
+msgid "Tamil (Singapore)"
+msgstr "Tàmil (Singapur)"
 
 #: picard/const/locales.py:939
-msgid "Tamil (Sri Lanka)"
-msgstr ""
-
-#: picard/const/locales.py:940
-msgid "Tamil (Malaysia)"
-msgstr ""
-
-#: picard/const/locales.py:941
-msgid "Tamil (Singapore)"
-msgstr ""
-
-#: picard/const/locales.py:942
 msgid "Telugu"
 msgstr "Telugu"
 
-#: picard/const/locales.py:943
+#: picard/const/locales.py:940
 msgid "Telugu (India)"
-msgstr ""
+msgstr "Telugu (Índia)"
+
+#: picard/const/locales.py:941
+msgid "Teso"
+msgstr "Teso"
+
+#: picard/const/locales.py:942
+msgid "Teso (Kenya)"
+msgstr "Teso (Kenya)"
+
+#: picard/const/locales.py:943
+msgid "Teso (Uganda)"
+msgstr "Teso (Uganda)"
 
 #: picard/const/locales.py:944
-msgid "Teso"
-msgstr ""
+msgid "Tajik"
+msgstr "Tadjik"
 
 #: picard/const/locales.py:945
-msgid "Teso (Kenya)"
-msgstr ""
+msgid "Tajik (Cyrillic)"
+msgstr "Tadjik (ciríl·lic)"
 
 #: picard/const/locales.py:946
-msgid "Teso (Uganda)"
-msgstr ""
+msgid "Tajik (Cyrillic) (Tajikistan)"
+msgstr "Tadjik (ciríl·lic, Tadjikistan)"
 
 #: picard/const/locales.py:947
-msgid "Tajik"
-msgstr ""
+msgid "Tajik (Tajikistan)"
+msgstr "Tadjik (Tadjikistan)"
 
-#: picard/const/locales.py:948
-msgid "Tajik (Cyrillic)"
-msgstr ""
+#: picard/const/locales.py:948 picard/const/scripts.py:39
+msgid "Thai"
+msgstr "Tai"
 
 #: picard/const/locales.py:949
-msgid "Tajik (Cyrillic) (Tajikistan)"
-msgstr ""
+msgid "Thai (Thailand)"
+msgstr "Tai (Tailàndia)"
 
 #: picard/const/locales.py:950
-msgid "Tajik (Tajikistan)"
-msgstr ""
+msgid "Tigrinya"
+msgstr "Tigrinya"
 
-#: picard/const/locales.py:951 picard/const/scripts.py:41
-msgid "Thai"
-msgstr "Tailandès"
+#: picard/const/locales.py:951
+msgid "Tigrinya (Eritrea)"
+msgstr "Tigrinya (Eritrea)"
 
 #: picard/const/locales.py:952
-msgid "Thai (Thailand)"
-msgstr ""
+msgid "Tigrinya (Ethiopia)"
+msgstr "Tigrinya (Etiòpia)"
 
 #: picard/const/locales.py:953
-msgid "Tigrinya"
-msgstr ""
+msgid "Tigre"
+msgstr "Tigre"
 
 #: picard/const/locales.py:954
-msgid "Tigrinya (Eritrea)"
-msgstr ""
+msgid "Tigre (Eritrea)"
+msgstr "Tigre (Eritrea)"
 
 #: picard/const/locales.py:955
-msgid "Tigrinya (Ethiopia)"
-msgstr ""
+msgid "Turkmen"
+msgstr "Turcman"
 
 #: picard/const/locales.py:956
-msgid "Tigre"
-msgstr ""
+msgid "Turkmen (Turkmenistan)"
+msgstr "Turcman (Turkmenistan)"
 
 #: picard/const/locales.py:957
-msgid "Tigre (Eritrea)"
-msgstr ""
+msgid "Tswana"
+msgstr "Setswana"
 
 #: picard/const/locales.py:958
-msgid "Turkmen"
-msgstr ""
+msgid "Tswana (Botswana)"
+msgstr "Setswana (Botswana)"
 
 #: picard/const/locales.py:959
-msgid "Turkmen (Turkmenistan)"
-msgstr ""
+msgid "Tswana (South Africa)"
+msgstr "Setswana (Sud-àfrica)"
 
 #: picard/const/locales.py:960
-msgid "Tswana"
-msgstr ""
+msgid "Tongan"
+msgstr "Tongalès"
 
 #: picard/const/locales.py:961
-msgid "Tswana (Botswana)"
-msgstr ""
+msgid "Tongan (Tonga)"
+msgstr "Tongalès (Tonga)"
 
 #: picard/const/locales.py:962
-msgid "Tswana (South Africa)"
-msgstr ""
+msgid "Toki Pona"
+msgstr "Toki pona"
 
 #: picard/const/locales.py:963
-msgid "Tongan"
-msgstr ""
+msgid "Toki Pona (world)"
+msgstr "Toki pona (món)"
 
 #: picard/const/locales.py:964
-msgid "Tongan (Tonga)"
-msgstr ""
+msgid "Tok Pisin"
+msgstr "Tok pisin"
 
 #: picard/const/locales.py:965
-msgid "Toki Pona"
-msgstr ""
-
-#: picard/const/locales.py:966
-msgid "Toki Pona (world)"
-msgstr ""
+msgid "Tok Pisin (Papua New Guinea)"
+msgstr "Tok pisin (Papua Nova Guinea)"
 
 #: picard/const/locales.py:967
-msgid "Tok Pisin"
-msgstr ""
+msgid "Turkish (Cyprus)"
+msgstr "Turc (Xipre)"
 
 #: picard/const/locales.py:968
-msgid "Tok Pisin (Papua New Guinea)"
-msgstr ""
+msgid "Turkish (Türkiye)"
+msgstr "Turc (Turquia)"
+
+#: picard/const/locales.py:969
+msgid "Taroko"
+msgstr "Taroko"
 
 #: picard/const/locales.py:970
-msgid "Turkish (Cyprus)"
-msgstr ""
+msgid "Taroko (Taiwan)"
+msgstr "Taroko (Taiwan)"
 
 #: picard/const/locales.py:971
-msgid "Turkish (Türkiye)"
-msgstr ""
+msgid "Torwali"
+msgstr "Torwali"
 
 #: picard/const/locales.py:972
-msgid "Taroko"
-msgstr ""
+msgid "Torwali (Pakistan)"
+msgstr "Torwali (Pakistan)"
 
 #: picard/const/locales.py:973
-msgid "Taroko (Taiwan)"
-msgstr ""
+msgid "Tsonga"
+msgstr "Tsonga"
 
 #: picard/const/locales.py:974
-msgid "Torwali"
-msgstr ""
+msgid "Tsonga (South Africa)"
+msgstr "Tsonga (Sud-àfrica)"
 
 #: picard/const/locales.py:975
-msgid "Torwali (Pakistan)"
-msgstr ""
+msgid "Tatar"
+msgstr "Tàtar"
 
 #: picard/const/locales.py:976
-msgid "Tsonga"
-msgstr ""
+msgid "Tatar (Russia)"
+msgstr "Tàtar (Rússia)"
 
 #: picard/const/locales.py:977
-msgid "Tsonga (South Africa)"
-msgstr ""
+msgid "Tasawaq"
+msgstr "Tasawaq"
 
 #: picard/const/locales.py:978
-msgid "Tatar"
-msgstr ""
+msgid "Tasawaq (Niger)"
+msgstr "Tasawaq (Níger)"
 
 #: picard/const/locales.py:979
-msgid "Tatar (Russia)"
-msgstr ""
+msgid "Central Atlas Tamazight"
+msgstr "Amazic del Marroc central"
 
 #: picard/const/locales.py:980
-msgid "Tasawaq"
-msgstr ""
+msgid "Central Atlas Tamazight (Morocco)"
+msgstr "Amazic del Marroc central (Marroc)"
 
 #: picard/const/locales.py:981
-msgid "Tasawaq (Niger)"
-msgstr ""
+msgid "Uyghur"
+msgstr "Uigur"
 
 #: picard/const/locales.py:982
-msgid "Central Atlas Tamazight"
-msgstr ""
-
-#: picard/const/locales.py:983
-msgid "Central Atlas Tamazight (Morocco)"
-msgstr ""
+msgid "Uyghur (China)"
+msgstr "Uigur (Xina)"
 
 #: picard/const/locales.py:984
-msgid "Uyghur"
-msgstr ""
+msgid "Ukrainian (Ukraine)"
+msgstr "Ucraïnès (Ucraïna)"
 
 #: picard/const/locales.py:985
-msgid "Uyghur (China)"
-msgstr ""
+msgid "Unknown language"
+msgstr "Llengua desconeguda"
+
+#: picard/const/locales.py:986
+msgid "Urdu"
+msgstr "Urdú"
 
 #: picard/const/locales.py:987
-msgid "Ukrainian (Ukraine)"
-msgstr ""
+msgid "Urdu (India)"
+msgstr "Urdú (Índia)"
 
 #: picard/const/locales.py:988
-msgid "Unknown language"
-msgstr ""
+msgid "Urdu (Pakistan)"
+msgstr "Urdú (Pakistan)"
 
 #: picard/const/locales.py:989
-msgid "Urdu"
-msgstr ""
+msgid "Uzbek"
+msgstr "Uzbek"
 
 #: picard/const/locales.py:990
-msgid "Urdu (India)"
-msgstr ""
+msgid "Uzbek (Arabic)"
+msgstr "Uzbek (àrab)"
 
 #: picard/const/locales.py:991
-msgid "Urdu (Pakistan)"
-msgstr ""
+msgid "Uzbek (Arabic) (Afghanistan)"
+msgstr "Uzbek (àrab, Afganistan)"
 
 #: picard/const/locales.py:992
-msgid "Uzbek"
-msgstr ""
+msgid "Uzbek (Cyrillic)"
+msgstr "Uzbek (ciríl·lic)"
 
 #: picard/const/locales.py:993
-msgid "Uzbek (Arabic)"
-msgstr ""
+msgid "Uzbek (Cyrillic) (Uzbekistan)"
+msgstr "Uzbek (ciríl·lic, Uzbekistan)"
 
 #: picard/const/locales.py:994
-msgid "Uzbek (Arabic) (Afghanistan)"
-msgstr ""
+msgid "Uzbek (Latin)"
+msgstr "Uzbek (llatí)"
 
 #: picard/const/locales.py:995
-msgid "Uzbek (Cyrillic)"
-msgstr ""
+msgid "Uzbek (Latin) (Uzbekistan)"
+msgstr "Uzbek (llatí, Uzbekistan)"
 
 #: picard/const/locales.py:996
-msgid "Uzbek (Cyrillic) (Uzbekistan)"
-msgstr ""
-
-#: picard/const/locales.py:997
-msgid "Uzbek (Latin)"
-msgstr ""
-
-#: picard/const/locales.py:998
-msgid "Uzbek (Latin) (Uzbekistan)"
-msgstr ""
-
-#: picard/const/locales.py:999
 msgid "Vai"
 msgstr "Vai"
 
-#: picard/const/locales.py:1000
+#: picard/const/locales.py:997
 msgid "Vai (Latin)"
-msgstr ""
+msgstr "Vai (llatí)"
+
+#: picard/const/locales.py:998
+msgid "Vai (Latin) (Liberia)"
+msgstr "Vai (llatí, Libèria)"
+
+#: picard/const/locales.py:999
+msgid "Vai (Vai)"
+msgstr "Vai (vai)"
+
+#: picard/const/locales.py:1000
+msgid "Vai (Vai) (Liberia)"
+msgstr "Vai (vai, Libèria)"
 
 #: picard/const/locales.py:1001
-msgid "Vai (Latin) (Liberia)"
-msgstr ""
+msgid "Venda"
+msgstr "Venda"
 
 #: picard/const/locales.py:1002
-msgid "Vai (Vai)"
-msgstr ""
+msgid "Venda (South Africa)"
+msgstr "Venda (Sud-àfrica)"
 
 #: picard/const/locales.py:1003
-msgid "Vai (Vai) (Liberia)"
-msgstr ""
+msgid "Venetian"
+msgstr "Vènet"
 
 #: picard/const/locales.py:1004
-msgid "Venda"
-msgstr ""
+msgid "Venetian (Italy)"
+msgstr "Vènet (Itàlia)"
 
 #: picard/const/locales.py:1005
-msgid "Venda (South Africa)"
-msgstr ""
+msgid "Vietnamese"
+msgstr "Vietnamita"
 
 #: picard/const/locales.py:1006
-msgid "Venetian"
-msgstr ""
+msgid "Vietnamese (Vietnam)"
+msgstr "Vietnamita (Vietnam)"
 
 #: picard/const/locales.py:1007
-msgid "Venetian (Italy)"
-msgstr ""
+msgid "Volapük"
+msgstr "Volapük"
 
 #: picard/const/locales.py:1008
-msgid "Vietnamese"
-msgstr ""
+msgid "Volapük (world)"
+msgstr "Volapük (món)"
 
 #: picard/const/locales.py:1009
-msgid "Vietnamese (Vietnam)"
-msgstr ""
+msgid "Vunjo"
+msgstr "Vunjo"
 
 #: picard/const/locales.py:1010
-msgid "Volapük"
-msgstr ""
+msgid "Vunjo (Tanzania)"
+msgstr "Vunjo (Tanzània)"
 
 #: picard/const/locales.py:1011
-msgid "Volapük (world)"
-msgstr ""
+msgid "Walloon"
+msgstr "Való"
 
 #: picard/const/locales.py:1012
-msgid "Vunjo"
-msgstr ""
+msgid "Walloon (Belgium)"
+msgstr "Való (Bèlgica)"
 
 #: picard/const/locales.py:1013
-msgid "Vunjo (Tanzania)"
-msgstr ""
+msgid "Walser"
+msgstr "Walser"
 
 #: picard/const/locales.py:1014
-msgid "Walloon"
-msgstr ""
+msgid "Walser (Switzerland)"
+msgstr "Walser (Suïssa)"
 
 #: picard/const/locales.py:1015
-msgid "Walloon (Belgium)"
-msgstr ""
+msgid "Wolaytta"
+msgstr "Wolaita"
 
 #: picard/const/locales.py:1016
-msgid "Walser"
-msgstr ""
+msgid "Wolaytta (Ethiopia)"
+msgstr "Wolaita (Etiòpia)"
 
 #: picard/const/locales.py:1017
-msgid "Walser (Switzerland)"
-msgstr ""
+msgid "Warlpiri"
+msgstr "Warlpiri"
 
 #: picard/const/locales.py:1018
-msgid "Wolaytta"
-msgstr ""
+msgid "Warlpiri (Australia)"
+msgstr "Warlpiri (Austràlia)"
 
 #: picard/const/locales.py:1019
-msgid "Wolaytta (Ethiopia)"
-msgstr ""
+msgid "Wolof"
+msgstr "Wòlof"
 
 #: picard/const/locales.py:1020
-msgid "Warlpiri"
-msgstr ""
+msgid "Wolof (Senegal)"
+msgstr "Wòlof (Senegal)"
 
 #: picard/const/locales.py:1021
-msgid "Warlpiri (Australia)"
-msgstr ""
+msgid "Xhosa"
+msgstr "Xosa"
 
 #: picard/const/locales.py:1022
-msgid "Wolof"
-msgstr ""
+msgid "Xhosa (South Africa)"
+msgstr "Xosa (Sud-àfrica)"
 
 #: picard/const/locales.py:1023
-msgid "Wolof (Senegal)"
-msgstr ""
+msgid "Soga"
+msgstr "Soga"
 
 #: picard/const/locales.py:1024
-msgid "Xhosa"
-msgstr ""
+msgid "Soga (Uganda)"
+msgstr "Soga (Uganda)"
 
 #: picard/const/locales.py:1025
-msgid "Xhosa (South Africa)"
-msgstr ""
+msgid "Yangben"
+msgstr "Yangben"
 
 #: picard/const/locales.py:1026
-msgid "Soga"
-msgstr ""
+msgid "Yangben (Cameroon)"
+msgstr "Yangben (Camerun)"
 
 #: picard/const/locales.py:1027
-msgid "Soga (Uganda)"
-msgstr ""
+msgid "Yiddish"
+msgstr "Ídix"
 
 #: picard/const/locales.py:1028
-msgid "Yangben"
-msgstr ""
+msgid "Yiddish (world)"
+msgstr "Ídix (món)"
 
 #: picard/const/locales.py:1029
-msgid "Yangben (Cameroon)"
-msgstr ""
+msgid "Yoruba"
+msgstr "Ioruba"
 
 #: picard/const/locales.py:1030
-msgid "Yiddish"
-msgstr ""
+msgid "Yoruba (Benin)"
+msgstr "Ioruba (Benín)"
 
 #: picard/const/locales.py:1031
-msgid "Yiddish (world)"
-msgstr ""
+msgid "Yoruba (Nigeria)"
+msgstr "Ioruba (Nigèria)"
 
 #: picard/const/locales.py:1032
-msgid "Yoruba"
-msgstr ""
+msgid "Nheengatu"
+msgstr "Nheengatú"
 
 #: picard/const/locales.py:1033
-msgid "Yoruba (Benin)"
-msgstr ""
+msgid "Nheengatu (Brazil)"
+msgstr "Nheengatú (Brasil)"
 
 #: picard/const/locales.py:1034
-msgid "Yoruba (Nigeria)"
-msgstr ""
+msgid "Nheengatu (Colombia)"
+msgstr "Nheengatú (Colòmbia)"
 
 #: picard/const/locales.py:1035
-msgid "Nheengatu"
-msgstr ""
+msgid "Nheengatu (Venezuela)"
+msgstr "Nheengatú (Veneçuela)"
 
 #: picard/const/locales.py:1036
-msgid "Nheengatu (Brazil)"
-msgstr ""
+msgid "Cantonese"
+msgstr "Cantonès"
 
 #: picard/const/locales.py:1037
-msgid "Nheengatu (Colombia)"
-msgstr ""
+msgid "Cantonese (Simplified)"
+msgstr "Cantonès (simplificat)"
 
 #: picard/const/locales.py:1038
-msgid "Nheengatu (Venezuela)"
-msgstr ""
+msgid "Cantonese (Simplified) (China)"
+msgstr "Cantonès (simplificat, Xina)"
 
 #: picard/const/locales.py:1039
-msgid "Cantonese"
-msgstr ""
+msgid "Cantonese (Traditional)"
+msgstr "Cantonès (tradicional)"
 
 #: picard/const/locales.py:1040
-msgid "Cantonese (Simplified)"
-msgstr ""
+msgid "Cantonese (Traditional) (Hong Kong)"
+msgstr "Cantonès (tradicional, Hong Kong)"
 
 #: picard/const/locales.py:1041
-msgid "Cantonese (Simplified) (China)"
-msgstr ""
+msgid "Standard Moroccan Tamazight"
+msgstr "Amazic estàndard marroquí"
 
 #: picard/const/locales.py:1042
-msgid "Cantonese (Traditional)"
-msgstr ""
-
-#: picard/const/locales.py:1043
-msgid "Cantonese (Traditional) (Hong Kong)"
-msgstr ""
-
-#: picard/const/locales.py:1044
-msgid "Standard Moroccan Tamazight"
-msgstr ""
-
-#: picard/const/locales.py:1045
 msgid "Standard Moroccan Tamazight (Morocco)"
-msgstr ""
+msgstr "Amazic estàndard marroquí (Marroc)"
 
-#: picard/const/locales.py:1046 picard/const/scripts.py:37
+#: picard/const/locales.py:1043 picard/const/scripts.py:35
 msgid "Chinese"
 msgstr "Xinès"
 
-#: picard/const/locales.py:1047
+#: picard/const/locales.py:1044
 msgid "Chinese (Simplified)"
-msgstr ""
+msgstr "Xinès (simplificat)"
+
+#: picard/const/locales.py:1045
+msgid "Chinese (Simplified) (China)"
+msgstr "Xinès (simplificat, Xina)"
+
+#: picard/const/locales.py:1046
+msgid "Chinese (Simplified) (Hong Kong)"
+msgstr "Xinès (simplificat, Hong Kong)"
+
+#: picard/const/locales.py:1047
+msgid "Chinese (Simplified) (Macao)"
+msgstr "Xinès (simplificat, Macau)"
 
 #: picard/const/locales.py:1048
-msgid "Chinese (Simplified) (China)"
-msgstr ""
+msgid "Chinese (Simplified) (Singapore)"
+msgstr "Xinès (simplificat, Singapur)"
 
 #: picard/const/locales.py:1049
-msgid "Chinese (Simplified) (Hong Kong)"
-msgstr ""
+msgid "Chinese (Traditional)"
+msgstr "Xinès (tradicional)"
 
 #: picard/const/locales.py:1050
-msgid "Chinese (Simplified) (Macao)"
-msgstr ""
+msgid "Chinese (Traditional) (Hong Kong)"
+msgstr "Xinès (tradicional, Hong Kong)"
 
 #: picard/const/locales.py:1051
-msgid "Chinese (Simplified) (Singapore)"
-msgstr ""
+msgid "Chinese (Traditional) (Macao)"
+msgstr "Xinès (tradicional, Macau)"
 
 #: picard/const/locales.py:1052
-msgid "Chinese (Traditional)"
-msgstr ""
+msgid "Chinese (Traditional) (Taiwan)"
+msgstr "Xinès (tradicional, Taiwan)"
 
 #: picard/const/locales.py:1053
-msgid "Chinese (Traditional) (Hong Kong)"
-msgstr ""
+msgid "Zulu"
+msgstr "Zulu"
 
 #: picard/const/locales.py:1054
-msgid "Chinese (Traditional) (Macao)"
-msgstr ""
-
-#: picard/const/locales.py:1055
-msgid "Chinese (Traditional) (Taiwan)"
-msgstr ""
-
-#: picard/const/locales.py:1056
-msgid "Zulu"
-msgstr ""
-
-#: picard/const/locales.py:1057
 msgid "Zulu (South Africa)"
-msgstr ""
+msgstr "Zulu (Sud-àfrica)"
 
-#: picard/const/scripts.py:33
+#: picard/const/scripts.py:31
 msgid "Cyrillic"
 msgstr "Ciríl·lic"
 
-#: picard/const/scripts.py:38
+#: picard/const/scripts.py:36
 msgid "Hangul"
 msgstr "Hangul"
 
-#: picard/const/scripts.py:39
+#: picard/const/scripts.py:37
 msgid "Hiragana"
 msgstr "Hiragana"
 
-#: picard/const/scripts.py:40
+#: picard/const/scripts.py:38
 msgid "Katakana"
 msgstr "Katakana"
 
-#: picard/const/tags.py:34
+#: picard/const/tags.py:37
 msgid "Absolute Track No."
-msgstr ""
+msgstr "Núm. de pista absolut"
 
-#: picard/const/tags.py:36
+#: picard/const/tags.py:39
 msgid ""
 "The absolute number of this track disregarding the disc number. For example, "
 "this value would be 11 for the second track on disc 2 where disc 1 has 9 "
 "tracks."
 msgstr ""
+"Número absolut de la pista, independentment del número de disc. Per exemple, "
+"el valor serà 11 per a la segona pista del disc 2 si el disc 1 té 9 pistes."
 
-#: picard/const/tags.py:44
+#: picard/const/tags.py:47
 msgid "AcoustID Fingerprint"
 msgstr "Empremta AcoustID"
 
-#: picard/const/tags.py:46
+#: picard/const/tags.py:49
 msgid ""
 "The Acoustic Fingerprint for the track. The fingerprint is based on the "
 "audio information found in a file, and is calculated using the Chromaprint "
 "software."
 msgstr ""
 
-#: picard/const/tags.py:55
+#: picard/const/tags.py:58
 msgid "AcoustID"
 msgstr "AcoustID"
 
-#: picard/const/tags.py:57
+#: picard/const/tags.py:60
 msgid ""
 "The AcoustID associated with the track. The AcoustID is the identifier "
 "assigned to an audio file based on its acoustic fingerprint. Multiple "
@@ -4299,11 +4312,11 @@ msgid ""
 "similar enough."
 msgstr ""
 
-#: picard/const/tags.py:67
+#: picard/const/tags.py:70
 msgid "Album Artist"
 msgstr "Artista de l'àlbum"
 
-#: picard/const/tags.py:69
+#: picard/const/tags.py:72
 msgid ""
 "The artists primarily credited on the release, separated by the specified "
 "join phrases. These could be either \"standardized\" or \"as credited\" "
@@ -4311,22 +4324,28 @@ msgid ""
 "is enabled."
 msgstr ""
 
-#: picard/const/tags.py:77
+#: picard/const/tags.py:80 picard/const/tags.py:90
 msgid "Album Artists"
-msgstr ""
+msgstr "Artistes de l'àlbum"
 
-#: picard/const/tags.py:79
+#: picard/const/tags.py:82 picard/const/tags.py:92
 msgid ""
 "The artists primarily credited on the release. These could be either "
 "\"standardized\" or \"as credited\" depending on whether the \"Use "
 "standardized artist names\" metadata option is enabled."
 msgstr ""
 
-#: picard/const/tags.py:88
-msgid "Album Artists Countries"
+#: picard/const/tags.py:96
+msgid ""
+"This hidden variable is retained for backward compatibility with existing "
+"scripts. It is never written to files; use the \"albumartists\" tag instead."
 msgstr ""
 
-#: picard/const/tags.py:90
+#: picard/const/tags.py:106
+msgid "Album Artists Countries"
+msgstr "Països dels artistes de l'àlbum"
+
+#: picard/const/tags.py:108
 msgid ""
 "The country codes for all of the credited album artists, in the same order "
 "as the artists. Duplicate country codes will be shown if there are more than "
@@ -4334,78 +4353,107 @@ msgid ""
 "webservice the code \"XX\" will be used to indicate an unknown country."
 msgstr ""
 
-#: picard/const/tags.py:101
+#: picard/const/tags.py:114 picard/const/tags.py:203
+msgid ""
+"For example, if the first credited artist is from Great Britain and there "
+"are two other credited artists from Canada, the value would be \"GB; CA; "
+"CA\"."
+msgstr ""
+
+#: picard/const/tags.py:123
+msgid "Album Artists Comments"
+msgstr "Comentaris dels artistes de l'àlbum"
+
+#: picard/const/tags.py:125
+msgid ""
+"The disambiguation comments for all of the credited album artists, in the "
+"same order as the artists."
+msgstr ""
+"Comentaris de desambiguació de tots els artistes de l'àlbum amb crèdits, en "
+"el mateix ordre que els artistes."
+
+#: picard/const/tags.py:133
+msgid "Album Artist Comment"
+msgstr "Comentari de l'artista de l'àlbum"
+
+#: picard/const/tags.py:135
+msgid ""
+"The disambiguation comment for the album artist. This is only set if there "
+"is a single album artist."
+msgstr ""
+
+#: picard/const/tags.py:142
 msgid "Album Artist Sort Order"
 msgstr "Ordenació de l'artista de l'àlbum"
 
-#: picard/const/tags.py:102
+#: picard/const/tags.py:143
 msgid ""
 "The release artists sort names, separated by the specified join phrases. "
 "(e.g.: \"Beatles, The\")"
 msgstr ""
 
-#: picard/const/tags.py:106
+#: picard/const/tags.py:147
 msgid "Album Artists Sort Names"
-msgstr ""
+msgstr "Noms d'ordenació dels artistes de l'àlbum"
 
-#: picard/const/tags.py:107
+#: picard/const/tags.py:148
 msgid "The sort names of the album's artists."
 msgstr ""
 
-#: picard/const/tags.py:114
+#: picard/const/tags.py:155
 msgid "Album"
 msgstr "Àlbum"
 
-#: picard/const/tags.py:115
+#: picard/const/tags.py:156
 msgid "The title of the release."
-msgstr ""
+msgstr "Títol de la publicació."
 
-#: picard/const/tags.py:120
+#: picard/const/tags.py:161
 msgid "Album Sort Order"
 msgstr "Ordenació de l'àlbum"
 
-#: picard/const/tags.py:121
+#: picard/const/tags.py:162
 msgid "The sort name of the title of the release."
 msgstr ""
 
-#: picard/const/tags.py:126
+#: picard/const/tags.py:167
 msgid "Arranger"
 msgstr "Arranjador"
 
-#: picard/const/tags.py:128
+#: picard/const/tags.py:169
 msgid ""
 "The names of the arrangers associated with the track. These can include the "
 "instrument and orchestra arrangers, and could be associated with the "
 "release, recording or work."
 msgstr ""
 
-#: picard/const/tags.py:135
+#: picard/const/tags.py:176
 msgid "Artist"
 msgstr "Artista"
 
-#: picard/const/tags.py:137
+#: picard/const/tags.py:178
 msgid ""
 "The track artist names, separated by the specified join phrases. These could "
 "be either \"standardized\" or \"as credited\" depending on whether the \"Use "
 "standardized artist names\" metadata option is enabled."
 msgstr ""
 
-#: picard/const/tags.py:145
+#: picard/const/tags.py:186
 msgid "Artists"
 msgstr "Artistes"
 
-#: picard/const/tags.py:147
+#: picard/const/tags.py:188
 msgid ""
 "The track artist names. These could be either \"standardized\" or \"as "
 "credited\" depending on whether the \"Use standardized artist names\" "
 "metadata option is enabled."
 msgstr ""
 
-#: picard/const/tags.py:154
+#: picard/const/tags.py:195
 msgid "Artists Countries"
-msgstr ""
+msgstr "Països dels artistes"
 
-#: picard/const/tags.py:156
+#: picard/const/tags.py:197
 msgid ""
 "The country codes for all of the credited track artists, in the same order "
 "as the artists. Duplicate country codes will be shown if there are more than "
@@ -4413,514 +4461,563 @@ msgid ""
 "webservice the code \"XX\" will be used to indicate an unknown country."
 msgstr ""
 
-#: picard/const/tags.py:167
+#: picard/const/tags.py:212
+msgid "Artists Comments"
+msgstr "Comentaris dels artistes"
+
+#: picard/const/tags.py:214
+msgid ""
+"The disambiguation comments for all of the credited track artists, in the "
+"same order as the artists."
+msgstr ""
+"Comentaris de desambiguació de tots els artistes de les pistes amb crèdits, "
+"en el mateix ordre que els artistes."
+
+#: picard/const/tags.py:222
+msgid "Artist Comment"
+msgstr "Comentari de l'artista"
+
+#: picard/const/tags.py:224
+msgid ""
+"The disambiguation comment for the track artist. This is only set if there "
+"is a single track artist."
+msgstr ""
+
+#: picard/const/tags.py:231
 msgid "Artist Sort Order"
 msgstr "Ordenació de l'artista"
 
-#: picard/const/tags.py:168
+#: picard/const/tags.py:232
 msgid ""
 "The sort names of the track's artists, separated by the specified join "
 "phrases."
 msgstr ""
 
-#: picard/const/tags.py:172
+#: picard/const/tags.py:236
 msgid "Artists Sort Names"
-msgstr ""
+msgstr "Noms d'ordenació dels artistes"
 
-#: picard/const/tags.py:173
+#: picard/const/tags.py:237
 msgid "The sort names of the track's artists."
-msgstr ""
+msgstr "Noms d'ordenació dels artistes de la pista."
 
-#: picard/const/tags.py:180
+#: picard/const/tags.py:244
 msgid "ASIN"
 msgstr "ASIN"
 
-#: picard/const/tags.py:181
+#: picard/const/tags.py:245
 msgid ""
 "The Amazon Standard Identification Number, which is the number identifying "
 "the item on Amazon."
 msgstr ""
 
-#: picard/const/tags.py:186
+#: picard/const/tags.py:250
 msgid "Barcode"
 msgstr "Codi de barres"
 
-#: picard/const/tags.py:187
+#: picard/const/tags.py:251
 msgid "The barcode assigned to the release."
-msgstr ""
+msgstr "Codi de barres assignat a la publicació."
 
-#: picard/const/tags.py:189
+#: picard/const/tags.py:253
 msgid "Barcode in MusicBrainz documentation"
-msgstr ""
+msgstr "Codi de barres a la documentació de MusicBrainz"
 
-#: picard/const/tags.py:191
+#: picard/const/tags.py:255
 msgid "Barcode mapping in Picard documentation"
-msgstr ""
+msgstr "Assignació de codi de barres a la documentació de Picard"
 
-#: picard/const/tags.py:199
+#: picard/const/tags.py:263
 msgid "BPM"
 msgstr "BPM"
 
-#: picard/const/tags.py:200
+#: picard/const/tags.py:264
 msgid "Beats per minute of the track."
 msgstr ""
 
-#: picard/const/tags.py:205
+#: picard/const/tags.py:269
 msgid "Bitrate"
 msgstr "Taxa de bits"
 
-#: picard/const/tags.py:206
+#: picard/const/tags.py:270
 msgid "Approximate bitrate in kbps."
 msgstr ""
 
-#: picard/const/tags.py:215
+#: picard/const/tags.py:279
 msgid "Bits per sample"
-msgstr ""
+msgstr "Bits per mostra"
 
-#: picard/const/tags.py:216
+#: picard/const/tags.py:280
 msgid "Bits of data per sample."
-msgstr ""
+msgstr "Bits de dades per mostra."
 
-#: picard/const/tags.py:225
+#: picard/const/tags.py:289
 msgid "Catalog Number"
 msgstr "Número de catàleg"
 
-#: picard/const/tags.py:227
+#: picard/const/tags.py:291
 msgid ""
 "The catalog numbers assigned to the release by the labels, which can often "
 "be found on the spine or near the barcode. There may be more than one, "
 "especially when multiple labels are involved."
 msgstr ""
 
-#: picard/const/tags.py:235
+#: picard/const/tags.py:299
 msgid "Channels"
-msgstr ""
+msgstr "Canals"
 
-#: picard/const/tags.py:236
+#: picard/const/tags.py:300
 msgid "Number of audio channels in the file."
-msgstr ""
+msgstr "Nombre de canals d'àudio del fitxer."
 
-#: picard/const/tags.py:245
+#: picard/const/tags.py:309
 msgid "Comment"
 msgstr "Comentari"
 
-#: picard/const/tags.py:247
+#: picard/const/tags.py:311
 msgid ""
 "The disambiguation comment entered to help distinguish one release from "
 "another (e.g.: Deluxe version with 2 bonus tracks)."
 msgstr ""
 
-#: picard/const/tags.py:255
+#: picard/const/tags.py:319
 msgid "Compilation (iTunes)"
-msgstr "Recopilatori (iTunes)"
+msgstr "Compilació (iTunes)"
 
-#: picard/const/tags.py:256
+#: picard/const/tags.py:320
 msgid "1 for Various Artist albums, otherwise empty."
 msgstr ""
 
-#: picard/const/tags.py:260
+#: picard/const/tags.py:324
 msgid "Composer"
 msgstr "Compositor"
 
-#: picard/const/tags.py:261
+#: picard/const/tags.py:325
 msgid "The names of the composers for the associated work."
-msgstr ""
+msgstr "Noms dels compositors de l'obra associada."
 
-#: picard/const/tags.py:267
+#: picard/const/tags.py:331
 msgid "Composer Sort Order"
 msgstr "Ordenació del compositor"
 
-#: picard/const/tags.py:268
+#: picard/const/tags.py:332
 msgid "The sort names of the composers for the associated work."
-msgstr ""
+msgstr "Noms d'ordenació dels compositors de l'obra associada."
 
-#: picard/const/tags.py:273
+#: picard/const/tags.py:337
 msgid "Conductor"
 msgstr "Director d'orquestra"
 
-#: picard/const/tags.py:275
+#: picard/const/tags.py:339
 msgid ""
 "The names of the conductors associated with the track. These can include the "
 "conductor and chorus master, and could be associated with the release or "
 "recording."
 msgstr ""
 
-#: picard/const/tags.py:283
+#: picard/const/tags.py:347
 msgid "Copyright"
 msgstr "Copyright"
 
-#: picard/const/tags.py:285
+#: picard/const/tags.py:349
 msgid ""
 "The copyright message for the copyright holder of the original sound, "
 "beginning with a year and a space character."
 msgstr ""
 
-#: picard/const/tags.py:292
+#: picard/const/tags.py:356
 msgid "Data Track"
-msgstr ""
+msgstr "Pista de dades"
 
-#: picard/const/tags.py:293
+#: picard/const/tags.py:357
 msgid "Set to 1 if the track is a \"data track\", otherwise empty."
 msgstr ""
 
-#: picard/const/tags.py:299
+#: picard/const/tags.py:363
 msgid "Date"
 msgstr "Data"
 
-#: picard/const/tags.py:300 picard/const/tags.py:889
+#: picard/const/tags.py:364 picard/const/tags.py:1015
 msgid ""
 "The date that the release (album) was issued, in the format `YYYY-MM-DD`."
 msgstr ""
 
-#: picard/const/tags.py:305
+#: picard/const/tags.py:369
 msgid "Director"
 msgstr "Director"
 
-#: picard/const/tags.py:307
+#: picard/const/tags.py:371
 msgid ""
 "The director of a track as provided by the \"*Video Director*\" or \"*Audio "
 "Director*\" relationship in MusicBrainz."
 msgstr ""
 
-#: picard/const/tags.py:315
+#: picard/const/tags.py:379
 msgid "Directory name"
-msgstr ""
+msgstr "Nom del directori"
 
-#: picard/const/tags.py:316
+#: picard/const/tags.py:380
 msgid ""
 "The name of the directory containing the file at the point of being loaded "
 "into Picard."
 msgstr ""
 
-#: picard/const/tags.py:324
+#: picard/const/tags.py:388
 msgid "FreeDB Disc ID"
 msgstr ""
 
-#: picard/const/tags.py:325
+#: picard/const/tags.py:389
 msgid "The identification number of the disc in the FreeDB database."
 msgstr ""
 
-#: picard/const/tags.py:328
+#: picard/const/tags.py:392
 msgid "FreeDB"
-msgstr ""
+msgstr "FreeDB"
 
-#: picard/const/tags.py:330
+#: picard/const/tags.py:394
 msgid "FreeDB DiscID Calculation"
 msgstr ""
 
-#: picard/const/tags.py:334
+#: picard/const/tags.py:398
 msgid "FreeDB DiscID including Calculation Example (French)"
 msgstr ""
 
-#: picard/const/tags.py:341
+#: picard/const/tags.py:405
 msgid "Disc Number"
 msgstr "Número de disc"
 
-#: picard/const/tags.py:342
+#: picard/const/tags.py:406
 msgid "The number of the disc in the release that contains this track."
 msgstr ""
 
-#: picard/const/tags.py:347
+#: picard/const/tags.py:411
 msgid "Disc Has Pregap"
 msgstr ""
 
-#: picard/const/tags.py:348
+#: picard/const/tags.py:412
 msgid ""
 "Set to 1 if the disc the track is on has a \"pregap track\", otherwise empty."
 msgstr ""
 
-#: picard/const/tags.py:355
+#: picard/const/tags.py:419
 msgid "Disc Subtitle"
 msgstr "Subtítol del disc"
 
-#: picard/const/tags.py:356
+#: picard/const/tags.py:420
 msgid "The media title given to a specific disc in the release."
 msgstr ""
 
-#: picard/const/tags.py:361
+#: picard/const/tags.py:425
 msgid "DJ-Mixer"
 msgstr "DJ-mesclador"
 
-#: picard/const/tags.py:362
+#: picard/const/tags.py:426
 msgid "The names of the DJ mixers for the track."
 msgstr ""
 
-#: picard/const/tags.py:368
+#: picard/const/tags.py:432
 msgid "Encoded By"
 msgstr "Codificat per"
 
-#: picard/const/tags.py:369
+#: picard/const/tags.py:433
 msgid "The person or organization that encoded the track."
 msgstr ""
 
-#: picard/const/tags.py:374
+#: picard/const/tags.py:438
 msgid "Encoder Settings"
 msgstr "Paràmetres del codificador"
 
-#: picard/const/tags.py:375
+#: picard/const/tags.py:439
 msgid "The settings used when encoding the track."
 msgstr ""
 
-#: picard/const/tags.py:380
+#: picard/const/tags.py:444
 msgid "Engineer"
 msgstr "Enginyer"
 
-#: picard/const/tags.py:381
+#: picard/const/tags.py:445
 msgid "The names of the engineers associated with the track."
 msgstr ""
 
-#: picard/const/tags.py:387
+#: picard/const/tags.py:451
 msgid "File Extension"
 msgstr "Extensió del fitxer"
 
-#: picard/const/tags.py:388
+#: picard/const/tags.py:452
 msgid "The file's extension."
 msgstr ""
 
-#: picard/const/tags.py:396
+#: picard/const/tags.py:460
 msgid "File Created Timestamp"
 msgstr ""
 
-#: picard/const/tags.py:397
+#: picard/const/tags.py:461
 msgid ""
 "The file creation timestamp in the form `YYYY-MM-DD HH:MM:SS` as reported by "
 "the file system."
 msgstr ""
 
-#: picard/const/tags.py:405
+#: picard/const/tags.py:469
 msgid "File Modified Timestamp"
 msgstr ""
 
-#: picard/const/tags.py:407
+#: picard/const/tags.py:471
 msgid ""
 "The file modification timestamp in the form `YYYY-MM-DD HH:MM:SS` as "
 "reported by the file system."
 msgstr ""
 
-#: picard/const/tags.py:416
+#: picard/const/tags.py:480
 msgid "File Name"
 msgstr "Nom del fitxer"
 
-#: picard/const/tags.py:417
+#: picard/const/tags.py:481
 msgid "The name of the file without extension."
 msgstr ""
 
-#: picard/const/tags.py:426
+#: picard/const/tags.py:490
 msgid "File Path"
 msgstr ""
 
-#: picard/const/tags.py:427
+#: picard/const/tags.py:491
 msgid "Full path and name of the file."
 msgstr ""
 
-#: picard/const/tags.py:435
+#: picard/const/tags.py:500
 msgid "File Size"
 msgstr "Mida del fitxer"
 
-#: picard/const/tags.py:436
+#: picard/const/tags.py:501
 msgid "Size of the file in bytes."
 msgstr "Mida del fitxer en bytes."
 
-#: picard/const/tags.py:444
+#: picard/const/tags.py:510
+msgid "MusicBrainz folksonomy tags"
+msgstr ""
+
+#: picard/const/tags.py:511
+msgid ""
+"Unfiltered list of all non-genre folksonomy tags loaded from MusicBrainz."
+msgstr ""
+
+#: picard/const/tags.py:520
 msgid "File Format"
 msgstr "Format del fitxer"
 
-#: picard/const/tags.py:445
+#: picard/const/tags.py:521
 msgid "Media format of the file (e.g.: MPEG-1 Audio)."
 msgstr "Format multimèdia del fitxer (p. ex., àudio MPEG-1)."
 
-#: picard/const/tags.py:454
+#: picard/const/tags.py:530
 msgid "Gapless Playback"
 msgstr "Reproducció sense pauses"
 
-#: picard/const/tags.py:455
+#: picard/const/tags.py:531
 msgid ""
 "Indicates whether or not there are gaps between the recordings on the "
 "release."
 msgstr ""
 
-#: picard/const/tags.py:460
+#: picard/const/tags.py:536
 msgid "Genre"
 msgstr "Gènere"
 
-#: picard/const/tags.py:461
+#: picard/const/tags.py:537
 msgid "The specified genre information from MusicBrainz."
 msgstr ""
 
-#: picard/const/tags.py:469
+#: picard/const/tags.py:544
+msgid "Unfiltered MusicBrainz genres"
+msgstr ""
+
+#: picard/const/tags.py:545
+msgid "Unfiltered list of all genres loaded from MusicBrainz."
+msgstr ""
+
+#: picard/const/tags.py:555
 msgid "Grouping"
 msgstr "Agrupació"
 
-#: picard/const/tags.py:470
+#: picard/const/tags.py:556
 msgid "Genre grouping associated with the track"
 msgstr ""
 
-#: picard/const/tags.py:475
+#: picard/const/tags.py:561
 msgid "ISRC"
 msgstr "ISRC"
 
-#: picard/const/tags.py:477
+#: picard/const/tags.py:563
 msgid ""
 "The International Standard Recording Code, which is an international "
 "standard code for uniquely identifying sound recordings and music video "
 "recordings."
 msgstr ""
 
-#: picard/const/tags.py:485
+#: picard/const/tags.py:571
+msgid "iTunes CDDB 1"
+msgstr ""
+
+#: picard/const/tags.py:573
+msgid ""
+"An iTunes-specific tag containing a code that uniquely identifies a CD based "
+"on the number of tracks and their lengths."
+msgstr ""
+
+#: picard/const/tags.py:580
 msgid "Key"
 msgstr "Clau"
 
-#: picard/const/tags.py:486
+#: picard/const/tags.py:581
 msgid "The key of the music."
 msgstr ""
 
-#: picard/const/tags.py:491
+#: picard/const/tags.py:586
 msgid "Record Label"
 msgstr "Segell discogràfic"
 
-#: picard/const/tags.py:492
+#: picard/const/tags.py:587
 msgid "The names of the labels associated with the release."
 msgstr ""
 
-#: picard/const/tags.py:498
+#: picard/const/tags.py:593
 msgid "Language"
 msgstr "Llengua"
 
-#: picard/const/tags.py:499
+#: picard/const/tags.py:594
 msgid "Work lyric language as per ISO 639-3 if a related work exists."
 msgstr ""
 
-#: picard/const/tags.py:504
+#: picard/const/tags.py:599
 msgid "Length"
 msgstr "Durada"
 
-#: picard/const/tags.py:505
+#: picard/const/tags.py:600
 msgid "The length of the track in format mins:secs."
 msgstr ""
 
-#: picard/const/tags.py:511
+#: picard/const/tags.py:607
 msgid "License"
 msgstr "Llicència"
 
-#: picard/const/tags.py:512
+#: picard/const/tags.py:608
 msgid ""
 "The license associated with the track, either through the release or "
 "recording relationships."
 msgstr ""
 
-#: picard/const/tags.py:516
+#: picard/const/tags.py:612
 msgid "Lyricist"
 msgstr "Lletrista"
 
-#: picard/const/tags.py:517
+#: picard/const/tags.py:613
 msgid "The names of the lyricists for the associated work."
 msgstr ""
 
-#: picard/const/tags.py:523
+#: picard/const/tags.py:619
 msgid "Lyricist Sort"
 msgstr ""
 
-#: picard/const/tags.py:524
+#: picard/const/tags.py:620
 msgid "The sort names of the lyricists for the associated work."
 msgstr ""
 
-#: picard/const/tags.py:530
+#: picard/const/tags.py:626
 msgid "Lyrics"
 msgstr "Lletra"
 
-#: picard/const/tags.py:531
+#: picard/const/tags.py:627
 msgid "The lyrics for the track."
 msgstr ""
 
-#: picard/const/tags.py:537
+#: picard/const/tags.py:633
 msgid "Media"
 msgstr "Suport"
 
-#: picard/const/tags.py:538
+#: picard/const/tags.py:634
 msgid "The media on which the release was distributed (e.g.: CD)."
 msgstr ""
 
-#: picard/const/tags.py:543
+#: picard/const/tags.py:639
 msgid "Mixer"
 msgstr "Mesclador"
 
-#: picard/const/tags.py:544
+#: picard/const/tags.py:640
 msgid "The names of the \"*Mixed By*\" engineers associated with the track."
 msgstr ""
 
-#: picard/const/tags.py:550
+#: picard/const/tags.py:646
 msgid "Mood"
 msgstr "Estat d'ànim"
 
-#: picard/const/tags.py:551
+#: picard/const/tags.py:647
 msgid "The mood associated with the track."
 msgstr ""
 
-#: picard/const/tags.py:556
+#: picard/const/tags.py:652
 msgid "Movement"
 msgstr "Moviment"
 
-#: picard/const/tags.py:557
+#: picard/const/tags.py:653
 msgid "Name of the movement (e.g.: \"Andante con moto\")."
 msgstr ""
 
-#: picard/const/tags.py:562
+#: picard/const/tags.py:658
 msgid "Movement Number"
 msgstr "Número de moviment"
 
-#: picard/const/tags.py:564
+#: picard/const/tags.py:660
 msgid ""
 "Movement number in Arabic numerals (e.g.: \"2\"). Players explicitly "
 "supporting this tag will often display it in Roman numerals (e.g.: \"II\")."
 msgstr ""
 
-#: picard/const/tags.py:571
+#: picard/const/tags.py:667
 msgid "Movement Count"
 msgstr "Nombre de moviments"
 
-#: picard/const/tags.py:572
+#: picard/const/tags.py:668
 msgid "Total number of movements in the work (e.g.: \"4\")."
 msgstr ""
 
-#: picard/const/tags.py:577
+#: picard/const/tags.py:673
 msgid "Multiple Artists"
-msgstr ""
+msgstr "Diversos artistes"
 
-#: picard/const/tags.py:578
+#: picard/const/tags.py:674
 msgid ""
 "Set to 1 if not all of the tracks on the album have the same primary artist, "
 "otherwise empty."
 msgstr ""
 
-#: picard/const/tags.py:584
+#: picard/const/tags.py:680
 msgid "Release Artist MBID"
-msgstr ""
+msgstr "MBID dels artistes de la publicació"
 
-#: picard/const/tags.py:585
+#: picard/const/tags.py:681
 msgid "The MusicBrainz Identifiers (MBIDs) for the release artists."
 msgstr ""
 
-#: picard/const/tags.py:590
+#: picard/const/tags.py:686
 msgid "Release MBID"
-msgstr ""
+msgstr "MBID de la publicació"
 
-#: picard/const/tags.py:591
+#: picard/const/tags.py:687
 msgid "The MusicBrainz Identifier (MBID) for the release."
 msgstr ""
 
-#: picard/const/tags.py:595
+#: picard/const/tags.py:691
 msgid "Artist MBID"
-msgstr ""
+msgstr "MBID dels artistes"
 
-#: picard/const/tags.py:596
+#: picard/const/tags.py:692
 msgid "The MusicBrainz Identifiers (MBIDs) for the track artists."
 msgstr ""
 
-#: picard/const/tags.py:601
+#: picard/const/tags.py:697
 msgid "MusicBrainz DiscID"
-msgstr ""
+msgstr "ID del disc de MusicBrainz"
 
-#: picard/const/tags.py:603
+#: picard/const/tags.py:699
 msgid ""
 "The Disc ID is the code number which MusicBrainz uses to link a physical CD "
 "to a release listing. This is based on the table of contents (TOC) "
@@ -4928,131 +5025,139 @@ msgid ""
 "information was retrieved using `Tools > Lookup CD` from the menu."
 msgstr ""
 
-#: picard/const/tags.py:609
+#: picard/const/tags.py:705
 msgid "Disc ID Calculation"
 msgstr ""
 
-#: picard/const/tags.py:613
+#: picard/const/tags.py:709
 msgid "Disc IDs"
 msgstr ""
 
-#: picard/const/tags.py:615
+#: picard/const/tags.py:711
 msgid ""
 "A list of all of the disc ids attached to the selected release. The list "
 "provided for each medium only includes the disc ids attached to that medium."
 msgstr ""
 
-#: picard/const/tags.py:619
+#: picard/const/tags.py:715
 msgid ""
 "For example, the list provided for Disc 1 of a three CD set will not include "
 "the disc ids attached to discs 2 and 3 of the set."
 msgstr ""
 
-#: picard/const/tags.py:628
+#: picard/const/tags.py:724
 msgid "Original Release MBID"
 msgstr ""
 
-#: picard/const/tags.py:630
+#: picard/const/tags.py:726
 msgid ""
 "The MusicBrainz Identifier (MBID) for the original release. This is only "
 "available if the release has been merged with another release."
 msgstr ""
 
-#: picard/const/tags.py:636
+#: picard/const/tags.py:732
 msgid "Original Artist MBID"
 msgstr ""
 
-#: picard/const/tags.py:638
+#: picard/const/tags.py:734
 msgid ""
 "The MusicBrainz Identifiers (MBIDs) for the track artists of the original "
 "recording. This is only available if the recording has been merged with "
 "another recording."
 msgstr ""
 
-#: picard/const/tags.py:645
+#: picard/const/tags.py:741
 msgid "Recording MBID"
-msgstr ""
+msgstr "MBID de l'enregistrament"
 
-#: picard/const/tags.py:646
+#: picard/const/tags.py:742
 msgid "The MusicBrainz Identifier (MBID) for the recording."
 msgstr ""
 
-#: picard/const/tags.py:650
+#: picard/const/tags.py:746
 msgid "Release Group MBID"
-msgstr ""
+msgstr "MBID del grup de publicacions"
 
-#: picard/const/tags.py:651
+#: picard/const/tags.py:747
 msgid "The MusicBrainz Identifier (MBID) for the release group."
 msgstr ""
 
-#: picard/const/tags.py:655
+#: picard/const/tags.py:751
 msgid "Track MBID"
 msgstr ""
 
-#: picard/const/tags.py:656
+#: picard/const/tags.py:752
 msgid "The MusicBrainz Identifier (MBID) for the track."
 msgstr ""
 
-#: picard/const/tags.py:660
+#: picard/const/tags.py:756
 msgid "Track Number Shown"
 msgstr ""
 
-#: picard/const/tags.py:661
+#: picard/const/tags.py:757
 msgid ""
 "The track number written as on the MusicBrainz release, such as vinyl "
 "numbering (A1, A2, etc.)"
 msgstr ""
 
-#: picard/const/tags.py:667
+#: picard/const/tags.py:763
 msgid "Work MBID"
 msgstr ""
 
-#: picard/const/tags.py:668
+#: picard/const/tags.py:764
 msgid ""
 "The MusicBrainz Identifier (MBID) for the Work if a related work exists."
 msgstr ""
 
-#: picard/const/tags.py:673
+#: picard/const/tags.py:769
+msgid "Composer MBID"
+msgstr "MBID del compositor"
+
+#: picard/const/tags.py:770
+msgid "The MusicBrainz Identifier (MBID) for the composer(s)."
+msgstr "Identificador de MusicBrainz (MBID) del compositor."
+
+#: picard/const/tags.py:775
 msgid "MusicIP Fingerprint"
 msgstr "Empremta MusicIP"
 
-#: picard/const/tags.py:674
+#: picard/const/tags.py:776
 msgid "The MusicIP Fingerprint for the track."
 msgstr ""
 
-#: picard/const/tags.py:679
+#: picard/const/tags.py:781
 msgid "MusicIP PUID"
 msgstr "PUID de MusicIP"
 
-#: picard/const/tags.py:680
+#: picard/const/tags.py:782
 msgid "The MusicIP PUIDs associated with the track."
 msgstr ""
 
-#: picard/const/tags.py:685
+#: picard/const/tags.py:787
 msgid "Original Album"
 msgstr "Àlbum original"
 
-#: picard/const/tags.py:687
+#: picard/const/tags.py:789
 msgid ""
 "The release title of the earliest release in the release group intended for "
 "the title of the original recording."
 msgstr ""
 
-#: picard/const/tags.py:694
+#: picard/const/tags.py:796
 msgid "Original Artist"
 msgstr "Artista original"
 
-#: picard/const/tags.py:696
+#: picard/const/tags.py:798
 msgid ""
 "The track artist of the earliest release in the release group intended for "
 "the performers of the original recording."
 msgstr ""
 
-#: picard/const/tags.py:703
+#: picard/const/tags.py:805
 msgid "Original Release Date"
 msgstr "Data de publicació original"
 
-#: picard/const/tags.py:705
+#: picard/const/tags.py:807
 msgid ""
 "The original release date in the format `YYYY-MM-DD`. By default this is set "
 "to the earliest release in the release group. This can provide, for example, "
@@ -5062,46 +5167,46 @@ msgid ""
 "date can only be stored as a year."
 msgstr ""
 
-#: picard/const/tags.py:713
+#: picard/const/tags.py:815
 msgid "Original Filename"
 msgstr "Nom del fitxer original"
 
-#: picard/const/tags.py:714
+#: picard/const/tags.py:816
 msgid "The original name of the audio file."
 msgstr ""
 
-#: picard/const/tags.py:719
+#: picard/const/tags.py:821
 msgid "Original Year"
 msgstr "Any original"
 
-#: picard/const/tags.py:721
+#: picard/const/tags.py:823
 msgid ""
 "The year of the original release date in the format `YYYY`. By default this "
 "is set to the earliest release in the release group. This can provide, for "
 "example, the release year of the vinyl version of what you have on CD."
 msgstr ""
 
-#: picard/const/tags.py:728
+#: picard/const/tags.py:830
 msgid "Performance Attributes"
 msgstr ""
 
-#: picard/const/tags.py:729
+#: picard/const/tags.py:831
 msgid ""
 "List of performance attributes for the work (e.g.: \"*live*\", \"*cover*\", "
 "\"*medley*\")."
 msgstr ""
 
-#: picard/const/tags.py:731
+#: picard/const/tags.py:833
 msgid ""
 "Use `$inmulti()` to check for a specific type (e.g.: "
 "`$if($inmulti(%_performance_attributes%,medley), (Medley),)`)."
 msgstr ""
 
-#: picard/const/tags.py:740
+#: picard/const/tags.py:842
 msgid "Performer"
 msgstr "Intèrpret"
 
-#: picard/const/tags.py:742
+#: picard/const/tags.py:844
 msgid ""
 "The names of the performers for the specified type. These types include:\n"
 "\n"
@@ -5113,177 +5218,218 @@ msgid ""
 "is \"*concertmaster*\""
 msgstr ""
 
-#: picard/const/tags.py:753
+#: picard/const/tags.py:855
 msgid "Podcast"
 msgstr "Pòdcast"
 
-#: picard/const/tags.py:754
+#: picard/const/tags.py:856
 msgid "Indicates whether or not the recording is a podcast."
 msgstr ""
 
-#: picard/const/tags.py:759
+#: picard/const/tags.py:861
+#, fuzzy
+#| msgid "Podcast"
+msgid "Podcast Category"
+msgstr "Pòdcast"
+
+#: picard/const/tags.py:862
+msgid "The category of the podcast, if the recording is a podcast."
+msgstr ""
+
+#: picard/const/tags.py:867
+msgid "Podcast Description"
+msgstr ""
+
+#: picard/const/tags.py:868
+msgid "The description of the podcast episode, if the recording is a podcast."
+msgstr ""
+
+#: picard/const/tags.py:873
+#, fuzzy
+#| msgid "Podcast"
+msgid "Podcast ID"
+msgstr "Pòdcast"
+
+#: picard/const/tags.py:874
+msgid ""
+"The unique identifier (GUID) of the podcast episode, if the recording is a "
+"podcast."
+msgstr ""
+
+#: picard/const/tags.py:879
+#, fuzzy
+#| msgid "Podcast"
+msgid "Podcast Keywords"
+msgstr "Pòdcast"
+
+#: picard/const/tags.py:880
+msgid ""
+"The keywords associated with the podcast, if the recording is a podcast."
+msgstr ""
+
+#: picard/const/tags.py:885
 msgid "Podcast URL"
 msgstr "URL del pòdcast"
 
-#: picard/const/tags.py:760
+#: picard/const/tags.py:886
 msgid "The associated URL if the recording is a podcast."
 msgstr ""
 
-#: picard/const/tags.py:765
+#: picard/const/tags.py:891
 msgid "Pregap Track"
 msgstr ""
 
-#: picard/const/tags.py:766
+#: picard/const/tags.py:892
 msgid "Set to 1 if the track is a \"pregap track\", otherwise empty."
 msgstr ""
 
-#: picard/const/tags.py:772
+#: picard/const/tags.py:898
 msgid "Primary Release Type"
 msgstr ""
 
-#: picard/const/tags.py:773
+#: picard/const/tags.py:899
 msgid ""
 "The primary type of the release group (i.e.: *album*, *single*, *ep*, "
 "*broadcast*, or *other*)."
 msgstr ""
 
-#: picard/const/tags.py:777 picard/const/tags.py:1002 picard/const/tags.py:1091
+#: picard/const/tags.py:903 picard/const/tags.py:1128 picard/const/tags.py:1217
 msgid "Release group types"
 msgstr ""
 
-#: picard/const/tags.py:781
+#: picard/const/tags.py:907
 msgid "Producer"
 msgstr "Productor"
 
-#: picard/const/tags.py:782
+#: picard/const/tags.py:908
 msgid "The names of the producers for the associated release or recording."
 msgstr ""
 
-#: picard/const/tags.py:788
+#: picard/const/tags.py:914
 msgid "R128 Album Gain"
 msgstr "Guany R128 de l'àlbum"
 
-#: picard/const/tags.py:789
+#: picard/const/tags.py:915
 msgid ""
 "Album gain as determined by European Broadcasting Union \"R 128\" analysis."
 msgstr ""
 
-#: picard/const/tags.py:795
+#: picard/const/tags.py:921
 msgid "R128 Track Gain"
 msgstr "Guany R128 de la pista"
 
-#: picard/const/tags.py:796
+#: picard/const/tags.py:922
 msgid ""
 "Track gain as determined by European Broadcasting Union \"R 128\" analysis."
 msgstr ""
 
-#: picard/const/tags.py:802
+#: picard/const/tags.py:928
 msgid "Rating"
 msgstr "Puntuació"
 
-#: picard/const/tags.py:803
+#: picard/const/tags.py:929
 msgid "The rating of the track from 0-5 by MusicBrainz users."
 msgstr ""
 
-#: picard/const/tags.py:808
+#: picard/const/tags.py:934
 msgid "Recording First Released"
 msgstr ""
 
-#: picard/const/tags.py:809
+#: picard/const/tags.py:935
 msgid ""
 "The date of the earliest recording for a track in the format `YYYY-MM-DD`."
 msgstr ""
 
-#: picard/const/tags.py:815
+#: picard/const/tags.py:941
 msgid "Recording Series"
 msgstr ""
 
-#: picard/const/tags.py:816
+#: picard/const/tags.py:942
 msgid "The series titles associated with the recording."
 msgstr ""
 
-#: picard/const/tags.py:822
+#: picard/const/tags.py:948
 msgid "Recording Series Comment"
 msgstr ""
 
-#: picard/const/tags.py:823
+#: picard/const/tags.py:949
 msgid "The series disambiguation comments associated with the recording."
 msgstr ""
 
-#: picard/const/tags.py:829
+#: picard/const/tags.py:955
 msgid "Recording Series MBID"
 msgstr ""
 
-#: picard/const/tags.py:830
+#: picard/const/tags.py:956
 msgid ""
 "The series MusicBrainz Identifiers (MBIDs) associated with the recording."
 msgstr ""
 
-#: picard/const/tags.py:836
+#: picard/const/tags.py:962
 msgid "Recording Series Number"
 msgstr ""
 
-#: picard/const/tags.py:837
+#: picard/const/tags.py:963
 msgid "The series numbers associated with the recording."
 msgstr ""
 
-#: picard/const/tags.py:843
+#: picard/const/tags.py:969
 msgid "Recording Comment"
 msgstr ""
 
-#: picard/const/tags.py:844
+#: picard/const/tags.py:970
 msgid "The disambiguation comment for the recording associated with a track."
 msgstr ""
 
-#: picard/const/tags.py:850
+#: picard/const/tags.py:976
 msgid "Recording Title"
 msgstr ""
 
-#: picard/const/tags.py:851
+#: picard/const/tags.py:977
 msgid ""
 "Recording title - normally the same as the track title, but can be different."
 msgstr ""
 
-#: picard/const/tags.py:857
+#: picard/const/tags.py:983
 msgid "Release Annotation"
 msgstr ""
 
-#: picard/const/tags.py:858
+#: picard/const/tags.py:984
 msgid "The annotation comment for the release."
 msgstr ""
 
-#: picard/const/tags.py:864
+#: picard/const/tags.py:990
 msgid "Release Comment"
 msgstr ""
 
-#: picard/const/tags.py:865
+#: picard/const/tags.py:991
 msgid "The disambiguation comment for the release."
 msgstr ""
 
-#: picard/const/tags.py:871
+#: picard/const/tags.py:997
 msgid "Release Countries"
 msgstr ""
 
-#: picard/const/tags.py:872
+#: picard/const/tags.py:998
 msgid "The complete list of release countries for the release."
 msgstr ""
 
-#: picard/const/tags.py:879
+#: picard/const/tags.py:1005
 msgid "Release Country"
 msgstr "País de publicació"
 
-#: picard/const/tags.py:881
+#: picard/const/tags.py:1007
 msgid ""
 "The two-character code for the country in which the release was issued. If "
 "more than one release country was specified, this tag will contain the first "
 "one in the list."
 msgstr ""
 
-#: picard/const/tags.py:888
+#: picard/const/tags.py:1014
 msgid "Release Date"
 msgstr "Data de publicació"
 
-#: picard/const/tags.py:891
+#: picard/const/tags.py:1017
 #, python-format
 msgid ""
 "This tag exists for specific use in scripts and plugins, but is not filled "
@@ -5291,425 +5437,464 @@ msgid ""
 "for compatibility with existing software."
 msgstr ""
 
-#: picard/const/tags.py:899
+#: picard/const/tags.py:1025
 msgid "Release Group"
-msgstr ""
+msgstr "Grup de publicacions"
 
-#: picard/const/tags.py:901
+#: picard/const/tags.py:1027
 msgid ""
 "The title of the release group. This is typically the same as the album "
 "title, but can be different."
 msgstr ""
+"Títol del grup de publicacions. Normalment és el mateix que el títol de "
+"l'àlbum, però pot ser diferent."
 
-#: picard/const/tags.py:908
+#: picard/const/tags.py:1034
 msgid "RG First Released"
-msgstr ""
+msgstr "Primera publicació del grup de publicacions"
 
-#: picard/const/tags.py:910
+#: picard/const/tags.py:1036
 msgid ""
 "The date of the earliest release in the release group in the format `YYYY-MM-"
 "DD`. This is intended to provide, for example, the release date of the vinyl "
 "version of what you have on CD."
 msgstr ""
+"Data de la primera publicació del grup de publicacions en el format `YYYY-MM-"
+"DD`. La intenció és proporcionar, per exemple, la data de publicació de "
+"l'edició en vinil del que teniu en CD."
 
-#: picard/const/tags.py:919
+#: picard/const/tags.py:1045
 msgid "RG Series"
-msgstr ""
+msgstr "Sèries del grup de publicacions"
 
-#: picard/const/tags.py:920
+#: picard/const/tags.py:1046
 msgid "The series titles associated with the release group."
-msgstr ""
+msgstr "Títols de les sèries associades al grup de publicacions."
 
-#: picard/const/tags.py:926
+#: picard/const/tags.py:1052
 msgid "RG Series Comment"
-msgstr ""
+msgstr "Comentari de les sèries del grup de publicacions"
 
-#: picard/const/tags.py:927
+#: picard/const/tags.py:1053
 msgid "The series disambiguation comments associated with the release group."
 msgstr ""
+"Comentaris de desambiguació de les sèries associades al grup de publicacions."
 
-#: picard/const/tags.py:933
+#: picard/const/tags.py:1059
 msgid "RG Series MBID"
-msgstr ""
+msgstr "MBID de les sèries del grup de publicacions"
 
-#: picard/const/tags.py:934
+#: picard/const/tags.py:1060
 msgid ""
 "The series MusicBrainz Identifiers (MBIDs) associated with the release group."
 msgstr ""
+"Identificadors de MusicBrainz (MBID) de les sèries associades al grup de "
+"publicacions."
 
-#: picard/const/tags.py:940
+#: picard/const/tags.py:1066
 msgid "RG Series Number"
-msgstr ""
+msgstr "Número de sèries del grup de publicacions"
 
-#: picard/const/tags.py:941
+#: picard/const/tags.py:1067
 msgid "The series numbers associated with the release group."
-msgstr ""
+msgstr "Números de sèries associades al grup de publicacions."
 
-#: picard/const/tags.py:947
+#: picard/const/tags.py:1073
 msgid "RG Comment"
-msgstr ""
+msgstr "Comentari del grup de publicacions"
 
-#: picard/const/tags.py:948
+#: picard/const/tags.py:1074
 msgid "The disambiguation comment for the release group."
-msgstr ""
+msgstr "Comentari de desambiguació del grup de publicacions."
 
-#: picard/const/tags.py:954
+#: picard/const/tags.py:1080
 msgid "Release Language"
-msgstr ""
+msgstr "Llengua de la publicació"
 
-#: picard/const/tags.py:955
+#: picard/const/tags.py:1081
 msgid "The language of the release as per ISO 639-3."
-msgstr ""
+msgstr "Llengua de la publicació segons l'ISO 639-3."
 
-#: picard/const/tags.py:961
+#: picard/const/tags.py:1087
 msgid "Release Series"
-msgstr ""
+msgstr "Sèries de la publicació"
 
-#: picard/const/tags.py:962
+#: picard/const/tags.py:1088
 msgid "The series titles associated with the release."
-msgstr ""
+msgstr "Títols de les sèries associades a la publicació."
 
-#: picard/const/tags.py:968
+#: picard/const/tags.py:1094
 msgid "Release Series Comment"
-msgstr ""
+msgstr "Comentari de les sèries de la publicació"
 
-#: picard/const/tags.py:969
+#: picard/const/tags.py:1095
 msgid "The series disambiguation comments associated with the release."
-msgstr ""
+msgstr "Comentaris de desambiguació de les sèries associades a la publicació."
 
-#: picard/const/tags.py:975
+#: picard/const/tags.py:1101
 msgid "Release Series MBID"
-msgstr ""
+msgstr "MBID de les sèries de la publicació"
 
-#: picard/const/tags.py:976
+#: picard/const/tags.py:1102
 msgid "The series MusicBrainz Identifiers (MBIDs) associated with the release."
 msgstr ""
+"Identificadors de MusicBrainz (MBID) de les sèries associades a la "
+"publicació."
 
-#: picard/const/tags.py:982
+#: picard/const/tags.py:1108
 msgid "Release Series Number"
-msgstr ""
+msgstr "Número de sèries de la publicació"
 
-#: picard/const/tags.py:983
+#: picard/const/tags.py:1109
 msgid "The series numbers associated with the release."
-msgstr ""
+msgstr "Números de sèries associades a la publicació."
 
-#: picard/const/tags.py:989
+#: picard/const/tags.py:1115
 msgid "Release Status"
 msgstr "Estat de publicació"
 
-#: picard/const/tags.py:991
+#: picard/const/tags.py:1117
 msgid ""
 "An indicator of the \"official\" status of the release. Possible values "
 "include \"*official*\", \"*promotional*\", \"*bootleg*\", and \"*pseudo-"
 "release*\"."
 msgstr ""
+"Indicador de l'estat «oficial» de la publicació. Alguns valors possibles són "
+"«*official*», «*promotional*», «*bootleg*» i «*pseudo-release*»."
 
-#: picard/const/tags.py:998
+#: picard/const/tags.py:1124
 msgid "Release Type"
 msgstr "Tipus de publicació"
 
-#: picard/const/tags.py:999
+#: picard/const/tags.py:1125
 msgid "The types of release assigned to the release group."
-msgstr ""
+msgstr "Tipus de publicació assignats al grup de publicacions."
 
-#: picard/const/tags.py:1007
+#: picard/const/tags.py:1133
 msgid "Remixer"
 msgstr "Remesclador"
 
-#: picard/const/tags.py:1008
+#: picard/const/tags.py:1134
 msgid "The names of the remixer engineers associated with the track."
-msgstr ""
+msgstr "Noms dels enginyers de remescla associats a la pista."
 
-#: picard/const/tags.py:1014
+#: picard/const/tags.py:1140
 msgid "ReplayGain Album Gain"
 msgstr "Guany ReplayGain de l'àlbum"
 
-#: picard/const/tags.py:1015
+#: picard/const/tags.py:1141
 msgid "Album gain setting resulting from ReplayGain analysis of the album."
 msgstr ""
 
-#: picard/const/tags.py:1021
+#: picard/const/tags.py:1147
 msgid "ReplayGain Album Peak"
 msgstr "Pic ReplayGain de l'àlbum"
 
-#: picard/const/tags.py:1022
+#: picard/const/tags.py:1148
 msgid "Album peak setting resulting from ReplayGain analysis of the album."
 msgstr ""
 
-#: picard/const/tags.py:1028
+#: picard/const/tags.py:1154
 msgid "ReplayGain Album Range"
 msgstr "Rang ReplayGain de l'àlbum"
 
-#: picard/const/tags.py:1029
+#: picard/const/tags.py:1155
 msgid "Album range setting resulting from ReplayGain analysis of the album."
 msgstr ""
 
-#: picard/const/tags.py:1035
+#: picard/const/tags.py:1161
 msgid "ReplayGain Reference Loudness"
 msgstr "Sonoritat de referència ReplayGain"
 
-#: picard/const/tags.py:1036
+#: picard/const/tags.py:1162
 msgid ""
 "Album reference loudness setting resulting from ReplayGain analysis of the "
 "album."
 msgstr ""
 
-#: picard/const/tags.py:1042
+#: picard/const/tags.py:1168
 msgid "ReplayGain Track Gain"
 msgstr "Guany ReplayGain de la pista"
 
-#: picard/const/tags.py:1043
+#: picard/const/tags.py:1169
 msgid "Track gain setting resulting from ReplayGain analysis of the track."
 msgstr ""
 
-#: picard/const/tags.py:1049
+#: picard/const/tags.py:1175
 msgid "ReplayGain Track Peak"
 msgstr "Pic ReplayGain de la pista"
 
-#: picard/const/tags.py:1050
+#: picard/const/tags.py:1176
 msgid "Track peak setting resulting from ReplayGain analysis of the track."
 msgstr ""
 
-#: picard/const/tags.py:1056
+#: picard/const/tags.py:1182
 msgid "ReplayGain Track Range"
 msgstr "Rang ReplayGain de la pista"
 
-#: picard/const/tags.py:1057
+#: picard/const/tags.py:1183
 msgid "Track range setting resulting from ReplayGain analysis of the track."
 msgstr ""
 
-#: picard/const/tags.py:1063
+#: picard/const/tags.py:1189
 msgid "Sample Rate"
-msgstr ""
+msgstr "Freqüència de mostreig"
 
-#: picard/const/tags.py:1064
+#: picard/const/tags.py:1190
 msgid "The sample rate of the audio file."
-msgstr ""
+msgstr "Freqüència de mostreig del fitxer d'àudio."
 
-#: picard/const/tags.py:1073
+#: picard/const/tags.py:1199
 msgid "Script"
 msgstr "Sistema d’escriptura"
 
-#: picard/const/tags.py:1075
+#: picard/const/tags.py:1201
 msgid ""
 "The script used to write the release's track list. The possible values are "
 "taken from the ISO 15924 standard."
 msgstr ""
 
-#: picard/const/tags.py:1082
+#: picard/const/tags.py:1208
 msgid "Secondary Release Type"
-msgstr ""
+msgstr "Tipus de publicació secundari"
 
-#: picard/const/tags.py:1084
+#: picard/const/tags.py:1210
 msgid ""
 "Zero or more secondary types (i.e.: *audiobook*, *compilation*, *dj-mix*, "
 "*interview*, *live*, *mixtape/street*, *remix*, *soundtrack*, or "
 "*spokenword*) for the release group."
 msgstr ""
 
-#: picard/const/tags.py:1095
+#: picard/const/tags.py:1221
 msgid "Silence"
-msgstr ""
+msgstr "Silenci"
 
-#: picard/const/tags.py:1096
+#: picard/const/tags.py:1222
 msgid "1 if the track title is \"[silence]\""
 msgstr ""
 
-#: picard/const/tags.py:1102
+#: picard/const/tags.py:1228
 msgid "Show Name"
 msgstr "Nom del programa"
 
-#: picard/const/tags.py:1103
+#: picard/const/tags.py:1229
 msgid ""
 "The name of the show if the recording is associated with a television "
 "program."
 msgstr ""
 
-#: picard/const/tags.py:1108
+#: picard/const/tags.py:1234
 msgid "Show Work & Movement"
 msgstr "Mostra l'obra i el moviment"
 
-#: picard/const/tags.py:1110
+#: picard/const/tags.py:1236
 msgid ""
 "Show work and movement. If this tag is set to \"1\" players supporting this "
 "tag, such as iTunes and MusicBee, will display the work, movement number and "
 "movement name instead of the track title."
 msgstr ""
+"Mostra l'obra i el moviment. Si aquesta etiqueta es defineix en «1», els "
+"reproductors compatibles amb l'etiqueta, com ara iTunes i MusicBee, "
+"mostraran l'obra, el número de moviment i el nom del moviment en comptes del "
+"títol de la pista."
 
-#: picard/const/tags.py:1114
+#: picard/const/tags.py:1240
 msgid ""
 "For example, the track will be displayed as \"Symphony no. 5 in C minor, op. "
 "67: II. Andante con moto\" regardless of the value of the title tag."
 msgstr ""
+"Per exemple, la pista es mostrarà com a «Simfonia núm. 5 en do menor, op. "
+"67: II. Andante con moto» independentment del valor de l'etiqueta de títol."
 
-#: picard/const/tags.py:1121
+#: picard/const/tags.py:1247
 msgid "Show Name Sort Order"
 msgstr "Ordenació del nom del programa"
 
-#: picard/const/tags.py:1122
+#: picard/const/tags.py:1248
 msgid ""
 "The sort name of the show if the recording is associated with a television "
 "program."
 msgstr ""
+"Nom d'ordenació del programa si l'enregistrament està associat a un programa "
+"de televisió."
 
-#: picard/const/tags.py:1127
+#: picard/const/tags.py:1253
 msgid "Subtitle"
 msgstr "Subtítol"
 
-#: picard/const/tags.py:1128
+#: picard/const/tags.py:1254
 msgid "This is used for information directly related to the contents title."
 msgstr ""
+"S'utilitza per a la informació relacionada directament amb el títol dels "
+"continguts."
 
-#: picard/const/tags.py:1133
+#: picard/const/tags.py:1259
 msgid "Synced Lyrics"
 msgstr "Lletra sincronitzada"
 
-#: picard/const/tags.py:1134
+#: picard/const/tags.py:1260
 msgid "Synchronized lyrics for the track."
 msgstr "Lletra sincronitzada de la pista."
 
-#: picard/const/tags.py:1139
+#: picard/const/tags.py:1265
 msgid "Title"
 msgstr "Títol"
 
-#: picard/const/tags.py:1140
+#: picard/const/tags.py:1266
 msgid "The title of the track."
 msgstr "Títol de la pista."
 
-#: picard/const/tags.py:1145
+#: picard/const/tags.py:1271
 msgid "Title Sort Order"
 msgstr "Ordenació del títol"
 
-#: picard/const/tags.py:1146
+#: picard/const/tags.py:1272
 msgid "The sort name of the track title."
 msgstr "Nom d'ordenació del títol de la pista."
 
-#: picard/const/tags.py:1151
+#: picard/const/tags.py:1277
 msgid "Total Album Tracks"
 msgstr "Total de pistes de l'àlbum"
 
-#: picard/const/tags.py:1152
+#: picard/const/tags.py:1278
 msgid "The total number of tracks across all discs of this release."
 msgstr "Nombre total de pistes en tots els discs d'aquesta publicació."
 
-#: picard/const/tags.py:1158
+#: picard/const/tags.py:1284
 msgid "Total Discs"
 msgstr "Nombre de discs"
 
-#: picard/const/tags.py:1159
+#: picard/const/tags.py:1285
 msgid "The total number of discs in this release."
 msgstr "Nombre total de discs en aquesta publicació."
 
-#: picard/const/tags.py:1163
+#: picard/const/tags.py:1289
 msgid "Total Tracks"
 msgstr "Nombre de pistes"
 
-#: picard/const/tags.py:1164
+#: picard/const/tags.py:1290
 msgid "The total number of tracks on this disc."
 msgstr "Nombre total de pistes en aquest disc."
 
-#: picard/const/tags.py:1168
+#: picard/const/tags.py:1294
 msgid "Track Number"
 msgstr "Número de pista"
 
-#: picard/const/tags.py:1169
+#: picard/const/tags.py:1295
 msgid "The number of the track on the disc."
 msgstr "Número de pista al disc."
 
-#: picard/const/tags.py:1173
+#: picard/const/tags.py:1299
 msgid "Video"
 msgstr "Vídeo"
 
-#: picard/const/tags.py:1174
+#: picard/const/tags.py:1300
 msgid "Set to \"1\" if the track is a video."
-msgstr ""
+msgstr "Definiu-ho en «1» si la pista és un vídeo."
 
-#: picard/const/tags.py:1181
+#: picard/const/tags.py:1307
 msgid "Artist Website"
 msgstr "Lloc web de l'artista"
 
-#: picard/const/tags.py:1182
+#: picard/const/tags.py:1308
 msgid "The official website for the artist."
 msgstr "Lloc web oficial de l'artista."
 
-#: picard/const/tags.py:1187
+#: picard/const/tags.py:1313
 msgid "Work"
 msgstr "Obra"
 
-#: picard/const/tags.py:1188
+#: picard/const/tags.py:1314
 msgid ""
 "The name of the work associated with the track (e.g.: \"Symphony no. 5 in C "
 "minor, op. 67\")."
 msgstr ""
+"Nom de l'obra associada a la pista (p. ex., «Simfonia núm. 5 en do menor, "
+"op. 67»)."
 
-#: picard/const/tags.py:1190
+#: picard/const/tags.py:1316
 msgid ""
 "Note: If you are using iTunes together with MP3 files you should activate "
 "the \"Save iTunes compatible grouping and work\" option in order for the "
 "work to be displayed correctly."
 msgstr ""
+"Nota: Si feu servir iTunes amb fitxers MP3, heu d'activar l'opció «Desa les "
+"etiquetes d'agrupació i obra compatibles amb iTunes» perquè l'obra es mostri "
+"correctament."
 
-#: picard/const/tags.py:1198
+#: picard/const/tags.py:1324
 msgid "Work Series"
 msgstr "Sèrie de l'obra"
 
-#: picard/const/tags.py:1199
+#: picard/const/tags.py:1325
 msgid "The series titles associated with the work."
 msgstr "Títol de la sèrie associada a l'obra."
 
-#: picard/const/tags.py:1205
+#: picard/const/tags.py:1331
 msgid "Work Series Comment"
 msgstr "Comentari de la sèrie de l'obra"
 
-#: picard/const/tags.py:1206
+#: picard/const/tags.py:1332
 msgid "The series disambiguation comments associated with the work."
 msgstr "Comentaris de desambiguació de la sèrie associada a l'obra."
 
-#: picard/const/tags.py:1212
+#: picard/const/tags.py:1338
 msgid "Work Series MBID"
 msgstr "MBID de la sèrie de l'obra"
 
-#: picard/const/tags.py:1213
+#: picard/const/tags.py:1339
 msgid "The series MusicBrainz Identifiers (MBIDs) associated with the work."
 msgstr ""
 "Identificadors de MusicBrainz (MBID) de les sèries associades a l'obra."
 
-#: picard/const/tags.py:1219
+#: picard/const/tags.py:1345
 msgid "Work Series Number"
 msgstr "Número de sèrie d'obres"
 
-#: picard/const/tags.py:1220
+#: picard/const/tags.py:1346
 msgid "The series numbers associated with the work."
 msgstr "Números de sèrie associats a l'obra."
 
-#: picard/const/tags.py:1226
+#: picard/const/tags.py:1352
 msgid "Work Comment"
 msgstr "Comentari de l'obra"
 
-#: picard/const/tags.py:1227
+#: picard/const/tags.py:1353
 msgid "The disambiguation comment associated with the work."
-msgstr ""
+msgstr "Comentaris de desambiguació associats a l'obra."
 
-#: picard/const/tags.py:1232
+#: picard/const/tags.py:1358
 msgid "Writer"
 msgstr "Escriptor"
 
-#: picard/const/tags.py:1234
+#: picard/const/tags.py:1360
 msgid ""
 "The names of the writers associated with the related work. This is not "
 "written to most file formats automatically."
 msgstr ""
+"Noms dels escriptors associats a l'obra relacionada. No s'escriu a la "
+"majoria de formats de fitxer automàticament."
 
-#: picard/const/tags.py:1237
+#: picard/const/tags.py:1363
 msgid ""
 "You can merge this with composers with a script like "
 "`$copymerge(composer,writer)`."
 msgstr ""
+"Podeu fusionar-ho amb els compositors amb un script com ara "
+"`$copymerge(composer,writer)`."
 
-#: picard/const/tags.py:1243
+#: picard/const/tags.py:1369
 msgid "Writer Sort"
 msgstr "Ordre de l'escriptor"
 
-#: picard/const/tags.py:1244
+#: picard/const/tags.py:1370
 msgid "The sort names of the writers for the work."
+msgstr "Noms d'ordenació dels escriptors de l'obra."
+
+#: picard/const/tags.py:1376
+msgid "Broadcast Date"
+msgstr ""
+
+#: picard/const/tags.py:1377
+msgid "The date the recording was broadcast."
 msgstr ""

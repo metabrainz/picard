@@ -1,15 +1,15 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
 # Copyright (C) 2006-2007, 2011 Lukáš Lalinský
-# Copyright (C) 2009-2011, 2014, 2018-2021, 2023 Philipp Wolfer
+# Copyright (C) 2009-2011, 2014, 2018-2021, 2023, 2026 Philipp Wolfer
 # Copyright (C) 2011-2014 Wieland Hoffmann
 # Copyright (C) 2012-2013 Michael Wiencek
 # Copyright (C) 2013 Calvin Walton
-# Copyright (C) 2013-2014, 2018-2021, 2023-2024 Laurent Monin
+# Copyright (C) 2013-2014, 2018-2021, 2023-2026 Laurent Monin
 # Copyright (C) 2014-2015, 2017 Sophist-UK
 # Copyright (C) 2016-2018 Sambhav Kothari
+# Copyright (C) 2026 Bryan Roessler
+# Copyright (C) 2026 Deepak Tiwari
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -22,11 +22,11 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
 import struct
+from types import MappingProxyType
 
 from mutagen.asf import (
     ASF,
@@ -35,6 +35,7 @@ from mutagen.asf import (
 
 from picard import log
 from picard.config import get_config
+from picard.const import RATING_STEPS
 from picard.coverart.image import (
     CoverArtImageError,
     TagCoverArtImage,
@@ -43,7 +44,6 @@ from picard.coverart.utils import types_from_id3
 from picard.file import File
 from picard.formats.mutagenext import delall_ci
 from picard.metadata import Metadata
-from picard.util import encode_filename
 
 
 def unpack_image(data):
@@ -111,95 +111,100 @@ class ASFFile(File):
     WMA tag specifications.
     """
 
-    EXTENSIONS = [".wma", ".wmv", ".asf"]
+    EXTENSIONS = (".wma", ".wmv", ".asf")
     NAME = "Windows Media Audio"
     _File = ASF
 
-    __TRANS = {
-        'album': 'WM/AlbumTitle',
-        'title': 'Title',
-        'artist': 'Author',
-        'albumartist': 'WM/AlbumArtist',
-        'date': 'WM/Year',
-        'originalalbum': 'WM/OriginalAlbumTitle',
-        'originalartist': 'WM/OriginalArtist',
-        'originaldate': 'WM/OriginalReleaseTime',
-        'originalyear': 'WM/OriginalReleaseYear',
-        'originalfilename': 'WM/OriginalFilename',
-        'composer': 'WM/Composer',
-        'lyricist': 'WM/Writer',
-        'conductor': 'WM/Conductor',
-        'remixer': 'WM/ModifiedBy',
-        'producer': 'WM/Producer',
-        'grouping': 'WM/ContentGroupDescription',
-        'subtitle': 'WM/SubTitle',
-        'discsubtitle': 'WM/SetSubTitle',
-        'tracknumber': 'WM/TrackNumber',
-        'discnumber': 'WM/PartOfSet',
-        'comment': 'Description',
-        'genre': 'WM/Genre',
-        'bpm': 'WM/BeatsPerMinute',
-        'key': 'WM/InitialKey',
-        'script': 'WM/Script',
-        'language': 'WM/Language',
-        'mood': 'WM/Mood',
-        'isrc': 'WM/ISRC',
-        'copyright': 'Copyright',
-        'lyrics': 'WM/Lyrics',
-        'syncedlyrics': 'WM/Lyrics_Synchronised',
-        '~rating': 'WM/SharedUserRating',
-        'media': 'WM/Media',
-        'barcode': 'WM/Barcode',
-        'catalognumber': 'WM/CatalogNo',
-        'label': 'WM/Publisher',
-        'encodedby': 'WM/EncodedBy',
-        'encodersettings': 'WM/EncodingSettings',
-        'albumsort': 'WM/AlbumSortOrder',
-        'albumartistsort': 'WM/AlbumArtistSortOrder',
-        'artistsort': 'WM/ArtistSortOrder',
-        'titlesort': 'WM/TitleSortOrder',
-        'composersort': 'WM/ComposerSortOrder',
-        'musicbrainz_recordingid': 'MusicBrainz/Track Id',
-        'musicbrainz_trackid': 'MusicBrainz/Release Track Id',
-        'musicbrainz_albumid': 'MusicBrainz/Album Id',
-        'musicbrainz_artistid': 'MusicBrainz/Artist Id',
-        'musicbrainz_albumartistid': 'MusicBrainz/Album Artist Id',
-        'musicbrainz_trmid': 'MusicBrainz/TRM Id',
-        'musicbrainz_discid': 'MusicBrainz/Disc Id',
-        'musicbrainz_workid': 'MusicBrainz/Work Id',
-        'musicbrainz_composerid': 'MusicBrainz/Composer Id',
-        'musicbrainz_releasegroupid': 'MusicBrainz/Release Group Id',
-        'musicbrainz_originalalbumid': 'MusicBrainz/Original Album Id',
-        'musicbrainz_originalartistid': 'MusicBrainz/Original Artist Id',
-        'musicip_puid': 'MusicIP/PUID',
-        'releasestatus': 'MusicBrainz/Album Status',
-        'releasetype': 'MusicBrainz/Album Type',
-        'releasecountry': 'MusicBrainz/Album Release Country',
-        'acoustid_id': 'Acoustid/Id',
-        'acoustid_fingerprint': 'Acoustid/Fingerprint',
-        'compilation': 'WM/IsCompilation',
-        'engineer': 'WM/Engineer',
-        'asin': 'ASIN',
-        'djmixer': 'WM/DJMixer',
-        'mixer': 'WM/Mixer',
-        'artists': 'WM/ARTISTS',
-        'director': 'WM/Director',
-        'work': 'WM/Work',
-        'website': 'WM/AuthorURL',
-    }
-    __RTRANS = {b: a for a, b in __TRANS.items()}
+    __TRANS = MappingProxyType(
+        {
+            'album': 'WM/AlbumTitle',
+            'title': 'Title',
+            'artist': 'Author',
+            'albumartist': 'WM/AlbumArtist',
+            'date': 'WM/Year',
+            'originalalbum': 'WM/OriginalAlbumTitle',
+            'originalartist': 'WM/OriginalArtist',
+            'originaldate': 'WM/OriginalReleaseTime',
+            'originalyear': 'WM/OriginalReleaseYear',
+            'originalfilename': 'WM/OriginalFilename',
+            'composer': 'WM/Composer',
+            'lyricist': 'WM/Writer',
+            'conductor': 'WM/Conductor',
+            'remixer': 'WM/ModifiedBy',
+            'producer': 'WM/Producer',
+            'grouping': 'WM/ContentGroupDescription',
+            'subtitle': 'WM/SubTitle',
+            'discsubtitle': 'WM/SetSubTitle',
+            'tracknumber': 'WM/TrackNumber',
+            'discnumber': 'WM/PartOfSet',
+            'comment': 'Description',
+            'genre': 'WM/Genre',
+            'bpm': 'WM/BeatsPerMinute',
+            'key': 'WM/InitialKey',
+            'script': 'WM/Script',
+            'language': 'WM/Language',
+            'mood': 'WM/Mood',
+            'isrc': 'WM/ISRC',
+            'copyright': 'Copyright',
+            'lyrics': 'WM/Lyrics',
+            'syncedlyrics': 'WM/Lyrics_Synchronised',
+            '~rating': 'WM/SharedUserRating',
+            'media': 'WM/Media',
+            'barcode': 'WM/Barcode',
+            'catalognumber': 'WM/CatalogNo',
+            'label': 'WM/Publisher',
+            'encodedby': 'WM/EncodedBy',
+            'encodersettings': 'WM/EncodingSettings',
+            'albumsort': 'WM/AlbumSortOrder',
+            'albumartistsort': 'WM/AlbumArtistSortOrder',
+            'artistsort': 'WM/ArtistSortOrder',
+            'titlesort': 'WM/TitleSortOrder',
+            'composersort': 'WM/ComposerSortOrder',
+            'musicbrainz_recordingid': 'MusicBrainz/Track Id',
+            'musicbrainz_trackid': 'MusicBrainz/Release Track Id',
+            'musicbrainz_albumid': 'MusicBrainz/Album Id',
+            'musicbrainz_artistid': 'MusicBrainz/Artist Id',
+            'musicbrainz_albumartistid': 'MusicBrainz/Album Artist Id',
+            'musicbrainz_trmid': 'MusicBrainz/TRM Id',
+            'musicbrainz_discid': 'MusicBrainz/Disc Id',
+            'musicbrainz_workid': 'MusicBrainz/Work Id',
+            'musicbrainz_composerid': 'MusicBrainz/Composer Id',
+            'musicbrainz_releasegroupid': 'MusicBrainz/Release Group Id',
+            'musicbrainz_originalalbumid': 'MusicBrainz/Original Album Id',
+            'musicbrainz_originalartistid': 'MusicBrainz/Original Artist Id',
+            'musicip_puid': 'MusicIP/PUID',
+            'releasestatus': 'MusicBrainz/Album Status',
+            'releasetype': 'MusicBrainz/Album Type',
+            'releasecountry': 'MusicBrainz/Album Release Country',
+            'acoustid_id': 'Acoustid/Id',
+            'acoustid_fingerprint': 'Acoustid/Fingerprint',
+            'compilation': 'WM/IsCompilation',
+            'engineer': 'WM/Engineer',
+            'asin': 'ASIN',
+            'djmixer': 'WM/DJMixer',
+            'mixer': 'WM/Mixer',
+            'artists': 'WM/ARTISTS',
+            'albumartists': 'WM/ALBUMARTISTS',
+            'director': 'WM/Director',
+            'work': 'WM/Work',
+            'website': 'WM/AuthorURL',
+        }
+    )
+    __RTRANS = MappingProxyType({b: a for a, b in __TRANS.items()})
 
     # Tags to load case insensitive
-    __TRANS_CI = {
-        'replaygain_album_gain': 'REPLAYGAIN_ALBUM_GAIN',
-        'replaygain_album_peak': 'REPLAYGAIN_ALBUM_PEAK',
-        'replaygain_album_range': 'REPLAYGAIN_ALBUM_RANGE',
-        'replaygain_track_gain': 'REPLAYGAIN_TRACK_GAIN',
-        'replaygain_track_peak': 'REPLAYGAIN_TRACK_PEAK',
-        'replaygain_track_range': 'REPLAYGAIN_TRACK_RANGE',
-        'replaygain_reference_loudness': 'REPLAYGAIN_REFERENCE_LOUDNESS',
-    }
-    __RTRANS_CI = {b.lower(): a for a, b in __TRANS_CI.items()}
+    __TRANS_CI = MappingProxyType(
+        {
+            'replaygain_album_gain': 'REPLAYGAIN_ALBUM_GAIN',
+            'replaygain_album_peak': 'REPLAYGAIN_ALBUM_PEAK',
+            'replaygain_album_range': 'REPLAYGAIN_ALBUM_RANGE',
+            'replaygain_track_gain': 'REPLAYGAIN_TRACK_GAIN',
+            'replaygain_track_peak': 'REPLAYGAIN_TRACK_PEAK',
+            'replaygain_track_range': 'REPLAYGAIN_TRACK_RANGE',
+            'replaygain_reference_loudness': 'REPLAYGAIN_REFERENCE_LOUDNESS',
+        }
+    )
+    __RTRANS_CI = MappingProxyType({b.lower(): a for a, b in __TRANS_CI.items()})
 
     def __init__(self, filename):
         super().__init__(filename)
@@ -207,9 +212,8 @@ class ASFFile(File):
 
     def _load(self, filename):
         log.debug("Loading file %r", filename)
-        config = get_config()
         self.__casemap = {}
-        file = ASF(encode_filename(filename))
+        file = ASF(filename)
         metadata = Metadata()
         if not file.tags:
             return metadata
@@ -238,8 +242,15 @@ class ASFFile(File):
 
                 continue
             elif name == 'WM/SharedUserRating':
-                # Rating in WMA ranges from 0 to 99, normalize this to the range 0 to 5
-                values[0] = int(round(int(str(values[0])) / 99.0 * (config.setting['rating_steps'] - 1)))
+                # Rating in WMA ranges from 0 to 99, normalize this to the range 0 to 5.
+                # The result is converted to str because the values below are
+                # filtered on truthiness, which would drop a rating of 0.
+                try:
+                    rating = int(values[0])
+                except ValueError:
+                    log.warning('Invalid rating value in %r: %s', filename, values[0])
+                else:
+                    values[0] = str(round(rating / 99 * (RATING_STEPS - 1)))
             elif name == 'WM/PartOfSet':
                 disc = str(values[0]).split("/")
                 if len(disc) > 1:
@@ -263,7 +274,7 @@ class ASFFile(File):
     def _save(self, filename, metadata):
         log.debug("Saving file %r", filename)
         config = get_config()
-        file = ASF(encode_filename(filename))
+        file = ASF(filename)
         tags = file.tags
         if not tags:
             return
@@ -274,16 +285,20 @@ class ASFFile(File):
             if cover:
                 tags['WM/Picture'] = cover
         cover = []
-        for image in metadata.images.to_be_saved_to_tags():
+        for image in metadata.images.to_be_saved_to_tags(previous_images=self.orig_metadata.images):
             tag_data = pack_image(image.mimetype, image.data, image.id3_type, image.comment)
             cover.append(ASFByteArrayAttribute(tag_data))
         if cover:
             tags['WM/Picture'] = cover
+        elif 'WM/Picture' in tags and metadata.images.should_remove_images_from_tags(
+            previous_images=self.orig_metadata.images
+        ):
+            del tags['WM/Picture']
         for name, values in metadata.rawitems():
             if name.startswith('lyrics:'):
                 name = 'lyrics'
             elif name == '~rating':
-                values = [int(values[0]) * 99 // (config.setting['rating_steps'] - 1)]
+                values = [int(values[0]) * 99 // (RATING_STEPS - 1)]
             elif name == 'discnumber' and 'totaldiscs' in metadata:
                 values = ['%s/%s' % (metadata['discnumber'], metadata['totaldiscs'])]
             if name in self.__TRANS:

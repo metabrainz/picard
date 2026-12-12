@@ -1,11 +1,10 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
-# Copyright (C) 2015, 2018-2021, 2023-2024 Laurent Monin
+# Copyright (C) 2015, 2018-2021, 2023-2026 Laurent Monin
 # Copyright (C) 2016-2017 Sambhav Kothari
 # Copyright (C) 2017 Ville Skyttä
-# Copyright (C) 2019-2021 Philipp Wolfer
+# Copyright (C) 2019-2021, 2025-2026 Philipp Wolfer
+# Copyright (C) 2026 Bob Swift
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -18,12 +17,12 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
 import os
 import re
+from typing import ClassVar
 
 from picard.config import get_config
 from picard.coverart.image import LocalFileCoverArtImage
@@ -32,9 +31,14 @@ from picard.coverart.providers.provider import (
     ProviderOptions,
 )
 from picard.coverart.utils import CAA_TYPES
-from picard.i18n import N_
+from picard.i18n import (
+    N_,
+    gettext as _,
+)
 
 from picard.ui.forms.ui_provider_options_local import Ui_LocalOptions
+from picard.ui.options import PageOptionConfigs
+from picard.ui.playground import Playground
 
 
 class ProviderOptionsLocal(ProviderOptions):
@@ -42,13 +46,28 @@ class ProviderOptionsLocal(ProviderOptions):
     Options for Local Files cover art provider
     """
 
+    NAME = "provider_local"
     HELP_URL = '/config/options_local_files.html'
+
+    OPTIONS: ClassVar[PageOptionConfigs] = {
+        'local_cover_regex': {'widgets': ['local_cover_regex_edit']},
+    }
 
     _options_ui = Ui_LocalOptions
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.init_regex_checker(self.ui.local_cover_regex_edit, self.ui.local_cover_regex_error)
+
+        self.playground = Playground(_("Test file name matching:"), parent=self)
+        self.playground.set_description(
+            description=_("Enter file names to test, one per line."),
+            match_meaning=_("the file name matches"),
+            skip_meaning=_("the file name does not match"),
+        )
+        self.ui.verticalLayout.insertWidget(self.ui.verticalLayout.count() - 1, self.playground)
+
+        self.ui.local_cover_regex_edit.textChanged.connect(self._update_test_coverart_filter)
+        self.playground.textChanged.connect(self._update_test_coverart_filter)
 
     def load(self):
         config = get_config()
@@ -57,6 +76,24 @@ class ProviderOptionsLocal(ProviderOptions):
     def save(self):
         config = get_config()
         config.setting['local_cover_regex'] = self.ui.local_cover_regex_edit.text()
+
+    def _update_test_coverart_filter(self):
+        regex_text = self.ui.local_cover_regex_edit.text()
+        try:
+            coverart_filter = re.compile(regex_text, re.IGNORECASE) if regex_text else None
+            self.playground.clear_error()
+        except re.error as e:
+            coverart_filter = None
+            self.playground.set_error(_("Invalid regular expression: %s") % e)
+
+        if coverart_filter:
+
+            def check_line(line: str) -> bool:
+                return bool(coverart_filter.search(line))
+
+            self.playground.update(check_line)
+        else:
+            self.playground.update(None)
 
 
 class CoverArtProviderLocal(CoverArtProvider):
@@ -67,8 +104,8 @@ class CoverArtProviderLocal(CoverArtProvider):
     OPTIONS = ProviderOptionsLocal
 
     _types_split_re = re.compile('[^a-z0-9]', re.IGNORECASE)
-    _known_types = {t['name'] for t in CAA_TYPES}
-    _default_types = ['front']
+    _known_types = frozenset(t['name'] for t in CAA_TYPES)
+    _default_types = ('front',)
 
     def queue_images(self):
         config = get_config()
@@ -96,7 +133,7 @@ class CoverArtProviderLocal(CoverArtProvider):
                 m = match_re.search(filename)
                 if not m:
                     continue
-                filepath = os.path.join(current_dir, root, filename)
+                filepath = os.path.join(root, filename)
                 if not os.path.exists(filepath):
                     continue
                 try:

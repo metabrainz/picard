@@ -1,8 +1,8 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
 # Copyright (C) 2025 Bob Swift
+# Copyright (C) 2026 Laurent Monin
+# Copyright (C) 2026 Philipp Wolfer
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -15,8 +15,7 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
 import os
@@ -35,7 +34,7 @@ RE_CREATE_OPTION = re.compile(
 )
 
 # Ignore option checking in these files
-CHECK_OPTION_FILES_TO_IGNORE = {'config_upgrade.py'}
+CHECK_OPTION_FILES_TO_IGNORE = {'config_upgrade_hooks.py'}
 
 # Identify options accessed
 RE_CHECK_OPTION = re.compile(
@@ -43,7 +42,7 @@ RE_CHECK_OPTION = re.compile(
 )
 
 # Ignore Option keys that start with any of the strings in the set()
-CHECK_OPTION_PREFIXES_TO_IGNORE = {'splitters_'}
+CHECK_OPTION_PREFIXES_TO_IGNORE = {'splitters_', 'my_'}
 RE_CHECK_PREFIXES = re.compile("^(" + '|'.join(CHECK_OPTION_PREFIXES_TO_IGNORE) + ").*$")
 
 # Ignore Option keys that contain any of the strings in the set()

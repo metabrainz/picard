@@ -21,6 +21,7 @@ uuid = "550e8400-e29b-41d4-a716-446655440000"  # Generate with: uuidgen or pytho
 name = "My Plugin"
 description = "Short description of what the plugin does"
 api = ["3.0"]
+interfaces = ["qt-gui"]  # Interfaces the plugin supports, see "interfaces" below
 ```
 
 **Note:** For more complex plugins, consider adding `long_description` to provide detailed information about features, requirements, and usage. See [Description Fields](#description-fields-short-vs-long) below.
@@ -30,6 +31,7 @@ api = ["3.0"]
 ```python
 # __init__.py
 from picard.plugin3.api import PluginApi
+
 
 def enable(api: PluginApi):
     """Called when plugin is enabled"""
@@ -45,6 +47,7 @@ def enable(api: PluginApi):
     def my_action(album):
         # Do something when user clicks action
         pass
+
 
 def disable():
     """Called when plugin is disabled (optional)"""
@@ -81,8 +84,10 @@ def disable():
 | `license` | string | SPDX license identifier | `"GPL-2.0-or-later"` |
 | `license_url` | string | URL to license text | `"https://..."` |
 | `long_description` | string | Detailed description (multi-line, 1-2000 chars, Python-Markdown supported) | See below |
+| `interfaces` | array | Interfaces the plugin supports (should be set explicitly, defaults to `["qt-gui"]`) | `["qt-gui", "headless"]` |
 | `categories` | array | Plugin categories | `["metadata", "coverart"]` |
 | `homepage` | string | Plugin homepage URL | `"https://..."` |
+| `report_bugs_to` | string | URL for bug reports (http, https, or mailto) | `"https://..."` or `"mailto:bugs@example.com"` |
 | `min_python_version` | string | Minimum Python version | `"3.9"` |
 | `source_locale` | string | Source language for translations | `"en"` (default) |
 
@@ -119,11 +124,13 @@ Requirements:
 The plugin respects your privacy and only sends data you explicitly choose to submit listens.
 """
 api = ["3.0", "3.1"]
+interfaces = ["qt-gui", "headless"]
 authors = ["MusicBrainz Picard Team", "Philipp Wolfer"]
 maintainers = ["Philipp Wolfer"]
 license = "GPL-2.0-or-later"
 license_url = "https://www.gnu.org/licenses/gpl-2.0.html"
 homepage = "https://github.com/metabrainz/picard-plugin-listenbrainz"
+report_bugs_to = "https://github.com/metabrainz/picard-plugin-listenbrainz/issues"
 categories = ["metadata"]
 min_python_version = "3.9"
 source_locale = "en"
@@ -202,7 +209,7 @@ Le plugin respecte votre vie privée et n'envoie que les données que vous chois
 
 **Search Results (uses `description`):**
 ```text
-$ picard-plugins --search submit listens
+$ picard-cli plugins search submit listens
 
 Found 1 plugin:
   🛡️ listenbrainz - ListenBrainz Submitter
@@ -230,7 +237,7 @@ Requirements:
 
 **CLI Info Command (uses `long_description` if available):**
 ```text
-$ picard-plugins --info listenbrainz
+$ picard-cli plugins info listenbrainz
 
 Plugin: ListenBrainz Submitter
 Status: enabled
@@ -383,6 +390,34 @@ Vollständige deutsche Beschreibung hier...
 - URL to full license text
 - Should be stable URL (not subject to change)
 
+### `interfaces`
+- Optional for now, but new plugins should set it explicitly (it may become required)
+- Array of strings, at least one
+- The interfaces (frontends) the plugin was written for and works with:
+  - `"qt-gui"`: the Qt GUI
+  - `"headless"`: Picard without a GUI (the shell)
+- If absent, it defaults to `["qt-gui"]`: all plugins written before this field existed assume the Qt GUI
+- A plugin that works in both must list both: `["qt-gui", "headless"]`.
+  `["headless"]` alone means the plugin is not usable in the GUI
+- Only declare `"headless"` if the plugin works without any GUI: no Qt widgets, no
+  use of the main window (`api.tagger.window`)
+- Unknown values are accepted, with a warning, so a manifest written for a newer Picard still loads
+- The missing field, unknown or duplicate values are reported as warnings by `picard-cli plugins validate`,
+  as an API version older than 3.1 declared by a plugin not supporting `"qt-gui"` (see below)
+- A plugin is only loaded by an interface it declares: the Qt GUI loads plugins declaring `"qt-gui"`,
+  the shell (`picard-cli shell`) the ones declaring `"headless"`
+- A plugin not loaded because of its interfaces stays listed, and keeps its enabled state (shared by all
+  the interfaces). It cannot be enabled where it is not supported: the install succeeds, but the plugin
+  stays disabled
+- In a plugin declaring `"headless"`, the registrations that only make sense in a GUI (actions,
+  options page) are ignored by the shell, see `interface` in [API.md](API.md)
+- `interfaces` is part of API 3.1. An older Picard (API 3.0 only) ignores it: it loads the plugin in
+  its GUI, whatever it declares. So a plugin that must not run in the GUI (`["headless"]` alone), or
+  that uses `api.interface`, declares `api = ["3.1"]`: an older Picard does not load it. A plugin
+  supporting `"qt-gui"` without using `api.interface` can keep supporting API 3.0, e.g.
+  `api = ["3.0", "3.1"]`, together with `interfaces = ["qt-gui", "headless"]`: API 3.0 Picard ignores
+  `interfaces` and loads the plugin in its GUI, a newer one also loads it in the shell
+
 ### `categories`
 - Optional
 - Array of strings
@@ -393,6 +428,12 @@ Vollständige deutsche Beschreibung hier...
 - Optional
 - URL to plugin homepage or repository
 - Typically GitHub repository URL
+
+### `report_bugs_to`
+- Optional
+- URL for reporting bugs (http, https, or mailto scheme)
+- For email, use `"mailto:bugs@example.com"`
+- Displayed in plugin info dialog and CLI `--info` output
 
 ### `min_python_version`
 - Optional
@@ -418,6 +459,7 @@ Every plugin must have an `__init__.py` file with an `enable()` function:
 ```python
 from picard.plugin3.api import PluginApi
 
+
 def enable(api: PluginApi):
     """
     Called when plugin is enabled.
@@ -428,6 +470,7 @@ def enable(api: PluginApi):
     """
     # Your plugin initialization code here
     pass
+
 
 def disable():
     """
@@ -573,6 +616,7 @@ def enable(api: PluginApi):
 # __init__.py
 from picard.plugin3.api import PluginApi
 
+
 def enable(api: PluginApi):
     @api.on_album_metadata_loaded
     def add_custom_tag(album, metadata):
@@ -585,6 +629,7 @@ def enable(api: PluginApi):
 ```python
 # __init__.py
 from picard.plugin3.api import PluginApi
+
 
 def enable(api: PluginApi):
     @api.register_cover_art_provider
@@ -601,11 +646,13 @@ def enable(api: PluginApi):
 # __init__.py
 from picard.plugin3.api import PluginApi
 
+
 def enable(api: PluginApi):
     @api.register_album_action("Export to CSV")
     def export_to_csv(album):
         # Export album data to CSV
         import csv
+
         with open('export.csv', 'w') as f:
             writer = csv.writer(f)
             for track in album.tracks:
@@ -633,13 +680,13 @@ def enable(api: PluginApi):
 
 ```bash
 # Install from local directory
-picard-plugins --install ~/dev/my-plugin
+picard-cli plugins install ~/dev/my-plugin
 
 # Test changes
-picard-plugins --update my-plugin
+picard-cli plugins update my-plugin
 
 # Switch to development branch
-picard-plugins --switch-ref my-plugin dev
+picard-cli plugins switch-ref my-plugin dev
 ```
 
 ### Debugging
@@ -652,7 +699,7 @@ def enable(api: PluginApi):
     api.log.error("Error message")
 
     # Check plugin info
-    # picard-plugins --info <plugin-name>
+    # picard-cli plugins info <plugin-name>
 ```
 
 ---

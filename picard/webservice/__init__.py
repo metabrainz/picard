@@ -1,12 +1,10 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
 # Copyright (C) 2007 Lukáš Lalinský
 # Copyright (C) 2009 Carlin Mangar
 # Copyright (C) 2017 Sambhav Kothari
-# Copyright (C) 2018-2022, 2024, 2026 Philipp Wolfer
-# Copyright (C) 2018-2024 Laurent Monin
+# Copyright (C) 2018-2022, 2024-2026 Philipp Wolfer
+# Copyright (C) 2018-2026 Laurent Monin
 # Copyright (C) 2021 Tche333
 #
 # This program is free software; you can redistribute it and/or
@@ -20,8 +18,7 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
 """
@@ -40,7 +37,10 @@ import platform
 import sys
 from typing import (
     Any,
+    ClassVar,
+    Protocol,
     TypeAlias,
+    runtime_checkable,
 )
 import weakref
 
@@ -68,10 +68,20 @@ from picard.config import get_config
 from picard.const import appdirs
 from picard.const.defaults import DEFAULT_CACHE_SIZE_IN_BYTES
 from picard.debug_opts import DebugOpt
+from picard.extension_points.external_services import external_services
+from picard.external_services.metabrainz import METABRAINZ_PROVIDER
+from picard.external_services.oauth_provider import OAuthProvider
+from picard.external_services.service import OAuth2Auth
 from picard.oauth import OAuthManager
 from picard.util import (
     bytes2human,
     encoded_queryargs,
+)
+from picard.util.mbserver import (
+    AuthScheme,
+    server_usable_auth_scheme,
+)
+from picard.util.qt import (
     parse_json,
 )
 from picard.util.xml import parse_xml
@@ -82,6 +92,21 @@ from picard.webservice.utils import port_from_qurl
 COUNT_REQUESTS_DELAY_MS = 250
 
 TEMP_ERRORS_RETRIES = 5
+MAX_PENDING_AUTHORIZATION_REQUESTS = 1000
+
+# HTTP redirect status codes that indicate a *permanent* move. For these the
+# new location should be remembered so the old URL is not requested again.
+# 302/303/307 are temporary and must not be cached. See PICARD-816.
+HTTP_PERMANENT_REDIRECT_CODES = frozenset({301, 308})
+
+# HTTP redirect status codes that must preserve the original method and body
+# (307 Temporary Redirect, 308 Permanent Redirect). For the others (301/302/303)
+# the follow-up request is issued as GET without a body. See PICARD-816.
+HTTP_METHOD_PRESERVING_REDIRECT_CODES = frozenset({307, 308})
+
+# Maximum number of redirect hops to follow before giving up with
+# TooManyRedirectsError. See PICARD-816.
+MAX_REDIRECTS = 10
 USER_AGENT_STRING = '%s-%s/%s (%s;%s-%s)' % (
     PICARD_ORG_NAME,
     PICARD_APP_NAME,
@@ -95,6 +120,17 @@ CLIENT_STRING = '%s %s-%s' % (PICARD_ORG_NAME, PICARD_APP_NAME, PICARD_VERSION_S
 
 DEFAULT_RESPONSE_PARSER_TYPE = "json"
 
+# MusicBrainz Web Service inc params that require authentication.
+# Requests with these params will get a 401 if not logged in.
+_AUTH_REQUIRED_INC_PARAMS = frozenset(
+    (
+        'user-collections',
+        'user-genres',
+        'user-ratings',
+        'user-tags',
+    )
+)
+
 
 @dataclass
 class Parser:
@@ -102,7 +138,19 @@ class Parser:
     parser: Callable[[QNetworkReply], Any]
 
 
-ReplyHandler: TypeAlias = Callable[[Any, QNetworkReply, QNetworkReply.NetworkError | Exception | None], None]
+@runtime_checkable
+class ReplyLike(Protocol):
+    """Protocol defining the interface handlers expect from a reply object.
+
+    Both QNetworkReply and _AuthorizationErrorReply satisfy this protocol.
+    """
+
+    def errorString(self) -> str: ...
+    def url(self) -> QUrl: ...
+    def attribute(self, code: QNetworkRequest.Attribute) -> Any: ...
+
+
+ReplyHandler: TypeAlias = Callable[[Any, ReplyLike, QNetworkReply.NetworkError | Exception | None], None]
 
 
 class UnknownResponseParserError(Exception):
@@ -120,6 +168,10 @@ class WSRequest(QNetworkRequest):
     _high_prio_no_cache = True
     _mblogin = False
     _retries = 0
+
+    # Set of normalized URLs already visited while following redirects for this
+    # logical request; used for multi-hop loop detection. See PICARD-816.
+    redirect_history: frozenset[str] = frozenset()
 
     response_mimetype = None
     response_parser = None
@@ -140,6 +192,7 @@ class WSRequest(QNetworkRequest):
         url: QUrl | str | None = None,
         queryargs: dict | None = None,
         unencoded_queryargs: dict | None = None,
+        headers: dict[str, str] | None = None,
     ):
         """
         Args:
@@ -161,6 +214,7 @@ class WSRequest(QNetworkRequest):
             url: URL passed as a string or as a QUrl to use for this request
             queryargs: Encoded query arguments, a dictionary mapping field names to values
             unencoded_queryargs: Unencoded query arguments, a dictionary mapping field names to values
+            headers: Additional headers to include with the request, a dictionary mapping header names to values
         """
         # mandatory parameters
         if method not in {'GET', 'PUT', 'DELETE', 'POST'}:
@@ -203,6 +257,7 @@ class WSRequest(QNetworkRequest):
         self.refresh = refresh
         self.has_priority = priority
         self.important = important
+        self.extra_headers = headers
 
         # set headers and attributes
         self.access_token = None  # call _update_authorization_header
@@ -237,6 +292,10 @@ class WSRequest(QNetworkRequest):
             if not self.request_mimetype:
                 self.request_mimetype = self.response_mimetype or 'application/x-www-form-urlencoded'
             self.setHeader(QNetworkRequest.KnownHeaders.ContentTypeHeader, self.request_mimetype)
+
+        if self.extra_headers:
+            for name, value in self.extra_headers.items():
+                self.setRawHeader(name.encode('utf-8'), value.encode('utf-8'))
 
     @property
     def has_auth(self):
@@ -353,17 +412,45 @@ class RequestPriorityQueue:
         return delay
 
 
-class WebService(QtCore.QObject):
-    PARSERS: dict[str, Parser] = dict()
+# The OAuth provider each authentication scheme of the MusicBrainz servers logs in on.
+_AUTH_SCHEME_PROVIDERS: dict[AuthScheme, OAuthProvider] = {
+    AuthScheme.MEB_OAUTH2: METABRAINZ_PROVIDER,
+}
 
+
+def _oauth_provider_for(host: str, port: int) -> OAuthProvider | None:
+    """The OAuth provider that authenticates the requests to ``host`` on ``port``, or None.
+
+    That is the provider whose own host and port they are, among those of the
+    external services, or the provider of the authentication scheme the
+    MusicBrainz server at ``host`` accepts.
+    """
+    for service in external_services():
+        for credential in service.credentials:
+            provider = credential.provider if isinstance(credential, OAuth2Auth) else None
+            if provider is not None and (provider.host, provider.port) == (host, port):
+                return provider
+    scheme = server_usable_auth_scheme(host)
+    if scheme is None:
+        return None
+    return _AUTH_SCHEME_PROVIDERS[scheme]
+
+
+class WebService(QtCore.QObject):
+    PARSERS: ClassVar[dict[str, Parser]] = dict()
+
+    # Emitted with the OAuthProvider on which the user has to log in.
+    authorization_required = QtCore.pyqtSignal(object)
+    authorization_state_changed = QtCore.pyqtSignal()
     pending_requests_changed = QtCore.pyqtSignal()
 
     def __init__(self, parent: QObject | None = None):
         super().__init__(parent)
-        self.tagger = QtCore.QCoreApplication.instance()
         self.manager = QtNetwork.QNetworkAccessManager()
         self.manager.sslErrors.connect(self.ssl_errors)
-        self.oauth_manager = OAuthManager(self)
+        # The OAuth managers, by name of their provider; made when first needed.
+        self._oauth_managers: dict[str, OAuthManager] = {}
+        self.oauth_manager_for(METABRAINZ_PROVIDER)
         config = get_config()
         self._init_cache()
         self.set_cache_size()
@@ -376,8 +463,25 @@ class WebService(QtCore.QObject):
             'PUT': self.manager.put,
             'DELETE': self.manager.deleteResource,
         }
+        # Maps a normalized source URL to the permanent (HTTP 301/308) target it
+        # redirects to. Populated as permanent redirects are observed and applied
+        # to later requests so the old URL is not requested again. See PICARD-816.
+        self._permanent_redirects: dict[str, str] = {}
         self._init_queues()
         self._init_timers()
+
+    def oauth_manager_for(self, provider: OAuthProvider) -> OAuthManager:
+        """The OAuth manager of ``provider``, made the first time it is asked for."""
+        manager = self._oauth_managers.get(provider.name)
+        if manager is None:
+            manager = OAuthManager(self, provider)
+            manager.authorization_state_changed.connect(self.authorization_state_changed)
+            self._oauth_managers[provider.name] = manager
+        return manager
+
+    def oauth_managers(self) -> list[OAuthManager]:
+        """The OAuth managers made so far, the MetaBrainz one first."""
+        return list(self._oauth_managers.values())
 
     def ssl_errors(self, reply: QNetworkReply, errors: list[QSslError]):
         # According to forums, sometimes sslErrors is triggered with errors set to NoError
@@ -413,6 +517,12 @@ class WebService(QtCore.QObject):
         self._task_to_reply: dict[PendingRequest, QNetworkReply] = {}
         self._queue = RequestPriorityQueue()
         self.num_pending_web_requests = 0
+        self._notify_on_cancel = False
+        # The requests that got a 401, waiting for the user to log in, by name
+        # of the provider they have to log in on. A provider is in it from the
+        # first of its requests until its login is answered (see
+        # _await_authorization).
+        self._awaiting_authorization: dict[str, list[WSRequest]] = {}
 
     def _init_timers(self):
         self._timer_run_next_task = QtCore.QTimer(self)
@@ -448,6 +558,18 @@ class WebService(QtCore.QObject):
                 bytes2human.decimal(cache.cacheSize(), l10n=False),
                 bytes2human.decimal(cache.maximumCacheSize(), l10n=False),
             )
+
+    def clear_cache(self):
+        cache = self.manager.cache()
+        if isinstance(cache, QtNetwork.QNetworkDiskCache):
+            cache.clear()
+            log.info("Network cache cleared")
+
+    def get_cache_size(self):
+        cache = self.manager.cache()
+        if isinstance(cache, QtNetwork.QNetworkDiskCache):
+            return cache.cacheSize()
+        return 0
 
     def setup_proxy(self):
         proxy = QtNetwork.QNetworkProxy()
@@ -491,21 +613,95 @@ class WebService(QtCore.QObject):
             log.debug("Skipping aborted task for %s", request.url().toString())
             return
 
-        if request.mblogin and request.path != "/oauth2/token":
-            self.oauth_manager.get_access_token(partial(self._send_request, request, task))
-        else:
-            self._send_request(request, task)
+        # Rewrite the URL to a previously observed permanent (301/308) target so
+        # we do not request the stale URL and re-follow the redirect. See PICARD-816.
+        self._apply_known_redirects(request)
+
+        if request.mblogin:
+            # Only authenticate against servers that advertise an auth scheme
+            # Picard can perform. Other servers (e.g. an unofficial mirror, or the
+            # official test server which does not accept the production OAuth
+            # login) would reject an authenticated request with HTTP 401, so send
+            # the request unauthenticated and drop any user-specific inc params
+            # instead. This avoids a re-authentication loop against a server that
+            # can never accept our credentials. See PICARD-3424.
+            #
+            # An OAuth provider host is not a MusicBrainz server (it is not in
+            # the registry) but authenticated OAuth calls such as the
+            # /oauth2/userinfo request made during login target it, so it must
+            # always carry the bearer token of that provider.
+            provider = _oauth_provider_for(request.host, request.port)
+            if provider is None:
+                self._downgrade_to_unauthenticated(request)
+            else:
+                self.oauth_manager_for(provider).get_access_token(partial(self._send_request, request, task))
+                return
+        self._send_request(request, task)
 
     @staticmethod
-    def urls_equivalent(leftUrl: QUrl, rightUrl: QUrl) -> bool:
+    def _downgrade_to_unauthenticated(request: WSRequest):
+        """Turn an mblogin request into an unauthenticated one in place.
+
+        Clears the mblogin flag and strips user-specific (auth-only) inc params,
+        so the request can be sent to a server that does not accept our login.
         """
-        Lazy method to determine whether two QUrls are equivalent. At the moment it assumes that if ports are unset
-        that they are port 80 - in absence of a URL normalization function in QUrl or ability to use qHash
-        from QT 4.7
+        request.mblogin = False
+        url, modified = WebService._strip_auth_inc_params(request.url())
+        if modified:
+            request.setUrl(url)
+        log.debug("Sending request without authentication: %s", request.url().toString())
+
+    @staticmethod
+    def _normalize_url_key(url: QUrl) -> str:
+        """Return a stable string key for a URL, used for redirect bookkeeping."""
+        return url.toString(QUrl.UrlFormattingOption.RemoveUserInfo)
+
+    @staticmethod
+    def _same_origin(left: QUrl, right: QUrl) -> bool:
+        """Return True if both URLs share the same origin (scheme, host, port).
+
+        Ports are compared using their scheme defaults (443 for https, 80 for
+        http) so an explicit default port is treated as equal to an implicit one.
+        Used to decide whether credentials may be carried across a redirect.
         """
-        return leftUrl.port(80) == rightUrl.port(80) and leftUrl.toString(
-            QUrl.UrlFormattingOption.RemovePort
-        ) == rightUrl.toString(QUrl.UrlFormattingOption.RemovePort)
+        return (
+            left.scheme() == right.scheme()
+            and left.host() == right.host()
+            and port_from_qurl(left) == port_from_qurl(right)
+        )
+
+    def _remember_permanent_redirect(self, source_url: QUrl, target_url: QUrl):
+        """Record a permanent (301/308) redirect so later requests to
+        ``source_url`` are rewritten to ``target_url`` without a round-trip.
+        See PICARD-816.
+        """
+        source_key = self._normalize_url_key(source_url)
+        target_value = self._normalize_url_key(target_url)
+        if source_key == target_value:
+            return
+        self._permanent_redirects[source_key] = target_value
+        log.debug("Remembering permanent redirect %s -> %s", source_key, target_value)
+
+    def _apply_known_redirects(self, request: WSRequest) -> bool:
+        """Rewrite ``request``'s URL in place to the final known permanent target.
+
+        Follows a chain of recorded permanent redirects, guarding against loops.
+        Returns ``True`` if the request URL was changed. See PICARD-816.
+        """
+        seen = set()
+        changed = False
+        while True:
+            key = self._normalize_url_key(request.url())
+            if key in seen:
+                log.error("Permanent redirect loop detected for %s", key)
+                break
+            seen.add(key)
+            target = self._permanent_redirects.get(key)
+            if target is None:
+                break
+            request.setUrl(QUrl(target))
+            changed = True
+        return changed
 
     def _handle_redirect(self, reply: QNetworkReply, request: WSRequest, redirect: QUrl):
         # merge with base url (to cover the possibility of the URL being relative)
@@ -513,30 +709,82 @@ class WebService(QtCore.QObject):
         reply_url = reply.request().url()
         display_redirect_url = self.display_url(redirect_url)
         display_reply_url = self.display_url(reply_url)
-        if not WebService.urls_equivalent(redirect_url, reply_url):
-            log.debug("Redirect to %s requested", display_redirect_url)
 
-            redirect_request = WSRequest(
-                method='GET',
-                url=redirect_url,
-                handler=request.handler,
-                parse_response_type=request.parse_response_type,
-                priority=True,
-                important=True,
-                mblogin=request.mblogin,
-                cacheloadcontrol=request.attribute(QNetworkRequest.Attribute.CacheLoadControlAttribute),
-                refresh=request.refresh,
-            )
+        status_code = self.http_response_code(reply)
 
-            ratecontrol.copy_minimal_delay(
-                request.get_host_key(),
-                redirect_request.get_host_key(),
-            )
+        # Track the full chain of URLs visited while following this logical
+        # request so a multi-hop loop (e.g. A -> B -> A) is detected, not just
+        # an immediate self-redirect. See PICARD-816.
+        redirect_history = request.redirect_history | {self._normalize_url_key(reply_url)}
+        is_loop = self._normalize_url_key(redirect_url) in redirect_history
+        too_many = len(redirect_history) > MAX_REDIRECTS
 
-            self.add_request(redirect_request)
-        else:
-            log.error("Redirect loop: %s", display_reply_url)
+        if is_loop or too_many:
+            if is_loop:
+                log.error("Redirect loop: %s", display_reply_url)
+            else:
+                log.error("Too many redirects (%d) for %s", len(redirect_history), display_reply_url)
             request.handler(reply.readAll().data(), reply, QNetworkReply.NetworkError.TooManyRedirectsError)
+            return
+
+        log.debug("Redirect to %s requested", display_redirect_url)
+
+        # Remember permanent (301/308) redirects so future requests to the
+        # original URL skip the redirect entirely. See PICARD-816.
+        if status_code in HTTP_PERMANENT_REDIRECT_CODES:
+            self._remember_permanent_redirect(request.url(), redirect_url)
+
+        # Decide the method/body for the follow-up request per RFC 9110 section
+        # 15.4 "Redirection 3xx" (https://www.rfc-editor.org/rfc/rfc9110#section-15.4):
+        #   - 307 Temporary Redirect and 308 Permanent Redirect: the user agent
+        #     MUST NOT change the request method, so the original method, body and
+        #     content type are preserved (RFC 9110 sections 15.4.8 and 15.4.9).
+        #   - 301/302/303: re-issued as GET without a body. 303 See Other mandates
+        #     GET (section 15.4.4); for 301/302 changing POST to GET is the long
+        #     standing, RFC-permitted behavior under the "change the request method
+        #     according to the redirecting status code's semantics, if applicable"
+        #     clause of RFC 9110 section 15.4. In practice Picard only sends GET
+        #     requests to servers that answer with 301/302, so this is lossless.
+        # See PICARD-816 and PICARD-967.
+        if status_code in HTTP_METHOD_PRESERVING_REDIRECT_CODES:
+            method = request.method
+            data = request.data
+            request_mimetype = request.request_mimetype
+        else:
+            method = 'GET'
+            data = None
+            request_mimetype = None
+
+        # Do not forward credentials across an origin boundary. RFC 9110 section
+        # 15.4 says a user agent SHOULD remove resource-specific header fields such
+        # as Authorization when automatically following a redirect, and SHOULD
+        # consider removing Authorization where there are security implications
+        # (i.e. a cross-origin redirect). Only carry the mblogin flag when the
+        # redirect stays on the same origin; otherwise send unauthenticated.
+        # See PICARD-816 and PICARD-967.
+        mblogin = request.mblogin and self._same_origin(request.url(), redirect_url)
+
+        redirect_request = WSRequest(
+            method=method,
+            url=redirect_url,
+            handler=request.handler,
+            parse_response_type=request.parse_response_type,
+            data=data,
+            request_mimetype=request_mimetype,
+            priority=True,
+            important=True,
+            mblogin=mblogin,
+            cacheloadcontrol=request.attribute(QNetworkRequest.Attribute.CacheLoadControlAttribute),
+            refresh=request.refresh,
+        )
+        redirect_request.redirect_history = redirect_history
+
+        ratecontrol.copy_minimal_delay(
+            request.get_host_key(),
+            redirect_request.get_host_key(),
+        )
+
+        self.add_request(redirect_request)
 
     def _handle_reply(self, reply: QNetworkReply, request: WSRequest):
         hostkey = request.get_host_key()
@@ -555,7 +803,12 @@ class WebService(QtCore.QObject):
 
         # Silently ignore canceled operations (user-initiated abort)
         if error == QNetworkReply.NetworkError.OperationCanceledError:
-            log.debug("Request canceled for %s", self.display_url(reply.request().url()))
+            if self._notify_on_cancel:
+                handler = request.handler
+                if handler is not None:
+                    handler(b'', reply, error)
+            else:
+                log.debug("Request canceled for %s", self.display_url(reply.request().url()))
             return
 
         handler = request.handler
@@ -575,9 +828,20 @@ class WebService(QtCore.QObject):
                 proto,
                 response_code,
             )
-            if not request.max_retries_reached() and (
-                response_code == 503
-                or response_code == 429
+            if request.mblogin and response_code == 401:
+                provider = _oauth_provider_for(request.host, request.port)
+                if not request.has_auth and provider is not None and self.oauth_manager_for(provider).is_authorized():
+                    # User has since logged in (e.g. this is a stale request
+                    # that was in-flight before authorization completed).
+                    # Retry immediately with the new token.
+                    log.debug("Retrying %s with updated authorization", display_reply_url)
+                    self.add_request(request)
+                else:
+                    log.debug("Authorization required for %s", display_reply_url)
+                    self._await_authorization(request, provider, error)
+
+            elif not request.max_retries_reached() and (
+                response_code in {429, 503}
                 # Sometimes QT returns a http status code of 200 even when there
                 # is a service unavailable error.
                 or error == QNetworkReply.NetworkError.ServiceUnavailableError
@@ -597,7 +861,8 @@ class WebService(QtCore.QObject):
             redirect = reply.attribute(QNetworkRequest.Attribute.RedirectionTargetAttribute)
             from_cache = reply.attribute(QNetworkRequest.Attribute.SourceIsFromCacheAttribute)
             cached = ' (CACHED)' if from_cache else ''
-            log.debug(
+            log.debug_if(
+                DebugOpt.WS_REPLIES,
                 "Received reply for %s -> %s %d (%s) %s",
                 display_reply_url,
                 proto,
@@ -651,7 +916,6 @@ class WebService(QtCore.QObject):
     def post_url(self, **kwargs) -> PendingRequest:
         kwargs['method'] = 'POST'
         kwargs['parse_response_type'] = kwargs.get('parse_response_type', DEFAULT_RESPONSE_PARSER_TYPE)
-        kwargs['mblogin'] = kwargs.get('mblogin', True)
         if DebugOpt.WS_POST.enabled:
             log.debug("POST-DATA %r", kwargs['data'])
         return self.add_request(WSRequest(**kwargs))
@@ -659,13 +923,11 @@ class WebService(QtCore.QObject):
     def put_url(self, **kwargs) -> PendingRequest:
         kwargs['method'] = 'PUT'
         kwargs['priority'] = kwargs.get('priority', True)
-        kwargs['mblogin'] = kwargs.get('mblogin', True)
         return self.add_request(WSRequest(**kwargs))
 
     def delete_url(self, **kwargs) -> PendingRequest:
         kwargs['method'] = 'DELETE'
         kwargs['priority'] = kwargs.get('priority', True)
-        kwargs['mblogin'] = kwargs.get('mblogin', True)
         return self.add_request(WSRequest(**kwargs))
 
     def download_url(self, **kwargs) -> PendingRequest:
@@ -677,8 +939,28 @@ class WebService(QtCore.QObject):
             reply.abort()
         self._init_queues()
 
+    def stop_and_notify(self):
+        """Stop all requests, calling handlers with the cancellation error.
+
+        Unlike stop(), this passes the error to handlers so they can
+        transition to a proper error state (e.g. albums mark as ERROR).
+        """
+        self._notify_on_cancel = True
+        for reply in list(self._active_requests):
+            reply.abort()
+        self._notify_on_cancel = False
+        self._init_queues()
+
+    def pending_requests_count(self) -> int:
+        """The number of the requests queued or being made, now.
+
+        ``num_pending_web_requests`` is refreshed by a timer, for the status
+        bar, so it can lag behind: a request queued since is not in it yet.
+        """
+        return len(self._active_requests) + self._queue.count()
+
     def _count_pending_requests(self):
-        count = len(self._active_requests) + self._queue.count()
+        count = self.pending_requests_count()
         if count != self.num_pending_web_requests:
             self.num_pending_web_requests = count
             self.pending_requests_changed.emit()
@@ -743,6 +1025,103 @@ class WebService(QtCore.QObject):
         if not self._timer_count_pending_requests.isActive():
             self._timer_count_pending_requests.start(0)
 
+    def _await_authorization(
+        self, request: WSRequest, provider: OAuthProvider | None, error: QNetworkReply.NetworkError
+    ) -> None:
+        """Keep ``request``, which got a 401, until the user has answered the login on ``provider``.
+
+        The login is asked for once, with ``authorization_required``, when the
+        first request of a provider waits; it is answered by
+        :meth:`retry_authorized_requests` or :meth:`discard_authorized_requests`.
+        The oldest request is dropped when too many wait.
+        """
+        # A request that no provider claims is waited for on MetaBrainz, as it always was.
+        login_provider = provider or METABRAINZ_PROVIDER
+        asked = login_provider.name in self._awaiting_authorization
+        awaiting = self._awaiting_authorization.setdefault(login_provider.name, [])
+        if len(awaiting) >= MAX_PENDING_AUTHORIZATION_REQUESTS:
+            # Drop the oldest request to prevent unbounded growth
+            dropped = awaiting.pop(0)
+            log.debug("Authorization queue full, dropping %s", dropped.url().toString())
+            if dropped.handler is not None:
+                dropped.handler(b'', _AuthorizationErrorReply(dropped), error)
+        awaiting.append(request)
+        if not asked:
+            self.authorization_required.emit(login_provider)
+
+    def _take_awaiting_authorization(self, provider: OAuthProvider) -> list[WSRequest]:
+        """The requests waiting for a login on ``provider``, which are no longer waiting."""
+        return self._awaiting_authorization.pop(provider.name, [])
+
+    def retry_authorized_requests(self, provider: OAuthProvider = METABRAINZ_PROVIDER):
+        """Retry all requests that were waiting for a login on ``provider``.
+
+        Call this after the user has successfully logged in.
+        """
+        for request in self._take_awaiting_authorization(provider):
+            log.debug("Retrying authorized request for %s", request.url().toString())
+            self.add_request(request)
+
+    def discard_authorized_requests(self, provider: OAuthProvider = METABRAINZ_PROVIDER):
+        """Discard authorization requirement and retry requests without user data.
+
+        Concerns the requests waiting for a login on ``provider``. Call this
+        when the user declines to log in or login fails.
+        GET requests are retried without user-specific inc params (user-ratings,
+        user-collections, etc.) so that public data still loads.
+        Non-GET requests (submissions) are dropped and their handlers called
+        with the authentication error.
+        """
+        error = QNetworkReply.NetworkError.AuthenticationRequiredError
+        for request in self._take_awaiting_authorization(provider):
+            if request.method == 'GET':
+                self._retry_without_auth(request)
+            else:
+                handler = request.handler
+                if handler is not None:
+                    handler(b'', _AuthorizationErrorReply(request), error)
+
+    @staticmethod
+    def _strip_auth_inc_params(url: QUrl) -> tuple[QUrl, bool]:
+        """Return a copy of `url` with user-specific (auth-only) inc params removed.
+
+        Returns a tuple of the (possibly modified) URL and a bool indicating
+        whether any auth-only inc params were actually removed.
+        """
+        url = QUrl(url)
+        query = QtCore.QUrlQuery(url)
+        if not query.hasQueryItem('inc'):
+            return url, False
+        inc_value = query.queryItemValue('inc', QUrl.ComponentFormattingOption.FullyDecoded)
+        inc_params = set(inc_value.split('+'))
+        filtered_params = inc_params - _AUTH_REQUIRED_INC_PARAMS
+        if filtered_params == inc_params:
+            return url, False
+        query.removeQueryItem('inc')
+        if filtered_params:
+            query.addQueryItem('inc', '+'.join(sorted(filtered_params)))
+        url.setQuery(query)
+        return url, True
+
+    def _retry_without_auth(self, request: WSRequest):
+        """Retry a request without authentication and user-specific inc params.
+
+        Only retries if user-specific params were actually removed from the URL.
+        If nothing changed, the request is dropped and the handler is called with
+        the authentication error.
+        """
+        url, modified = self._strip_auth_inc_params(request.url())
+        if modified:
+            request.setUrl(url)
+            request.mblogin = False
+            log.debug("Retrying without authentication: %s", url.toString())
+            self.add_request(request)
+        else:
+            log.debug("Cannot retry without authentication: %s", url.toString())
+            handler = request.handler
+            if handler is not None:
+                handler(b'', _AuthorizationErrorReply(request), QNetworkReply.NetworkError.AuthenticationRequiredError)
+
     @classmethod
     def add_parser(cls, response_type: str, mimetype: str, parser: Callable[[QNetworkReply], Any]):
         cls.PARSERS[response_type] = Parser(mimetype=mimetype, parser=parser)
@@ -760,6 +1139,29 @@ class WebService(QtCore.QObject):
             return cls.PARSERS[response_type].parser
         else:
             raise UnknownResponseParserError(response_type)
+
+
+class _AuthorizationErrorReply:
+    """Minimal reply-like object passed to handlers when authorization is declined.
+
+    Provides the subset of the QNetworkReply interface that handlers commonly use
+    when handling errors (errorString, url, attribute).
+    Satisfies the ReplyLike protocol.
+    """
+
+    def __init__(self, request: WSRequest):
+        self._request = request
+
+    def errorString(self) -> str:
+        return 'Authorization required'
+
+    def url(self) -> QUrl:
+        return self._request.url()
+
+    def attribute(self, code: QNetworkRequest.Attribute) -> Any:
+        if code == QNetworkRequest.Attribute.HttpStatusCodeAttribute:
+            return 401
+        return None
 
 
 WebService.add_parser('xml', 'application/xml', parse_xml)

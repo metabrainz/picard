@@ -1,14 +1,12 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
 # Copyright (C) 2006-2007, 2011 Lukáš Lalinský
 # Copyright (C) 2009 Carlin Mangar
-# Copyright (C) 2009, 2018-2024 Philipp Wolfer
+# Copyright (C) 2009, 2018-2026 Philipp Wolfer
 # Copyright (C) 2011-2013 Michael Wiencek
 # Copyright (C) 2012 Chad Wilson
 # Copyright (C) 2012-2014 Wieland Hoffmann
-# Copyright (C) 2013-2014, 2017-2024 Laurent Monin
+# Copyright (C) 2013-2014, 2017-2026 Laurent Monin
 # Copyright (C) 2014 Francois Ferrand
 # Copyright (C) 2015 Sophist-UK
 # Copyright (C) 2016 Ville Skyttä
@@ -19,6 +17,8 @@
 # Copyright (C) 2021 Louis Sautier
 # Copyright (C) 2024 Giorgio Fontanive
 # Copyright (C) 2024 ShubhamBhut
+# Copyright (C) 2025 Khoa Nguyen
+# Copyright (C) 2026 Bryan Roessler
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -31,12 +31,12 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
 from collections.abc import Sequence
 from functools import partial
+from html import escape
 import os
 import re
 
@@ -47,7 +47,14 @@ from PyQt6 import (
     QtWidgets,
 )
 
-from picard import log
+from picard import (
+    log,
+    tagger_instance,
+)
+from picard.cluster import (
+    Cluster,
+    TempItemList,
+)
 from picard.config import get_config
 from picard.coverart.image import (
     CoverArtImage,
@@ -58,32 +65,57 @@ from picard.coverart.setters import (
     CoverArtSetterMode,
 )
 from picard.i18n import gettext as _
+from picard.metadata import Metadata
 from picard.util import (
     bytes2human,
     imageinfo,
     normpath,
+    resolve_fs_path,
 )
 from picard.util.lrucache import LRUCache
 
 from .coverartthumbnail import CoverArtThumbnail
 from .imageurldialog import ImageURLDialog
 
-from picard.ui.util import FileDialog
+from picard.ui.util import (
+    FileDialog,
+    context_menu_global_pos,
+    strikethrough_removal_text,
+)
 
 
 HTML_IMG_SRC_REGEX = re.compile(r'<img .*?src="(.*?)"', re.UNICODE)
 
 
 class CoverArtBox(QtWidgets.QGroupBox):
+    # Settings that affect whether cover art removal is predicted.
+    _REMOVAL_SETTINGS = frozenset(
+        (
+            'remove_images_from_tags',
+            'save_images_to_files',
+            'save_images_to_tags',
+        )
+    )
+
     def __init__(self, parent=None):
         super().__init__("", parent=parent)
         self.layout = QtWidgets.QVBoxLayout()
         self.layout.setSpacing(6)
-        self.tagger = QtCore.QCoreApplication.instance()
+        self.tagger = tagger_instance()
         # Kills off any borders
         self.setStyleSheet('''QGroupBox{background-color:none;border:1px;}''')
         self.setFlat(True)
         self.item = None
+        self._removal_predicted = False
+        # Set when update_metadata() is skipped because the box is hidden, so
+        # the (potentially expensive) refresh is performed once the box is
+        # shown again instead of repeatedly while hidden (e.g. during a batch
+        # save with the cover-art panel collapsed).
+        self._pending_metadata_update = False
+        # Snapshot of the last image known to be exported to an external file,
+        # kept so the box can still show it once remove_images_from_tags has
+        # cleared it from orig_metadata.images (see update_metadata).
+        self._exported_images = None
         self.pixmap_cache = LRUCache(40)
         self.cover_art_label = QtWidgets.QLabel('')
         self.cover_art_label.setAlignment(QtCore.Qt.AlignmentFlag.AlignTop | QtCore.Qt.AlignmentFlag.AlignHCenter)
@@ -121,9 +153,15 @@ class CoverArtBox(QtWidgets.QGroupBox):
         self.orig_cover_art.setHidden(True)
         self.show_details_button.setHidden(True)
         self.show_details_button.clicked.connect(self.show_cover_art_info)
+        config = get_config()
+        config.setting.setting_changed.connect(self._on_setting_changed)
+
+    def _on_setting_changed(self, name, old_value, new_value):
+        if name in self._REMOVAL_SETTINGS:
+            self.update_metadata()
 
     def show_cover_art_info(self):
-        self.tagger.window.view_info(default_tab=1)
+        self.tagger.window.view_info(default_tab=1, item=self.item)
 
     def update_display(self, force=False):
         if self.isHidden():
@@ -138,19 +176,37 @@ class CoverArtBox(QtWidgets.QGroupBox):
                 self.orig_cover_art.show()
 
         # We want to show the 2 coverarts only if they are different
-        # and orig_cover_art data is set and not the default cd shadow
-        if self.orig_cover_art.data is None or self.cover_art.data is None or self.cover_art == self.orig_cover_art:
+        # and orig_cover_art data is set and not the default cd shadow.
+        # When removal is predicted, the original tagged image and the
+        # exported copy are shown separately even if they are identical, so
+        # the artwork being kept as a file remains visible and unmarked.
+        data_missing = self.orig_cover_art.data is None or self.cover_art.data is None
+        # __eq__ requires both data to be set, so only compare when present
+        same_data = not data_missing and self.cover_art == self.orig_cover_art
+        removal_predicted = self._removal_predicted
+        # cover_art has no live source of its own anymore (nothing left in
+        # metadata or orig_metadata), it's showing the exported snapshot instead.
+        showing_exported_only = (
+            self.orig_cover_art.data is None and self.cover_art.data is not None and self._exported_images
+        )
+        if data_missing or (same_data and not removal_predicted):
             self.show_details_button.setVisible(bool(self.item and self.item.can_view_info))
             self.orig_cover_art.setVisible(False)
             self.orig_cover_art_label.setText('')
             self.orig_cover_art_info_label.setVisible(False)
             # No header above cover art when only one
-            self.cover_art_label.setText('')
+            self.cover_art_label.setText(_('Saved to File') if showing_exported_only else '')
         else:
-            self.show_details_button.setVisible(True)
+            # The details dialog only works for a single viewable item; for a
+            # multi-object selection (a temporary aggregate) can_view_info is
+            # False and the button would do nothing (PICARD-3461).
+            self.show_details_button.setVisible(bool(self.item and self.item.can_view_info))
             self.orig_cover_art.setVisible(True)
             # Show headers above when both are visible
-            self.cover_art_label.setText(_('New Cover Art'))
+            if same_data and removal_predicted:
+                self.cover_art_label.setText(_('Saved to File'))
+            else:
+                self.cover_art_label.setText(_('New Cover Art'))
             self.orig_cover_art_label.setText(_('Original Cover Art'))
             self.orig_cover_art_info_label.setVisible(True)
 
@@ -158,6 +214,14 @@ class CoverArtBox(QtWidgets.QGroupBox):
         # Tooltips must always show details regardless of preference
         tooltip_cover_lines = self._first_image_info_lines(self.cover_art.related_images)
         tooltip_orig_lines = self._first_image_info_lines(self.orig_cover_art.related_images)
+
+        cover_marked = self.cover_art.marked_for_removal
+        orig_marked = self.orig_cover_art.marked_for_removal
+        removal_notice = _("This cover art will be removed from tags when saved")
+        if cover_marked:
+            tooltip_cover_lines = [removal_notice, *tooltip_cover_lines]
+        if orig_marked:
+            tooltip_orig_lines = [removal_notice, *tooltip_orig_lines]
 
         # Labels can be toggled by preference for vertical space
         # Default is False per option definition
@@ -170,8 +234,8 @@ class CoverArtBox(QtWidgets.QGroupBox):
             cover_text_lines = []
             orig_text_lines = []
 
-        self.cover_art_info_label.setText("\n".join(cover_text_lines))
-        self.orig_cover_art_info_label.setText("\n".join(orig_text_lines))
+        self.cover_art_info_label.setText(self._format_info_text(cover_text_lines, marked_for_removal=cover_marked))
+        self.orig_cover_art_info_label.setText(self._format_info_text(orig_text_lines, marked_for_removal=orig_marked))
         self.cover_art_info_label.setVisible(bool(cover_text_lines))
         self.orig_cover_art_info_label.setVisible(bool(orig_text_lines) and self.orig_cover_art.isVisible())
 
@@ -180,32 +244,110 @@ class CoverArtBox(QtWidgets.QGroupBox):
 
     def set_item(self, item):
         if not item.can_show_coverart:
+            # The selection cannot show cover art (e.g. an empty cluster list).
+            # Clear the box and drop the reference to any previous item, so the
+            # details button is hidden and does not act on a stale selection.
+            self._release_current_item()
             self.cover_art.set_metadata(None)
             self.orig_cover_art.set_metadata(None)
+            self.cover_art.set_marked_for_removal(False)
+            self.orig_cover_art.set_marked_for_removal(False)
+            self._removal_predicted = False
+            self._exported_images = None
+            self.update_display()
             return
 
-        if self.item and hasattr(self.item, 'metadata_images_changed'):
-            self.item.metadata_images_changed.disconnect(self.update_metadata)
+        if self.item is not item:
+            self._exported_images = None
+        self._release_current_item()
         self.item = item
         if hasattr(self.item, 'metadata_images_changed'):
             self.item.metadata_images_changed.connect(self.update_metadata)
         self.update_metadata()
 
+    def _release_current_item(self):
+        """Disconnect our slot from the current item and free it if it is a
+        temporary aggregate, so it can be garbage collected.
+
+        Only the box's own ``metadata_images_changed`` connection is dropped;
+        the item keeps any other connections (e.g. a real album/cluster's own
+        wiring to its children).
+        """
+        if self.item and hasattr(self.item, 'metadata_images_changed'):
+            self.item.metadata_images_changed.disconnect(self.update_metadata)
+        if isinstance(self.item, TempItemList):
+            self.item.clear()
+        self.item = None
+
     def update_metadata(self):
         if not self.item:
             return
+
+        # When the cover-art box is not visible (e.g. the metadata view is
+        # collapsed), skip the expensive removal prediction and thumbnail
+        # refresh; defer it until the box is shown again. This avoids repeated
+        # work while hidden, notably during a batch save.
+        if not self.isVisible():
+            self._pending_metadata_update = True
+            return
+        self._pending_metadata_update = False
 
         metadata = self.item.metadata
         orig_metadata = None
         if hasattr(self.item, 'orig_metadata'):
             orig_metadata = self.item.orig_metadata
 
-        if not metadata or not metadata.images:
-            self.cover_art.set_metadata(orig_metadata)
-        else:
+        if metadata and metadata.images:
             self.cover_art.set_metadata(metadata)
+            self._exported_images = None
+        elif orig_metadata and orig_metadata.images:
+            self.cover_art.set_metadata(orig_metadata)
+        elif self._exported_images:
+            # remove_images_from_tags already cleared orig_metadata.images, but
+            # the image itself was kept as an external file (see ImageList);
+            # nothing in the current metadata references it anymore, so fall
+            # back to the snapshot taken below before it was cleared.
+            self.cover_art.set_metadata(Metadata(images=self._exported_images))
+        else:
+            self.cover_art.set_metadata(orig_metadata)
         self.orig_cover_art.set_metadata(orig_metadata)
+
+        # Predict whether saving will strip cover art already embedded in tags,
+        # using the same rules the format save code applies (see ImageList).
+        # Only show the removal indicator for items in the right pane (matched
+        # to an album/track). Files still in a cluster (left pane) haven't been
+        # matched yet, so the warning would be premature.
+        is_unmatched = isinstance(getattr(self.item, 'parent_item', None), Cluster)
+        self._removal_predicted = bool(
+            not is_unmatched
+            and metadata
+            and orig_metadata
+            and orig_metadata.images
+            and not get_config().setting['save_images_to_tags']
+            and metadata.images.should_remove_images_from_tags(previous_images=orig_metadata.images)
+            and not list(metadata.images.to_be_saved_to_tags(previous_images=orig_metadata.images))
+        )
+        if self._removal_predicted:
+            self.orig_cover_art.set_marked_for_removal(True)
+            # The exported copy is shown as its own unmarked panel (see
+            # update_display), so only the original needs the overlay.
+            self.cover_art.set_marked_for_removal(False)
+            # Snapshot what will be exported before the next save clears
+            # orig_metadata.images, so it stays visible afterwards.
+            self._exported_images = orig_metadata.images.copy()
+        else:
+            self.cover_art.set_marked_for_removal(False)
+            self.orig_cover_art.set_marked_for_removal(False)
         self.update_display()
+
+    @staticmethod
+    def _format_info_text(lines: list[str], *, marked_for_removal: bool = False) -> str:
+        """Join info lines, styled as struck-through red when marked for removal."""
+        if not lines:
+            return ""
+        if marked_for_removal:
+            return strikethrough_removal_text("<br/>".join(escape(line) for line in lines))
+        return "\n".join(lines)
 
     @staticmethod
     def _first_image_info_lines(
@@ -285,7 +427,7 @@ class CoverArtBox(QtWidgets.QGroupBox):
                 important=True,
             )
         elif url.scheme() == 'file':
-            path = normpath(url.toLocalFile().rstrip("\0"))
+            path = resolve_fs_path(normpath(url.toLocalFile().rstrip("\0")))
             if path and os.path.exists(path):
                 with open(path, 'rb') as f:
                     data = f.read()
@@ -372,7 +514,7 @@ class CoverArtBox(QtWidgets.QGroupBox):
         return coverartimage
 
     def choose_local_file(self):
-        file_chooser = FileDialog(parent=self)
+        file_chooser = FileDialog(parent=self, history_key='cover_art_file')
         file_chooser.setFileMode(QtWidgets.QFileDialog.FileMode.ExistingFiles)
         extensions = ['*' + ext for ext in imageinfo.get_supported_extensions()]
         extensions.sort()
@@ -400,6 +542,12 @@ class CoverArtBox(QtWidgets.QGroupBox):
         self.item.keep_original_images()
         self.cover_art.set_metadata(self.item.metadata)
         self.show()
+
+    def showEvent(self, a0):
+        super().showEvent(a0)
+        # Perform any refresh that was deferred while the box was hidden.
+        if self._pending_metadata_update:
+            self.update_metadata()
 
     def contextMenuEvent(self, event):
         menu = QtWidgets.QMenu(self)
@@ -444,5 +592,5 @@ class CoverArtBox(QtWidgets.QGroupBox):
             action.setChecked(True)
         menu.addAction(action)
 
-        menu.exec(event.globalPos())
+        menu.exec(context_menu_global_pos(self, event))
         event.accept()

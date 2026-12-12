@@ -1,10 +1,8 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
 # Copyright (C) 2021 Bob Swift
-# Copyright (C) 2022-2023 Philipp Wolfer
-# Copyright (C) 2022-2024 Laurent Monin
+# Copyright (C) 2022-2023, 2026 Philipp Wolfer
+# Copyright (C) 2022-2026 Laurent Monin
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -17,8 +15,7 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
 from functools import partial
@@ -35,14 +32,25 @@ from picard.i18n import (
     gettext as _,
     gettext_constants,
 )
+from picard.profiles.exporter import export_available
 from picard.util import unique_numbered_title
 
 from picard.ui import HashableListWidgetItem
+from picard.ui.util import (
+    context_menu_global_pos,
+    context_menu_item,
+    keep_cursor_after_removal,
+)
 
 
 class ProfileListWidget(QtWidgets.QListWidget):
+    export_requested = QtCore.pyqtSignal(object)
+    import_replace_requested = QtCore.pyqtSignal(object)
+    copy_to_clipboard_requested = QtCore.pyqtSignal(object)
+    import_from_clipboard_requested = QtCore.pyqtSignal()
+
     def contextMenuEvent(self, event):
-        item = self.itemAt(event.x(), event.y())
+        item = context_menu_item(self, event)
         if item:
             menu = QtWidgets.QMenu(self)
             rename_action = QtGui.QAction(_("Rename profile"), self)
@@ -51,7 +59,22 @@ class ProfileListWidget(QtWidgets.QListWidget):
             remove_action = QtGui.QAction(_("Remove profile"), self)
             remove_action.triggered.connect(partial(self.remove_profile, item))
             menu.addAction(remove_action)
-            menu.exec(event.globalPos())
+            menu.addSeparator()
+            export_action = QtGui.QAction(_("Export profile…"), self)
+            export_action.triggered.connect(partial(self.export_requested.emit, item))
+            export_action.setEnabled(export_available)
+            menu.addAction(export_action)
+            copy_action = QtGui.QAction(_("Copy to clipboard"), self)
+            copy_action.triggered.connect(partial(self.copy_to_clipboard_requested.emit, item))
+            menu.addAction(copy_action)
+            menu.addSeparator()
+            import_replace_action = QtGui.QAction(_("Import and replace…"), self)
+            import_replace_action.triggered.connect(partial(self.import_replace_requested.emit, item))
+            menu.addAction(import_replace_action)
+            import_clipboard_action = QtGui.QAction(_("Import from clipboard"), self)
+            import_clipboard_action.triggered.connect(self.import_from_clipboard_requested.emit)
+            menu.addAction(import_clipboard_action)
+            menu.exec(context_menu_global_pos(self, event))
 
     def keyPressEvent(self, event):
         if event.matches(QtGui.QKeySequence.StandardKey.Delete):
@@ -94,7 +117,8 @@ class ProfileListWidget(QtWidgets.QListWidget):
             QtWidgets.QMessageBox.StandardButton.No,
         )
         if item and reply == QtWidgets.QMessageBox.StandardButton.Yes:
-            item = self.takeItem(row)
+            with keep_cursor_after_removal(self):
+                item = self.takeItem(row)
             del item
 
 
@@ -119,6 +143,10 @@ class ProfileListWidgetItem(HashableListWidgetItem):
     @property
     def name(self):
         return self.text()
+
+    @name.setter
+    def name(self, value):
+        self.setText(value)
 
     @property
     def enabled(self):

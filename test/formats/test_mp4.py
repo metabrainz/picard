@@ -1,10 +1,9 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
-# Copyright (C) 2019-2022, 2024 Philipp Wolfer
-# Copyright (C) 2020-2022 Laurent Monin
+# Copyright (C) 2019-2022, 2024-2026 Philipp Wolfer
+# Copyright (C) 2020-2022, 2025-2026 Laurent Monin
 # Copyright (C) 2024 Suryansh Shakya
+# Copyright (C) 2025 João Sousa
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -17,11 +16,14 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
+
+from types import MappingProxyType
 
 import mutagen
+
+from test.picardtestcase import subtest_cases
 
 from picard.metadata import Metadata
 
@@ -52,7 +54,8 @@ class CommonMP4Tests:
             self.assertTrue(fmt.supports_tag('äöüéß\0'))  # Latin 1 is supported
             self.assertFalse(fmt.supports_tag('Б'))  # Unsupported custom tags
             for tag in self.replaygain_tags.keys():
-                self.assertTrue(fmt.supports_tag(tag))
+                with self.subTest(tag=tag):
+                    self.assertTrue(fmt.supports_tag(tag))
 
         def test_format(self):
             metadata = load_metadata(self.format_registry, self.filename)
@@ -71,7 +74,8 @@ class CommonMP4Tests:
             save_raw(self.filename, tags)
             loaded_metadata = load_metadata(self.format_registry, self.filename)
             for key, value in self.replaygain_tags.items():
-                self.assertEqual(loaded_metadata[key], value, '%s: %r != %r' % (key, loaded_metadata[key], value))
+                with self.subTest(tag=key):
+                    self.assertEqual(loaded_metadata[key], value, '%s: %r != %r' % (key, loaded_metadata[key], value))
 
         @skipUnlessTestfile
         def test_ci_tags_preserve_case(self):
@@ -103,6 +107,12 @@ class CommonMP4Tests:
             self.assertNotIn('foo', new_metadata)
 
         @skipUnlessTestfile
+        def test_albumartists(self):
+            metadata = Metadata({'albumartists': ['Artist1', 'Artist2']})
+            loaded_metadata = save_and_load_metadata(self.format_registry, self.filename, metadata)
+            self.assertEqual(loaded_metadata.getall('albumartists'), ['Artist1', 'Artist2'])
+
+        @skipUnlessTestfile
         def test_invalid_track_and_discnumber(self):
             metadata = Metadata(
                 {
@@ -131,25 +141,76 @@ class CommonMP4Tests:
             self.assertEqual('', loaded_metadata['totaltracks'])
 
         @skipUnlessTestfile
-        def test_invalid_int_tag(self):
-            for tag in ('bpm', 'movementnumber', 'movementtotal', 'showmovement'):
-                metadata = Metadata({tag: 'notanumber'})
-                loaded_metadata = save_and_load_metadata(self.format_registry, self.filename, metadata)
-                self.assertNotIn(tag, loaded_metadata)
+        @subtest_cases(
+            "tag",
+            [
+                'bpm',
+                'movementnumber',
+                'movementtotal',
+                'showmovement',
+            ],
+        )
+        def test_invalid_int_tag(self, tag):
+            metadata = Metadata({tag: 'notanumber'})
+            loaded_metadata = save_and_load_metadata(self.format_registry, self.filename, metadata)
+            self.assertNotIn(tag, loaded_metadata)
+
+        @skipUnlessTestfile
+        def test_podcast_tags_atoms(self):
+            metadata = Metadata(
+                {
+                    'podcast': '1',
+                    'podcastcategory': 'Technology',
+                    'podcastdesc': 'Foo description',
+                    'podcastid': 'foo-guid',
+                    'podcastkeywords': 'foo',
+                    'podcasturl': 'http://example.com/feed.xml',
+                }
+            )
+            loaded_metadata = save_and_load_metadata(self.format_registry, self.filename, metadata)
+            for name, value in metadata.items():
+                with self.subTest(tag=name):
+                    self.assertEqual(value, loaded_metadata[name])
+            raw_metadata = load_raw(self.filename)
+            self.assertTrue(raw_metadata['pcst'])
+            self.assertEqual(['Technology'], raw_metadata['catg'])
+            self.assertEqual(['Foo description'], raw_metadata['ldes'])
+            self.assertEqual(['foo-guid'], raw_metadata['egid'])
+            self.assertEqual(['foo'], raw_metadata['keyw'])
+            self.assertEqual(['http://example.com/feed.xml'], raw_metadata['purl'])
+
+        @skipUnlessTestfile
+        def test_delete_podcast_tags(self):
+            metadata = Metadata({'podcastcategory': 'Technology', 'podcastdesc': 'Foo', 'podcastid': 'Foo'})
+            save_metadata(self.format_registry, self.filename, metadata)
+            raw_metadata = load_raw(self.filename)
+            for atom in ('catg', 'ldes', 'egid'):
+                self.assertIn(atom, raw_metadata)
+            metadata = Metadata()
+            for name in ('podcastcategory', 'podcastdesc', 'podcastid'):
+                metadata.delete(name)
+            loaded_metadata = save_and_load_metadata(self.format_registry, self.filename, metadata)
+            raw_metadata = load_raw(self.filename)
+            for atom in ('catg', 'ldes', 'egid'):
+                self.assertNotIn(atom, raw_metadata)
+            for name in metadata.deleted_tags:
+                self.assertNotIn(name, loaded_metadata)
 
 
 class M4ATest(CommonMP4Tests.MP4TestCase):
     testfile = 'test.m4a'
     supports_ratings = False
-    expected_info = {
-        'length': 106,
-        '~channels': '2',
-        '~sample_rate': '44100',
-        '~bitrate': '14.376',
-        '~bits_per_sample': '16',
-        '~filesize': '2559',
-    }
-    unexpected_info = ['~video']
+    expected_info = MappingProxyType(
+        {
+            'length': 106,
+            '~channels': '2',
+            '~sample_rate': '44100',
+            '~bitrate': '14.376',
+            '~bits_per_sample': '16',
+            '~filesize': '2559',
+        }
+    )
+    unexpected_info = ('~video',)
 
     def test_hdvd_tag_considered_video(self):
         tags = mutagen.mp4.MP4Tags()
@@ -162,15 +223,17 @@ class M4ATest(CommonMP4Tests.MP4TestCase):
 class M4VTest(CommonMP4Tests.MP4TestCase):
     testfile = 'test.m4v'
     supports_ratings = False
-    expected_info = {
-        'length': 106,
-        '~channels': '2',
-        '~sample_rate': '44100',
-        '~bitrate': '108.043',
-        '~bits_per_sample': '16',
-        '~video': '1',
-        '~filesize': '4065',
-    }
+    expected_info = MappingProxyType(
+        {
+            'length': 106,
+            '~channels': '2',
+            '~sample_rate': '44100',
+            '~bitrate': '108.043',
+            '~bits_per_sample': '16',
+            '~video': '1',
+            '~filesize': '4065',
+        }
+    )
 
 
 class Mp4CoverArtTest(CommonCoverArtTests.CoverArtTestCase):

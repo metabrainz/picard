@@ -1,10 +1,9 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
-# Copyright (C) 2021, 2023 Bob Swift
-# Copyright (C) 2021-2024 Laurent Monin
-# Copyright (C) 2021-2024 Philipp Wolfer
+# Copyright (C) 2021, 2023, 2025 Bob Swift
+# Copyright (C) 2021-2026 Laurent Monin
+# Copyright (C) 2021-2026 Philipp Wolfer
+# Copyright (C) 2025 Khoa Nguyen
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -17,8 +16,7 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
 from collections.abc import Mapping
@@ -44,10 +42,24 @@ from picard.const.defaults import DEFAULT_SCRIPT_NAME
 from picard.i18n import (
     N_,
     gettext as _,
+    gettext_constants,
 )
-from picard.util import make_filename_from_title
+from picard.util import (
+    make_filename_from_title,
+    resolve_fs_path,
+)
 
-from picard.ui.util import FileDialog
+from picard.ui.util import (
+    FileDialog,
+    get_file_dialog_directory,
+)
+
+
+def _documents_directory() -> str:
+    """Directory script file dialogs start in when no directory is remembered."""
+    return os.path.normpath(
+        QtCore.QStandardPaths.writableLocation(QtCore.QStandardPaths.StandardLocation.DocumentsLocation)
+    )
 
 
 @unique
@@ -103,7 +115,7 @@ class ScriptSerializer:
     OUTPUT_FIELDS = ('title', 'script_language_version', 'script', 'id')
 
     # Don't automatically trigger changing the `script_last_updated` property when updating these properties.
-    _last_updated_ignore_list = {'last_updated', 'id'}
+    _last_updated_ignore_list = frozenset({'last_updated', 'id'})
 
     def __init__(self, script='', title='', id=None, last_updated=None, script_language_version=None):
         """Base class for Picard script objects
@@ -114,7 +126,7 @@ class ScriptSerializer:
             id (str): ID code for the script. Defaults to a system generated uuid.
             last_updated (str): The UTC date and time when the script was last updated. Defaults to current date/time.
         """
-        self.title = title if title else DEFAULT_SCRIPT_NAME
+        self.title = title if title else gettext_constants(DEFAULT_SCRIPT_NAME)
         self.script = script
         if not id:
             self._set_new_id()
@@ -214,12 +226,10 @@ class ScriptSerializer:
         # return _export_script_dialog(script_item=self, parent=parent)
         FILE_ERROR_EXPORT = N_('Error exporting file "%(filename)s": %(error)s.')
 
-        default_script_directory = os.path.normpath(
-            QtCore.QStandardPaths.writableLocation(QtCore.QStandardPaths.StandardLocation.DocumentsLocation)
-        )
         default_script_extension = "ptsp"
         script_filename = ".".join((self.filename, default_script_extension))
-        default_path = os.path.normpath(os.path.join(default_script_directory, script_filename))
+        script_directory = get_file_dialog_directory('script_file', default_directory=_documents_directory())
+        default_path = os.path.normpath(os.path.join(script_directory, script_filename))
 
         dialog_title = _("Export Script File")
         dialog_file_types = self._get_dialog_filetypes()
@@ -228,6 +238,7 @@ class ScriptSerializer:
             caption=dialog_title,
             directory=default_path,
             filter=dialog_file_types,
+            history_key='script_file',
         )
         if not filename:
             return False
@@ -265,17 +276,16 @@ class ScriptSerializer:
 
         dialog_title = _("Import Script File")
         dialog_file_types = cls._get_dialog_filetypes()
-        default_script_directory = os.path.normpath(
-            QtCore.QStandardPaths.writableLocation(QtCore.QStandardPaths.StandardLocation.DocumentsLocation)
-        )
         filename, file_type = FileDialog.getOpenFileName(
             parent=parent,
             caption=dialog_title,
-            directory=default_script_directory,
             filter=dialog_file_types,
+            history_key='script_file',
+            default_directory=_documents_directory(),
         )
         if not filename:
             return None
+        filename = resolve_fs_path(filename)
         log.debug("Importing script file: %s", filename)
         try:
             with open(filename, 'r', encoding='utf-8') as i_file:

@@ -1,6 +1,6 @@
 # Form implementation generated from reading ui file 'ui/options_genres.ui'
 #
-# Created by: PyQt6 UI code generator 6.9.1
+# Created by: PyQt6 UI code generator 6.11.0
 #
 # Automatically generated - do not edit.
 # Use `python setup.py build_ui` to update it.
@@ -104,16 +104,6 @@ class Ui_GenresOptionsPage(object):
         self.genres_filter = QtWidgets.QPlainTextEdit(parent=self.use_genres)
         self.genres_filter.setObjectName("genres_filter")
         self.verticalLayout.addWidget(self.genres_filter)
-        self.label_test_genres_filter = QtWidgets.QLabel(parent=self.use_genres)
-        self.label_test_genres_filter.setObjectName("label_test_genres_filter")
-        self.verticalLayout.addWidget(self.label_test_genres_filter)
-        self.test_genres_filter = QtWidgets.QPlainTextEdit(parent=self.use_genres)
-        self.test_genres_filter.setObjectName("test_genres_filter")
-        self.verticalLayout.addWidget(self.test_genres_filter)
-        self.label_test_genres_filter_error = QtWidgets.QLabel(parent=self.use_genres)
-        self.label_test_genres_filter_error.setText("")
-        self.label_test_genres_filter_error.setObjectName("label_test_genres_filter_error")
-        self.verticalLayout.addWidget(self.label_test_genres_filter_error)
         self.verticalLayout_2.addWidget(self.use_genres)
         spacerItem = QtWidgets.QSpacerItem(181, 31, QtWidgets.QSizePolicy.Policy.Minimum, QtWidgets.QSizePolicy.Policy.Expanding)
         self.verticalLayout_2.addItem(spacerItem)
@@ -121,14 +111,13 @@ class Ui_GenresOptionsPage(object):
         self.label_6.setBuddy(self.max_genres)
         self.ignore_genres_4.setBuddy(self.join_genres)
         self.label_genres_filter.setBuddy(self.genres_filter)
-        self.label_test_genres_filter.setBuddy(self.test_genres_filter)
 
         self.retranslateUi(GenresOptionsPage)
         QtCore.QMetaObject.connectSlotsByName(GenresOptionsPage)
 
     def retranslateUi(self, GenresOptionsPage):
         self.use_genres.setTitle(_("Use genres from MusicBrainz"))
-        self.only_my_genres.setText(_("Use only my genres"))
+        self.only_my_genres.setText(_("Use only my genres (requires login)"))
         self.artists_genres.setText(_("Fall back to album\'s artists genres"))
         self.folksonomy_tags.setText(_("Use folksonomy tags as genre"))
         self.label_5.setText(_("Minimal genre usage:"))
@@ -138,4 +127,3 @@ class Ui_GenresOptionsPage(object):
         self.join_genres.setItemText(1, _(" / "))
         self.join_genres.setItemText(2, _(", "))
         self.label_genres_filter.setText(_("Genres or folksonomy tags to include or exclude, one per line:"))
-        self.label_test_genres_filter.setText(_("Playground for genres or folksonomy tags filters (cleared on exit):"))

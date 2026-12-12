@@ -1,10 +1,8 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
-# Copyright (C) 2008, 2018-2022 Philipp Wolfer
+# Copyright (C) 2008, 2018-2022, 2026 Philipp Wolfer
 # Copyright (C) 2011, 2013 Michael Wiencek
-# Copyright (C) 2013, 2018, 2020-2024 Laurent Monin
+# Copyright (C) 2013, 2018, 2020-2025 Laurent Monin
 # Copyright (C) 2016-2017 Sambhav Kothari
 # Copyright (C) 2018 Vishal Choudhary
 #
@@ -19,8 +17,7 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
 from PyQt6 import (
@@ -29,8 +26,9 @@ from PyQt6 import (
     QtWidgets,
 )
 
-from picard import log
+from picard import log, tagger_instance
 from picard.config import get_config
+from picard.const import RATING_STEPS
 from picard.i18n import N_
 
 
@@ -38,8 +36,7 @@ class RatingWidget(QtWidgets.QWidget):
     def __init__(self, track, parent=None):
         super().__init__(parent=parent)
         self._track = track
-        config = get_config()
-        self._maximum = config.setting['rating_steps'] - 1
+        self._maximum = RATING_STEPS - 1
         try:
             self._rating = int(track.metadata['~rating'] or 0)
         except ValueError:
@@ -97,7 +94,7 @@ class RatingWidget(QtWidgets.QWidget):
 
     def _submitted(self, document, http, error):
         if error:
-            self.tagger.window.set_statusbar_message(
+            tagger_instance().window.set_statusbar_message(
                 N_('Failed to submit rating for track "%(track_title)s" due to server error %(error)d'),
                 {'track_title': self._track.metadata['title'], 'error': error},
                 echo=None,
@@ -114,7 +111,7 @@ class RatingWidget(QtWidgets.QWidget):
         if config.setting['submit_ratings']:
             ratings = {('recording', track.id): self._rating}
             try:
-                self.tagger.mb_api.submit_ratings(ratings, self._submitted)
+                tagger_instance().mb_api.submit_ratings(ratings, self._submitted)
             except ValueError:  # This should never happen as self._rating is always an integer
                 log.error("Failed to submit rating for recording %s", track.id, exc_info=True)
 

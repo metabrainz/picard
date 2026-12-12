@@ -1,8 +1,7 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
 # Copyright (C) 2025 Philipp Wolfer, Laurent Monin
+# Copyright (C) 2025-2026 Laurent Monin
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -15,8 +14,8 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
+
 
 """Git operations for plugin management."""
 
@@ -76,7 +75,7 @@ class GitOperations:
             # Check for any changes (modified, added, deleted, renamed, etc.)
             modified_files = []
             for filepath, flag in status.items():
-                if flag not in (GitStatusFlag.CURRENT, GitStatusFlag.IGNORED):
+                if flag not in {GitStatusFlag.CURRENT, GitStatusFlag.IGNORED}:
                     # Ignore Python cache files
                     if (
                         filepath.endswith(('.pyc', '.pyo'))
@@ -187,6 +186,8 @@ class GitOperations:
                             return 'tag', ref
                         elif git_ref.ref_type == GitRefType.BRANCH:
                             return 'branch', ref
+                        # Known ref but unrecognized type: treat as unknown.
+                        return None, ref
                     else:
                         # Try as commit hash
                         try:
@@ -194,15 +195,14 @@ class GitOperations:
                             return 'commit', ref
                         except Exception:
                             return None, ref
+                # Check current HEAD state
+                elif repo.is_head_detached():
+                    commit = repo.get_head_target()[:7]
+                    return 'commit', commit
                 else:
-                    # Check current HEAD state
-                    if repo.is_head_detached():
-                        commit = repo.get_head_target()[:7]
-                        return 'commit', commit
-                    else:
-                        # HEAD points to a branch
-                        branch_name = repo.get_head_shorthand()
-                        return 'branch', branch_name
+                    # HEAD points to a branch
+                    branch_name = repo.get_head_shorthand()
+                    return 'branch', branch_name
 
         except GitBackendError:
             return None, ref
@@ -347,10 +347,7 @@ class GitOperations:
         if is_remote_branch:
             # Create local tracking branch
             repo.set_head(commit.id)
-            branches = repo.get_branches()
-            pygit_commit = repo._repo.get(commit.id)
-            branch = branches.local.create(local_ref, pygit_commit, force=True)
-            branch.upstream = branches.remote[f'origin/{local_ref}']
+            repo.create_tracking_branch(local_ref, commit.id, f'origin/{local_ref}')
             repo.set_head(f'refs/heads/{local_ref}')
         else:
             # Switch to existing local branch

@@ -1,10 +1,8 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
 # Copyright (C) 2004 Robert Kaye
 # Copyright (C) 2006-2009, 2011-2012, 2014 Lukáš Lalinský
-# Copyright (C) 2008-2011, 2014, 2018-2024 Philipp Wolfer
+# Copyright (C) 2008-2011, 2014, 2018-2026 Philipp Wolfer
 # Copyright (C) 2009 Carlin Mangar
 # Copyright (C) 2009 david
 # Copyright (C) 2010 fatih
@@ -12,14 +10,14 @@
 # Copyright (C) 2012, 2014-2015 Wieland Hoffmann
 # Copyright (C) 2013 Ionuț Ciocîrlan
 # Copyright (C) 2013-2014 Sophist-UK
-# Copyright (C) 2013-2014, 2018-2024 Laurent Monin
+# Copyright (C) 2013-2014, 2018-2026 Laurent Monin
 # Copyright (C) 2014 Johannes Dewender
 # Copyright (C) 2016 Rahul Raturi
 # Copyright (C) 2016 barami
 # Copyright (C) 2016-2018 Sambhav Kothari
 # Copyright (C) 2017 Frederik “Freso” S. Olesen
 # Copyright (C) 2018 Vishal Choudhary
-# Copyright (C) 2018, 2021 Bob Swift
+# Copyright (C) 2018, 2021, 2025-2026 Bob Swift
 # Copyright (C) 2020 Ray Bouchard
 # Copyright (C) 2021 Gabriel Ferreira
 # Copyright (C) 2021 Louis Sautier
@@ -27,6 +25,10 @@
 # Copyright (C) 2022 skelly37
 # Copyright (C) 2024 Arnab Chakraborty
 # Copyright (C) 2024 ShubhamBhut
+# Copyright (C) 2025 Khoa Nguyen
+# Copyright (C) 2025 Marethyun
+# Copyright (C) 2025 StevilKnevil
+# Copyright (C) 2026 Deepak Kumar
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -39,28 +41,36 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
-
-from typing import Any
-
-from PyQt6.QtCore import QByteArray
-from PyQt6.QtNetwork import QNetworkReply
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
-try:
-    from charset_normalizer import detect  # type: ignore[unresolved-import]
-except ImportError:
-    try:
-        from chardet import detect  # type: ignore[unresolved-import,no-redef]
-    except ImportError:
-        detect = None  # type: ignore[assignment]
+"""General-purpose utility helpers.
+
+This module must not import PyQt6 (Qt) directly. Keeping it Qt-free at the
+import level means individual helpers can be reused from Qt-free contexts
+(e.g. build tooling, or a potential headless/alternative frontend) as long as
+their own transitive imports stay Qt-free too.
+
+Utility helpers that genuinely depend on Qt live in ``picard.util.qt``
+instead. If you need Qt here, add your helper there rather than importing
+PyQt6 in this module.
+"""
+
 from collections import (
     defaultdict,
     namedtuple,
 )
-from collections.abc import Mapping
-from contextlib import contextmanager
+from collections.abc import (
+    Callable,
+    Iterable,
+    Iterator,
+    Mapping,
+    Sequence,
+)
+from contextlib import (
+    contextmanager,
+    suppress,
+)
 from datetime import (
     date,
     datetime,
@@ -68,21 +78,29 @@ from datetime import (
 from itertools import chain
 import json
 import ntpath
-from operator import attrgetter
 import os
-from pathlib import PurePath
+from pathlib import (
+    Path,
+    PurePath,
+)
 import re
 import subprocess  # nosec: B404
 import sys
-from time import monotonic
+import tempfile
+from typing import (
+    TYPE_CHECKING,
+    Any,
+    Protocol,
+    TypeVar,
+)
 import unicodedata
+from urllib.parse import quote
 
-from PyQt6 import QtCore
-from PyQt6.QtGui import QDesktopServices
-
-from picard import log
+from picard import (
+    log,
+    tagger_instance,
+)
 from picard.const import (
-    MUSICBRAINZ_SERVERS,
     PICARD_DOCS_URLS,
     PICARD_URLS,
 )
@@ -96,12 +114,24 @@ from picard.i18n import (
     gettext as _,
     gettext_constants,
 )
-from picard.util.readthedocs import ReadTheDocs
+
+
+try:
+    from charset_normalizer import detect  # type: ignore[unresolved-import]
+except ImportError:
+    try:
+        from chardet import detect  # type: ignore[unresolved-import,no-redef]
+    except ImportError:
+        detect = None  # type: ignore[assignment]
 
 
 winreg = None
 if IS_WIN:
     import winreg  # type: ignore[assignment]
+
+
+if TYPE_CHECKING:
+    from picard.file import File
 
 # Windows path length constraints
 # See https://docs.microsoft.com/en-us/windows/win32/fileio/maximum-file-path-limitation
@@ -117,58 +147,14 @@ WIN_LONGPATH_PREFIX = '\\\\?\\'
 WIN_LONGPATH_PREFIX_UNC = '\\\\?\\UNC\\'
 
 
-class ReadWriteLockContext:
-    """Context for releasing a locked QReadWriteLock"""
-
-    def __init__(self):
-        self.__lock = QtCore.QReadWriteLock()
-
-    def lock_for_read(self):
-        self.__lock.lockForRead()
-        return self
-
-    def lock_for_write(self):
-        self.__lock.lockForWrite()
-        return self
-
-    def unlock(self):
-        self.__lock.unlock()
-
-    def __enter__(self):
-        pass
-
-    def __exit__(self, type, value, tb):
-        self.__lock.unlock()
-
-    def __bool__(self):
-        return self._entered > 0
+T = TypeVar("T")
 
 
-def process_events_iter(iterable, interval=0.1):
-    """
-    Creates an iterator over iterable that calls QCoreApplication.processEvents()
-    after certain time intervals.
-
-    This must only be used in the main thread.
-
-    Args:
-        iterable: iterable object to iterate over
-        interval: interval in seconds to call QCoreApplication.processEvents()
-    """
-    if interval:
-        start = monotonic()
-    for item in iterable:
-        if interval:
-            now = monotonic()
-            delta = now - start
-            if delta > interval:
-                start = now
-                QtCore.QCoreApplication.processEvents()
-        yield item
-    QtCore.QCoreApplication.processEvents()
+class IterableFiles(Protocol):
+    def iterfiles(self, save: bool = False) -> 'Iterable[File]': ...
 
 
-def iter_files_from_objects(objects, save=False):
+def iter_files_from_objects(objects: 'Iterable[IterableFiles]', save: bool = False) -> 'Iterator[File]':
     """Creates an iterator over all unique files from list of albums, clusters, tracks or files."""
     return iter_unique(chain(*(obj.iterfiles(save) for obj in objects)))
 
@@ -180,7 +166,7 @@ _io_encoding = sys.getfilesystemencoding()
 # On a glibc system the system locale defaults to ANSI_X3.4-1968
 # It is very unlikely that one would set the locale to ANSI_X3.4-1968
 # intentionally
-def check_io_encoding():
+def check_io_encoding() -> None:
     if _io_encoding == "ANSI_X3.4-1968":
         log.warning("""
 System locale charset is ANSI_X3.4-1968
@@ -196,26 +182,46 @@ Translation: Picard will have problems with non-english characters
 """)
 
 
-def encode_filename(filename):
-    """Encode unicode strings to filesystem encoding."""
-    if isinstance(filename, str):
-        if os.path.supports_unicode_filenames and not IS_MACOS:
-            return filename
-        else:
-            return filename.encode(_io_encoding, 'replace')
-    else:
+def resolve_fs_path(filename: str | bytes | Path) -> str:
+    """Resolve a filename to its actual on-disk representation.
+
+    Call this once when a path enters the file handling pipeline. After
+    resolution, all downstream code can use the result directly without
+    further normalization or encoding.
+
+    Handles Unicode normalization mismatches (NFC vs NFD) that occur when
+    files are accessed across different OS/filesystem combinations (e.g.
+    macOS SMB client → Linux ext4 server).  See PICARD-3331.
+
+    Args:
+        filename: A file path as str, bytes, or Path.
+
+    Returns:
+        A str path that exists on disk (if any normalization variant matches),
+        or the original path as str if no match is found.
+    """
+    if isinstance(filename, (bytes, bytearray)):
+        filename = os.fsdecode(filename)
+    elif isinstance(filename, Path):
+        filename = str(filename)
+
+    if os.path.exists(filename):
         return filename
 
+    nfc = unicodedata.normalize('NFC', filename)
+    if nfc != filename and os.path.exists(nfc):
+        log.debug("Resolved filename via NFC normalization: %r", filename)
+        return nfc
 
-def decode_filename(filename):
-    """Decode strings from filesystem encoding to unicode."""
-    if isinstance(filename, str):
-        return filename
-    else:
-        return filename.decode(_io_encoding)
+    nfd = unicodedata.normalize('NFD', filename)
+    if nfd != filename and os.path.exists(nfd):
+        log.debug("Resolved filename via NFD normalization: %r", filename)
+        return nfd
+
+    return filename
 
 
-def _check_windows_min_version(major, build):
+def _check_windows_min_version(major: int, build: int) -> bool:
     try:
         v = sys.getwindowsversion()
         return v.major >= major and v.build >= build
@@ -223,7 +229,7 @@ def _check_windows_min_version(major, build):
         return False
 
 
-def system_supports_long_paths():
+def system_supports_long_paths() -> bool:
     """Detects long path support.
 
     On Windows returns True, only if long path support is enabled in the registry (Windows 10 1607 or later).
@@ -250,7 +256,7 @@ def system_supports_long_paths():
         return False
 
 
-def normpath(path, realpath=True):
+def normpath(path: str, realpath: bool = True) -> str:
     path = os.path.normpath(path)
     if realpath:
         try:
@@ -277,7 +283,7 @@ def is_unc_path(path: str) -> bool:
     )
 
 
-def win_prefix_longpath(path):
+def win_prefix_longpath(path: str) -> str:
     """
     For paths longer then WIN_MAX_FILEPATH_LEN enable long path support by prefixing with WIN_LONGPATH_PREFIX.
 
@@ -291,7 +297,7 @@ def win_prefix_longpath(path):
     return path
 
 
-def is_absolute_path(path):
+def is_absolute_path(path: str) -> bool:
     """Similar to os.path.isabs, but properly detects Windows shares as absolute paths
     See https://bugs.python.org/issue22302
     """
@@ -306,11 +312,11 @@ def is_absolute_path(path):
     return os.path.isabs(path)
 
 
-def samepath(path1, path2):
+def samepath(path1: str, path2: str) -> bool:
     return os.path.normcase(os.path.normpath(path1)) == os.path.normcase(os.path.normpath(path2))
 
 
-def samefile(path1, path2):
+def samefile(path1: str, path2: str) -> bool:
     """Returns True, if both `path1` and `path2` refer to the same file.
 
     Behaves similar to os.path.samefile, but first checks identical paths including
@@ -321,7 +327,7 @@ def samefile(path1, path2):
     return samepath(path1, path2) or os.path.samefile(path1, path2)
 
 
-def format_time(ms, display_zero=False):
+def format_time(ms: float | int, display_zero: bool = False) -> str:
     """Formats time in milliseconds to a string representation.
 
     Args:
@@ -346,7 +352,7 @@ def format_time(ms, display_zero=False):
         return "%d:%02d:%02d" % (hours, minutes, seconds)
 
 
-def sanitize_date(datestr):
+def sanitize_date(datestr: str) -> str:
     """Sanitize date format.
 
     e.g.: "1980-00-00" -> "1980"
@@ -369,7 +375,7 @@ def sanitize_date(datestr):
     return ("", "%04d", "%04d-%02d", "%04d-%02d-%02d")[len(date)] % tuple(date)
 
 
-def replace_win32_incompat(string, repl="_", replacements=None):
+def replace_win32_incompat(string: str, repl: str = "_", replacements: dict[str, str] | None = None) -> str:
     """Replace win32 filename incompatible characters from ``string`` by
     ``repl``."""
     # Don't replace : for windows drive
@@ -389,12 +395,12 @@ def replace_win32_incompat(string, repl="_", replacements=None):
 _re_non_alphanum = re.compile(r'\W+', re.UNICODE)
 
 
-def strip_non_alnum(string):
+def strip_non_alnum(string: str) -> str:
     """Remove all non-alphanumeric characters from ``string``."""
     return _re_non_alphanum.sub(" ", string).strip()
 
 
-def sanitize_filename(string, repl="_", win_compat=False):
+def sanitize_filename(string: str, repl: str = "_", win_compat: bool = False) -> str:
     string = string.replace(os.sep, repl)
     if os.altsep:
         string = string.replace(os.altsep, repl)
@@ -403,7 +409,7 @@ def sanitize_filename(string, repl="_", win_compat=False):
     return string
 
 
-def make_filename_from_title(title=None, default=None):
+def make_filename_from_title(title: str | None = None, default: str | None = None) -> str:
     if default is None:
         default = _("No Title")
     if not title or not title.strip():
@@ -414,7 +420,7 @@ def make_filename_from_title(title=None, default=None):
     return filename
 
 
-def _reverse_sortname(sortname):
+def _reverse_sortname(sortname: str) -> str:
     """Reverse sortnames."""
     chunks = [a.strip() for a in sortname.split(",")]
     if len(chunks) == 2:
@@ -427,7 +433,7 @@ def _reverse_sortname(sortname):
         return sortname.strip()
 
 
-def translate_from_sortname(name, sortname):
+def translate_from_sortname(name: str, sortname: str) -> str:
     """'Translate' the artist name by reversing the sortname."""
     for c in name:
         ctg = unicodedata.category(c)
@@ -443,21 +449,20 @@ def translate_from_sortname(name, sortname):
     return name
 
 
-def find_existing_path(path):
-    path = encode_filename(path)
+def find_existing_path(path: str) -> str:
     while path and not os.path.isdir(path):
         head, tail = os.path.split(path)
         if head == path:
             break
         path = head
-    return decode_filename(path)
+    return path
 
 
-def _add_windows_executable_extension(*executables):
-    return [e if e.endswith(('.py', '.exe')) else e + '.exe' for e in executables]
+def _add_windows_executable_extension(*executables: str) -> tuple[str, ...]:
+    return tuple(e if e.endswith(('.py', '.exe')) else e + '.exe' for e in executables)
 
 
-def find_executable(*executables):
+def find_executable(*executables: str) -> str | None:
     if IS_WIN:
         executables = _add_windows_executable_extension(*executables)
     paths = [os.path.dirname(sys.executable)] if sys.executable else []
@@ -474,12 +479,12 @@ def find_executable(*executables):
                 return os.path.abspath(f)
 
 
-def run_executable(executable, *args, timeout=None):
+def run_executable(executable: str, *args, timeout: int | float | None = None) -> tuple[int, str, str]:
     # Prevent new shell window from appearing
     startupinfo = None
     if IS_WIN:
-        startupinfo = subprocess.STARTUPINFO()
-        startupinfo.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+        startupinfo = subprocess.STARTUPINFO()  # ty: ignore[unresolved-attribute]
+        startupinfo.dwFlags |= subprocess.STARTF_USESHOWWINDOW  # ty: ignore[unresolved-attribute]
 
     # Include python interpreter if running a python script
     if ".py" in executable:
@@ -500,24 +505,40 @@ def run_executable(executable, *args, timeout=None):
     return ret.returncode, ret.stdout.decode(sys.stdout.encoding), ret.stderr.decode(sys.stderr.encoding)
 
 
-def open_local_path(path):
-    url = QtCore.QUrl.fromLocalFile(path)
-    if os.environ.get('SNAP'):
-        run_executable('xdg-open', url.toString())
-    else:
-        QDesktopServices.openUrl(url)
+def run_command_output(args: list[str]) -> str | None:
+    """Run a command and return its stripped stdout, or None on any failure.
+
+    Best-effort helper for short, synchronous queries to external tools (e.g.
+    reading a desktop-environment setting). A missing tool or a non-zero exit
+    never raises; it simply yields None.
+    """
+    startupinfo = None
+    if IS_WIN:
+        startupinfo = subprocess.STARTUPINFO()  # ty: ignore[unresolved-attribute]
+        startupinfo.dwFlags |= subprocess.STARTF_USESHOWWINDOW  # ty: ignore[unresolved-attribute]
+    try:
+        result = subprocess.run(  # nosec: B603
+            args,
+            capture_output=True,
+            text=True,
+            startupinfo=startupinfo,
+            check=True,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return result.stdout.strip() or None
 
 
 _mbid_format = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
 _re_mbid_val = re.compile(_mbid_format, re.IGNORECASE)
 
 
-def mbid_validate(string):
+def mbid_validate(string: str) -> bool:
     """Test if passed string is a valid mbid"""
     return _re_mbid_val.match(string) is not None
 
 
-def parse_amazon_url(url):
+def parse_amazon_url(url: str) -> dict[str, str] | None:
     """Extract host and asin from an amazon url.
     It returns a dict with host and asin keys on success, None else
     """
@@ -526,48 +547,6 @@ def parse_amazon_url(url):
     if match_ is not None:
         return match_.groupdict()
     return None
-
-
-def throttle(interval):
-    """
-    Throttle a function so that it will only execute once per ``interval``
-    (specified in milliseconds).
-    """
-    mutex = QtCore.QMutex()
-
-    def decorator(func):
-        def later():
-            mutex.lock()
-            func(*decorator.args, **decorator.kwargs)
-            decorator.prev = monotonic()
-            decorator.is_ticking = False
-            mutex.unlock()
-
-        def throttled_func(*args, **kwargs):
-            if decorator.is_ticking:
-                mutex.lock()
-                decorator.args = args
-                decorator.kwargs = kwargs
-                mutex.unlock()
-                return
-            mutex.lock()
-            now = monotonic()
-            r = interval - (now - decorator.prev) * 1000.0
-            if r <= 0:
-                func(*args, **kwargs)
-                decorator.prev = now
-            else:
-                decorator.args = args
-                decorator.kwargs = kwargs
-                QtCore.QTimer.singleShot(int(r), later)
-                decorator.is_ticking = True
-            mutex.unlock()
-
-        return throttled_func
-
-    decorator.prev = 0
-    decorator.is_ticking = False
-    return decorator
 
 
 class IgnoreUpdatesContext:
@@ -586,7 +565,13 @@ class IgnoreUpdatesContext:
     updates if it is `False`.
     """
 
-    def __init__(self, on_exit=None, on_enter=None, on_first_enter=None, on_last_exit=None):
+    def __init__(
+        self,
+        on_exit: Callable | None = None,
+        on_enter: Callable | None = None,
+        on_first_enter: Callable | None = None,
+        on_last_exit: Callable | None = None,
+    ):
         self._entered = 0
         self._on_exit = on_exit
         self._on_last_exit = on_last_exit
@@ -612,12 +597,12 @@ class IgnoreUpdatesContext:
         return self._entered > 0
 
 
-def uniqify(seq):
+def uniqify(seq: Iterable[T]) -> list[T]:
     """Uniqify a list, preserving order"""
     return list(iter_unique(seq))
 
 
-def iter_unique(seq):
+def iter_unique(seq: Iterable[T]) -> Iterator[T]:
     """Creates an iterator only returning unique values from seq"""
     seen = set()
     return (x for x in seq if x not in seen and not seen.add(x))
@@ -643,7 +628,7 @@ _tracknum_regexps = [
 ]
 
 
-def tracknum_from_filename(base_filename):
+def tracknum_from_filename(base_filename: str) -> int | None:
     """Guess and extract track number from filename
     Returns `None` if none found, the number as integer else
     """
@@ -662,7 +647,7 @@ def tracknum_from_filename(base_filename):
 GuessedFromFilename = namedtuple('GuessedFromFilename', ('tracknumber', 'title'))
 
 
-def tracknum_and_title_from_filename(base_filename):
+def tracknum_and_title_from_filename(base_filename: str) -> GuessedFromFilename:
     """Guess tracknumber and title from filename.
     Uses `tracknum_from_filename` to guess the tracknumber. The filename is used
     as the title. If the tracknumber is at the beginning of the title it gets stripped.
@@ -685,13 +670,82 @@ def tracknum_and_title_from_filename(base_filename):
     return GuessedFromFilename(tracknumber, title)
 
 
-def is_hidden(filepath):
+def is_hidden(filepath: str) -> bool:
     """Test whether a file or directory is hidden.
     A file is considered hidden if it starts with a dot
     on non-Windows systems or if it has the "hidden" flag
     set on Windows."""
     name = os.path.basename(os.path.abspath(filepath))
     return (not IS_WIN and name.startswith('.')) or _has_hidden_attribute(filepath)
+
+
+def compile_ignore_regex(pattern: str) -> re.Pattern | None:
+    """Compile the ``ignore_regex`` setting; ``None`` if empty or invalid.
+
+    An invalid expression is logged and ignored rather than raised, so a bad
+    setting never prevents files from being added.
+    """
+    if not pattern:
+        return None
+    try:
+        return re.compile(pattern)
+    except re.error as e:
+        log.error("Failed evaluating regular expression for ignore_regex: %s", e)
+        return None
+
+
+def is_ignored_file(filename: str, ignore_hidden: bool, ignoreregex: re.Pattern | None) -> bool:
+    """Return True (and log why) if ``filename`` must not be added to the tagger.
+
+    Applies the rules shared by the GUI and the headless engine when adding
+    files: hidden files (if ``ignore_hidden``), the ``.smbdelete*`` files Apple
+    iOS SMB creates by renaming a file it cannot delete, and files matching the
+    ``ignore_regex`` setting (``ignoreregex``, see :func:`compile_ignore_regex`).
+    """
+    if ignore_hidden and is_hidden(filename):
+        log.debug("File ignored (hidden): %r", filename)
+        return True
+    # Ignore .smbdelete* files which Apple iOS SMB creates by renaming a file when it cannot delete it
+    if os.path.basename(filename).startswith(".smbdelete"):
+        log.debug("File ignored (.smbdelete): %r", filename)
+        return True
+    if ignoreregex is not None and ignoreregex.search(filename):
+        log.info("File ignored (matching %r): %r", ignoreregex.pattern, filename)
+        return True
+    return False
+
+
+def scan_paths_recursive(paths: Iterable[str], recursive: bool, ignore_hidden: bool) -> Iterator[str]:
+    """Yield file paths from ``paths``, descending into directories.
+
+    A directory is expanded to the files it contains; with ``recursive`` it is
+    walked depth-first. ``ignore_hidden`` skips hidden entries. Non-directory
+    paths are yielded as-is. OSErrors (e.g. unreadable dir) are logged and
+    skipped. Shared by the GUI tagger's add_paths and the headless file-add
+    command.
+    """
+    local_paths = list(paths)
+    while local_paths:
+        current_path = normpath(local_paths.pop(0))
+        try:
+            if os.path.isdir(current_path):
+                for entry in os.scandir(current_path):
+                    if ignore_hidden and is_hidden(entry.path):
+                        continue
+                    if entry.is_dir():
+                        # Only descend into subdirectories when recursing;
+                        # never yield a directory path (callers expect files).
+                        if recursive:
+                            local_paths.append(entry.path)
+                    else:
+                        yield entry.path
+            elif not ignore_hidden or not is_hidden(current_path):
+                # A path given directly (not discovered by scanning) is yielded
+                # as-is, but still respects ignore_hidden so a hidden file
+                # passed in is not yielded when hidden files should be skipped.
+                yield current_path
+        except OSError as err:
+            log.warning(err)
 
 
 if IS_WIN:
@@ -721,7 +775,7 @@ else:
         return False
 
 
-def linear_combination_of_weights(parts):
+def linear_combination_of_weights(parts: list[tuple[float, int]]) -> float:
     """Produces a probability as a linear combination of weights
     Parts should be a list of tuples in the form:
         [(v0, w0), (v1, w1), ..., (vn, wn)]
@@ -731,12 +785,8 @@ def linear_combination_of_weights(parts):
     total = 0.0
     sum_of_products = 0.0
     for value, weight in parts:
-        if value < 0.0:
-            raise ValueError("Value must be greater than or equal to 0.0")
-        if value > 1.0:
-            raise ValueError("Value must be lesser than or equal to 1.0")
-        if weight < 0:
-            raise ValueError("Weight must be greater than or equal to 0.0")
+        assert 0.0 <= value <= 1.0, f"Value {value} out of range [0.0, 1.0]"
+        assert weight >= 0, f"Weight {weight} must be >= 0"
         total += weight
         sum_of_products += value * weight
     if total == 0.0:
@@ -744,7 +794,7 @@ def linear_combination_of_weights(parts):
     return sum_of_products / total
 
 
-def album_artist_from_path(filename, album, artist):
+def album_artist_from_path(filename: str, album: str, artist: str) -> tuple[str, str]:
     """If album is not set, try to extract album and artist from path.
 
     Args:
@@ -773,14 +823,6 @@ def album_artist_from_path(filename, album, artist):
     return album, artist
 
 
-def encoded_queryargs(queryargs):
-    """
-    Percent-encode all values from passed dictionary
-    Keys are left unmodified
-    """
-    return {name: bytes(QtCore.QUrl.toPercentEncoding(str(value))).decode() for name, value in queryargs.items()}
-
-
 def get_url(url_key: str) -> str:
     """Gets the URL from the key, with {language} and {version} substitutions.
     Args:
@@ -788,6 +830,8 @@ def get_url(url_key: str) -> str:
     Returns:
         str: Updated URL, or provided URL key if not matched.
     """
+    from picard.util.readthedocs import ReadTheDocs  # Local import to avoid circular import
+
     if url_key.startswith('/'):
         return (
             PICARD_DOCS_URLS['documentation'].format(
@@ -808,36 +852,7 @@ def get_url(url_key: str) -> str:
     return url_key
 
 
-def build_qurl(host, port=80, path=None, queryargs=None):
-    """
-    Builds and returns a QUrl object from `host`, `port` and `path` and
-    automatically enables HTTPS if necessary.
-
-    Encoded query arguments can be provided in `queryargs`, a
-    dictionary mapping field names to values.
-    """
-    url = QtCore.QUrl()
-    url.setHost(host)
-
-    if port == 443 or host in MUSICBRAINZ_SERVERS:
-        url.setScheme('https')
-    elif port == 80:
-        url.setScheme('http')
-    else:
-        url.setScheme('http')
-        url.setPort(port)
-
-    if path is not None:
-        url.setPath(path)
-    if queryargs is not None:
-        url_query = QtCore.QUrlQuery()
-        for k, v in queryargs.items():
-            url_query.addQueryItem(k, str(v))
-        url.setQuery(url_query)
-    return url
-
-
-def union_sorted_lists(list1, list2):
+def union_sorted_lists(list1: Sequence, list2: Sequence) -> list:
     """
     Returns union of two sorted lists.
     >> list1 = [1, 2, 2, 2, 3]
@@ -867,86 +882,50 @@ def union_sorted_lists(list1, list2):
     return union
 
 
-def __convert_to_string(obj: Any) -> str:
-    """Appropriately converts the input `obj` to a string.
+def load_json(data: bytes | bytearray | str) -> Any:
+    """Deserializes a string or bytes-like JSON document to a Python object.
 
     Args:
-        obj (QByteArray, bytes, bytearray, ...): The input object
+        data: The JSON document as ``str``, ``bytes`` or ``bytearray``.
 
     Returns:
-        string: The appropriately decoded string
-
+        The decoded Python object (typically a ``dict`` or ``list``).
     """
-    if isinstance(obj, QtCore.QByteArray):
-        return obj.data().decode()
-    elif isinstance(obj, (bytes, bytearray)):
-        return obj.decode()
-    else:
-        return str(obj)
+    return json.loads(data)
 
 
-def load_json(data: bytes | QByteArray | str) -> Any:
-    """Deserializes a string or bytes like json response and converts
-    it to a python object.
+def encoded_queryargs(queryargs: Mapping[str, Any]) -> dict[str, str]:
+    """Percent-encode all values from the passed dictionary.
 
-    Args:
-        data (QByteArray, bytes, bytearray, ...): The json response
+    Keys are left unmodified.
 
-    Returns:
-        dict: Response data as a python dict
+    ``quote(str(value), safe='')`` reproduces the output of the previous
+    ``QUrl.toPercentEncoding(str(value))`` implementation byte-for-byte for
+    every input reachable in Picard (ASCII, unreserved characters including
+    ``~``, reserved/sub-delims, UTF-8 multi-byte and astral code points,
+    spaces, ``+``, control characters, NUL and empty strings).
 
+    The only behavioral difference is for malformed lone UTF-16 surrogates:
+    ``QUrl`` silently dropped them, whereas ``quote()`` raises
+    ``UnicodeEncodeError``. This is not a concern here because the values come
+    from machine-generated arguments (MBIDs, fingerprints, integers, constant
+    literals) or from the search field, whose text originates from Qt widgets
+    as well-formed Unicode; lone surrogates cannot arise through any of these
+    paths.
     """
-    return json.loads(__convert_to_string(data))
+    return {name: quote(str(value), safe='') for name, value in queryargs.items()}
 
 
-def parse_json(reply: QNetworkReply) -> Any:
-    return load_json(reply.readAll())
-
-
-def restore_method(func):
+def restore_method(func: Callable) -> Callable:
     def func_wrapper(*args, **kwargs):
-        tagger = QtCore.QCoreApplication.instance()
+        tagger = tagger_instance()
         if not tagger._no_restore:
             return func(*args, **kwargs)
 
     return func_wrapper
 
 
-def reconnect(signal, newhandler=None, oldhandler=None):
-    """
-    Reconnect an handler to a signal
-
-    It disconnects all previous handlers before connecting new one
-
-    Credits: https://stackoverflow.com/a/21589403
-    """
-    while True:
-        try:
-            if oldhandler is not None:
-                signal.disconnect(oldhandler)
-            else:
-                signal.disconnect()
-        except TypeError:
-            break
-    if newhandler is not None:
-        signal.connect(newhandler)
-
-
-@contextmanager
-def temporary_disconnect(signal, *handlers):
-    """
-    Create context to temporarly disconnect one or more signal handlers
-    """
-    try:
-        for handler in handlers:
-            signal.disconnect(handler)
-        yield
-    finally:
-        for handler in handlers:
-            signal.connect(handler)
-
-
-def compare_barcodes(barcode1, barcode2):
+def compare_barcodes(barcode1: str, barcode2: str) -> bool:
     """
     Compares two barcodes. Returns True if they are the same, False otherwise.
 
@@ -962,33 +941,7 @@ def compare_barcodes(barcode1, barcode2):
     return barcode1.zfill(13) == barcode2.zfill(13)
 
 
-BestMatch = namedtuple('BestMatch', ('similarity', 'result'))
-
-
-def sort_by_similarity(candidates):
-    """Sorts the objects in candidates by similarity.
-
-    Args:
-        candidates: Iterable with objects having a `similarity`  attribute
-    Returns: List of candidates sorted by similarity (highest similarity first)
-    """
-    return sorted(candidates, reverse=True, key=attrgetter('similarity'))
-
-
-def find_best_match(candidates, no_match):
-    """Returns a BestMatch based on the similarity of candidates.
-
-    Args:
-        candidates: Iterable with objects having a `similarity`  attribute
-        no_match: Match to return if there was no candidate
-
-    Returns: `BestMatch` with the similarity and the matched object as result.
-    """
-    best_match = max(candidates, key=attrgetter('similarity'), default=no_match)
-    return BestMatch(similarity=best_match.similarity, result=best_match)
-
-
-def limited_join(a_list, limit, join_string='+', middle_string='…'):
+def limited_join(a_list: list[str], limit: int, join_string: str = '+', middle_string: str = '…') -> str:
     """Join elements of a list with `join_string`
     If list is longer than `limit`, middle elements will be dropped,
     and replaced by `middle_string`.
@@ -1024,7 +977,7 @@ def limited_join(a_list, limit, join_string='+', middle_string='…'):
     return join_string.join(start + [middle_string] + end)
 
 
-def countries_shortlist(countries):
+def countries_shortlist(countries: list[str]) -> str:
     return limited_join(countries, 6, '+', '…')
 
 
@@ -1083,7 +1036,7 @@ def parse_date(dt: str) -> datetime | None:
     return None
 
 
-def pattern_as_regex(pattern, allow_wildcards=False, flags=0):
+def pattern_as_regex(pattern: str, allow_wildcards: bool = False, flags: int = 0) -> re.Pattern[str]:
     """Parses a string and interprets it as a matching pattern.
 
     - If pattern is of the form /pattern/flags it is interpreted as a regular expression (e.g. `/foo.*/`).
@@ -1101,7 +1054,7 @@ def pattern_as_regex(pattern, allow_wildcards=False, flags=0):
 
     Args:
         pattern: The pattern as a string
-        allow_wildcards: If true and if the the pattern is not interpreted as a regex wildard matching is allowed.
+        allow_wildcards: If true and if the pattern is not interpreted as a regex wildcard matching is allowed.
         flags: Additional regex flags to set (e.g. `re.I`)
 
     Returns: An re.Pattern instance
@@ -1123,7 +1076,7 @@ def pattern_as_regex(pattern, allow_wildcards=False, flags=0):
     return re.compile(regex, flags)
 
 
-def wildcards_to_regex_pattern(pattern):
+def wildcards_to_regex_pattern(pattern: str) -> str:
     """Converts a pattern with shell like wildcards into a regular expression string.
 
     The following syntax is supported:
@@ -1186,7 +1139,7 @@ def wildcards_to_regex_pattern(pattern):
     return ''.join(regex)
 
 
-def _regex_numbered_title_fmt(fmt, title_repl, count_repl):
+def _regex_numbered_title_fmt(fmt: str, title_repl: str, count_repl: str) -> str:
     title_marker = '{title}'
     count_marker = '{count}'
 
@@ -1206,14 +1159,14 @@ def _regex_numbered_title_fmt(fmt, title_repl, count_repl):
     )
 
 
-def _get_default_numbered_title_format():
+def _get_default_numbered_title_format() -> str:
     # Avoid circular import: util → const.defaults → util
     from picard.const.defaults import DEFAULT_NUMBERED_TITLE_FORMAT
 
     return gettext_constants(DEFAULT_NUMBERED_TITLE_FORMAT)
 
 
-def unique_numbered_title(default_title, existing_titles, fmt=None):
+def unique_numbered_title(default_title: str, existing_titles: Iterable[str], fmt: str | None = None) -> str:
     """Generate a new unique and numbered title
     based on given default title and existing titles
     """
@@ -1236,7 +1189,7 @@ def unique_numbered_title(default_title, existing_titles, fmt=None):
     return fmt.format(title=default_title, count=count + 1)
 
 
-def get_base_title_with_suffix(title, suffix, fmt=None):
+def get_base_title_with_suffix(title: str, suffix: str, fmt: str | None = None) -> str:
     """Extract the base portion of a title,
     removing the suffix and number portion from the end.
     """
@@ -1251,7 +1204,7 @@ def get_base_title_with_suffix(title, suffix, fmt=None):
     return match_obj['title'] if match_obj else title
 
 
-def get_base_title(title):
+def get_base_title(title: str) -> str:
     """Extract the base portion of a title, using the standard suffix."""
     # Avoid circular import: util → const.defaults → util
     from picard.const.defaults import DEFAULT_COPY_TEXT
@@ -1260,17 +1213,17 @@ def get_base_title(title):
     return get_base_title_with_suffix(title, suffix)
 
 
-def iter_exception_chain(err):
+def iter_exception_chain(err: BaseException) -> Iterator[BaseException]:
     """Iterate over the exception chain.
     Yields this exception and all __context__ and __cause__ exceptions"""
     yield err
-    if hasattr(err, '__context__'):
-        yield from iter_exception_chain(err.__context__)
-    if hasattr(err, '__cause__'):
-        yield from iter_exception_chain(err.__cause__)
+    if context := getattr(err, '__context__', None):
+        yield from iter_exception_chain(context)
+    if cause := getattr(err, '__cause__', None):
+        yield from iter_exception_chain(cause)
 
 
-def any_exception_isinstance(error, type_):
+def any_exception_isinstance(error: BaseException, type_: type):
     """Returns True, if any exception in the exception chain is instance of type_."""
     return any(isinstance(err, type_) for err in iter_exception_chain(error))
 
@@ -1284,7 +1237,7 @@ ENCODING_BOMS = {
 }
 
 
-def detect_file_encoding(path, max_bytes_to_read=1024 * 256):
+def detect_file_encoding(path: Path | str, max_bytes_to_read: int = 1024 * 256) -> str:
     """Attempts to guess the unicode encoding of a file based on the BOM, and
     depending on avalibility, using a charset detection method.
 
@@ -1320,15 +1273,15 @@ def detect_file_encoding(path, max_bytes_to_read=1024 * 256):
         return encoding
 
 
-def iswbound(char):
+def iswbound(char: str) -> bool:
     # GPL 2.0 licensed code by Javier Kohen, Sambhav Kothari
     # from https://github.com/metabrainz/picard-plugins/blob/2.0/plugins/titlecase/titlecase.py
     """Checks whether the given character is a word boundary"""
     category = unicodedata.category(char)
-    return 'Zs' == category or 'Sk' == category or 'P' == category[0]
+    return category in {'Zs', 'Sk'} or 'P' == category[0]
 
 
-def titlecase(text):
+def titlecase(text: str) -> str:
     # GPL 2.0 licensed code by Javier Kohen, Sambhav Kothari
     # from https://github.com/metabrainz/picard-plugins/blob/2.0/plugins/titlecase/titlecase.py
     """Converts text to title case following word boundary rules.
@@ -1368,42 +1321,7 @@ def titlecase(text):
     return capitalized
 
 
-def format_ref_commit(ref, commit, ref_formatter=None, commit_formatter=None):
-    """Format ref and commit for display.
-
-    Args:
-        ref: Git reference (branch, tag, etc.)
-        commit: Git commit hash (full length)
-        ref_formatter: Optional function to format the ref part
-        commit_formatter: Optional function to format the commit part
-
-    Returns:
-        Formatted string: "ref @commit", "@commit", "ref", or empty string
-    """
-    # Import here to avoid circular imports
-    from picard.plugin3.plugin import short_commit_id
-
-    # Shorten commit for display
-    short_commit = short_commit_id(commit) if commit else ''
-
-    # Apply formatters if provided
-    formatted_ref = ref_formatter(ref) if ref_formatter and ref else ref
-    formatted_commit = commit_formatter(short_commit) if commit_formatter and short_commit else short_commit
-
-    if ref and short_commit:
-        # If ref is the same as commit (commit hash used as ref), just show @commit
-        if ref == commit or ref == short_commit:
-            return f"@{formatted_commit}"
-        return f"{formatted_ref} @{formatted_commit}"
-    elif ref:
-        return formatted_ref
-    elif short_commit:
-        return f"@{formatted_commit}"
-    else:
-        return ""
-
-
-def parse_versioning_scheme(versioning_scheme):
+def parse_versioning_scheme(versioning_scheme: str) -> re.Pattern | None:
     """Parse versioning scheme into compiled regex pattern.
 
     Args:
@@ -1427,3 +1345,54 @@ def parse_versioning_scheme(versioning_scheme):
     except re.error as e:
         log.error('Invalid regex pattern in versioning scheme %s: %s', versioning_scheme, e)
         return None
+
+
+def atomic_write(path: str, data: bytes) -> None:
+    """Write bytes atomically to the given path.
+
+    Writes to a temporary file in the destination directory and replaces
+    the target file to ensure atomicity. On failure, cleans up the
+    temporary file and re-raises the exception.
+
+    Args:
+        path: Target file path (str or Path)
+        data: Bytes to write
+    """
+    p = Path(path)
+    p.parent.mkdir(parents=True, exist_ok=True)
+
+    temp_path = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            dir=p.parent,
+            prefix=p.stem + '_',
+            suffix=p.suffix,
+            delete=False,
+        ) as f:
+            temp_path = Path(f.name)
+            f.write(data)
+        temp_path.replace(p)
+    except (OSError, PermissionError):
+        if temp_path and temp_path.exists():
+            with suppress(OSError, PermissionError):
+                temp_path.unlink()
+        raise
+
+
+@contextmanager
+def unset_env_vars(*args: str):
+    """Run code with specific environment variables unset.
+
+    Example:
+
+        with unset_env_vars('LANG', 'LOCALE'):
+            do_something()
+    """
+    preserved_vars = {}
+    for var in args:
+        if var in os.environ:
+            preserved_vars[var] = os.environ[var]
+            del os.environ[var]
+    yield
+    for var, value in preserved_vars.items():
+        os.environ[var] = value

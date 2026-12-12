@@ -1,12 +1,12 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
 # Copyright (C) 2017 Sophist-UK
 # Copyright (C) 2018, 2020 Wieland Hoffmann
-# Copyright (C) 2018-2021, 2023 Philipp Wolfer
-# Copyright (C) 2018-2024 Laurent Monin
+# Copyright (C) 2018-2021, 2023, 2026 Philipp Wolfer
+# Copyright (C) 2018-2026 Laurent Monin
 # Copyright (C) 2020 dukeyin
+# Copyright (C) 2025 Bob Swift
+# Copyright (C) 2025 David Kellner
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -19,38 +19,25 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
 from test.picardtestcase import (
     PicardTestCase,
     create_fake_png,
-    load_test_json,
+    create_image,
 )
-from test.test_coverart_image import create_image
 
-from picard.acoustid.json_helpers import (
-    parse_recording as acoustid_parse_recording,
-)
-from picard.cluster import CLUSTER_COMPARISON_WEIGHTS
 from picard.coverart.image import CoverArtImage
-from picard.file import FILE_COMPARISON_WEIGHTS
-from picard.mbjson import (
-    release_to_metadata,
-    track_to_metadata,
-)
 from picard.metadata import (
     MULTI_VALUED_JOINER,
     Metadata,
     MultiMetadataProxy,
-    trackcount_score,
-    weights_from_preferred_countries,
-    weights_from_preferred_formats,
-    weights_from_release_type_scores,
 )
+from picard.options import StandardizeArtistNames
+from picard.similarity import similarity2
 from picard.tags import preserved_tag_names
-from picard.track import Track
+from picard.util import linear_combination_of_weights
 from picard.util.imagelist import ImageList
 
 
@@ -59,22 +46,18 @@ settings = {
     'id3v23_join_with': '/',
     'preferred_release_countries': [],
     'preferred_release_formats': [],
-    'standardize_artists': False,
+    "standardize_artist_names": StandardizeArtistNames.NONE,
     'standardize_instruments': False,
     'standardize_vocals': False,
     'translate_artist_names': False,
     'release_ars': True,
-    'release_type_scores': [
-        ('Album', 1.0),
-        ('Other', 1.0),
-    ],
 }
 
 
 class CommonTests:
     class CommonMetadataTestCase(PicardTestCase):
         original = None
-        tags = []
+        tags = tuple()
 
         def setUp(self):
             super().setUp()
@@ -149,7 +132,12 @@ class CommonTests:
             self.assertEqual([], self.metadata.getall("nonexistent"))
             self.assertRaises(KeyError, self.metadata.getraw, "nonexistent")
 
-            self.assertEqual(self.metadata._store.items(), self.metadata.rawitems())
+            # rawitems() always presents values as lists (its documented
+            # contract), regardless of the internal single-value storage.
+            raw = dict(self.metadata.rawitems())
+            self.assertEqual(raw, {name: self.metadata.getall(name) for name in self.metadata})
+            for _name, values in self.metadata.rawitems():
+                self.assertIsInstance(values, list)
             metadata_items = [(x, z) for (x, y) in self.metadata.rawitems() for z in y]
             self.assertEqual(metadata_items, list(self.metadata.items()))
 
@@ -158,6 +146,41 @@ class CommonTests:
             self.assertNotIn("single1", self.metadata)
             self.assertNotIn("single1", self.metadata.deleted_tags)
             self.metadata.unset('unknown_tag')
+
+        def test_single_value_no_char_join(self):
+            # A multi-character single value must not be split/joined per char.
+            self.metadata['solo'] = 'HelloWorld'
+            self.assertEqual('HelloWorld', self.metadata['solo'])
+            self.assertEqual('HelloWorld', self.metadata.get('solo'))
+            self.assertEqual(['HelloWorld'], self.metadata.getall('solo'))
+            self.assertEqual(['HelloWorld'], self.metadata.getraw('solo'))
+            solo_items = [(k, v) for k, v in self.metadata.items() if k == 'solo']
+            self.assertEqual([('solo', 'HelloWorld')], solo_items)
+
+        def test_add_promotes_single_to_multi(self):
+            self.metadata['g'] = 'Rock'
+            self.assertEqual(['Rock'], self.metadata.getall('g'))
+            self.metadata.add('g', 'Jazz')
+            self.assertEqual(['Rock', 'Jazz'], self.metadata.getall('g'))
+            self.metadata.add('g', 'Blues')
+            self.assertEqual(['Rock', 'Jazz', 'Blues'], self.metadata.getall('g'))
+
+        def test_add_first_value(self):
+            self.metadata.add('newtag', 'OnlyValue')
+            self.assertEqual(['OnlyValue'], self.metadata.getall('newtag'))
+            self.assertEqual('OnlyValue', self.metadata['newtag'])
+
+        def test_copy_preserves_single_and_multi(self):
+            self.metadata['solo'] = 'JustOne'
+            self.metadata['multi'] = ['A', 'B', 'C']
+            other = self.get_metadata_object()
+            other.copy(self.metadata)
+            self.assertEqual('JustOne', other['solo'])
+            self.assertEqual(['JustOne'], other.getall('solo'))
+            self.assertEqual(['A', 'B', 'C'], other.getall('multi'))
+            # Mutating the source multi-value must not affect the copy.
+            self.metadata.add('multi', 'D')
+            self.assertEqual(['A', 'B', 'C'], other.getall('multi'))
 
         def test_metadata_pop(self):
             self.metadata.pop("single1")
@@ -317,26 +340,6 @@ class CommonTests:
             self.assertEqual(0, len(metadata.rawitems()))
             self.assertEqual(self.metadata.keys(), metadata.deleted_tags)
 
-        def test_length_score(self):
-            results = (
-                (20000, 0, 0.333333333333),
-                (20000, 10000, 0.666666666667),
-                (20000, 20000, 1.0),
-                (20000, 30000, 0.666666666667),
-                (20000, 40000, 0.333333333333),
-                (20000, 50000, 0.0),
-                (20000, None, 0.0),
-                (None, 2000, 0.0),
-                (None, None, 0.0),
-            )
-            for a, b, expected in results:
-                actual = Metadata.length_score(a, b)
-                self.assertAlmostEqual(
-                    expected,
-                    actual,
-                    msg="a={a}, b={b}".format(a=a, b=b),
-                )
-
         def test_compare_is_equal(self):
             m1 = Metadata()
             m1["title"] = "title1"
@@ -368,6 +371,21 @@ class CommonTests:
             m2.length = 300
             self.assertAlmostEqual(m1.compare(m2), 0.998)
 
+        def test_compare_equal_length_counts_as_match(self):
+            # Equal lengths must still contribute a perfect length score, so a
+            # candidate with matching length scores higher than one that is
+            # off by a small amount.
+            m1 = Metadata()
+            m1["title"] = "title1"
+            m1.length = 200000
+            equal = Metadata()
+            equal["title"] = "titel1"
+            equal.length = 200000
+            off_by_a_bit = Metadata()
+            off_by_a_bit["title"] = "titel1"
+            off_by_a_bit.length = 201000
+            self.assertGreater(m1.compare(equal), m1.compare(off_by_a_bit))
+
         def test_compare_tracknumber_difference(self):
             m1 = Metadata()
             m1["tracknumber"] = "1"
@@ -396,6 +414,283 @@ class CommonTests:
             m2["artist"] = "TheArtist"
             m2.delete("title")
             self.assertTrue(m1.compare(m2) < 1)
+
+        def test_compare_ignores_absent_weighted_tag(self):
+            # A weighted tag present on one side but merely *absent* (not
+            # explicitly deleted) on the other must not be scored by compare().
+            # Only a value mismatch or an explicit deletion penalizes the
+            # score. This distinguishes "tag missing" (ignore) from "tag
+            # deleted" (penalize) and is relied on by the matching pipeline
+            # (Album._match_files), where a MB candidate that simply lacks a
+            # tag the file carries should not be penalized.
+            m1 = Metadata()
+            m1["title"] = "title1"
+            m1["album"] = "TheAlbum"
+            m2 = Metadata()
+            m2["title"] = "title1"
+            # m2 has no "album" tag at all (absent, not deleted).
+            self.assertEqual(m1.compare(m2), 1.0)
+            self.assertEqual(m1.compare(m2), m2.compare(m1))
+
+            # By contrast, explicitly deleting the tag on the other side does
+            # lower the score (see test_compare_deleted).
+            m3 = Metadata()
+            m3["title"] = "title1"
+            m3["album"] = "TheAlbum"
+            m3.delete("album")
+            self.assertTrue(m1.compare(m3) < 1.0)
+
+        def _astropilot_track(self, title, length):
+            # Mimics a file fully tagged before Picard 3: everything matches the
+            # MB data except that the new ``albumartists`` tag gets added.
+            orig = Metadata()
+            new = Metadata()
+            for m in (orig, new):
+                m["title"] = title
+                m["artist"] = "Astropilot"
+                m["album"] = "Event Horizon: Original Fulldome Versions (2012-2014)"
+                m["tracknumber"] = "3"
+                m["totaltracks"] = "18"
+                m["discnumber"] = "1"
+                m["totaldiscs"] = "1"
+                m.length = length
+            new["albumartists"] = "Astropilot"
+            return orig, new
+
+        def test_compare_changes_identical(self):
+            m1 = Metadata()
+            m1["title"] = "title1"
+            m1["tracknumber"] = "2"
+            m1.length = 360
+            m2 = Metadata()
+            m2["title"] = "title1"
+            m2["tracknumber"] = "2"
+            m2.length = 360
+            self.assertEqual(m1.compare_changes(m2), 1.0)
+            self.assertEqual(m1.compare_changes(m2), m2.compare_changes(m1))
+
+        def test_compare_changes_ignores_unchanged_fuzzy_jitter(self):
+            # PICARD-3527: tracks differing only by an identical added tag must
+            # report an identical similarity, regardless of per-track length or
+            # title values of the *unchanged* fields.
+            scores = set()
+            for title, length in (
+                ("Earth (Midgard-Earth) (ambient version)", 388000),
+                ("Sun (Event Horizon)", 528000),
+                ("Mars (Immersion)", 305000),
+            ):
+                orig, new = self._astropilot_track(title, length)
+                scores.add(round(orig.compare_changes(new), 6))
+            # All three tracks changed by the same single field -> one score.
+            self.assertEqual(len(scores), 1)
+
+        def test_compare_changes_only_scores_changed_tags(self):
+            # A tiny length rounding difference on an otherwise unchanged field
+            # must not drag the differ score below 1.0 when nothing else changed.
+            m1 = Metadata()
+            m1["title"] = "title1"
+            m1.length = 360000
+            m2 = Metadata()
+            m2["title"] = "title1"
+            m2.length = 360200
+            self.assertEqual(m1.compare_changes(m2), 1.0)
+
+        def test_compare_changes_reflects_real_difference(self):
+            m1 = Metadata()
+            m1["title"] = "title1"
+            m2 = Metadata()
+            m2["title"] = "completely different"
+            self.assertLess(m1.compare_changes(m2), 1.0)
+
+        def test_compare_changes_respects_ignored(self):
+            m1 = Metadata()
+            m1["title"] = "title1"
+            m1["tracknumber"] = "2"
+            m2 = Metadata()
+            m2["title"] = "title1"
+            m2["tracknumber"] = "3"
+            self.assertLess(m1.compare_changes(m2), 1.0)
+            self.assertEqual(m1.compare_changes(m2, ignored=["tracknumber"]), 1.0)
+
+        def test_compare_changes_multivalue_unchanged(self):
+            # Multi-valued tags are stored as lists internally; identical
+            # multi-values must still count as unchanged (score 1.0).
+            m1 = Metadata()
+            m1["artist"] = ["A", "B"]
+            m1["title"] = "t"
+            m2 = Metadata()
+            m2["artist"] = ["A", "B"]
+            m2["title"] = "t"
+            self.assertEqual(m1.compare_changes(m2), 1.0)
+
+        def test_compare_changes_multivalue_changed(self):
+            m1 = Metadata()
+            m1["artist"] = ["A", "B"]
+            m1["title"] = "t"
+            m2 = Metadata()
+            m2["artist"] = ["A", "C"]
+            m2["title"] = "t"
+            self.assertLess(m1.compare_changes(m2), 1.0)
+
+        def _ripped_file_vs_release(self):
+            # PICARD-3537: a freshly ripped file carries only a handful of basic
+            # tags. All of them match the MB release track, but the lookup adds
+            # many new tags (performers, MBIDs, label, barcode, ...). Those are
+            # enrichment, not evidence of a wrong match.
+            orig = Metadata()
+            orig["title"] = "Good Times Bad Times"
+            orig["artist"] = "Led Zeppelin"
+            orig["album"] = "Boxed Set 2"
+            orig["tracknumber"] = "1"
+            orig["comment"] = "ExactAudioCopy v1.3"
+            orig.length = 167000
+
+            new = Metadata()
+            new.copy(orig)
+            # Enrichment tags added by the MB lookup (present on new only).
+            new["albumartist"] = "Led Zeppelin"
+            new["albumartists"] = "Led Zeppelin"
+            new["artists"] = "Led Zeppelin"
+            new["barcode"] = "075678247729"
+            new["catalognumber"] = "7 82477-2"
+            new["label"] = "Atlantic"
+            new["musicbrainz_albumid"] = "c6ce30ec-ecfd-481c-b666-eea02373c66f"
+            new["musicbrainz_artistid"] = "678d88b2-87b0-403b-b63d-5da7465aecc3"
+            new["performer:guitar"] = "Jimmy Page"
+            new["performer:lead vocals"] = "Robert Plant"
+            new["releasecountry"] = "US"
+            new["releasetype"] = ["album", "compilation"]
+            new["script"] = "Latn"
+            new["totaldiscs"] = "2"
+            # The EAC comment will be removed on save.
+            del new["comment"]
+            return orig, new
+
+        def test_compare_changes_ripped_file_added_tags_is_good_match(self):
+            # PICARD-3537 regression: adding many enrichment tags to a correctly
+            # matched, minimally tagged file must still read as a good match.
+            # Added tags (present only on the target) are enrichment, not a
+            # mismatch, so they must not drag the match indicator down.
+            orig, new = self._ripped_file_vs_release()
+            # Essential tags all match -> high confidence it is the right track.
+            self.assertGreaterEqual(orig.compare_changes(new), 0.9)
+
+        def test_compare_changes_added_tag_does_not_penalize(self):
+            # A single added auxiliary tag on an otherwise identical file must
+            # not be scored per-tag as a mismatch. It is capped at the
+            # added-tags ceiling (just below a perfect match), not dragged down
+            # proportionally.
+            orig = Metadata()
+            orig["title"] = "title1"
+            orig["artist"] = "artist1"
+            new = Metadata()
+            new.copy(orig)
+            new["albumartists"] = "artist1"
+            self.assertEqual(orig.compare_changes(new), Metadata._ADDED_TAGS_CEILING)
+
+        def test_compare_changes_no_change_is_perfect(self):
+            # With no changes at all the score is a perfect 1.0 (solid green),
+            # distinct from the added-tags ceiling below.
+            orig = Metadata()
+            orig["title"] = "title1"
+            orig["artist"] = "artist1"
+            new = Metadata()
+            new.copy(orig)
+            self.assertEqual(orig.compare_changes(new), 1.0)
+
+        def test_compare_changes_added_tags_capped_below_perfect(self):
+            # PICARD-3537 review follow-up: a change-set that consists solely of
+            # added tags must not read as a fully solid-green (1.0) match, so it
+            # is capped just below 1.0 -- but still clearly above a mismatch.
+            orig = Metadata()
+            orig["title"] = "title1"
+            orig["artist"] = "artist1"
+            new = Metadata()
+            new.copy(orig)
+            new["albumartists"] = "artist1"
+            score = orig.compare_changes(new)
+            self.assertLess(score, 1.0)
+            self.assertEqual(score, Metadata._ADDED_TAGS_CEILING)
+
+        def test_compare_changes_added_tags_ceiling_not_per_tag(self):
+            # The ceiling is a single cap, NOT a per-tag penalty: adding many
+            # tags must not score lower than adding one (that per-tag scaling is
+            # exactly what regressed PICARD-3527).
+            orig = Metadata()
+            orig["title"] = "title1"
+            orig["artist"] = "artist1"
+            one = Metadata()
+            one.copy(orig)
+            one["albumartists"] = "artist1"
+            many = Metadata()
+            many.copy(orig)
+            for i in range(20):
+                many["aux%d" % i] = "value"
+            self.assertEqual(orig.compare_changes(one), orig.compare_changes(many))
+
+        def test_compare_changes_conflicting_tag_still_penalizes(self):
+            # A tag present on both sides with *different* values is a genuine
+            # conflict and must still lower the score, even outside the
+            # weighted set.
+            orig = Metadata()
+            orig["title"] = "title1"
+            orig["albumartist"] = "Wrong Artist"
+            new = Metadata()
+            new["title"] = "title1"
+            new["albumartist"] = "Right Artist"
+            self.assertLess(orig.compare_changes(new), 1.0)
+
+        def test_compare_changes_removed_auxiliary_tag_penalizes(self):
+            # Dropping an existing auxiliary file tag (present on the file,
+            # absent on what will be written) is a real change and must lower
+            # the score -- unlike a plain addition, which is enrichment.
+            orig = Metadata()
+            orig["title"] = "title1"
+            orig["comment"] = "my note"
+            new = Metadata()
+            new["title"] = "title1"
+            self.assertLess(orig.compare_changes(new), 1.0)
+
+        def test_compare_changes_removed_weighted_tag_penalizes(self):
+            # Dropping an existing *weighted* file tag must also register. This
+            # guards the clear-existing-tags path (``penalize_removed``): the
+            # match indicator still reflects that existing data is being lost.
+            orig = Metadata()
+            orig["title"] = "title1"
+            orig["album"] = "AlbumA"
+            new = Metadata()
+            new["title"] = "title1"
+            self.assertLess(orig.compare_changes(new), 1.0)
+
+        def test_compare_changes_weighted_tag_not_double_counted(self):
+            # A changed *weighted* tag must be scored exactly once, at its own
+            # weight. It must NOT also be scored a second time by the auxiliary
+            # (non-weighted) loop at ``_CHANGE_DEFAULT_WEIGHT``. Regression
+            # guard: building the "already weighted" name set from
+            # ``self.__weights`` must use the tag names, not the (name, weight)
+            # pairs -- otherwise every weighted tag leaks into the auxiliary
+            # loop and gets counted twice, skewing the differ score.
+            m1 = Metadata()
+            m1["title"] = "title1"
+            m1["album"] = "AlbumA"
+            m2 = Metadata()
+            m2["title"] = "title1"
+            m2["album"] = "AlbumB"
+
+            # 'album' differs; 'title' is identical. The only parts scored
+            # should be (title, 1.0) and (album, <album_score>) -- each once.
+            weights = dict(Metadata._Metadata__weights)
+            album_score = similarity2("AlbumA", "AlbumB")
+            scored_once = linear_combination_of_weights([(1.0, weights["title"]), (album_score, weights["album"])])
+            scored_twice = linear_combination_of_weights(
+                [
+                    (1.0, weights["title"]),
+                    (album_score, weights["album"]),
+                    (album_score, Metadata._CHANGE_DEFAULT_WEIGHT),
+                ]
+            )
+            self.assertNotEqual(scored_once, scored_twice)
+            self.assertAlmostEqual(m1.compare_changes(m2), scored_once)
 
         def test_strip_whitespace(self):
             m1 = Metadata()
@@ -577,169 +872,6 @@ class CommonTests:
             self.assertIn('c', m.getraw('tag_set'))
             self.assertIn('e', m.getraw('tag_dict'))
             self.assertIn('gh', m.getraw('tag_str'))
-
-        def test_compare_to_release(self):
-            release = load_test_json('release.json')
-            metadata = Metadata()
-            release_to_metadata(release, metadata)
-            match_ = metadata.compare_to_release(release, CLUSTER_COMPARISON_WEIGHTS)
-            self.assertEqual(1.0, match_.similarity)
-            self.assertEqual(release, match_.release)
-
-        def test_compare_to_release_with_score(self):
-            release = load_test_json('release.json')
-            metadata = Metadata()
-            release_to_metadata(release, metadata)
-            for score, sim in ((42, 0.42), ('42', 0.42), ('foo', 1.0), (None, 1.0)):
-                release['score'] = score
-                match_ = metadata.compare_to_release(release, CLUSTER_COMPARISON_WEIGHTS)
-                self.assertEqual(sim, match_.similarity)
-
-        def test_compare_to_release_parts_totaltracks(self):
-            release = load_test_json('release_multidisc.json')
-            metadata = Metadata()
-            weights = {"totaltracks": 30}
-            release_to_metadata(release, metadata)
-            for totaltracks, sim in ((4, 1.0), (3, 1.0), (2, 0.3), (5, 0.0)):
-                metadata['totaltracks'] = totaltracks
-                parts = metadata.compare_to_release_parts(release, weights)
-                self.assertIn((sim, 30), parts)
-
-        def test_compare_to_release_parts_totalalbumtracks(self):
-            release = load_test_json('release_multidisc.json')
-            metadata = Metadata()
-            weights = {"totalalbumtracks": 30}
-            release_to_metadata(release, metadata)
-            for totaltracks, sim in ((7, 1.0), (6, 0.3), (8, 0.0)):
-                metadata['~totalalbumtracks'] = totaltracks
-                parts = metadata.compare_to_release_parts(release, weights)
-                self.assertIn((sim, 30), parts)
-
-        def test_compare_to_release_parts_totalalbumtracks_totaltracks_fallback(self):
-            release = load_test_json('release_multidisc.json')
-            metadata = Metadata()
-            weights = {"totalalbumtracks": 30}
-            release_to_metadata(release, metadata)
-            for totaltracks, sim in ((7, 1.0), (6, 0.3), (8, 0.0)):
-                metadata['totaltracks'] = totaltracks
-                parts = metadata.compare_to_release_parts(release, weights)
-                self.assertIn((sim, 30), parts)
-
-        def test_trackcount_score(self):
-            self.assertEqual(1.0, trackcount_score(5, 5))
-            self.assertEqual(0.0, trackcount_score(6, 5))
-            self.assertEqual(0.3, trackcount_score(4, 5))
-
-        def test_weights_from_release_type_scores(self):
-            release = load_test_json('release.json')
-            parts = []
-            weights_from_release_type_scores(parts, release, {'Album': 0.75}, 666)
-            self.assertEqual(parts[0], (0.75, 666))
-            weights_from_release_type_scores(parts, release, {}, 666)
-            self.assertEqual(parts[1], (0.5, 666))
-
-        def test_weights_from_release_type_scores_no_type(self):
-            release = load_test_json('release_no_type.json')
-            parts = []
-            weights_from_release_type_scores(parts, release, {'Other': 0.75}, 123)
-            self.assertEqual(parts[0], (0.75, 123))
-            weights_from_release_type_scores(parts, release, {}, 123)
-            self.assertEqual(parts[1], (0.5, 123))
-
-        def test_preferred_countries(self):
-            release = load_test_json('release.json')
-            parts = []
-            weights_from_preferred_countries(parts, release, [], 666)
-            self.assertFalse(parts)
-            weights_from_preferred_countries(parts, release, ['FR'], 666)
-            self.assertEqual(parts[0], (0.0, 666))
-            weights_from_preferred_countries(parts, release, ['GB'], 666)
-            self.assertEqual(parts[1], (1.0, 666))
-
-        def test_preferred_formats(self):
-            release = load_test_json('release.json')
-            parts = []
-            weights_from_preferred_formats(parts, release, [], 777)
-            self.assertFalse(parts)
-            weights_from_preferred_formats(parts, release, ['Digital Media'], 777)
-            self.assertEqual(parts[0], (0.0, 777))
-            weights_from_preferred_formats(parts, release, ['12" Vinyl'], 777)
-            self.assertEqual(parts[1], (1.0, 777))
-
-        def test_compare_to_track(self):
-            track_json = load_test_json('track.json')
-            track = Track(track_json['id'])
-            track_to_metadata(track_json, track)
-            match_ = track.metadata.compare_to_track(track_json, FILE_COMPARISON_WEIGHTS)
-            self.assertEqual(1.0, match_.similarity)
-            self.assertEqual(track_json, match_.track)
-
-        def test_compare_to_track_with_score(self):
-            track_json = load_test_json('track.json')
-            track = Track(track_json['id'])
-            track_to_metadata(track_json, track)
-            for score, sim in ((42, 0.42), ('42', 0.42), ('foo', 1.0), (None, 1.0)):
-                track_json['score'] = score
-                match_ = track.metadata.compare_to_track(track_json, FILE_COMPARISON_WEIGHTS)
-                self.assertEqual(sim, match_.similarity)
-
-        def test_compare_to_track_is_video(self):
-            recording = load_test_json('recording_video_null.json')
-            m = Metadata()
-            match_ = m.compare_to_track(recording, {'isvideo': 1})
-            self.assertEqual(1.0, match_.similarity)
-            m['~video'] = '1'
-            match_ = m.compare_to_track(recording, {'isvideo': 1})
-            self.assertEqual(0.0, match_.similarity)
-            recording['video'] = True
-            match_ = m.compare_to_track(recording, {'isvideo': 1})
-            self.assertEqual(1.0, match_.similarity)
-
-        def test_compare_to_track_full(self):
-            recording = load_test_json('recording_video_null.json')
-            m = Metadata(
-                {
-                    'artist': 'Tim Green',
-                    'release': 'Eastbound Silhouette',
-                    'date': '2022',
-                    'title': 'Lune',
-                    'totaltracks': '6',
-                    'albumartist': 'Tim Green',
-                    'tracknumber': '4',
-                }
-            )
-            match_ = m.compare_to_track(recording, FILE_COMPARISON_WEIGHTS)
-            self.assertGreaterEqual(match_.similarity, 0.8)
-            self.assertEqual(recording, match_.track)
-            self.assertEqual(recording['releases'][0], match_.release)
-
-        def test_compare_to_track_without_releases(self):
-            self.set_config_values(
-                {
-                    'release_type_scores': [
-                        ('Compilation', 0.6),
-                        ('Other', 0.6),
-                    ]
-                }
-            )
-            track_json = acoustid_parse_recording(load_test_json('acoustid.json'))
-            track = Track(track_json['id'])
-            track.metadata.update(
-                {
-                    'album': 'x',
-                    'artist': 'Ed Sheeran',
-                    'title': 'Nina',
-                }
-            )
-            track.metadata.length = 225000
-            m1 = track.metadata.compare_to_track(track_json, FILE_COMPARISON_WEIGHTS)
-            del track_json['releases']
-            m2 = track.metadata.compare_to_track(track_json, FILE_COMPARISON_WEIGHTS)
-            self.assertGreater(
-                m1.similarity,
-                m2.similarity,
-                'Matching score for release with recordings must be higher then for release without',
-            )
 
 
 class MetadataTest(CommonTests.CommonMetadataTestCase):

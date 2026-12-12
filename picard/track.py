@@ -1,5 +1,3 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
 # Copyright (C) 2004 Robert Kaye
@@ -11,7 +9,7 @@
 # Copyright (C) 2011 Wieland Hoffmann
 # Copyright (C) 2011-2013 Michael Wiencek
 # Copyright (C) 2014, 2017 Sophist-UK
-# Copyright (C) 2014-2015, 2018-2024 Laurent Monin
+# Copyright (C) 2014-2015, 2018-2026 Laurent Monin
 # Copyright (C) 2016 Mark Trolley
 # Copyright (C) 2016 Rahul Raturi
 # Copyright (C) 2016 Suhas
@@ -26,6 +24,8 @@
 # Copyright (C) 2024 Arnab Chakraborty
 # Copyright (C) 2024 Giorgio Fontanive
 # Copyright (C) 2024 Rakim Middya
+# Copyright (C) 2026 Bryan Roessler
+# Copyright (C) 2026 pranavsource1
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -38,8 +38,7 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
 from collections import (
@@ -53,9 +52,10 @@ import traceback
 from typing import TYPE_CHECKING
 import weakref
 
-from PyQt6 import QtCore
-
-from picard import log
+from picard import (
+    log,
+    tagger_instance,
+)
 from picard.config import get_config
 from picard.const import (
     DATA_TRACK_TITLE,
@@ -82,12 +82,14 @@ from picard.script import (
     ScriptParser,
     iter_active_tagging_scripts,
 )
+from picard.services import services
 from picard.util import (
     pattern_as_regex,
     titlecase,
 )
 from picard.util.imagelist import ImageList
 from picard.util.textencoding import asciipunct
+from picard.view_sync import view_sync
 
 
 if TYPE_CHECKING:
@@ -209,7 +211,9 @@ class Track(FileListItem):
         # Apply changes to the track's metadata done manually after the scripts ran
         meta_diff = self.metadata.diff(self.scripted_metadata)
         metadata.update(meta_diff)
-        # Images are not affected by scripting, always use the tracks current images
+        # Images are not affected by scripting, always use the tracks current images.
+        # Per-file "never replace" filters are applied later, at tag-save time
+        # (see ImageList.to_be_saved_to_tags), so external file saving is unaffected.
         metadata.images = self.metadata.images
         file.copy_metadata(metadata)
         file.update(signal=False)
@@ -224,28 +228,25 @@ class Track(FileListItem):
         if self.album:
             self.album.remove_file(self, file, new_album=new_album)
         self.remove_metadata_images_from_children([file])
-        if not self.files and self._orig_images:
+        if not self.files and self.album:
+            self.orig_metadata.images = self.album.orig_metadata.images.copy()
+            self.metadata.images = self.album.metadata.images.copy()
+        elif not self.files and self._orig_images:
             self.orig_metadata.images = self._orig_images
             self.metadata.images = self._orig_images.copy()
         run_file_post_removal_from_track_processors(self, file)
         self.update()
         if self.ui_item and self.ui_item.isSelected():
-            self.tagger.window.refresh_metadatabox()
+            view_sync().refresh_metadata_box()
 
     @staticmethod
-    def run_scripts(metadata, strip_whitespace=False):
+    def run_scripts(metadata):
         for script in iter_active_tagging_scripts():
             parser = ScriptParser()
             try:
                 parser.eval(script.content, metadata)
             except ScriptError:
                 log.exception("Failed to run tagger script %s on track", script.name)
-            if strip_whitespace:
-                metadata.strip_whitespace()
-
-    def update(self):
-        if self.ui_item:
-            self.ui_item.update()
 
     def is_linked(self):
         return self.num_linked_files > 0
@@ -421,7 +422,7 @@ class Track(FileListItem):
 
 class NonAlbumTrack(Track):
     def __init__(self, nat_id):
-        tagger = QtCore.QCoreApplication.instance()
+        tagger = tagger_instance()
         super().__init__(nat_id, tagger.nats)
         self.callback = None
         self.loaded = False
@@ -446,7 +447,7 @@ class NonAlbumTrack(Track):
         self.loaded = False
         if self.album:
             self.metadata.copy(self.album.metadata, copy_images=False)
-            self.album.update(update_tracks=True)
+            self._refresh_item_and_album()
         config = get_config()
         require_authentication = False
         inc = {
@@ -468,7 +469,7 @@ class NonAlbumTrack(Track):
         if config.setting['enable_ratings']:
             require_authentication = True
             inc |= {'user-ratings'}
-        self.tagger.mb_api.get_track_by_id(
+        services().mb_api.get_track_by_id(
             self.id,
             self._recording_request_finished,
             inc=inc,
@@ -495,8 +496,7 @@ class NonAlbumTrack(Track):
     def _set_error(self, error):
         self.error_append(error)
         self.status = _("[could not load recording %s]") % self.id
-        if self.album:
-            self.album.update(update_tracks=True)
+        self._refresh_item_and_album()
 
     def _parse_recording(self, recording):
         m = self.metadata
@@ -504,14 +504,26 @@ class NonAlbumTrack(Track):
         self._customize_metadata()
         run_track_metadata_processors(self, m, recording)
         self.orig_metadata.copy(m)
-        self.run_scripts(m, strip_whitespace=True)
+        self.run_scripts(m)
         self.loaded = True
         self.status = None
         if self.callback:
             self.callback()
             self.callback = None
+        self._refresh_item_and_album()
+
+    def _refresh_item_and_album(self):
+        """Refresh this track's item and the album row after a metadata change.
+
+        Deliberately uses update_tracks=False so the whole NAT album's track
+        list is not re-rendered on every recording. Loading many standalone
+        recordings calls this once per recording; a full update_tracks refresh
+        each time was O(N^2) and froze the UI (PICARD-2530). New track items are
+        still inserted via load_nat()'s nats.update(update_tracks=True).
+        """
         if self.album:
-            self.album.update(update_tracks=True)
+            self.update()
+            self.album.update(update_tracks=False)
 
     def _customize_metadata(self):
         super()._customize_metadata()

@@ -6,8 +6,8 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>423</width>
-    <height>655</height>
+    <width>435</width>
+    <height>800</height>
    </rect>
   </property>
   <layout class="QVBoxLayout" name="verticalLayout">
@@ -23,9 +23,101 @@
       <string>Metadata</string>
      </property>
      <property name="alignment">
-      <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignTop</set>
+      <set>Qt::AlignmentFlag::AlignLeading|Qt::AlignmentFlag::AlignLeft|Qt::AlignmentFlag::AlignTop</set>
      </property>
      <layout class="QVBoxLayout" name="verticalLayout_3">
+      <item>
+       <layout class="QHBoxLayout" name="horizontalLayout_2">
+        <item>
+         <widget class="QLabel" name="standardize_artist_names_label">
+          <property name="sizePolicy">
+           <sizepolicy hsizetype="MinimumExpanding" vsizetype="Preferred">
+            <horstretch>0</horstretch>
+            <verstretch>0</verstretch>
+           </sizepolicy>
+          </property>
+          <property name="text">
+           <string>Standardize artist names:</string>
+          </property>
+          <property name="buddy">
+           <cstring>standardize_artist_names</cstring>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QComboBox" name="standardize_artist_names">
+          <property name="currentIndex">
+           <number>-1</number>
+          </property>
+         </widget>
+        </item>
+       </layout>
+      </item>
+      <item>
+       <widget class="QCheckBox" name="always_standardize_multivalue_artist">
+        <property name="text">
+         <string>Always standardize multi-valued artist tags</string>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QCheckBox" name="standardize_instruments">
+        <property name="text">
+         <string>Use standardized instrument credits</string>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QCheckBox" name="standardize_vocals">
+        <property name="text">
+         <string>Use standardized vocal credits</string>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QCheckBox" name="prefer_latin_sortnames">
+        <property name="text">
+         <string>Prefer sort names in Latin script</string>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QCheckBox" name="convert_punctuation">
+        <property name="text">
+         <string>Convert Unicode punctuation characters to ASCII</string>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QCheckBox" name="release_ars">
+        <property name="text">
+         <string>Use release relationships</string>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QCheckBox" name="track_ars">
+        <property name="text">
+         <string>Use track relationships</string>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QCheckBox" name="guess_tracknumber_and_title">
+        <property name="text">
+         <string>Guess track number and title from filename if empty</string>
+        </property>
+       </widget>
+      </item>
+     </layout>
+    </widget>
+   </item>
+   <item>
+    <widget class="QGroupBox" name="translations_groupbox">
+     <property name="title">
+      <string>Translations</string>
+     </property>
+     <layout class="QVBoxLayout" name="verticalLayout_2">
       <item>
        <widget class="QLabel" name="translation_prompt_label">
         <property name="text">
@@ -62,48 +154,48 @@
        </layout>
       </item>
       <item>
-       <layout class="QVBoxLayout" name="translation_language_containers">
+       <layout class="QVBoxLayout" name="locales_container">
         <property name="spacing">
-         <number>3</number>
+         <number>4</number>
         </property>
         <item>
-         <layout class="QVBoxLayout" name="locales_container">
-          <property name="spacing">
-           <number>4</number>
+         <widget class="QLabel" name="locales_prompt_label">
+          <property name="text">
+           <string>Preferred locales:</string>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <layout class="QHBoxLayout" name="horizontalLayout">
+          <property name="topMargin">
+           <number>0</number>
+          </property>
+          <property name="bottomMargin">
+           <number>0</number>
           </property>
           <item>
-           <widget class="QLabel" name="locales_prompt_label">
-            <property name="text">
-             <string>Preferred locales:</string>
+           <widget class="QLineEdit" name="selected_locales">
+            <property name="readOnly">
+             <bool>true</bool>
             </property>
            </widget>
           </item>
           <item>
-           <layout class="QHBoxLayout" name="horizontalLayout">
-            <property name="topMargin">
-             <number>0</number>
+           <widget class="QPushButton" name="select_locales">
+            <property name="text">
+             <string>Select…</string>
             </property>
-            <property name="bottomMargin">
-             <number>0</number>
-            </property>
-            <item>
-             <widget class="QLineEdit" name="selected_locales">
-              <property name="readOnly">
-               <bool>true</bool>
-              </property>
-             </widget>
-            </item>
-            <item>
-             <widget class="QPushButton" name="select_locales">
-              <property name="text">
-               <string>Select…</string>
-              </property>
-             </widget>
-            </item>
-           </layout>
+           </widget>
           </item>
          </layout>
         </item>
+       </layout>
+      </item>
+      <item>
+       <layout class="QVBoxLayout" name="translation_language_containers">
+        <property name="spacing">
+         <number>3</number>
+        </property>
         <item>
          <layout class="QVBoxLayout" name="scripts_container">
           <property name="spacing">
@@ -145,51 +237,9 @@
        </layout>
       </item>
       <item>
-       <widget class="QCheckBox" name="standardize_artists">
+       <widget class="QCheckBox" name="translate_from_sortname">
         <property name="text">
-         <string>Use standardized artist names</string>
-        </property>
-       </widget>
-      </item>
-      <item>
-       <widget class="QCheckBox" name="standardize_instruments">
-        <property name="text">
-         <string>Use standardized instrument credits</string>
-        </property>
-       </widget>
-      </item>
-      <item>
-       <widget class="QCheckBox" name="standardize_vocals">
-        <property name="text">
-         <string>Use standardized vocal credits</string>
-        </property>
-       </widget>
-      </item>
-      <item>
-       <widget class="QCheckBox" name="convert_punctuation">
-        <property name="text">
-         <string>Convert Unicode punctuation characters to ASCII</string>
-        </property>
-       </widget>
-      </item>
-      <item>
-       <widget class="QCheckBox" name="release_ars">
-        <property name="text">
-         <string>Use release relationships</string>
-        </property>
-       </widget>
-      </item>
-      <item>
-       <widget class="QCheckBox" name="track_ars">
-        <property name="text">
-         <string>Use track relationships</string>
-        </property>
-       </widget>
-      </item>
-      <item>
-       <widget class="QCheckBox" name="guess_tracknumber_and_title">
-        <property name="text">
-         <string>Guess track number and title from filename if empty</string>
+         <string>Use artist sort name for translation</string>
         </property>
        </widget>
       </item>
@@ -263,7 +313,7 @@
    <item>
     <spacer name="verticalSpacer">
      <property name="orientation">
-      <enum>Qt::Vertical</enum>
+      <enum>Qt::Orientation::Vertical</enum>
      </property>
      <property name="sizeHint" stdset="0">
       <size>
@@ -276,6 +326,15 @@
   </layout>
  </widget>
  <tabstops>
+  <tabstop>standardize_artist_names</tabstop>
+  <tabstop>always_standardize_multivalue_artist</tabstop>
+  <tabstop>standardize_instruments</tabstop>
+  <tabstop>standardize_vocals</tabstop>
+  <tabstop>prefer_latin_sortnames</tabstop>
+  <tabstop>convert_punctuation</tabstop>
+  <tabstop>release_ars</tabstop>
+  <tabstop>track_ars</tabstop>
+  <tabstop>guess_tracknumber_and_title</tabstop>
   <tabstop>translate_artist_names</tabstop>
   <tabstop>translate_album_titles</tabstop>
   <tabstop>translate_track_titles</tabstop>
@@ -284,13 +343,7 @@
   <tabstop>translate_artist_names_script_exception</tabstop>
   <tabstop>selected_scripts</tabstop>
   <tabstop>select_scripts</tabstop>
-  <tabstop>standardize_artists</tabstop>
-  <tabstop>standardize_instruments</tabstop>
-  <tabstop>standardize_vocals</tabstop>
-  <tabstop>convert_punctuation</tabstop>
-  <tabstop>release_ars</tabstop>
-  <tabstop>track_ars</tabstop>
-  <tabstop>guess_tracknumber_and_title</tabstop>
+  <tabstop>translate_from_sortname</tabstop>
   <tabstop>va_name</tabstop>
   <tabstop>va_name_default</tabstop>
   <tabstop>nat_name</tabstop>

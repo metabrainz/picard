@@ -1,8 +1,7 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
 # Copyright (C) 2024-2025 Philipp Wolfer
+# Copyright (C) 2025-2026 Laurent Monin
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -15,8 +14,8 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
+
 
 from collections import defaultdict
 import os
@@ -31,6 +30,7 @@ from picard import (
     log,
 )
 from picard.config import get_config
+from picard.debug_opts import DebugOpt
 from picard.extension_points import (
     set_plugin_uuid,
     unset_plugin_uuid,
@@ -38,10 +38,12 @@ from picard.extension_points import (
 from picard.git.utils import is_local_path
 from picard.plugin3.constants import REGISTRY_TRUST_LEVELS
 from picard.plugin3.installable import UrlInstallablePlugin
+from picard.plugin3.manager.errors import PluginInterfaceIncompatibleError
 from picard.plugin3.plugin import (
     Plugin,
     PluginState,
 )
+from picard.plugin3.plugin_metadata import is_local_plugin
 
 
 if TYPE_CHECKING:
@@ -56,6 +58,12 @@ class PluginLifecycleManager:
 
     def uninstall_plugin(self, plugin: Plugin, purge=False):
         """Uninstall a plugin."""
+        # Local non-git plugins: just unregister, don't delete files
+        if plugin.uuid:
+            metadata = self.manager._get_plugin_metadata(plugin.uuid)
+            if is_local_plugin(metadata):
+                return self._unregister_local_plugin(plugin, purge)
+
         try:
             self.manager.disable_plugin(plugin)
         except Exception:
@@ -100,9 +108,31 @@ class PluginLifecycleManager:
 
         self.manager.plugin_uninstalled.emit(plugin)
 
+    def _unregister_local_plugin(self, plugin: Plugin, purge=False):
+        """Unregister a local non-git plugin without deleting files."""
+        try:
+            self.manager.disable_plugin(plugin)
+        except Exception:
+            log.warning("Failed to disable local plugin %s during uninstall", plugin.plugin_id, exc_info=True)
+        config = get_config()
+        if plugin.uuid:
+            metadata_dict = config.setting['plugins3_metadata']
+            metadata_dict.pop(plugin.uuid, None)
+            config.setting['plugins3_metadata'] = metadata_dict
+            unset_plugin_uuid(plugin.uuid)
+        if purge and plugin.uuid:
+            self.manager._clean_plugin_config(plugin.uuid)
+        if plugin in self.manager.plugins:
+            self.manager.plugins.remove(plugin)
+        self.manager.plugin_uninstalled.emit(plugin)
+
     def enable_plugin(self, plugin: Plugin):
         """Enable a plugin and save to config."""
+        # Reads the manifest if not done yet (e.g. right after a git install)
         uuid, metadata = self.manager._get_plugin_uuid_and_metadata(plugin)
+        if not self.manager.is_plugin_compatible(plugin):
+            raise PluginInterfaceIncompatibleError(plugin.plugin_id, plugin.interfaces, self.manager.interface)
+
         assert plugin.state is not None
         log.debug('Enabling plugin %s (UUID %s, current state: %s)', plugin.plugin_id, uuid, plugin.state.value)
 
@@ -177,7 +207,8 @@ class PluginLifecycleManager:
             assert plugin.manifest is not None
             compatible_versions = _compatible_api_versions(plugin.manifest.api_versions)
             if compatible_versions:
-                log.debug(
+                log.debug_if(
+                    DebugOpt.PLUGIN_DEVELOPMENT,
                     'Plugin "%s" is compatible (requires API %s, Picard supports %s)',
                     plugin.plugin_id,
                     plugin.manifest.api_versions,
@@ -244,43 +275,56 @@ class PluginLifecycleManager:
         # Check for blacklisted plugins on startup
         blacklisted_plugins = self._check_blacklisted_plugins()
 
+        # All loaded plugins have UUIDs (validated during load)
+        enabled_plugins = [plugin for plugin in self.manager._plugins if plugin.uuid in self.manager._enabled_plugins]
+        # Plugins not supporting the running interface stay enabled (the flag is shared by
+        # all interfaces) and listed, but are not loaded
+        plugins_to_load = []
+        for plugin in enabled_plugins:
+            if self.manager.is_plugin_compatible(plugin):
+                plugins_to_load.append(plugin)
+            else:
+                log.info(
+                    'Plugin %s not loaded: it supports %s, not the current interface (%s)',
+                    plugin.plugin_id,
+                    ', '.join(plugin.interfaces) or 'no interface',
+                    self.manager.interface,
+                )
+
         enabled_count = 0
-        for plugin in self.manager._plugins:
-            # All loaded plugins have UUIDs (validated during load)
-            if plugin.uuid in self.manager._enabled_plugins:
-                try:
-                    plugin_name = plugin.manifest.name() if plugin.manifest else plugin.plugin_id
-                    registry_plugin = self.manager._registry.find_plugin(uuid=plugin.uuid)
-                    trust_level = self._get_trust_level_from_registry(registry_plugin)
-                    source_info = self._get_source_info_from_registry(plugin, registry_plugin)
+        for plugin in plugins_to_load:
+            try:
+                plugin_name = plugin.manifest.name() if plugin.manifest else plugin.plugin_id
+                registry_plugin = self.manager._registry.find_plugin(uuid=plugin.uuid)
+                trust_level = self._get_trust_level_from_registry(registry_plugin)
+                source_info = self._get_source_info_from_registry(plugin, registry_plugin)
 
-                    # Enhanced logging with trust level and source
-                    log.info('Loading plugin: %s [%s] %s', plugin_name, trust_level.upper(), source_info)
+                # Enhanced logging with trust level and source
+                log.info('Loading plugin: %s [%s] %s', plugin_name, trust_level.upper(), source_info)
 
-                    # Warn about unregistered plugins
-                    if trust_level not in REGISTRY_TRUST_LEVELS:
-                        log.warning(
-                            'Plugin "%s" (UUID: %s) is not in the official registry. '
-                            'Only install plugins from trusted sources.',
-                            plugin_name,
-                            plugin.uuid,
-                        )
+                # Warn about unregistered plugins
+                if trust_level not in REGISTRY_TRUST_LEVELS:
+                    log.warning(
+                        'Plugin "%s" (UUID: %s) is not in the official registry. '
+                        'Only install plugins from trusted sources.',
+                        plugin_name,
+                        plugin.uuid,
+                    )
 
-                    plugin.load_module()
-                    plugin.enable(self.manager._tagger)
-                    enabled_count += 1
-                except Exception as ex:
-                    log.error('Failed initializing plugin %s from %s', plugin.plugin_id, plugin.local_path, exc_info=ex)
-                    self.manager._init_failed_plugins.append((plugin.plugin_id, str(ex)))
+                plugin.load_module()
+                plugin.enable(self.manager._tagger)
+                enabled_count += 1
+            except Exception as ex:
+                log.error('Failed initializing plugin %s from %s', plugin.plugin_id, plugin.local_path, exc_info=ex)
+                self.manager._init_failed_plugins.append((plugin.plugin_id, str(ex)))
 
         # Build trust level summary and log
         if enabled_count > 0:
             trust_summary = defaultdict(int)
-            for plugin in self.manager._plugins:
-                if plugin.uuid in self.manager._enabled_plugins:
-                    registry_plugin = self.manager._registry.find_plugin(uuid=plugin.uuid)
-                    trust_level = self._get_trust_level_from_registry(registry_plugin)
-                    trust_summary[trust_level] += 1
+            for plugin in plugins_to_load:
+                registry_plugin = self.manager._registry.find_plugin(uuid=plugin.uuid)
+                trust_level = self._get_trust_level_from_registry(registry_plugin)
+                trust_summary[trust_level] += 1
 
             summary_parts = []
             # First show known trust levels in order

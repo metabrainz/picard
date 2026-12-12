@@ -1,9 +1,8 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
-# Copyright (C) 2025 Philipp Wolfer
-# Copyright (C) 2025 Laurent Monin
+# Copyright (C) 2025-2026 Laurent Monin
+# Copyright (C) 2025-2026 Philipp Wolfer
+# Copyright (C) 2026 Bob Swift
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -16,50 +15,53 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
-import argparse
+
 from datetime import datetime
-from enum import IntEnum
-import logging
+from io import StringIO
+import os.path
 from pathlib import Path
 import shutil
 
 # Additional imports for CLI operations
-import sys
 import tempfile
 import traceback
 from types import SimpleNamespace
 
 from PyQt6 import QtCore
-from PyQt6.QtCore import QCoreApplication
 
-from picard import (
-    PICARD_APP_NAME,
-    PICARD_FANCY_VERSION_STR,
-    PICARD_ORG_NAME,
-    log,
+from picard.cli.base import (
+    BaseCLI,
+    ExitCode,
 )
 from picard.config import (
+    Option,
     get_config,
-    setup_config,
 )
-from picard.const import USER_PLUGIN_DIR
-from picard.debug_opts import DebugOpt
-from picard.git.factory import has_git_backend
+from picard.git.factory import git_backend
 from picard.git.utils import (
     check_local_repo_dirty,
     get_local_repository_path,
 )
-from picard.options import init_options
+from picard.plugin3.constants import (
+    CATEGORIES as VALID_CATEGORIES,
+    DEFAULT_SOURCE_LOCALE,
+    LICENSES,
+)
+from picard.plugin3.init_templates import (
+    get_git_author,
+    get_git_config_author,
+    parse_author_string,
+    slugify_name,
+    write_plugin_project,
+)
 from picard.plugin3.installable import UrlInstallablePlugin
 from picard.plugin3.manager import (
     PluginAlreadyInstalledError,
     PluginBlacklistedError,
     PluginCommitPinnedError,
     PluginDirtyError,
-    PluginManager,
     PluginManifestError,
     PluginManifestInvalidError,
     PluginManifestNotFoundError,
@@ -69,23 +71,55 @@ from picard.plugin3.manager import (
     PluginRefSwitchError,
 )
 from picard.plugin3.manifest import generate_manifest_template
-from picard.plugin3.output import PluginOutput
+from picard.plugin3.output import PluginCliOutput
 from picard.plugin3.plugin import (
     PluginAlreadyDisabledError,
     PluginAlreadyEnabledError,
     PluginSourceGit,
     short_commit_id,
 )
+from picard.plugin3.plugin_metadata import (
+    LOCAL_DEV_MARKER,
+    LOCAL_MARKER,
+    REF_TYPE_LOCAL_DEV,
+    is_local_plugin,
+)
+from picard.plugin3.project_config import PluginProjectConfig
 from picard.plugin3.ref_item import RefItem
 from picard.plugin3.registry import (
     RegistryFetchError,
     RegistryParseError,
 )
-from picard.util import (
-    cli,
-    versions,
+from picard.plugin3.validator import (
+    DEFAULT_INTERFACES,
+    INTERFACES,
+    MAX_NAME_LENGTH,
 )
-from picard.webservice import WebService
+from picard.util.filenaming import replace_extension
+
+
+def _select_named(values, choices):
+    """Return the choices named by option values, in the order of the choices, and the unknown names.
+
+    Each value may be a comma-separated list, as the option may also be given
+    several times.
+    """
+    names = [name.strip() for value in values or () for name in value.split(',') if name.strip()]
+    unknown = [name for name in dict.fromkeys(names) if name not in choices]
+    return [choice for choice in choices if choice in names], unknown
+
+
+def _select_numbered(text, choices):
+    """Return the choices selected by a string of comma-separated numbers (1 is the first choice).
+
+    What is not a number of a choice is ignored.
+    """
+    selected = set()
+    for part in text.split(','):
+        part = part.strip()
+        if part.isdigit() and 1 <= int(part) <= len(choices):
+            selected.add(choices[int(part) - 1])
+    return selected
 
 
 def get_display_locale(args):
@@ -120,49 +154,72 @@ def get_localized_registry_field(plugin, field, locale='en'):
         return getattr(plugin, field, '')
 
 
-class ExitCode(IntEnum):
-    """Exit codes for plugin CLI commands."""
+def newer(file1: Path, file2: Path) -> bool:
+    """Returns True, if file1 has been modified after file2"""
+    if not file2.exists():
+        return True
+    return os.path.getmtime(file1) > os.path.getmtime(file2)
 
-    SUCCESS = 0
-    ERROR = 1
-    NOT_FOUND = 2
-    CANCELLED = 130
+
+def compile_ui(ui_file: Path, py_file: Path) -> None:
+    # import locally in case PyQt6 stops shipping uic (happened in the past)
+    from PyQt6 import uic
+
+    tmp_out = StringIO()
+    uic.compileUi(str(ui_file), tmp_out)
+    output = tmp_out.getvalue()
+    with open(py_file, "w") as f:
+        f.write(output)
 
 
 DATETIME_FORMAT = '%Y-%m-%d %H:%M:%S'
 MAX_VERSIONS = 20
 
+Option('persist', 'cli_plugins_init', {})
 
-class PluginCLI:
+
+class PluginCLI(BaseCLI):
     """Command line interface for managing plugins."""
 
-    def __init__(self, manager, args, output=None, parser=None):
+    # PluginCLI always uses PluginCliOutput, which extends CliOutput with
+    # plugin/git-specific display methods (d_commit_old, d_commit_new, ...).
+    _out: PluginCliOutput
+
+    def __init__(self, manager, args, output=None):
+        super().__init__(args, output or PluginCliOutput())
         self._manager = manager
-        self._args = args
-        self._out = output or PluginOutput()
-        self._parser = parser
 
-    def _is_debug_mode(self):
-        """Check if debug mode is enabled."""
-        return getattr(self._args, 'debug', False)
+    def _ensure_registry(self):
+        """Ensure registry is loaded, fetching from remote if needed.
 
-    def _handle_exception(self, e, message=None):
-        """Handle exception with optional traceback in debug mode.
-
-        Args:
-            e: Exception to handle
-            message: Optional custom error message prefix
+        Returns:
+            bool: True if registry is available, False on failure
         """
-        if message:
-            self._out.error(f'{message}: {e}')
-        else:
-            self._out.error(f'Error: {e}')
+        if self._manager._registry.is_registry_loaded():
+            return True
 
-        if self._is_debug_mode():
-            self._out.nl()
-            self._out.error('Traceback:')
-            for line in traceback.format_exc().splitlines():
-                self._out.error(f'  {line}')
+        result = {'success': False, 'error': None, 'done': False}
+
+        def callback(success, error):
+            result['success'] = success
+            result['error'] = error
+            result['done'] = True
+
+        self._manager._registry.fetch_registry(callback=callback)
+
+        app = QtCore.QCoreApplication.instance()
+        if app is None:
+            raise RuntimeError('No QCoreApplication instance available')
+        while not result['done']:
+            app.processEvents()
+
+        if not result['success']:
+            if result['error']:
+                self._handle_exception(result['error'], 'Failed to fetch registry')
+            else:
+                self._out.error('Failed to load plugin registry')
+            return False
+        return True
 
     def _format_version_info(self, result):
         """Format version info with tags and commits for display.
@@ -245,95 +302,73 @@ class PluginCLI:
         reinstall = getattr(self._args, 'reinstall', False)
         if self._args.yes:
             if reinstall:
-                self._out.warning('Discarding changes (--reinstall --yes)')
+                self._out.warning(
+                    f'Discarding changes ({self._out.d_option("--reinstall")} {self._out.d_option("--yes")})'
+                )
                 result = action_callback(discard_changes=True)
                 return True, result
             else:
                 self._out.error('Cannot modify plugin with uncommitted changes in non-interactive mode')
                 return False, None
+        elif self._out.yesno('Discard changes and continue?'):
+            result = action_callback(discard_changes=True)
+            return True, result
         else:
-            if self._out.yesno('Discard changes and continue?'):
-                result = action_callback(discard_changes=True)
-                return True, result
-            else:
-                self._out.print('Operation cancelled')
-                return False, None
+            self._out.print('Operation cancelled')
+            return False, None
 
-    def run(self):
-        """Run the CLI command and return exit code."""
-        try:
-            # Handle --refresh-registry first if specified
-            if getattr(self._args, 'refresh_registry', None):
-                result = self._cmd_refresh_registry()
-                # If refresh failed, return error
-                if result != ExitCode.SUCCESS:
-                    return result
-                # Continue to execute other command if specified
+    def _dispatch(self):
+        """Dispatch to the appropriate plugin command."""
+        cmd = self._args.verb
 
-            # Validate that --ref is only used with --install or --validate
-            ref = getattr(self._args, 'ref', None)
-            if ref:
-                valid_with_ref = self._args.install or (hasattr(self._args, 'validate') and self._args.validate)
-                if not valid_with_ref:
-                    self._out.error('--ref can only be used with --install or --validate')
-                    return ExitCode.ERROR
-
-            if self._args.list:
-                return self._cmd_list()
-            elif self._args.info:
-                return self._cmd_info(self._args.info)
-            elif self._args.list_refs:
-                return self._cmd_list_refs(self._args.list_refs)
-            elif self._args.enable:
-                return self._cmd_enable(self._args.enable)
-            elif self._args.disable:
-                return self._cmd_disable(self._args.disable)
-            elif self._args.install:
-                return self._cmd_install(self._args.install)
-            elif self._args.remove:
-                print(self._args.remove)
-                return self._cmd_remove(self._args.remove)
-            elif self._args.update:
-                return self._cmd_update(self._args.update)
-            elif self._args.update_all:
+        if cmd == 'list':
+            return self._cmd_list()
+        elif cmd == 'info':
+            return self._cmd_info(self._args.plugin)
+        elif cmd == 'refs':
+            return self._cmd_list_refs(self._args.plugin)
+        elif cmd == 'enable':
+            return self._cmd_enable(self._args.plugin)
+        elif cmd == 'disable':
+            return self._cmd_disable(self._args.plugin)
+        elif cmd == 'install':
+            return self._cmd_install(self._args.source)
+        elif cmd in {'remove', 'uninstall'}:
+            return self._cmd_remove(self._args.plugin)
+        elif cmd == 'update':
+            if self._args.update_all or not self._args.plugin:
                 return self._cmd_update_all()
-            elif self._args.check_updates:
-                return self._cmd_check_updates()
-            elif getattr(self._args, 'browse', None):
-                return self._cmd_browse()
-            elif getattr(self._args, 'search', None):
-                return self._cmd_search(self._args.search)
-            elif getattr(self._args, 'check_blacklist', None) is not None or getattr(self._args, 'uuid', None):
-                url = getattr(self._args, 'check_blacklist', None) or None
-                uuid = getattr(self._args, 'uuid', None)
-                if not url and not uuid:
-                    self._out.error('--check-blacklist requires a URL or --uuid (or both)')
-                    return ExitCode.ERROR
-                return self._cmd_check_blacklist(url, uuid)
-            elif getattr(self._args, 'refresh_registry', None):
-                # Already handled at the start, just return success
-                return ExitCode.SUCCESS
-            elif getattr(self._args, 'switch_ref', None):
-                return self._cmd_switch_ref(self._args.switch_ref[0], self._args.switch_ref[1])
-            elif hasattr(self._args, 'clean_config') and self._args.clean_config is not None:
-                return self._cmd_clean_config(self._args.clean_config)
-            elif getattr(self._args, 'validate', None):
-                return self._cmd_validate(self._args.validate, ref)
-            elif hasattr(self._args, 'manifest') and self._args.manifest is not None:
-                return self._cmd_manifest(self._args.manifest)
             else:
-                if self._parser:
-                    self._parser.print_help()
-                    return ExitCode.SUCCESS
-                else:
-                    self._out.error('No action specified')
-                    return ExitCode.ERROR
-        except KeyboardInterrupt:
-            self._out.nl()
-            self._out.error('Operation cancelled by user')
-            return ExitCode.CANCELLED
-        except Exception as e:
-            self._handle_exception(e)
+                return self._cmd_update(self._args.plugin)
+        elif cmd == 'check-updates':
+            return self._cmd_check_updates()
+        elif cmd == 'browse':
+            return self._cmd_browse()
+        elif cmd == 'search':
+            return self._cmd_search(self._args.query)
+        elif cmd == 'check-blacklist':
+            url = self._args.url or None
+            uuid = self._args.uuid
+            if not url and not uuid:
+                self._out.error('check-blacklist requires a URL or --uuid (or both)')
+                return ExitCode.ERROR
+            return self._cmd_check_blacklist(url, uuid)
+        elif cmd == 'refresh-registry':
+            return self._cmd_refresh_registry()
+        elif cmd == 'switch-ref':
+            return self._cmd_switch_ref(self._args.plugin, self._args.ref)
+        elif cmd == 'clean-config':
+            return self._cmd_clean_config(self._args.plugin)
+        elif cmd == 'validate':
+            return self._cmd_validate(self._args.source, self._args.ref)
+        elif cmd == 'manifest':
+            return self._cmd_manifest(self._args.target)
+        elif cmd == 'init':
+            return self._cmd_init(self._args.name)
+        elif cmd == 'compile-ui':
+            return self._cmd_compile_ui(self._args.ui_file, self._args.force)
+        else:
+            self._out.error('No action specified')
             return ExitCode.ERROR
 
     def _get_registry_plugin_version(self, plugin_data):
@@ -389,6 +424,13 @@ class PluginCLI:
         """
         return self._manager.select_ref_for_plugin(plugin)
 
+    def _local_marker(self, metadata) -> str:
+        """Return display marker for local non-git plugins."""
+        if is_local_plugin(metadata):
+            label = LOCAL_DEV_MARKER if metadata.ref_type == REF_TYPE_LOCAL_DEV else LOCAL_MARKER
+            return f' [{label}]'
+        return ''
+
     def _cmd_list(self):
         """List all installed plugins with details."""
         if not self._manager.plugins:
@@ -415,13 +457,18 @@ class PluginCLI:
                 # Show manifest name (human-readable) with localization
                 display_name = plugin.manifest.name(locale_str) if plugin.manifest else plugin.plugin_id
 
+                # Check if local non-git plugin
+                metadata = self._manager._get_plugin_metadata(plugin.uuid) if plugin.uuid else None
+                is_local = is_local_plugin(metadata)
+
                 # Display with semantic methods
                 if is_enabled:
                     status = self._out.d_status_enabled()
                 else:
                     status = self._out.d_status_disabled()
 
-                self._out.print(f'  {self._out.d_name(display_name)} ({status})')
+                local_marker = self._local_marker(metadata)
+                self._out.print(f'  {self._out.d_name(display_name)} ({status}){local_marker}')
 
                 if getattr(plugin, 'manifest', None):
                     desc = plugin.manifest.description(locale_str)
@@ -438,9 +485,10 @@ class PluginCLI:
 
                     # State
                     self._out.info(f'  State: {plugin.state.value}')
+                    self._out.info(f'  Interfaces: {", ".join(plugin.manifest.interfaces)}')
 
                     # Version with git info
-                    metadata = self._manager._get_plugin_metadata(plugin.uuid) if plugin.uuid else {}
+                    metadata = self._manager._get_plugin_metadata(plugin.uuid) if plugin.uuid else None
                     if metadata:
                         git_ref = metadata.get_git_ref()
                         if git_ref.shortname and git_ref.target:
@@ -461,7 +509,10 @@ class PluginCLI:
 
                     # Source URL if available
                     if metadata and metadata.url:
-                        self._out.info(f'  Source: {self._out.d_url(metadata.url)}')
+                        if is_local:
+                            self._out.info('  Source: local')
+                        else:
+                            self._out.info(f'  Source: {self._out.d_url(metadata.url)}')
 
                     self._out.info(f'  Path: {self._out.d_path(plugin.local_path)}')
                 self._out.print()
@@ -496,9 +547,11 @@ class PluginCLI:
             return error
 
         is_enabled = plugin.uuid and plugin.uuid in self._manager._enabled_plugins
-        metadata = self._manager._get_plugin_metadata(plugin.uuid) if plugin.uuid else {}
+        metadata = self._manager._get_plugin_metadata(plugin.uuid) if plugin.uuid else None
+        is_local = is_local_plugin(metadata)
 
-        self._out.print(f'Plugin: {self._out.d_name(plugin.manifest.name())}')
+        local_marker = self._local_marker(metadata)
+        self._out.print(f'Plugin: {self._out.d_name(plugin.manifest.name())}{local_marker}')
 
         # Show short description on one line (required field)
         desc = plugin.manifest.description()
@@ -541,7 +594,10 @@ class PluginCLI:
 
         # Show source URL if available
         if metadata and metadata.url:
-            self._out.print(f'Source: {self._out.d_url(metadata.url)}')
+            if is_local:
+                self._out.print('Source: local')
+            else:
+                self._out.print(f'Source: {self._out.d_url(metadata.url)}')
 
         # Optional fields - only show if present
         if plugin.manifest.authors:
@@ -552,6 +608,8 @@ class PluginCLI:
 
         api_versions = plugin.manifest._data.get('api', [])
         self._out.print(f'API Versions: {", ".join(api_versions)}')
+
+        self._out.print(f'Interfaces: {", ".join(plugin.manifest.interfaces)}')
 
         if plugin.manifest.license:
             self._out.print(f'License: {plugin.manifest.license}')
@@ -567,6 +625,9 @@ class PluginCLI:
         homepage = plugin.manifest._data.get('homepage')
         if homepage:
             self._out.print(f'Homepage: {self._out.d_url(homepage)}')
+
+        if plugin.manifest.report_bugs_to:
+            self._out.print(f'Report Bugs To: {self._out.d_url(plugin.manifest.report_bugs_to)}')
 
         min_python = plugin.manifest._data.get('min_python_version')
         if min_python:
@@ -593,6 +654,14 @@ class PluginCLI:
         if not info:
             self._out.error(f'Plugin "{identifier}" not found (not installed and not in registry)')
             return ExitCode.NOT_FOUND
+
+        # Check if this is a local non-git plugin
+        plugin = info['plugin']
+        if plugin and plugin.uuid:
+            metadata = self._manager._get_plugin_metadata(plugin.uuid)
+            if is_local_plugin(metadata):
+                self._out.error(f'Plugin "{identifier}" is a local plugin and is not managed by git')
+                return ExitCode.ERROR
 
         url = info['url']
         current_ref = info['current_ref']
@@ -717,6 +786,7 @@ class PluginCLI:
         explicit_ref = getattr(self._args, 'ref', None)
         reinstall = getattr(self._args, 'reinstall', False)
         force_blacklisted = getattr(self._args, 'force_blacklisted', False)
+        no_git = getattr(self._args, 'no_git', False)
         yes = getattr(self._args, 'yes', False)
 
         if force_blacklisted:
@@ -736,7 +806,10 @@ class PluginCLI:
 
             try:
                 # Check if it's a plugin ID (no slashes, no protocol)
-                if '/' not in url_or_id and '://' not in url_or_id:
+                if '/' not in url_or_id and '://' not in url_or_id and url_or_id not in {'.', '..'}:
+                    if not self._ensure_registry():
+                        return ExitCode.ERROR
+
                     # If reinstalling, check if it's an installed plugin identifier
                     if reinstall:
                         installed_plugin = self._manager.find_plugin(url_or_id)
@@ -797,7 +870,7 @@ class PluginCLI:
                     if registry_plugin:
                         plugin_id = registry_plugin.id
                         self._out.warning(f'This URL is available in the registry as {self._out.d_id(plugin_id)}')
-                        install_cmd = f'picard plugins --install {plugin_id}'
+                        install_cmd = f'picard-cli plugins install {plugin_id}'
                         self._out.warning(
                             f'Consider using {self._out.d_command(install_cmd)} '
                             f'for automatic ref selection and trust verification'
@@ -822,8 +895,8 @@ class PluginCLI:
                                 f'Plugin {self._out.d_id(existing_plugin.plugin_id)} is already installed from this URL'
                             )
                             self._out.info(
-                                f'Use {self._out.d_command("--reinstall")} to reinstall: '
-                                f'{self._out.d_command(f"picard plugins --install {url_or_id} --reinstall")}'
+                                f'Use {self._out.d_option("--reinstall")} to reinstall: '
+                                f'{self._out.d_command(f"picard-cli plugins install {url_or_id} --reinstall")}'
                             )
                             continue
 
@@ -837,32 +910,62 @@ class PluginCLI:
                             return ExitCode.ERROR
 
                     # Check trust level and show appropriate warnings
-                    trust_level = self._manager._registry.get_trust_level(url)
-                    trust_community = getattr(self._args, 'trust_community', False)
-
-                    if trust_level == 'community' and not trust_community:
-                        self._out.warning(self._out.d_warning('WARNING: This is a community plugin'))
+                    # For local non-git directories, skip registry/trust checks
+                    local_non_git = Path(url).is_dir() and not (Path(url) / '.git').exists()
+                    local_no_git_override = no_git and Path(url).is_dir() and (Path(url) / '.git').exists()
+                    if local_non_git:
+                        self._out.warning('This plugin is not managed by git.')
                         self._out.warning(
-                            self._out.d_warning('  Community plugins are not reviewed by the Picard team')
+                            '  A git repository is required to distribute a plugin'
+                            ' and to have it added to the official registry.'
                         )
-                        self._out.warning(self._out.d_warning('  Only install plugins from sources you trust'))
+                        self._out.warning('  Without git, version management and automatic updates are not available.')
 
                         if not yes:
                             if not self._out.yesno('Do you want to continue?'):
                                 self._out.print('Installation cancelled')
                                 return ExitCode.CANCELLED
-
-                    elif trust_level == 'unregistered':
-                        self._out.warning(self._out.d_warning('WARNING: This plugin is not in the official registry'))
+                    elif local_no_git_override:
+                        self._out.warning('This plugin has a git repository.')
+                        self._out.warning('  Git features (updates, refs) will be disabled in local mode.')
                         self._out.warning(
-                            self._out.d_warning('  Installing unregistered plugins may pose security risks')
+                            f'  Use {self._out.d_option("--reinstall")} without'
+                            f' {self._out.d_option("--no-git")} to restore them.'
                         )
-                        self._out.warning(self._out.d_warning('  Only install plugins from sources you trust'))
 
                         if not yes:
                             if not self._out.yesno('Do you want to continue?'):
                                 self._out.print('Installation cancelled')
                                 return ExitCode.CANCELLED
+                    else:
+                        trust_level = self._manager._registry.get_trust_level(url)
+                        trust_community = getattr(self._args, 'trust_community', False)
+
+                        if trust_level == 'community' and not trust_community:
+                            self._out.warning(self._out.d_warning('WARNING: This is a community plugin'))
+                            self._out.warning(
+                                self._out.d_warning('  Community plugins are not reviewed by the Picard team')
+                            )
+                            self._out.warning(self._out.d_warning('  Only install plugins from sources you trust'))
+
+                            if not yes:
+                                if not self._out.yesno('Do you want to continue?'):
+                                    self._out.print('Installation cancelled')
+                                    return ExitCode.CANCELLED
+
+                        elif trust_level == 'unregistered':
+                            self._out.warning(
+                                self._out.d_warning('WARNING: This plugin is not in the official registry')
+                            )
+                            self._out.warning(
+                                self._out.d_warning('  Installing unregistered plugins may pose security risks')
+                            )
+                            self._out.warning(self._out.d_warning('  Only install plugins from sources you trust'))
+
+                            if not yes:
+                                if not self._out.yesno('Do you want to continue?'):
+                                    self._out.print('Installation cancelled')
+                                    return ExitCode.CANCELLED
 
                 if ref:
                     self._out.print(f'Installing plugin from {url} (ref: {ref})...')
@@ -874,7 +977,7 @@ class PluginCLI:
                     self._out.warning('Local repository has uncommitted changes')
 
                 plugin_id = self._manager.install_plugin(
-                    url, ref, reinstall, force_blacklisted, enable_after_install=True
+                    url, ref, reinstall, force_blacklisted, enable_after_install=True, no_git=no_git
                 )
                 self._out.success(f'Plugin {self._out.d_id(plugin_id)} installed successfully')
                 self._out.info('Restart Picard to load the plugin')
@@ -882,15 +985,15 @@ class PluginCLI:
                 if isinstance(e, PluginAlreadyInstalledError):
                     self._out.info(f'Plugin {self._out.d_id(e.plugin_name)} is already installed from this URL')
                     self._out.info(
-                        f'Use {self._out.d_command("--reinstall")} to reinstall: '
-                        f'{self._out.d_command(f"picard plugins --install {url_or_id} --reinstall")}'
+                        f'Use {self._out.d_option("--reinstall")} to reinstall: '
+                        f'{self._out.d_command(f"picard-cli plugins install {url_or_id} --reinstall")}'
                     )
                     continue
                 elif isinstance(e, PluginDirtyError):
                     success, result = self._handle_dirty_error(
                         e,
                         lambda **kw: self._manager.install_plugin(
-                            url, ref, reinstall, force_blacklisted, enable_after_install=True, **kw
+                            url, ref, reinstall, force_blacklisted, enable_after_install=True, no_git=no_git, **kw
                         ),
                     )
                     if not success:
@@ -901,7 +1004,7 @@ class PluginCLI:
                 elif isinstance(e, PluginBlacklistedError):
                     self._out.error(f'Plugin is blacklisted: {e.reason}')
                     self._out.info(
-                        f'Use {self._out.d_command("--force-blacklisted")} to install anyway (not recommended)'
+                        f'Use {self._out.d_option("--force-blacklisted")} to install anyway (not recommended)'
                     )
                     return ExitCode.ERROR
                 elif isinstance(e, PluginManifestNotFoundError):
@@ -1032,7 +1135,11 @@ class PluginCLI:
                 result = self._manager.update_plugin(plugin)
 
                 if result.old_commit == result.new_commit:
-                    if result.new_version:
+                    # Local non-git plugins: show "reloaded" instead of "up to date"
+                    metadata = self._manager._get_plugin_metadata(plugin.uuid) if plugin.uuid else None
+                    if is_local_plugin(metadata):
+                        self._out.success(f'{self._out.d_name(plugin.plugin_id)}: Plugin reloaded')
+                    elif result.new_version:
                         self._out.info(
                             f'{self._out.d_name(plugin.plugin_id)}: Already up to date ({result.new_version})'
                         )
@@ -1046,7 +1153,7 @@ class PluginCLI:
                 if isinstance(e, PluginCommitPinnedError):
                     self._out.warning(f'Plugin is pinned to commit {self._out.d_commit_old(e.commit)}')
                     self._out.info(
-                        f'To update to a different version, use: {self._out.d_command(f"picard plugins --switch-ref {plugin.plugin_id} <branch-or-tag>")}'
+                        f'To update to a different version, use: {self._out.d_command(f"picard-cli plugins switch-ref {plugin.plugin_id} <branch-or-tag>")}'
                     )
                     continue
                 elif isinstance(e, PluginDirtyError):
@@ -1094,11 +1201,19 @@ class PluginCLI:
                     self._out.info(f'{self._out.d_name(r.plugin_id)}: {r.error}')
                     unchanged += 1
                 elif r.result.old_commit == r.result.new_commit:
-                    if r.result.new_version:
+                    # Local non-git plugins: show "reloaded" instead of "up to date"
+                    plugin = self._manager.plugin_id_to_plugin(r.plugin_id)
+                    plugin_uuid = plugin.uuid if plugin else None
+                    metadata = self._manager._get_plugin_metadata(plugin_uuid) if plugin_uuid else None
+                    if is_local_plugin(metadata):
+                        self._out.success(f'{self._out.d_name(r.plugin_id)}: Plugin reloaded')
+                        updated += 1
+                    elif r.result.new_version:
                         self._out.info(f'{self._out.d_name(r.plugin_id)}: Already up to date ({r.result.new_version})')
+                        unchanged += 1
                     else:
                         self._out.info(f'{self._out.d_name(r.plugin_id)}: Already up to date')
-                    unchanged += 1
+                        unchanged += 1
                 else:
                     version_info = self._format_version_info(r.result)
                     self._out.success(f'{self._out.d_name(r.plugin_id)}: {version_info}')
@@ -1150,7 +1265,7 @@ class PluginCLI:
                 version_info = self._format_version_info(update)
                 self._out.info(f'{self._out.d_name(update.plugin_id)}: {version_info}')
             self._out.nl()
-            self._out.print(f'Run with {self._out.d_command("--update-all")} to update all plugins')
+            self._out.print(f'Run with {self._out.d_command("picard-cli plugins update --all")} to update all plugins')
 
         return ExitCode.SUCCESS
 
@@ -1183,7 +1298,7 @@ class PluginCLI:
             elif isinstance(e, PluginRefNotFoundError):
                 self._out.error(f"Ref '{ref}' not found")
                 self._out.info(
-                    f'Use {self._out.d_command(f"picard plugins --list-refs {plugin.plugin_id}")} to see available refs'
+                    f'Use {self._out.d_command(f"picard-cli plugins refs {plugin.plugin_id}")} to see available refs'
                 )
                 return ExitCode.ERROR
             elif isinstance(e, PluginNoSourceError):
@@ -1201,7 +1316,7 @@ class PluginCLI:
             elif isinstance(e, ValueError) and 'not found' in str(e):
                 self._out.error(f"Ref '{ref}' not found")
                 self._out.info(
-                    f'Use {self._out.d_command(f"picard plugins --list-refs {plugin.plugin_id}")} to see available refs'
+                    f'Use {self._out.d_command(f"picard-cli plugins refs {plugin.plugin_id}")} to see available refs'
                 )
                 return ExitCode.ERROR
             else:
@@ -1222,7 +1337,7 @@ class PluginCLI:
             for plugin_uuid in orphaned:
                 self._out.print(f'  • {self._out.d_uuid(plugin_uuid)}')
             self._out.nl()
-            self._out.print(f'Clean with: {self._out.d_command("picard plugins --clean-config <uuid>")}')
+            self._out.print(f'Clean with: {self._out.d_command("picard-cli plugins clean-config <uuid>")}')
             return ExitCode.SUCCESS
 
         yes = getattr(self._args, 'yes', False)
@@ -1266,7 +1381,7 @@ class PluginCLI:
                 for uuid in orphaned:
                     self._out.print(f'  • {self._out.d_uuid(uuid)}')
                 self._out.nl()
-                self._out.print(f'Clean with: {self._out.d_command("picard plugins --clean-config <uuid>")}')
+                self._out.print(f'Clean with: {self._out.d_command("picard-cli plugins clean-config <uuid>")}')
             return ExitCode.SUCCESS
 
         if not yes:
@@ -1313,6 +1428,11 @@ class PluginCLI:
             return None, ExitCode.NOT_FOUND
 
         return result, None
+
+    def _show_manifest_warnings(self, manifest):
+        """Show the problems of a valid manifest that are not errors."""
+        for warning in manifest.warnings():
+            self._out.warning(warning)
 
     def _cmd_validate(self, url, ref=None):
         """Validate a plugin from git URL or local directory."""
@@ -1371,6 +1491,8 @@ class PluginCLI:
                 api_versions = manifest._data.get('api', [])
                 self._out.info(f'  API versions: {", ".join(api_versions)}')
 
+                self._out.info(f'  Interfaces: {", ".join(manifest.interfaces)}')
+
                 # Show license fields if present
                 if manifest.license:
                     self._out.info(f'  License: {manifest.license}')
@@ -1387,10 +1509,14 @@ class PluginCLI:
                 if homepage:
                     self._out.info(f'  Homepage: {homepage}')
 
+                if manifest.report_bugs_to:
+                    self._out.info(f'  Report bugs to: {manifest.report_bugs_to}')
+
                 min_python = manifest._data.get('min_python_version')
                 if min_python:
                     self._out.info(f'  Min Python version: {min_python}')
 
+                self._show_manifest_warnings(manifest)
                 return ExitCode.SUCCESS
 
             except PluginManifestNotFoundError:
@@ -1481,6 +1607,8 @@ class PluginCLI:
             api_versions = manifest._data.get('api', [])
             self._out.info(f'  API versions: {", ".join(api_versions)}')
 
+            self._out.info(f'  Interfaces: {", ".join(manifest.interfaces)}')
+
             # Show license fields if present
             if manifest.license:
                 self._out.info(f'  License: {manifest.license}')
@@ -1501,6 +1629,7 @@ class PluginCLI:
             if min_python:
                 self._out.info(f'  Min Python version: {min_python}')
 
+            self._show_manifest_warnings(manifest)
             return ExitCode.SUCCESS
 
         except Exception as e:
@@ -1527,6 +1656,9 @@ class PluginCLI:
 
     def _cmd_browse(self):
         """Browse plugins from registry."""
+        if not self._ensure_registry():
+            return ExitCode.ERROR
+
         category = getattr(self._args, 'category', None)
         trust_level = getattr(self._args, 'trust', None)
 
@@ -1578,7 +1710,7 @@ class PluginCLI:
 
             self._out.print(f'Total: {self._out.d_number(len(plugins))} plugin(s)')
             self._out.nl()
-            self._out.print(f'Install with: {self._out.d_command("picard plugins --install <registry-id>")}')
+            self._out.print(f'Install with: {self._out.d_command("picard-cli plugins install <registry-id>")}')
 
             return ExitCode.SUCCESS
 
@@ -1588,6 +1720,9 @@ class PluginCLI:
 
     def _cmd_search(self, query):
         """Search plugins in registry."""
+        if not self._ensure_registry():
+            return ExitCode.ERROR
+
         category = getattr(self._args, 'category', None)
         trust_level = getattr(self._args, 'trust', None)
 
@@ -1630,7 +1765,7 @@ class PluginCLI:
                 self._out.info(f'  Registry ID: {self._out.d_id(plugin.id)}')
                 self._out.print('')
 
-            self._out.print('Install with: {}'.format(self._out.d_command("picard plugins --install <registry-id>")))
+            self._out.print('Install with: {}'.format(self._out.d_command("picard-cli plugins install <registry-id>")))
 
             return ExitCode.SUCCESS
 
@@ -1679,7 +1814,9 @@ class PluginCLI:
             self._manager.refresh_registry_and_caches(callback=callback)
 
             # Process events until callback is called
-            app = QCoreApplication.instance()
+            app = QtCore.QCoreApplication.instance()
+            if app is None:
+                raise RuntimeError('No QCoreApplication instance available')
             while not result['done']:
                 app.processEvents()
 
@@ -1715,6 +1852,310 @@ class PluginCLI:
                 return f.read().decode('utf-8')
         except FileNotFoundError:
             return None
+
+    def _cmd_init(self, name):
+        """Create a new plugin project directory."""
+        # Checked first, not to ask questions in vain
+        interfaces, unknown = _select_named(getattr(self._args, 'interface', None), INTERFACES)
+        if unknown:
+            self._out.error(f'Unknown interface: {", ".join(unknown)} (known interfaces: {", ".join(INTERFACES)})')
+            return ExitCode.ERROR
+        interfaces = interfaces or list(DEFAULT_INTERFACES)
+
+        if not name:
+            if self._args.yes:
+                self._out.error(f'Plugin name is required in non-interactive mode ({self._out.d_option("--yes")})')
+                return ExitCode.ERROR
+            return self._cmd_init_interactive(default_interfaces=interfaces)
+
+        return self.create_plugin_project(PluginProjectConfig(name=name, interfaces=interfaces))
+
+    def _cmd_compile_ui(self, ui_file, force):
+        """Compile the UI for a plugin."""
+
+        ui_file = Path(ui_file)
+        py_file = Path(replace_extension(ui_file, '.py'))
+
+        if not ui_file.exists():
+            self._out.error(f"File {self._out.bold(ui_file.name)} does not exist.")
+            return ExitCode.NOT_FOUND
+
+        self._out.print(f"Compiling {self._out.bold(ui_file.name)} -> {self._out.bold(py_file.name)}...")
+        if newer(ui_file, py_file) or force:
+            try:
+                compile_ui(ui_file, py_file)
+                self._out.success(f"Compiled {self._out.bold(py_file.name)}")
+            except Exception as e:
+                self._handle_exception(e, f"Failed to compile {self._out.bold(ui_file.name)}")
+                return ExitCode.ERROR
+        else:
+            self._out.info(f"Skipping, {self._out.bold(py_file.name)} is up to date")
+
+        return ExitCode.SUCCESS
+
+    def _cmd_init_interactive(self, default_interfaces):
+        """Run interactive plugin project creation.
+
+        Args:
+            default_interfaces: The interfaces the plugin works with if the answer gives none
+        """
+        self._out.print(self._out.bold('Create a new Picard plugin project'))
+        self._out.nl()
+
+        # Name (required)
+        name = input(f'{self._out.bold("Plugin name")}: ').strip()
+        if not name:
+            self._out.error('Plugin name is required')
+            return ExitCode.ERROR
+        if len(name) > MAX_NAME_LENGTH:
+            self._out.error(f'Plugin name exceeds maximum length of {MAX_NAME_LENGTH} characters')
+            return ExitCode.ERROR
+
+        # Destination directory
+        slug = slugify_name(name)
+        if not slug:
+            self._out.error('Cannot derive directory name from plugin name')
+            return ExitCode.ERROR
+        parent_dir = getattr(self._args, 'parent_dir', None)
+        base = Path(parent_dir) if parent_dir else Path.cwd()
+        target_dir = getattr(self._args, 'target_dir', None)
+        default_target = base / target_dir if target_dir else base / f'picard-plugin-{slug}'
+        target_input = input(
+            f'{self._out.bold("Destination directory")} [{self._out.d_path(default_target)}]: '
+        ).strip()
+        target = Path(target_input) if target_input else default_target
+
+        if target.exists() and any(target.iterdir()):
+            self._out.error(f'Directory {target} already exists and is not empty')
+            return ExitCode.ERROR
+
+        # Author (optional) - prefer persisted value, then git config
+        config = get_config()
+        saved = config.persist['cli_plugins_init']
+        git_name, git_email = get_git_config_author()
+        default_name = saved.get('author_name', '') or git_name
+        default_email_val = saved.get('author_email', '') or git_email
+        default_author = f' [{self._out.dim(default_name)}]' if default_name else ''
+        author = input(f'{self._out.bold("Author name")}{default_author} (optional): ').strip() or default_name
+        authors = [author] if author else None
+
+        # Author email (optional, shown only if author was provided)
+        author_email = ''
+        if author:
+            default_email = f' [{self._out.dim(default_email_val)}]' if default_email_val else ''
+            author_email = (
+                input(f'{self._out.bold("Author email")}{default_email} (optional): ').strip() or default_email_val
+            )
+
+        # Description (optional)
+        description = input(f'{self._out.bold("Short description")} (optional): ').strip()
+
+        # Category (optional, comma-separated numbers for multiple)
+        self._out.print(f'{self._out.bold("Categories")}:')
+        for i, cat in enumerate(VALID_CATEGORIES, 1):
+            self._out.info(f'{self._out.d_number(i)}. {cat}')
+        cat_input = input(f'{self._out.bold("Category numbers")} (comma-separated, optional): ').strip()
+        categories = sorted(_select_numbered(cat_input, VALID_CATEGORIES)) or None
+
+        # License (optional, show choices)
+        default_license = saved.get('license', '') or 'GPL-2.0-or-later'
+        self._out.print(f'{self._out.bold("Licenses")}:')
+        license_ids = list(LICENSES.keys())
+        for i, lid in enumerate(license_ids, 1):
+            self._out.info(f'{self._out.d_number(i)}. {lid}')
+        self._out.info(f'{self._out.d_number(len(license_ids) + 1)}. Other (enter SPDX identifier)')
+        license_input = input(f'{self._out.bold("License")} [{self._out.dim(default_license)}]: ').strip()
+        if license_input.isdigit():
+            idx = int(license_input) - 1
+            if 0 <= idx < len(license_ids):
+                license_id = license_ids[idx]
+            else:
+                license_id = default_license
+        else:
+            license_id = license_input or default_license
+        license_url = LICENSES.get(license_id, '')
+
+        self._out.nl()
+
+        # Save defaults for next run
+        config.persist['cli_plugins_init'] = {
+            'author_name': author,
+            'author_email': author_email,
+            'license': license_id,
+        }
+
+        # Interfaces (comma-separated numbers for multiple), the default if none is valid
+        self._out.print(f'{self._out.bold("Interfaces")} (the ones the plugin works with):')
+        for i, interface in enumerate(INTERFACES, 1):
+            self._out.info(f'{self._out.d_number(i)}. {interface}')
+        interfaces_input = input(
+            f'{self._out.bold("Interface numbers")} (comma-separated) [{self._out.dim(", ".join(default_interfaces))}]: '
+        ).strip()
+        selected_interfaces = _select_numbered(interfaces_input, INTERFACES)
+        # In the order of INTERFACES
+        interfaces = [i for i in INTERFACES if i in selected_interfaces] or default_interfaces
+
+        with_i18n = getattr(self._args, 'with_translations', False) or self._out.yesno(
+            'Include translation support (i18n)?', default='N'
+        )
+        source_locale = getattr(self._args, 'source_locale', DEFAULT_SOURCE_LOCALE)
+        if with_i18n:
+            locale_input = input(f'{self._out.bold("Source locale")} [{self._out.dim(source_locale)}]: ').strip()
+            if locale_input:
+                source_locale = locale_input
+
+        git_initialization = not getattr(self._args, 'no_git', False) and self._out.yesno(
+            'Initialize git repository?', default='Y'
+        )
+
+        if git_initialization:
+            git_commit = not getattr(self._args, 'no_commit', False) and self._out.yesno(
+                'Create initial git commit?', default='Y'
+            )
+        else:
+            git_commit = False
+
+        return self.create_plugin_project(
+            PluginProjectConfig(
+                name=name,
+                description=description,
+                authors=authors or [],
+                categories=categories or [],
+                license_id=license_id,
+                license_url=license_url,
+                interfaces=interfaces,
+                with_i18n=with_i18n,
+                source_locale=source_locale,
+            ),
+            author_email=author_email,
+            target=target,
+            git_initialization=git_initialization,
+            git_commit=git_commit,
+        )
+
+    def create_plugin_project(
+        self,
+        project: PluginProjectConfig,
+        *,
+        author_email='',
+        target=None,
+        git_initialization=True,
+        git_commit=True,
+    ):
+        """Create the plugin project directory and files.
+
+        Args:
+            project: Plugin project configuration
+            author_email: Author email for git commit
+            target: Explicit target directory (overrides --parent-dir/--target-dir)
+            git_initialization: Whether to initialize a git repository
+            git_commit: Whether to create an initial git commit
+
+        Returns:
+            ExitCode
+        """
+        # Validate name length
+        if len(project.name) > MAX_NAME_LENGTH:
+            self._out.error(f'Plugin name exceeds maximum length of {MAX_NAME_LENGTH} characters')
+            return ExitCode.ERROR
+
+        # Collect optional values from CLI flags
+        author = getattr(self._args, 'author', None)
+        if author and not project.authors:
+            parsed_name, parsed_email = parse_author_string(author)
+            project.authors = [parsed_name]
+            if parsed_email and not author_email:
+                author_email = parsed_email
+        categories, unknown = _select_named(getattr(self._args, 'category', None), VALID_CATEGORIES)
+        if unknown:
+            self._out.error(f'Unknown category: {", ".join(unknown)} (known categories: {", ".join(VALID_CATEGORIES)})')
+            return ExitCode.ERROR
+        if categories and not project.categories:
+            project.categories = categories
+
+        # Check --with-translations flag
+        if not project.with_i18n:
+            project.with_i18n = getattr(self._args, 'with_translations', False)
+
+        # Check --source-locale flag
+        if project.source_locale == DEFAULT_SOURCE_LOCALE:
+            project.source_locale = getattr(self._args, 'source_locale', DEFAULT_SOURCE_LOCALE)
+
+        # Check --no-git flag
+        if git_initialization:
+            git_initialization = not getattr(self._args, 'no_git', False)
+
+        # Check --no-commit flag
+        if git_commit:
+            git_commit = not getattr(self._args, 'no_commit', False)
+
+        # Determine target directory
+        if target is None:
+            target_dir = getattr(self._args, 'target_dir', None)
+            parent_dir = getattr(self._args, 'parent_dir', None)
+            base = Path(parent_dir) if parent_dir else Path.cwd()
+
+            if target_dir:
+                target = base / target_dir
+            else:
+                slug = slugify_name(project.name)
+                if not slug:
+                    self._out.error('Cannot derive directory name from plugin name, use --target-dir to specify one')
+                    return ExitCode.ERROR
+                target = base / f'picard-plugin-{slug}'
+
+        # Check target directory
+        if target.exists() and any(target.iterdir()):
+            self._out.error(f'Directory {target} already exists and is not empty')
+            return ExitCode.ERROR
+
+        # Create directory and files
+        if not project.report_bugs_to and author_email:
+            project.report_bugs_to = f'mailto:{author_email}'
+        try:
+            filenames = write_plugin_project(target, project, git_initialization)
+        except OSError as e:
+            self._out.error(f'Failed to create plugin project: {e}')
+            return ExitCode.ERROR
+
+        self._out.success(f'Created plugin "{self._out.d_name(project.name)}" in {self._out.d_path(target)}')
+        for filename in filenames:
+            self._out.info(filename)
+
+        # Initialize git repository
+        if git_initialization:
+            try:
+                backend = git_backend()
+                repo = backend.init_repository(target)
+                try:
+                    if git_commit:
+                        commit_message = project.commit_message.strip() or 'Initial plugin scaffold'
+                        author_name, commit_email = get_git_author(project.authors or None, author_email)
+                        backend.add_and_commit_files(
+                            repo,
+                            commit_message,
+                            author_name=author_name,
+                            author_email=commit_email,
+                        )
+                        self._out.success('Git repository initialized with initial commit')
+                    else:
+                        self._out.success('Git repository initialized')
+                finally:
+                    repo.free()
+            except Exception as e:
+                self._out.warning(f'Git initialization failed: {e}')
+
+        self._out.nl()
+        self._out.print('Next steps:')
+        self._out.info(f'cd {self._out.d_path(target)}')
+        self._out.info(f'Edit {self._out.d_path("__init__.py")} to add your plugin code')
+        self._out.info(f'Edit {self._out.d_path("MANIFEST.toml")} to update metadata')
+        self._out.info(f'Run {self._out.d_command("picard-cli plugins validate .")} to check your plugin')
+        if git_initialization and not git_commit:
+            commit_cmd = 'git add -A && git commit -m "Initial plugin scaffold"'
+            self._out.info(f'Run {self._out.d_command(commit_cmd)} to commit')
+
+        return ExitCode.SUCCESS
 
     def _cmd_manifest(self, target):
         """Show MANIFEST.toml template or from plugin."""
@@ -1776,172 +2217,3 @@ class PluginCLI:
             'unregistered': '🔓',
         }
         return badges.get(trust_level, '?')
-
-
-def process_cmdline_args():
-    parser = argparse.ArgumentParser(formatter_class=argparse.RawDescriptionHelpFormatter)
-
-    # Picard specific arguments
-    parser.add_argument('-c', '--config-file', action='store', default=None, help="location of the configuration file")
-    parser.add_argument('--debug', action='store_true', help="enable debug-level logging")
-    parser.add_argument('-v', '--version', action='store_true', help="display version information and exit")
-    parser.add_argument('-V', '--long-version', action='store_true', help="display long version information and exit")
-    parser.add_argument(
-        '--debug-opts',
-        action='store',
-        default=None,
-        nargs='?',
-        const='',
-        metavar='OPTIONS',
-        help="comma-separated list of debug options. Use --debug-opts without value to list available options",
-    )
-    parser.add_argument('--yes', '-y', action='store_true', help="skip confirmation prompts")
-    parser.add_argument('--no-color', action='store_true', help="disable colored output")
-
-    group_management = parser.add_argument_group("Plugin Management")
-    group_management.add_argument('-l', '--list', action='store_true', help="list all installed plugins with details")
-    group_management.add_argument(
-        '-i', '--install', nargs='+', metavar='URL', help="install plugin(s) from git URL(s) or by name"
-    )
-    group_management.add_argument('-r', '--remove', nargs='+', metavar='PLUGIN', help="uninstall plugin(s)")
-    group_management.add_argument('-e', '--enable', nargs='+', metavar='PLUGIN', help="enable plugin(s)")
-    group_management.add_argument('-d', '--disable', nargs='+', metavar='PLUGIN', help="disable plugin(s)")
-    group_management.add_argument(
-        '-u', '--update', nargs='+', metavar='PLUGIN', help="update plugin(s) to latest version"
-    )
-    group_management.add_argument('--update-all', action='store_true', help="update all installed plugins")
-    group_management.add_argument('--info', metavar='PLUGIN', help="show detailed plugin information")
-    group_management.add_argument('--validate', metavar='URL', help="validate plugin MANIFEST from git URL")
-    group_management.add_argument(
-        '--clean-config',
-        nargs='?',
-        const='',
-        metavar='PLUGIN',
-        help="delete saved options for a plugin (list orphaned configs if no plugin specified)",
-    )
-    group_management.add_argument(
-        '--manifest', nargs='?', const='', metavar='PLUGIN', help="show MANIFEST.toml (template if no argument)"
-    )
-
-    group_git = parser.add_argument_group("Git Version Control")
-    group_git.add_argument('--list-refs', metavar='PLUGIN', help="list available git refs (branches/tags) for plugin")
-    group_git.add_argument(
-        '--ref', metavar='REF', help="git ref (branch/tag/commit) to use with --install or --validate"
-    )
-    group_git.add_argument(
-        '--switch-ref', nargs=2, metavar=('PLUGIN', 'REF'), help="switch plugin to different git ref"
-    )
-
-    group_discover = parser.add_argument_group("Plugin Discovery")
-    group_discover.add_argument('--browse', action='store_true', help="browse plugins from registry")
-    group_discover.add_argument('--search', metavar='QUERY', help="search plugins in registry")
-    group_discover.add_argument(
-        '--check-blacklist',
-        nargs='?',
-        const='',
-        metavar='URL',
-        help="check if URL and/or UUID is blacklisted",
-    )
-    group_discover.add_argument('--uuid', metavar='UUID', help="plugin UUID to use with --check-blacklist")
-
-    group_registry = parser.add_argument_group("Registry")
-    group_registry.add_argument(
-        '--refresh-registry', action='store_true', help="force refresh of plugin registry cache"
-    )
-    group_registry.add_argument('--check-updates', action='store_true', help="check for available updates")
-
-    group_advanced = parser.add_argument_group("Advanced Options")
-    group_advanced.add_argument('--reinstall', action='store_true', help="force reinstall when used with --install")
-    group_advanced.add_argument('--force-blacklisted', action='store_true', help="bypass blacklist check (dangerous!)")
-    group_advanced.add_argument('--trust-community', action='store_true', help="skip warnings for community plugins")
-    group_advanced.add_argument('--trust', metavar='LEVEL', help="filter by trust level (official, trusted, community)")
-    group_advanced.add_argument(
-        '--category', metavar='CATEGORY', help="filter by category (metadata, coverart, ui, etc.)"
-    )
-    group_advanced.add_argument('--purge', action='store_true', help="delete plugin saved options on uninstall")
-    group_advanced.add_argument(
-        '--locale', metavar='LOCALE', default='en', help="locale for displaying plugin info (e.g., 'fr', 'de', 'en')"
-    )
-
-    # Additional information
-    parser.description = "Manage Picard plugins (install, update, enable, disable)"
-    parser.epilog = (
-        "Trust Levels:\n"
-        "  🛡️ official: Reviewed by Picard team (highest trust)\n"
-        "  ✓ trusted: Known authors, not reviewed (high trust)\n"
-        "  ⚠️ community: Other authors, not reviewed (use caution)\n"
-        "  🔓 unregistered: Not in registry (local/unknown source - lowest trust)\n"
-        "\nFor more information, visit: https://picard.musicbrainz.org/docs/plugins/"
-    )
-
-    args = parser.parse_args()
-    args.remote_commands_help = False
-
-    # Handle debug-opts help request
-    if args.debug_opts is not None and not args.debug_opts.strip():
-        DebugOpt.print_help_and_exit()
-
-    return args, parser
-
-
-def minimal_init(config_file=None):
-    """Minimal initialization for CLI commands without GUI.
-
-    Returns a QCoreApplication instance with config initialized.
-    """
-    QtCore.QCoreApplication.setApplicationName(PICARD_APP_NAME)
-    QtCore.QCoreApplication.setOrganizationName(PICARD_ORG_NAME)
-
-    app = QtCore.QCoreApplication(sys.argv)
-
-    init_options()
-    setup_config(app=app, filename=config_file)
-
-    # Initialize WebService for network operations (needed for registry fetching)
-    app.webservice = WebService()
-
-    return app
-
-
-def main():
-    try:
-        if not has_git_backend():
-            cli.print_message_and_exit("git backend not available", status=1)
-    except ImportError as err:
-        cli.print_message_and_exit("failed importing git backend", str(err), status=1)
-
-    cmdline_args, parser = process_cmdline_args()
-
-    app = minimal_init(cmdline_args.config_file)  # noqa: F841 - app must stay alive for QCoreApplication
-
-    if cmdline_args.long_version:
-        cli.print_message_and_exit(versions.as_string())
-    if cmdline_args.version:
-        cli.print_message_and_exit(f"{PICARD_ORG_NAME} {PICARD_APP_NAME} {PICARD_FANCY_VERSION_STR}")
-
-    log.enable_console_handler()
-
-    # Suppress INFO logs for cleaner CLI output unless in debug mode or debug options are enabled
-    if not cmdline_args.debug and not cmdline_args.debug_opts:
-        log.set_verbosity(logging.WARNING)
-    elif cmdline_args.debug or cmdline_args.debug_opts:
-        # Ensure DEBUG level is enabled when requested or debug options are used
-        log.set_verbosity(logging.DEBUG)
-
-    # Initialize debug options for CLI
-    if cmdline_args.debug_opts:
-        DebugOpt.from_string(cmdline_args.debug_opts)
-
-    manager = PluginManager()
-    manager.add_directory(USER_PLUGIN_DIR, primary=True)
-
-    # Create output with color setting from args
-    color = not getattr(cmdline_args, 'no_color', False)
-    output = PluginOutput(color=color)
-
-    exit_code = PluginCLI(manager, cmdline_args, output=output, parser=parser).run()
-    sys.exit(exit_code)
-
-
-if __name__ == "__main__":
-    main()

@@ -13,27 +13,32 @@ on:
     - 'win.version-info.txt.in'
   pull_request:
     paths: *path-list
+  workflow_dispatch:
 permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
 
 jobs:
   test-latest:
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
-        os: [macos-14, ubuntu-latest, windows-2022]
-        python-version: ['3.10', '3.11', '3.12', '>=3.13.5 <3.14', '3.14']
+        os: [macos-15, ubuntu-latest, windows-2022]
+        python-version: ['3.10', '3.11', '3.12', '>=3.13.5 <3.14', '3.14', '3.15']
     env:
       UV_FROZEN: 1
 
     steps:
-    - uses: actions/checkout@v6
+    - uses: actions/checkout@v7
     - name: Set up Python ${{ matrix.python-version }}
-      uses: actions/setup-python@v6
+      uses: actions/setup-python@v7
       id: setup-python
       with:
         python-version: ${{ matrix.python-version }}
     - name: Install uv
-      uses: astral-sh/setup-uv@v7
+      uses: astral-sh/setup-uv@v10.4.0
     - name: Install dependencies (Linux)
       if: runner.os == 'linux'
       run: |
@@ -62,6 +67,30 @@ jobs:
         name: coverage-${{ runner.os }}-${{ steps.setup-python.outputs.python-version }}
         path: htmlcov/
 
+  # The Python of actions/setup-python uses GNU readline, the ones of uv (python-build-standalone) and
+  # macOS use libedit, which has another history file format. Run the tests of the console with it.
+  test-libedit:
+    runs-on: ubuntu-latest
+    env:
+      UV_FROZEN: 1
+      UV_PYTHON: '3.12'
+      UV_PYTHON_PREFERENCE: only-managed
+    steps:
+    - uses: actions/checkout@v7
+    - name: Install uv
+      uses: astral-sh/setup-uv@v10.4.0
+    - name: Install dependencies (Linux)
+      run: |
+        sudo apt-get update
+        sudo apt-get install gettext libegl1
+    - name: Install dependencies
+      run: uv sync --group build --group dev
+    - name: Check that Python uses libedit
+      run: uv run python -c "import readline; assert 'libedit' in readline.__doc__, readline.__doc__"
+    - name: Test the console with pytest
+      timeout-minutes: 10
+      run: uv run pytest --verbose test/cli
+
   test-requirements:
     runs-on: ${{ matrix.os }}
     strategy:
@@ -69,17 +98,17 @@ jobs:
         os: [ubuntu-latest]
         python-version: ['3.10']
         dependencies: [
-          "PyQt6==6.5.3 PyQt6-Qt6==6.5.3 mutagen==1.45 PyYAML==5.1 tomlkit==0.13.3 pygit2==1.18.2",  # minimal versions, minimum dependencies
-          "PyQt6>=6.5.3 PyQt6-Qt6>=6.5.3,!=6.10.* mutagen~=1.45 PyYAML~=6.0 discid==1.0 tomlkit==0.13.3 pygit2==1.18.2",
-          "PyQt6>=6.5.3 PyQt6-Qt6>=6.5.3,!=6.10.* mutagen~=1.45 PyYAML~=6.0 python-libdiscid tomlkit==0.13.3 pygit2==1.18.2",
-          "PyQt6>=6.5.3 PyQt6-Qt6>=6.5.3,!=6.10.* mutagen~=1.45 PyYAML~=6.0 charset-normalizer==2.0.6 tomlkit==0.13.3 pygit2==1.18.2",
-          "PyQt6>=6.5.3 PyQt6-Qt6>=6.5.3,!=6.10.* mutagen~=1.45 PyYAML~=6.0 chardet==3.0.4 tomlkit==0.13.3 pygit2==1.18.2",
+          "PyQt6==6.5.3 PyQt6-Qt6==6.5.3 mutagen==1.45 PyYAML==5.1",  # minimal versions, minimum dependencies
+          "PyQt6>=6.5.3 PyQt6-Qt6>=6.5.3,!=6.10.* mutagen~=1.45 PyYAML~=6.0 discid==1.0 tomlkit==0.12.4 pygit2==1.18.2",
+          "PyQt6>=6.5.3 PyQt6-Qt6>=6.5.3,!=6.10.* mutagen~=1.45 PyYAML~=6.0 python-libdiscid tomlkit==0.12.4 pygit2==1.18.2",
+          "PyQt6>=6.5.3 PyQt6-Qt6>=6.5.3,!=6.10.* mutagen~=1.45 PyYAML~=6.0 charset-normalizer==2.0.6 tomlkit==0.12.4 pygit2==1.18.2",
+          "PyQt6>=6.5.3 PyQt6-Qt6>=6.5.3,!=6.10.* mutagen~=1.45 PyYAML~=6.0 chardet==3.0.4 tomlkit==0.12.4 pygit2==1.18.2",
         ]
 
     steps:
-    - uses: actions/checkout@v6
+    - uses: actions/checkout@v7
     - name: Set up Python ${{ matrix.python-version }}
-      uses: actions/setup-python@v6
+      uses: actions/setup-python@v7
       with:
         python-version: ${{ matrix.python-version }}
     - name: Install dependencies (Linux)
@@ -103,13 +132,13 @@ jobs:
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
-        os: [macos-14, ubuntu-latest, windows-latest]
+        os: [macos-15, ubuntu-latest, windows-latest]
         python-version: ['3.10', '3.14']
 
     steps:
-    - uses: actions/checkout@v6
+    - uses: actions/checkout@v7
     - name: Set up Python ${{ matrix.python-version }}
-      uses: actions/setup-python@v6
+      uses: actions/setup-python@v7
       with:
         python-version: ${{ matrix.python-version }}
     - name: Install gettext and libegl1 (Linux)

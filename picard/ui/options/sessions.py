@@ -1,8 +1,10 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
+# Copyright (C) 2025 Khoa Nguyen
 # Copyright (C) 2025 The MusicBrainz Team
+# Copyright (C) 2025-2026 Philipp Wolfer
+# Copyright (C) 2026 Bob Swift
+# Copyright (C) 2026 Laurent Monin
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -15,8 +17,10 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
+
+
+from typing import ClassVar
 
 from PyQt6 import QtWidgets
 
@@ -29,7 +33,10 @@ from picard.i18n import (
 )
 
 from picard.ui.forms.ui_options_advanced_sessions import Ui_SessionsOptionsPage
-from picard.ui.options import OptionsPage
+from picard.ui.options import (
+    OptionsPage,
+    PageOptionConfigs,
+)
 from picard.ui.util import FileDialog
 
 
@@ -41,20 +48,22 @@ class SessionsOptionsPage(OptionsPage):
     ACTIVE = True
     HELP_URL = "/config/options_sessions.html"
 
-    OPTIONS = (
-        ('session_safe_restore', ['safe_restore_checkbox']),
-        ('session_load_last_on_startup', ['load_last_checkbox']),
-        ('session_autosave_interval_min', ['autosave_spin']),
-        ('session_backup_on_crash', ['backup_checkbox']),
-        ('session_include_mb_data', ['include_mb_data_checkbox']),
-        ('session_no_mb_requests_on_load', ['no_mb_requests_checkbox']),
-        ('session_folder_path', ['folder_path_edit']),
-    )
+    OPTIONS: ClassVar[PageOptionConfigs] = {
+        'session_safe_restore': {'widgets': ['safe_restore_checkbox']},
+        'session_load_last_on_startup': {'widgets': ['load_last_checkbox']},
+        'session_autosave_interval_min': {'widgets': ['autosave_spin']},
+        'session_backup_on_crash': {'widgets': ['backup_checkbox']},
+        'session_include_mb_data': {'widgets': ['include_mb_data_checkbox']},
+        'session_no_mb_requests_on_load': {'widgets': ['no_mb_requests_checkbox']},
+        'session_folder_path': {'widgets': ['folder_path_edit']},
+    }
 
     def __init__(self, parent=None):
         super().__init__(parent)
         self.ui = Ui_SessionsOptionsPage()
         self.ui.setupUi(self)
+
+        self.apply_option_bounds(self.ui.autosave_spin, 'session_autosave_interval_min')
 
         # Set open directory icon on folder browse button
         style = self.style()

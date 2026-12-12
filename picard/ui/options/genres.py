@@ -1,11 +1,10 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
 # Copyright (C) 2008 Lukáš Lalinský
-# Copyright (C) 2018, 2020-2023, 2025 Philipp Wolfer
+# Copyright (C) 2018, 2020-2023, 2025-2026 Philipp Wolfer
 # Copyright (C) 2019 Wieland Hoffmann
-# Copyright (C) 2019-2024 Laurent Monin
+# Copyright (C) 2019-2026 Laurent Monin
+# Copyright (C) 2026 Bob Swift
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -18,15 +17,10 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
-from PyQt6.QtCore import Qt
-from PyQt6.QtGui import (
-    QTextBlockFormat,
-    QTextCursor,
-)
+from typing import ClassVar
 
 from picard.config import get_config
 from picard.extension_points.options_pages import register_options_page
@@ -37,7 +31,11 @@ from picard.i18n import (
 from picard.track import TagGenreFilter
 
 from picard.ui.forms.ui_options_genres import Ui_GenresOptionsPage
-from picard.ui.options import OptionsPage
+from picard.ui.options import (
+    OptionsPage,
+    PageOptionConfigs,
+)
+from picard.ui.playground import Playground
 
 
 TOOLTIP_GENRES_FILTER = N_("""<html><head/><body>
@@ -67,16 +65,6 @@ comment
 </p>
 </body></html>""")
 
-TOOLTIP_TEST_GENRES_FILTER = N_("""<html><head/><body>
-<p>You can add genres to test filters against, one per line.<br/>
-This playground will not be preserved on Options exit.
-</p>
-<p>
-Red background means the tag will be skipped.<br/>
-Green background means the tag will be kept.
-</p>
-</body></html>""")
-
 
 class GenresOptionsPage(OptionsPage):
     NAME = 'genres'
@@ -86,37 +74,35 @@ class GenresOptionsPage(OptionsPage):
     ACTIVE = True
     HELP_URL = "/config/options_genres.html"
 
-    OPTIONS = (
-        ('use_genres', None),
-        ('only_my_genres', ['only_my_genres']),
-        ('artists_genres', ['artists_genres']),
-        ('folksonomy_tags', ['folksonomy_tags']),
-        ('min_genre_usage', ['min_genre_usage']),
-        ('max_genres', ['max_genres']),
-        ('join_genres', ['join_genres']),
-        ('genres_filter', ['genres_filter']),
-    )
+    OPTIONS: ClassVar[PageOptionConfigs] = {
+        'use_genres': {'widgets': ['use_genres']},
+        'only_my_genres': {'widgets': ['only_my_genres']},
+        'artists_genres': {'widgets': ['artists_genres']},
+        'folksonomy_tags': {'widgets': ['folksonomy_tags']},
+        'min_genre_usage': {'widgets': ['min_genre_usage']},
+        'max_genres': {'widgets': ['max_genres']},
+        'join_genres': {'widgets': ['join_genres']},
+        'genres_filter': {'widgets': ['genres_filter']},
+    }
 
     def __init__(self, parent=None):
         super().__init__(parent=parent)
         self.ui = Ui_GenresOptionsPage()
         self.ui.setupUi(self)
+        self.apply_option_bounds(self.ui.min_genre_usage, 'min_genre_usage')
+        self.apply_option_bounds(self.ui.max_genres, 'max_genres')
 
         self.ui.genres_filter.setToolTip(_(TOOLTIP_GENRES_FILTER))
         self.ui.genres_filter.textChanged.connect(self.update_test_genres_filter)
 
-        self.ui.test_genres_filter.setToolTip(_(TOOLTIP_TEST_GENRES_FILTER))
-        self.ui.test_genres_filter.textChanged.connect(self.update_test_genres_filter)
-
-        # FIXME: colors aren't great from accessibility POV
-        self.fmt_keep = QTextBlockFormat()
-        self.fmt_keep.setBackground(Qt.GlobalColor.green)
-
-        self.fmt_skip = QTextBlockFormat()
-        self.fmt_skip.setBackground(Qt.GlobalColor.red)
-
-        self.fmt_clear = QTextBlockFormat()
-        self.fmt_clear.clearBackground()
+        self.playground = Playground(_("Test genres filter:"), parent=self)
+        self.playground.set_description(
+            description=_("Enter genres or folksonomy tags to test, one per line."),
+            match_meaning=_("the tag will be kept"),
+            skip_meaning=_("the tag will be skipped"),
+        )
+        self.ui.verticalLayout.addWidget(self.playground)
+        self.playground.textChanged.connect(self.update_test_genres_filter)
 
     def load(self):
         config = get_config()
@@ -141,35 +127,19 @@ class GenresOptionsPage(OptionsPage):
         config.setting['folksonomy_tags'] = self.ui.folksonomy_tags.isChecked()
 
     def update_test_genres_filter(self):
-        test_text = self.ui.test_genres_filter.toPlainText()
-
         filters = self.ui.genres_filter.toPlainText()
         tagfilter = TagGenreFilter(filters)
 
-        # FIXME: very simple error reporting, improve
-        self.ui.label_test_genres_filter_error.setText("\n".join(tagfilter.format_errors()))
+        errors = list(tagfilter.format_errors())
+        if errors:
+            self.playground.set_error("\n".join(errors))
+        else:
+            self.playground.clear_error()
 
-        def set_line_fmt(lineno, textformat):
-            obj = self.ui.test_genres_filter
-            if lineno < 0:
-                # use current cursor position
-                cursor = obj.textCursor()
-            else:
-                cursor = QTextCursor(obj.document().findBlockByNumber(lineno))
-            obj.blockSignals(True)
-            cursor.setBlockFormat(textformat)
-            obj.blockSignals(False)
+        def check_line(line: str) -> bool:
+            return not tagfilter.skip(line)
 
-        set_line_fmt(-1, self.fmt_clear)
-        for lineno, line in enumerate(test_text.splitlines()):
-            line = line.strip()
-            fmt = self.fmt_clear
-            if line:
-                if tagfilter.skip(line):
-                    fmt = self.fmt_skip
-                else:
-                    fmt = self.fmt_keep
-            set_line_fmt(lineno, fmt)
+        self.playground.update(check_line)
 
 
 register_options_page(GenresOptionsPage)

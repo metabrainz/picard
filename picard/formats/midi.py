@@ -1,9 +1,7 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
-# Copyright (C) 2018, 2020-2022, 2024 Philipp Wolfer
-# Copyright (C) 2020-2021, 2023-2024 Laurent Monin
+# Copyright (C) 2018, 2020-2022, 2024, 2026 Philipp Wolfer
+# Copyright (C) 2020-2021, 2023-2026 Laurent Monin
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -16,8 +14,7 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
 from mutagen.smf import SMF
@@ -25,18 +22,17 @@ from mutagen.smf import SMF
 from picard import log
 from picard.file import File
 from picard.metadata import Metadata
-from picard.util import encode_filename
 
 
 class MIDIFile(File):
-    EXTENSIONS = [".mid", ".kar"]
+    EXTENSIONS = (".mid", ".kar")
     NAME = "Standard MIDI File"
     _File = SMF
 
     def _load(self, filename):
         log.debug("Loading file %r", filename)
         metadata = Metadata()
-        file = self._File(encode_filename(filename))
+        file = self._File(filename)
         self._info(metadata, file)
         return metadata
 

@@ -1,15 +1,17 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
 # Copyright (C) 2019 Zenara Daley
-# Copyright (C) 2019-2021, 2023-2024 Philipp Wolfer
-# Copyright (C) 2019-2022 Laurent Monin
+# Copyright (C) 2019-2021, 2023-2026 Philipp Wolfer
+# Copyright (C) 2019-2022, 2025-2026 Laurent Monin
 # Copyright (C) 2020 raingloom
 # Copyright (C) 2021 Sophist-UK
 # Copyright (C) 2024 Giorgio Fontanive
 # Copyright (C) 2024 Suryansh Shakya
+# Copyright (C) 2024 Yohay
 # Copyright (C) 2024 YohayAiTe
+# Copyright (C) 2025 Bob Swift
+# Copyright (C) 2025 Khoa Nguyen
+# Copyright (C) 2026 metaisfacil
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -22,16 +24,20 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
 import os.path
+from types import MappingProxyType
 from unittest.mock import patch
 
 import mutagen
+import mutagen.id3
 
-from test.picardtestcase import PicardTestCase
+from test.picardtestcase import (
+    PicardTestCase,
+    subtest_cases,
+)
 
 from picard import config
 from picard.file import File
@@ -53,6 +59,8 @@ from .coverart import CommonCoverArtTests
 # prevent unittest to run tests in those classes
 class CommonId3Tests:
     class Id3TestCase(CommonTests.TagFormatsTestCase):
+        supports_ratings: bool
+
         def setup_tags(self):
             # Note: in ID3v23, the original date can only be stored as a year.
             super().setup_tags()
@@ -127,20 +135,21 @@ class CommonId3Tests:
             ]
 
             for tag_in_test in tag_name_variants:
-                tags = mutagen.id3.ID3Tags()
-                for tag in tag_name_variants:
-                    tags.add(mutagen.id3.TXXX(desc=tag, text='foo'))
-                save_raw(self.filename, tags)
-                raw_metadata = load_raw(self.filename)
-                for tag in tag_name_variants:
-                    self.assertIn('TXXX:' + tag, raw_metadata)
+                with self.subTest(deleted_tag=tag_in_test):
+                    tags = mutagen.id3.ID3Tags()
+                    for tag in tag_name_variants:
+                        tags.add(mutagen.id3.TXXX(desc=tag, text='foo'))
+                    save_raw(self.filename, tags)
+                    raw_metadata = load_raw(self.filename)
+                    for tag in tag_name_variants:
+                        self.assertIn('TXXX:' + tag, raw_metadata)
 
-                metadata = Metadata()
-                metadata.delete(tag_in_test)
-                save_metadata(self.format_registry, self.filename, metadata)
-                raw_metadata = load_raw(self.filename)
-                for tag in tag_name_variants:
-                    self.assertNotIn('TXXX:' + tag, raw_metadata)
+                    metadata = Metadata()
+                    metadata.delete(tag_in_test)
+                    save_metadata(self.format_registry, self.filename, metadata)
+                    raw_metadata = load_raw(self.filename)
+                    for tag in tag_name_variants:
+                        self.assertNotIn('TXXX:' + tag, raw_metadata)
 
         @skipUnlessTestfile
         def test_id3_metadata_tofn(self):
@@ -198,18 +207,18 @@ class CommonId3Tests:
         @skipUnlessTestfile
         def test_comment_delete(self):
             metadata = Metadata(self.tags)
-            metadata['comment:bar'] = 'Foo'
+            metadata['comment::bar'] = 'Foo'
             metadata['comment:XXX:withlang'] = 'Foo'
             original_metadata = save_and_load_metadata(self.format_registry, self.filename, metadata)
-            del metadata['comment:bar']
+            del metadata['comment::bar']
             del metadata['comment:XXX:withlang']
             new_metadata = save_and_load_metadata(self.format_registry, self.filename, metadata)
 
-            self.assertIn('comment:foo', original_metadata)
-            self.assertIn('comment:bar', original_metadata)
+            self.assertIn('comment', original_metadata)
+            self.assertIn('comment::bar', original_metadata)
             self.assertIn('comment:XXX:withlang', original_metadata)
-            self.assertIn('comment:foo', new_metadata)
-            self.assertNotIn('comment:bar', new_metadata)
+            self.assertIn('comment', new_metadata)
+            self.assertNotIn('comment::bar', new_metadata)
             self.assertNotIn('comment:XXX:withlang', new_metadata)
 
         @skipUnlessTestfile
@@ -218,7 +227,8 @@ class CommonId3Tests:
             metadata = Metadata(self.tags)
             loaded_metadata = save_and_load_metadata(self.format_registry, self.filename, metadata)
             for key, value in self.tags.items():
-                self.assertEqual(loaded_metadata[key], value, '%s: %r != %r' % (key, loaded_metadata[key], value))
+                with self.subTest(tag=key):
+                    self.assertEqual(loaded_metadata[key], value, '%s: %r != %r' % (key, loaded_metadata[key], value))
 
         @property
         def itunes_grouping_metadata(self):
@@ -261,6 +271,34 @@ class CommonId3Tests:
             self.assertEqual(loaded_metadata['work'], '')
 
         @skipUnlessTestfile
+        def test_delete_grouping(self):
+            config.setting['itunes_compatible_grouping'] = False
+            tags = mutagen.id3.ID3Tags()
+            tags.add(mutagen.id3.GRP1(encoding=id3.Id3Encoding.UTF8, text=('Foo')))
+            tags.add(mutagen.id3.TIT1(encoding=id3.Id3Encoding.UTF8, text=('Bar')))
+            save_raw(self.filename, tags)
+            metadata = Metadata()
+            metadata.delete('grouping')
+            save_metadata(self.format_registry, self.filename, metadata)
+            raw_metadata = load_raw(self.filename)
+            self.assertNotIn('TIT1', raw_metadata)
+            self.assertEqual(['Foo'], raw_metadata['GRP1'].text)
+
+        @skipUnlessTestfile
+        def test_delete_grouping_itunes_compatible(self):
+            config.setting['itunes_compatible_grouping'] = True
+            tags = mutagen.id3.ID3Tags()
+            tags.add(mutagen.id3.GRP1(encoding=id3.Id3Encoding.UTF8, text=('Foo')))
+            tags.add(mutagen.id3.TIT1(encoding=id3.Id3Encoding.UTF8, text=('Bar')))
+            save_raw(self.filename, tags)
+            metadata = Metadata()
+            metadata.delete('grouping')
+            save_metadata(self.format_registry, self.filename, metadata)
+            raw_metadata = load_raw(self.filename)
+            self.assertNotIn('GRP1', raw_metadata)
+            self.assertEqual(['Bar'], raw_metadata['TIT1'].text)
+
+        @skipUnlessTestfile
         def test_always_read_txxx_work(self):
             metadata = self.itunes_grouping_metadata
 
@@ -278,25 +316,25 @@ class CommonId3Tests:
             config.setting['clear_existing_tags'] = True
             iTunNORM = '00001E86 00001E86 0000A2A3 0000A2A3 000006A6 000006A6 000078FA 000078FA 00000211 00000211'
             metadata = Metadata()
-            metadata['comment:iTunNORM'] = iTunNORM
+            metadata['comment::iTunNORM'] = iTunNORM
             new_metadata = save_and_load_metadata(self.format_registry, self.filename, metadata)
-            self.assertEqual(new_metadata['comment:iTunNORM'], iTunNORM)
+            self.assertEqual(new_metadata['comment::iTunNORM'], iTunNORM)
 
         @skipUnlessTestfile
         def test_delete_itun_tags(self):
             metadata = Metadata()
-            metadata['comment:iTunNORM'] = (
+            metadata['comment::iTunNORM'] = (
                 '00001E86 00001E86 0000A2A3 0000A2A3 000006A6 000006A6 000078FA 000078FA 00000211 00000211'
             )
-            metadata['comment:iTunPGAP'] = '1'
+            metadata['comment::iTunPGAP'] = '1'
             new_metadata = save_and_load_metadata(self.format_registry, self.filename, metadata)
-            self.assertIn('comment:iTunNORM', new_metadata)
-            self.assertIn('comment:iTunPGAP', new_metadata)
-            del metadata['comment:iTunNORM']
-            del metadata['comment:iTunPGAP']
+            self.assertIn('comment::iTunNORM', new_metadata)
+            self.assertIn('comment::iTunPGAP', new_metadata)
+            del metadata['comment::iTunNORM']
+            del metadata['comment::iTunPGAP']
             new_metadata = save_and_load_metadata(self.format_registry, self.filename, metadata)
-            self.assertNotIn('comment:iTunNORM', new_metadata)
-            self.assertNotIn('comment:iTunPGAP', new_metadata)
+            self.assertNotIn('comment::iTunNORM', new_metadata)
+            self.assertNotIn('comment::iTunPGAP', new_metadata)
 
         @skipUnlessTestfile
         def test_itunes_cddb_1_comm_frame(self):
@@ -316,7 +354,7 @@ class CommonId3Tests:
             self.assertEqual(loaded_metadata['itunes_cddb_1'], cddb_value)
 
             # Ensure it's not loaded as a comment tag
-            self.assertNotIn('comment:iTunes_CDDB_1', loaded_metadata)
+            self.assertNotIn('comment::iTunes_CDDB_1', loaded_metadata)
 
             # Now verify that saving the tag keeps it in COMM frame
             new_metadata = save_and_load_metadata(self.format_registry, self.filename, loaded_metadata)
@@ -347,6 +385,14 @@ class CommonId3Tests:
             self.assertNotIn('TXXX:Work', raw_metadata)
             self.assertIn('TXXX:WORK', raw_metadata)
 
+        @skipUnlessTestfile
+        def test_albumartists_txxx(self):
+            metadata = Metadata({'albumartists': ['Artist1', 'Artist2']})
+            loaded_metadata = save_and_load_metadata(self.format_registry, self.filename, metadata)
+            self.assertEqual(loaded_metadata.getall('albumartists'), ['Artist1', 'Artist2'])
+            raw_metadata = load_raw(self.filename)
+            self.assertIn('TXXX:ALBUMARTISTS', raw_metadata)
+
         def test_preserve_unchanged_tags_v23(self):
             config.setting['write_id3v23'] = True
             self.test_preserve_unchanged_tags()
@@ -364,7 +410,8 @@ class CommonId3Tests:
             save_raw(self.filename, tags)
             loaded_metadata = load_metadata(self.format_registry, self.filename)
             for key, value in self.replaygain_tags.items():
-                self.assertEqual(loaded_metadata[key], value, '%s: %r != %r' % (key, loaded_metadata[key], value))
+                with self.subTest(tag=key):
+                    self.assertEqual(loaded_metadata[key], value, '%s: %r != %r' % (key, loaded_metadata[key], value))
 
         @skipUnlessTestfile
         def test_ci_tags_save(self):
@@ -375,9 +422,10 @@ class CommonId3Tests:
             ]
 
             for tag in tag_name_variants:
-                metadata = Metadata({tag: 'foo'})
-                loaded_metadata = save_and_load_metadata(self.format_registry, self.filename, metadata)
-                self.assertEqual('foo', loaded_metadata['replaygain_album_gain'])
+                with self.subTest(tag=tag):
+                    metadata = Metadata({tag: 'foo'})
+                    loaded_metadata = save_and_load_metadata(self.format_registry, self.filename, metadata)
+                    self.assertEqual('foo', loaded_metadata['replaygain_album_gain'])
 
         @skipUnlessTestfile
         def test_ci_tags_preserve_case(self):
@@ -398,10 +446,32 @@ class CommonId3Tests:
             self.assertNotIn('TXXX:REPLAYGAIN_ALBUM_PEAK', raw_metadata)
 
         @skipUnlessTestfile
-        def test_lyrics_with_description(self):
-            metadata = Metadata({'lyrics:foo': 'bar'})
+        def test_lyrics_with_language(self):
+            metadata = Metadata({'lyrics:jpn': 'bar'})
             loaded_metadata = save_and_load_metadata(self.format_registry, self.filename, metadata)
-            self.assertEqual(metadata['lyrics:foo'], loaded_metadata['lyrics:foo'])
+            self.assertIn('lyrics:jpn', loaded_metadata)
+            self.assertEqual(metadata['lyrics:jpn'], loaded_metadata['lyrics:jpn'])
+
+        @skipUnlessTestfile
+        def test_lyrics_with_description(self):
+            metadata = Metadata({'lyrics::foo': 'bar'})
+            loaded_metadata = save_and_load_metadata(self.format_registry, self.filename, metadata)
+            self.assertIn('lyrics::foo', loaded_metadata)
+            self.assertEqual(metadata['lyrics::foo'], loaded_metadata['lyrics::foo'])
+
+        @skipUnlessTestfile
+        def test_lyrics_with_language_and_description(self):
+            metadata = Metadata({'lyrics:fra:foo': 'bar'})
+            loaded_metadata = save_and_load_metadata(self.format_registry, self.filename, metadata)
+            self.assertIn('lyrics:fra:foo', loaded_metadata)
+            self.assertEqual(metadata['lyrics:fra:foo'], loaded_metadata['lyrics:fra:foo'])
+
+        @skipUnlessTestfile
+        def test_lyrics_with_description_containing_colon(self):
+            metadata = Metadata({'lyrics:eng:foo:bar': 'baz'})
+            loaded_metadata = save_and_load_metadata(self.format_registry, self.filename, metadata)
+            self.assertIn('lyrics:eng:foo:bar', loaded_metadata)
+            self.assertEqual(metadata['lyrics:eng:foo:bar'], loaded_metadata['lyrics:eng:foo:bar'])
 
         @skipUnlessTestfile
         def test_syncedlyrics_preserve_language_and_description(self):
@@ -410,10 +480,10 @@ class CommonId3Tests:
             metadata.add('syncedlyrics:ita', '[00:00.000]<00:00.000>foo3')
             metadata.add('syncedlyrics::desc', '[00:00.000]<00:00.000>foo4')
             loaded_metadata = save_and_load_metadata(self.format_registry, self.filename, metadata)
-            self.assertEqual(metadata['syncedlyrics'], loaded_metadata['syncedlyrics:eng'])
+            self.assertEqual(metadata['syncedlyrics'], loaded_metadata['syncedlyrics'])
             self.assertEqual(metadata['syncedlyrics:deu:desc'], loaded_metadata['syncedlyrics:deu:desc'])
             self.assertEqual(metadata['syncedlyrics:ita'], loaded_metadata['syncedlyrics:ita'])
-            self.assertEqual(metadata['syncedlyrics::desc'], loaded_metadata['syncedlyrics:eng:desc'])
+            self.assertEqual(metadata['syncedlyrics::desc'], loaded_metadata['syncedlyrics::desc'])
 
         @skipUnlessTestfile
         def test_syncedlyrics_delete(self):
@@ -601,15 +671,137 @@ class CommonId3Tests:
             self.assertNotIn('website', loaded_metadata)
 
         @skipUnlessTestfile
+        @subtest_cases(
+            'configured_email,ratings,selected,expected',
+            [
+                ('user@example.com', [('', 255)], '', '5'),
+                ('user@example.com', [('', 255), ('user@example.com', 153)], 'user@example.com', '3'),
+                ('', [('other@example.com', 153)], 'other@example.com', '3'),
+            ],
+        )
+        def test_preserve_rating_when_ratings_disabled(self, configured_email, ratings, selected, expected):
+            if not self.supports_ratings:
+                self.skipTest('Ratings not supported')
+            filename = self.copy_of_original_testfile()
+            self.set_config_values(
+                {
+                    'enable_ratings': False,
+                    'rating_user_email': configured_email,
+                    'clear_existing_tags': True,
+                    'preserved_tags': ['~rating'],
+                }
+            )
+            tags = mutagen.id3.ID3Tags()
+            for email, rating in ratings:
+                tags.add(mutagen.id3.POPM(email=email, rating=rating))
+            save_raw(filename, tags)
+            file = self.format_registry.open(filename)
+            assert file is not None
+            file._copy_loaded_metadata(file._load(filename))
+            self.assertEqual(expected, file.metadata['~rating'])
+            file.copy_metadata(Metadata({'title': 'Matched title'}))
+            file._save(filename, file.metadata)
+            frames = load_raw(filename).tags.getall('POPM')
+            self.assertEqual([(selected, int(expected) * 51)], [(frame.email, frame.rating) for frame in frames])
+
+        @skipUnlessTestfile
+        @subtest_cases(
+            'enabled,configured_email,emails',
+            [
+                (True, 'user@example.com', ['']),
+                (True, '', ['other@example.com']),
+                (False, 'user@example.com', ['other@example.com']),
+                (False, '', ['other@example.com', 'third@example.com']),
+            ],
+        )
+        def test_unmatched_rating_not_selected(self, enabled, configured_email, emails):
+            if not self.supports_ratings:
+                self.skipTest('Ratings not supported')
+            filename = self.copy_of_original_testfile()
+            self.set_config_values({'enable_ratings': enabled, 'rating_user_email': configured_email})
+            tags = mutagen.id3.ID3Tags()
+            for email in emails:
+                tags.add(mutagen.id3.POPM(email=email, rating=255))
+            save_raw(filename, tags)
+            self.assertNotIn('~rating', load_metadata(self.format_registry, filename))
+
+        @skipUnlessTestfile
+        def test_clear_tags_removes_unpreserved_rating(self):
+            if not self.supports_ratings:
+                self.skipTest('Ratings not supported')
+            self.set_config_values(
+                {
+                    'enable_ratings': False,
+                    'rating_user_email': 'user@example.com',
+                    'clear_existing_tags': True,
+                }
+            )
+            tags = mutagen.id3.ID3Tags()
+            tags.add(mutagen.id3.POPM(email='user@example.com', rating=153))
+            save_raw(self.filename, tags)
+            save_metadata(self.format_registry, self.filename, Metadata({'title': 'Matched title'}))
+            self.assertEqual([], load_raw(self.filename).tags.getall('POPM'))
+
+        @skipUnlessTestfile
+        @subtest_cases('matching,remaining', [(False, 'other@example.com'), (True, '')])
+        def test_delete_selected_rating_when_ratings_disabled(self, matching, remaining):
+            if not self.supports_ratings:
+                self.skipTest('Ratings not supported')
+            filename = self.copy_of_original_testfile()
+            self.set_config_values({'enable_ratings': False, 'rating_user_email': 'user@example.com'})
+            tags = mutagen.id3.ID3Tags()
+            tags.add(mutagen.id3.POPM(email='', rating=255))
+            tags.add(mutagen.id3.POPM(email='user@example.com' if matching else 'other@example.com', rating=153))
+            save_raw(filename, tags)
+            metadata = Metadata()
+            del metadata['~rating']
+            save_metadata(self.format_registry, filename, metadata)
+            self.assertEqual([remaining], [frame.email for frame in load_raw(filename).tags.getall('POPM')])
+
+        @skipUnlessTestfile
+        @subtest_cases(
+            'enabled,preserved,clear,expected',
+            [
+                (False, True, True, []),
+                (False, False, True, []),
+                (True, True, True, []),
+                (False, True, False, [('other@example.com', 153), ('third@example.com', 204)]),
+            ],
+        )
+        def test_clear_unmatched_ratings(self, enabled, preserved, clear, expected):
+            if not self.supports_ratings:
+                self.skipTest('Ratings not supported')
+            filename = self.copy_of_original_testfile()
+            self.set_config_values(
+                {
+                    'enable_ratings': enabled,
+                    'rating_user_email': 'user@example.com',
+                    'clear_existing_tags': clear,
+                    'preserved_tags': ['~rating'] if preserved else [],
+                }
+            )
+            tags = mutagen.id3.ID3Tags()
+            tags.add(mutagen.id3.POPM(email='other@example.com', rating=153))
+            tags.add(mutagen.id3.POPM(email='third@example.com', rating=204))
+            save_raw(filename, tags)
+            self.assertNotIn('~rating', load_metadata(self.format_registry, filename))
+            metadata = Metadata({'title': 'Matched title'})
+            save_metadata(self.format_registry, filename, metadata)
+            frames = load_raw(filename).tags.getall('POPM')
+            self.assertEqual(expected, sorted((frame.email, frame.rating) for frame in frames))
+
+        @skipUnlessTestfile
         def test_rating_email_non_latin1(self):
+            config.setting['rating_user_email'] = 'foo€'
             for rating in range(6):
-                config.setting['rating_user_email'] = 'foo€'
-                rating = '3'
-                metadata = Metadata({'~rating': rating})
-                loaded_metadata = save_and_load_metadata(self.format_registry, self.filename, metadata)
-                self.assertEqual(
-                    loaded_metadata['~rating'], rating, '~rating: %r != %r' % (loaded_metadata['~rating'], rating)
-                )
+                with self.subTest(rating=rating):
+                    metadata = Metadata({'~rating': str(rating)})
+                    loaded_metadata = save_and_load_metadata(self.format_registry, self.filename, metadata)
+                    self.assertEqual(
+                        loaded_metadata['~rating'],
+                        str(rating),
+                        '~rating: %r != %r' % (loaded_metadata['~rating'], rating),
+                    )
 
         @skipUnlessTestfile
         def test_unchanged_metadata(self):
@@ -659,17 +851,97 @@ class CommonId3Tests:
             raw_metadata = load_raw(self.filename)
             self.assertEqual(metadata['releasedate'], raw_metadata['TDRL'])
 
+        @skipUnlessTestfile
+        @subtest_cases(
+            "write_id3v23",
+            [False, True],
+        )
+        def test_podcast_tags_frames(self, write_id3v23):
+            config.setting['write_id3v23'] = write_id3v23
+            metadata = Metadata(
+                {
+                    'podcast': '1',
+                    'podcastcategory': 'Technology',
+                    'podcastdesc': 'Foo description',
+                    'podcastid': 'foo-guid',
+                    'podcastkeywords': 'foo',
+                    'podcasturl': 'http://example.com/feed.xml',
+                }
+            )
+            loaded_metadata = save_and_load_metadata(self.format_registry, self.filename, metadata)
+            for name, value in metadata.items():
+                with self.subTest(tag=name):
+                    self.assertEqual(value, loaded_metadata[name])
+            raw_metadata = load_raw(self.filename)
+            self.assertIn('PCST', raw_metadata)
+            self.assertEqual(['Technology'], raw_metadata['TCAT'].text)
+            self.assertEqual(['Foo description'], raw_metadata['TDES'].text)
+            self.assertEqual(['foo-guid'], raw_metadata['TGID'].text)
+            self.assertEqual(['foo'], raw_metadata['TKWD'].text)
+            self.assertEqual('http://example.com/feed.xml', raw_metadata['WFED'].url)
+            for name in metadata:
+                self.assertNotIn('TXXX:' + name, raw_metadata)
+
+        @skipUnlessTestfile
+        def test_podcast_flag_presence(self):
+            tags = mutagen.id3.ID3Tags()
+            tags.add(mutagen.id3.PCST(value=0))
+            save_raw(self.filename, tags)
+            loaded_metadata = load_metadata(self.format_registry, self.filename)
+            self.assertEqual('1', loaded_metadata['podcast'])
+
+            metadata = Metadata({'podcast': '0'})
+            save_metadata(self.format_registry, self.filename, metadata)
+            raw_metadata = load_raw(self.filename)
+            self.assertNotIn('PCST', raw_metadata)
+
+        @skipUnlessTestfile
+        def test_delete_podcast_tags(self):
+            metadata = Metadata(
+                {
+                    'podcast': '1',
+                    'podcastcategory': 'Technology',
+                    'podcastdesc': 'Foo description',
+                    'podcastid': 'foo-guid',
+                    'podcastkeywords': 'foo',
+                    'podcasturl': 'http://example.com/feed.xml',
+                }
+            )
+            save_metadata(self.format_registry, self.filename, metadata)
+            raw_metadata = load_raw(self.filename)
+            for frameid in ('PCST', 'TCAT', 'TDES', 'TGID', 'TKWD', 'WFED'):
+                self.assertIn(frameid, raw_metadata)
+
+            metadata = Metadata()
+            for name in (
+                'podcast',
+                'podcastcategory',
+                'podcastdesc',
+                'podcastid',
+                'podcastkeywords',
+                'podcasturl',
+            ):
+                metadata.delete(name)
+            loaded_metadata = save_and_load_metadata(self.format_registry, self.filename, metadata)
+            raw_metadata = load_raw(self.filename)
+            for frameid in ('PCST', 'TCAT', 'TDES', 'TGID', 'TKWD', 'WFED'):
+                self.assertNotIn(frameid, raw_metadata)
+            for name in metadata.deleted_tags:
+                self.assertNotIn(name, loaded_metadata)
+
 
 class MP3Test(CommonId3Tests.Id3TestCase):
     testfile = 'test.mp3'
     supports_ratings = True
-    expected_info = {
-        'length': 156,
-        '~channels': '2',
-        '~sample_rate': '44100',
-        '~filesize': '2760',
-    }
-    unexpected_info = ['~video']
+    expected_info = MappingProxyType(
+        {
+            'length': 156,
+            '~channels': '2',
+            '~sample_rate': '44100',
+            '~filesize': '2760',
+        }
+    )
+    unexpected_info = ('~video',)
 
     @skipUnlessTestfile
     def test_remove_apev2(self):
@@ -696,66 +968,76 @@ class MP3Test(CommonId3Tests.Id3TestCase):
 class TTATest(CommonId3Tests.Id3TestCase):
     testfile = 'test.tta'
     supports_ratings = True
-    expected_info = {
-        'length': 82,
-        '~sample_rate': '44100',
-        '~filesize': '2300',
-    }
-    unexpected_info = ['~video']
+    expected_info = MappingProxyType(
+        {
+            'length': 82,
+            '~sample_rate': '44100',
+            '~filesize': '2300',
+        }
+    )
+    unexpected_info = ('~video',)
 
 
 class DSFTest(CommonId3Tests.Id3TestCase):
     testfile = 'test.dsf'
     supports_ratings = True
-    expected_info = {
-        'length': 10,
-        '~channels': '2',
-        '~sample_rate': '5644800',
-        '~bitrate': '11289.6',
-        '~bits_per_sample': '1',
-        '~filesize': '112988',
-    }
-    unexpected_info = ['~video']
+    expected_info = MappingProxyType(
+        {
+            'length': 10,
+            '~channels': '2',
+            '~sample_rate': '5644800',
+            '~bitrate': '11289.6',
+            '~bits_per_sample': '1',
+            '~filesize': '112988',
+        }
+    )
+    unexpected_info = ('~video',)
 
 
 class DSDIFFTest(CommonId3Tests.Id3TestCase):
     testfile = 'test-dsd.dff'
     supports_ratings = True
-    expected_info = {
-        'length': 10,
-        '~channels': '2',
-        '~sample_rate': '5644800',
-        '~bitrate': '11289.6',
-        '~bits_per_sample': '1',
-        '~filesize': '14242',
-    }
-    unexpected_info = ['~video']
+    expected_info = MappingProxyType(
+        {
+            'length': 10,
+            '~channels': '2',
+            '~sample_rate': '5644800',
+            '~bitrate': '11289.6',
+            '~bits_per_sample': '1',
+            '~filesize': '14242',
+        }
+    )
+    unexpected_info = ('~video',)
 
 
 class DSDIFFDSTTest(CommonId3Tests.Id3TestCase):
     testfile = 'test-dst.dff'
     supports_ratings = True
-    expected_info = {
-        'length': 0,
-        '~channels': '2',
-        '~sample_rate': '5644800',
-        '~bits_per_sample': '1',
-        '~filesize': '2214',
-    }
-    unexpected_info = ['~video']
+    expected_info = MappingProxyType(
+        {
+            'length': 0,
+            '~channels': '2',
+            '~sample_rate': '5644800',
+            '~bits_per_sample': '1',
+            '~filesize': '2214',
+        }
+    )
+    unexpected_info = ('~video',)
 
 
 class AIFFTest(CommonId3Tests.Id3TestCase):
     testfile = 'test.aiff'
     supports_ratings = False
-    expected_info = {
-        'length': 82,
-        '~channels': '2',
-        '~sample_rate': '44100',
-        '~bitrate': '1411.2',
-        '~filesize': '14662',
-    }
-    unexpected_info = ['~video']
+    expected_info = MappingProxyType(
+        {
+            'length': 82,
+            '~channels': '2',
+            '~sample_rate': '44100',
+            '~bitrate': '1411.2',
+            '~filesize': '14662',
+        }
+    )
+    unexpected_info = ('~video',)
 
 
 class Id3UtilTest(PicardTestCase):
@@ -765,8 +1047,8 @@ class Id3UtilTest(PicardTestCase):
         self.assertEqual(id3.Id3Encoding.UTF8, id3.Id3Encoding.from_config('utf-8'))
 
     def test_id3text(self):
-        teststring = '日本語testÖäß'
-        self.assertEqual(id3.id3text(teststring, id3.Id3Encoding.LATIN1), '???testÖäß')
+        teststring = '日本語testÖäßŌš…'
+        self.assertEqual(id3.id3text(teststring, id3.Id3Encoding.LATIN1), '???testÖäßOs...')
         self.assertEqual(id3.id3text(teststring, id3.Id3Encoding.UTF16), teststring)
         self.assertEqual(id3.id3text(teststring, id3.Id3Encoding.UTF16BE), teststring)
         self.assertEqual(id3.id3text(teststring, id3.Id3Encoding.UTF8), teststring)
@@ -779,6 +1061,7 @@ class Mp3CoverArtTest(CommonCoverArtTests.CoverArtTestCase):
 class ID3FileTest(PicardTestCase):
     def setUp(self):
         super().setUp()
+        self.patch_tagger_instance('picard.item')
         # Ensure setting exists and mock get_config to return our test config
         config.setting['disable_date_sanitization_formats'] = []
         self._get_config_patcher = patch('picard.config.get_config', return_value=config.config)
@@ -794,7 +1077,8 @@ class ID3FileTest(PicardTestCase):
     def test_format_specific_metadata_v24(self):
         metadata = self.file.metadata
         for name, values in metadata.rawitems():
-            self.assertEqual(values, self.file.format_specific_metadata(metadata, name))
+            with self.subTest(tag=name):
+                self.assertEqual(values, self.file.format_specific_metadata(metadata, name))
 
     def test_format_specific_metadata_v23(self):
         config.setting['write_id3v23'] = True
@@ -824,6 +1108,8 @@ class ID3FileTest(PicardTestCase):
             [("Test newline\nin the middle", 0), ("of the text", 1000)],
             [("Test empty lyrics at the end\n", 0), ("", 1000)],
             [("Test timestamp estimation", 0), ("in the\nlast phrase", 1000)],
+            [("start", 54940), ("\n", 60000), ("end", 119680)],
+            [],
         )
         correct_lrcs = (
             "[00:00.000]<00:00.000>Test<00:00.500>normal\n[00:01.000]<00:01.000>behaviour",
@@ -831,10 +1117,13 @@ class ID3FileTest(PicardTestCase):
             "[00:00.000]<00:00.000>Test newline\n[00:00.480]in the middle<00:01.000>of the text",
             "[00:00.000]<00:00.000>Test empty lyrics at the end\n[00:01.000]<00:01.000>",
             "[00:00.000]<00:00.000>Test timestamp estimation<00:01.000>in the\n[00:01.352]last phrase",
+            "[00:54.940]<00:54.940>start<01:00.000>\n[01:00.000]<01:59.680>end",
+            "",
         )
         for sylt, correct_lrc in zip(sylts, correct_lrcs, strict=True):
-            lrc = self.file._parse_sylt_text(sylt, 2)
-            self.assertEqual(lrc, correct_lrc)
+            with self.subTest(sylt=sylt):
+                lrc = self.file._parse_sylt_text(sylt, 2)
+                self.assertEqual(lrc, correct_lrc)
 
     def test_syncedlyrics_converting_to_sylt(self):
         lrcs = (
@@ -862,5 +1151,6 @@ class ID3FileTest(PicardTestCase):
             [],
         )
         for lrc, correct_sylt in zip(lrcs, correct_sylts, strict=True):
-            sylt = self.file._parse_lrc_text(lrc)
-            self.assertEqual(sylt, correct_sylt)
+            with self.subTest(lrc=lrc):
+                sylt = self.file._parse_lrc_text(lrc)
+                self.assertEqual(sylt, correct_sylt)

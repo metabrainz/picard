@@ -1,8 +1,9 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
+# Copyright (C) 2025 Khoa Nguyen
 # Copyright (C) 2025 The MusicBrainz Team
+# Copyright (C) 2025-2026 Philipp Wolfer
+# Copyright (C) 2026 Laurent Monin
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -15,16 +16,14 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
+
 
 """Metadata handling for session management.
 
 This module provides utilities for serializing and deserializing metadata
 for session files, with proper error handling and validation.
 """
-
-from __future__ import annotations
 
 from pathlib import Path
 from typing import Any
@@ -37,7 +36,7 @@ from picard.const.defaults import (
 from picard.file import File
 from picard.metadata import Metadata
 from picard.session.constants import SessionConstants
-from picard.session.retry_helper import RetryHelper
+from picard.session.retry_helper import retry_until
 
 
 class MetadataHandler:
@@ -110,6 +109,28 @@ class MetadataHandler:
         return [values]
 
     @staticmethod
+    def set_tag_or_delete(metadata: Metadata, tag: str, values: Any) -> None:
+        """Apply a serialized tag value to metadata.
+
+        An empty list is the session representation of a pending tag deletion.
+        It is applied with an explicit delete, so the tag is recorded in
+        ``deleted_tags`` even when it is already absent from ``metadata``.
+
+        Parameters
+        ----------
+        metadata : Metadata
+            The metadata to modify.
+        tag : str
+            The tag name.
+        values : Any
+            Serialized values, where ``[]`` means delete.
+        """
+        if values == []:
+            del metadata[tag]
+        else:
+            metadata[tag] = MetadataHandler.as_list(values)
+
+    @staticmethod
     def safe_apply_metadata(file: File, metadata: Metadata) -> bool:
         """Safely apply metadata to a file with proper error handling.
 
@@ -172,7 +193,7 @@ class MetadataHandler:
                 pending.append(fpath)
 
         if pending:
-            RetryHelper.retry_until(
+            retry_until(
                 condition_fn=lambda: len(pending) == 0,
                 action_fn=lambda: MetadataHandler.apply_saved_metadata_if_any(
                     tagger, {p: file_path_to_md[p] for p in pending}
@@ -204,14 +225,14 @@ class MetadataHandler:
                 for key, values in tags.items():
                     if key in EXCLUDED_OVERRIDE_TAGS or str(key).startswith(INTERNAL_TAG_PREFIX):
                         continue
-                    md[key] = MetadataHandler.as_list(values)
+                    MetadataHandler.set_tag_or_delete(md, key, values)
                 MetadataHandler.safe_apply_metadata(file, md)
             except (AttributeError, KeyError, OSError, ValueError, TypeError) as e:
                 log.debug(f"Error applying tag deltas to {fpath}: {e}")
                 pending.append(fpath)
 
         if pending:
-            RetryHelper.retry_until(
+            retry_until(
                 condition_fn=lambda: len(pending) == 0,
                 action_fn=lambda: MetadataHandler.apply_tag_deltas_if_any(
                     tagger, {p: file_path_to_tags[p] for p in pending}

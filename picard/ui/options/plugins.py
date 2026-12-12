@@ -1,9 +1,18 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
-# Copyright (C) 2025 Laurent Monin
-# Copyright (C) 2025 Philipp Wolfer
+# Copyright (C) 2007 Lukáš Lalinský
+# Copyright (C) 2009 Carlin Mangar
+# Copyright (C) 2009, 2018-2023, 2025-2026 Philipp Wolfer
+# Copyright (C) 2011-2013 Michael Wiencek
+# Copyright (C) 2013, 2015, 2018-2026 Laurent Monin
+# Copyright (C) 2013, 2017 Sophist-UK
+# Copyright (C) 2015, 2017 Wieland Hoffmann
+# Copyright (C) 2016-2018 Sambhav Kothari
+# Copyright (C) 2017 Suhas
+# Copyright (C) 2018 Vishal Choudhary
+# Copyright (C) 2018 yagyanshbhatia
+# Copyright (C) 2023 tuspar
+# Copyright (C) 2025-2026 Bob Swift
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -16,8 +25,8 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
+
 
 from datetime import datetime
 from functools import partial
@@ -38,6 +47,8 @@ from picard.i18n import (
 from picard.plugin3.asyncops.manager import AsyncPluginManager
 
 from picard.ui.dialogs.installplugin import InstallPluginDialog
+from picard.ui.dialogs.plugin_error import show_plugin_error
+from picard.ui.dialogs.pluginnotes import PluginNotesDialog
 from picard.ui.options import OptionsPage
 from picard.ui.widgets.plugindetailswidget import PluginDetailsWidget
 from picard.ui.widgets.pluginlistwidget import PluginListWidget
@@ -58,10 +69,25 @@ class Plugins3OptionsPage(OptionsPage):
 
         # Cache plugin manager for performance
         self.plugin_manager = self.tagger.get_plugin_manager()
+        self._last_plugin_count = 0
+        self._notes_shown = False
 
         self.setup_ui()
         if self.plugin_manager:
             self.plugin_manager.plugin_update_checks_complete.connect(self._on_update_check_complete)
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        if not self._notes_shown and not PluginNotesDialog.is_hidden():
+            # Slight delay to avoid the dialog being displayed outside the options window
+            QtCore.QTimer.singleShot(200, self._show_notes)
+
+    def _show_notes(self):
+        # The page may not be displayed anymore, or the notes may have been shown meanwhile
+        if self._notes_shown or not self.isVisible():
+            return
+        self._notes_shown = True
+        PluginNotesDialog(self.window()).show()
 
     def _save_updates(self, updates, update_only=False):
         """Save updates to config, cleaning up stale entries for uninstalled plugins."""
@@ -87,15 +113,18 @@ class Plugins3OptionsPage(OptionsPage):
         # Check whether plugins are available
         available, unavailable_reason = self.tagger.get_plugins_available()
         if not available:
-            no_plugins_box = QtWidgets.QFrame(self)
-            no_plugins_box.setStyleSheet("QFrame { background-color: #ffc107; color: black }")
-            no_plugins_box.setFrameShape(QtWidgets.QFrame.Shape.NoFrame)
-            no_plugins_box_layout = QtWidgets.QVBoxLayout(no_plugins_box)
+            no_plugins_box = QtWidgets.QHBoxLayout()
+            icon_label = QtWidgets.QLabel()
+            icon = self.style().standardIcon(QtWidgets.QStyle.StandardPixmap.SP_MessageBoxWarning)
+            icon_label.setPixmap(icon.pixmap(24, 24))
+            icon_label.setFixedSize(28, 28)
+            no_plugins_box.addWidget(icon_label)
             no_plugins_label = QtWidgets.QLabel(
-                _("Plugins unavailable: {reason}.").format(reason=unavailable_reason), parent=no_plugins_box
+                "<b>" + _("Plugins unavailable: {reason}.").format(reason=unavailable_reason) + "</b>"
             )
-            no_plugins_box_layout.addWidget(no_plugins_label)
-            layout.addWidget(no_plugins_box)
+            no_plugins_label.setWordWrap(True)
+            no_plugins_box.addWidget(no_plugins_label)
+            layout.addLayout(no_plugins_box)
             layout.addStretch()
             return
 
@@ -157,27 +186,28 @@ class Plugins3OptionsPage(OptionsPage):
         layout.addWidget(self.splitter, 1)  # Give most space to splitter
 
         # Status mini-log (shows last 3 messages)
-        self.status_log = QtWidgets.QTextEdit()
-        self.status_log.setMaximumHeight(60)  # About 3 lines
+        self.status_log = QtWidgets.QPlainTextEdit()
         self.status_log.setReadOnly(True)
         self.status_log.setTextInteractionFlags(QtCore.Qt.TextInteractionFlag.TextSelectableByMouse)
-        self.status_messages = []  # Keep track of last 3 messages
-        layout.addWidget(self.status_log, 0)  # Minimal space for status
+        # Show ~3 lines based on actual font metrics
+        line_height = self.status_log.fontMetrics().lineSpacing()
+        margins = self.status_log.contentsMargins()
+        self.status_log.setFixedHeight(line_height * 3 + margins.top() + margins.bottom() + 8)
+        self.status_messages = []
+        layout.addWidget(self.status_log, 0)
 
     def _show_status(self, message, clear_after_ms=None):
-        """Add message to status log (keeps last 3 messages)."""
+        """Add message to status log."""
         timestamp = datetime.now().strftime("%H:%M:%S")
         formatted_message = f"[{timestamp}] {message}"
 
-        # Add to messages list and keep only last 3
         self.status_messages.append(formatted_message)
-        if len(self.status_messages) > 3:
-            self.status_messages.pop(0)
 
         # Update display
         self.status_log.setPlainText("\n".join(self.status_messages))
         # Scroll to bottom to show latest message
-        self.status_log.verticalScrollBar().setValue(self.status_log.verticalScrollBar().maximum())
+        sb = self.status_log.verticalScrollBar()
+        sb.setValue(sb.maximum() - 1)
         QtWidgets.QApplication.processEvents()
 
     def load(self):
@@ -185,8 +215,6 @@ class Plugins3OptionsPage(OptionsPage):
             return
 
         # Load plugins from plugin manager.
-        self._show_status(_("Loading plugins…"))
-        # Load plugins immediately when page is loaded
         try:
             # Validate persisted updates against current plugin state
             config = get_config()
@@ -205,13 +233,15 @@ class Plugins3OptionsPage(OptionsPage):
             self.plugin_list.set_updates(valid_updates)
             self._filter_plugins()
             plugin_count = len(self.plugin_manager.plugins)
-            self._show_status(
-                ngettext(
-                    "Loaded {plugin_count:,d} plugin",
-                    "Loaded {plugin_count:,d} plugins",
-                    plugin_count,
-                ).format(plugin_count=plugin_count)
-            )
+            if plugin_count != self._last_plugin_count:
+                self._last_plugin_count = plugin_count
+                self._show_status(
+                    ngettext(
+                        "{plugin_count:,d} plugin installed",
+                        "{plugin_count:,d} plugins installed",
+                        plugin_count,
+                    ).format(plugin_count=plugin_count)
+                )
             self._show_enabled_state()
             self._update_details_button_text()  # Update button state based on plugin availability
         except Exception as e:
@@ -225,6 +255,9 @@ class Plugins3OptionsPage(OptionsPage):
         self._show_status(_("Refreshing plugin registry, list, and checking for updates…"))
 
         def on_registry_refreshed(success, error):
+            if self.deleted:
+                return
+
             try:
                 if not success:
                     log.error('Failed to refresh registry: %s', error)
@@ -269,6 +302,9 @@ class Plugins3OptionsPage(OptionsPage):
         Args:
             new_updates (dict): Updated plugins.
         """
+        if self.deleted:
+            return
+
         # Save updates to config
         self._save_updates(new_updates)
 
@@ -345,12 +381,13 @@ class Plugins3OptionsPage(OptionsPage):
     def _on_plugin_selected(self, plugin):
         """Handle plugin selection."""
         # Get cached update status to avoid network call
-        has_update = None
+        update = None
         if plugin:
             config = get_config()
-            has_update = plugin.plugin_id in config.persist['plugins3_updates']
+            updates = config.persist['plugins3_updates']
+            update = updates.get(plugin.plugin_id) if updates else None
 
-        self.plugin_details.show_plugin(plugin, has_update)
+        self.plugin_details.show_plugin(plugin, update)
         # Update button text since details are now shown
         self._update_details_button_text()
 
@@ -382,7 +419,7 @@ class Plugins3OptionsPage(OptionsPage):
         config = get_config()
 
         # Update the updates dict based on the action
-        if action in ("updated", "reinstalled", "ref switched"):
+        if action in {"updated", "reloaded", "reinstalled", "ref switched"}:
             self._check_plugin_update_after_action(plugin, action)
             # Update the plugin list widget with new updates dict
             self.plugin_list.set_updates(config.persist['plugins3_updates'])
@@ -514,8 +551,12 @@ class Plugins3OptionsPage(OptionsPage):
             self.plugin_list.set_updates(config.persist['plugins3_updates'])
         else:
             error_msg = str(result.error) if result.error else _("Unknown error")
-            QtWidgets.QMessageBox.warning(
-                self, _("Update Failed"), _("Failed to update plugin: {errmsg}").format(errmsg=error_msg)
+            show_plugin_error(
+                self,
+                _("Update Failed"),
+                _("Failed to update the plugin."),
+                error=error_msg,
+                plugin=plugin,
             )
 
         self.plugin_manager.refresh_updates_available.emit()

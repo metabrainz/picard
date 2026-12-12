@@ -1,10 +1,8 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
 # Copyright (C) 2019 Timur Enikeev
 # Copyright (C) 2019-2023, 2026 Philipp Wolfer
-# Copyright (C) 2019-2025 Laurent Monin
+# Copyright (C) 2019-2026 Laurent Monin
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -19,6 +17,7 @@
 # You should have received a copy of the GNU General Public License
 # along with this program; if not, see <https://www.gnu.org/licenses/>.
 
+
 from typing import (
     TYPE_CHECKING,
     Protocol,
@@ -27,7 +26,6 @@ from typing import (
 from PyQt6.QtCore import QObject
 
 from picard import log
-from picard.config import get_config
 from picard.const.sys import (
     IS_HAIKU,
     IS_MACOS,
@@ -97,9 +95,6 @@ def get_now_playing_service(player: 'Player') -> NowPlayingService | None:
             from picard.ui.player.mpris import MPRIS2NowPlayingService
 
             now_playing_service = MPRIS2NowPlayingService(player)
-
-        if get_config().setting['player_now_playing']:
-            now_playing_service.enable()
 
         return now_playing_service
     except Exception as err:

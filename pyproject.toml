@@ -35,16 +35,16 @@ dependencies = [
     "Markdown~=3.2",
     "mutagen~=1.45",
     "PyJWT~=2.0",
-    "pyobjc-core>=6.2, <13; sys_platform == 'darwin'",
-    "pyobjc-framework-Cocoa>=6.2, <13; sys_platform == 'darwin'",
-    "pyobjc-framework-MediaPlayer>=6.2, <13; sys_platform == 'darwin'",
+    "pyobjc-core>=6.2, <14; sys_platform == 'darwin'",
+    "pyobjc-framework-Cocoa>=6.2, <14; sys_platform == 'darwin'",
+    "pyobjc-framework-MediaPlayer>=6.2, <14; sys_platform == 'darwin'",
     "PyQt6>=6.6.1",
     "pywin32; sys_platform == 'win32'",
     "PyYAML>=5.1, <7",
     "charset-normalizer~=3.3",
-    "pygit2>=1.18.2, <1.19; python_version < '3.11'",
-    "pygit2~=1.19; python_version >= '3.11'",
+    "pygit2>=1.18.2",
     "tomli>=2.3.0; python_version < '3.11'",
+    "tomlkit>=0.12.4",
 ]
 
 [project.urls]
@@ -56,12 +56,15 @@ Changelog = "https://picard.musicbrainz.org/changelog/"
 Funding = "https://metabrainz.org/donate"
 
 [project.scripts]
-picard-plugins = "picard.plugin3.cli:main"
+picard-cli = "picard.cli:main"
 
 [project.optional-dependencies]
 plugins = [
     "opencc>=1.1.9",
     "zstandard>=0.25.0",
+]
+cli = [
+    "shtab>=1.7.0",
 ]
 
 [dependency-groups]
@@ -72,24 +75,18 @@ build = [
     "setuptools>=77.0.1",
 ]
 dev = [
-    "Babel>=2.6.0",
+    {include-group = "build"},
     "pre-commit>=4.2.0",
     "pymarkdownlnt>=0.9.33",
     "pytest-cov>=7.0.0",
     "pytest-randomly>=4.0.1",
     "pytest-xdist>=3.8.0",
     "ruff>=0.13.0",
-    "tomlkit>=0.13.3",
     "wlc>=1.17.2",
 ]
 
-[tool.setuptools]
-ext-modules = [
-    {name = "picard.util._astrcmp", sources = ["picard/util/_astrcmp.c"]},
-]
-
 [tool.setuptools.dynamic]
-version = {attr = "picard.PICARD_VERSION_STR_SHORT"}
+version = {attr = "picard.__version__"}
 readme = {file = ["README.md"], content-type = "text/markdown"}
 
 [tool.setuptools.packages.find]
@@ -131,6 +128,7 @@ exclude = [
     "picard/resources.py",
     "picard/const/attributes.py",
     "picard/const/countries.py",
+    "picard/const/language_names.py",
     "picard/ui/ui_.*\\.py",
     "scripts/picard.in"
 ]
@@ -138,15 +136,13 @@ exclude = [
 line-length = 120
 indent-width = 4
 
-target-version = "py310"
-
 [tool.ruff.lint]
 # Enable Pyflakes (`F`), a subset of the pycodestyle (`E`) and
 # most of pyupgrade checks by default.
 # Unlike Flake8, Ruff doesn't enable pycodestyle warnings (`W`) or
 # McCabe complexity (`C901`) by default.
-select = ["E4", "E7", "E9", "E", "F", "W", "B", "I", "UP"]
-ignore = ["B023", "E501", "Q", "UP009", "UP015", "UP031", "UP032", "UP037"]
+select = ["E4", "E7", "E9", "E", "F", "W", "B", "I", "UP", "RUF012"]
+ignore = ["B023", "E501", "Q", "UP015", "UP031", "UP032"]
 
 # Allow fix for all enabled rules (when `--fix`) is provided.
 fixable = ["ALL"]

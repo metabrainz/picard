@@ -1,8 +1,6 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
-# Copyright (C) 2025 Philipp Wolfer
+# Copyright (C) 2025-2026 Philipp Wolfer
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -17,10 +15,11 @@
 # You should have received a copy of the GNU General Public License
 # along with this program; if not, see <https://www.gnu.org/licenses/>.
 
+
 import sys
 
 
-def print_message_and_exit(message, informative_text=None, status=0):
+def print_message_and_exit(message: str, informative_text: str | None = None, status: int = 0) -> None:
     print(message)
     if informative_text:
         print(informative_text)

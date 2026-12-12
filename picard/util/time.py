@@ -1,10 +1,8 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
 # Copyright (C) 2021 Gabriel Ferreira
-# Copyright (C) 2021, 2023 Philipp Wolfer
-# Copyright (C) 2021, 2024 Laurent Monin
+# Copyright (C) 2021, 2023, 2026 Philipp Wolfer
+# Copyright (C) 2021, 2024, 2026 Laurent Monin
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -17,8 +15,7 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
 from collections import namedtuple
@@ -34,18 +31,14 @@ SECS_IN_MINUTE = 60
 Duration = namedtuple('Duration', 'days hours minutes seconds')
 
 
-def euclidian_div(a, b):
-    return a // b, a % b
-
-
-def seconds_to_dhms(seconds):
-    days, seconds = euclidian_div(seconds, SECS_IN_DAY)
-    hours, seconds = euclidian_div(seconds, SECS_IN_HOUR)
-    minutes, seconds = euclidian_div(seconds, SECS_IN_MINUTE)
+def seconds_to_dhms(seconds: int) -> Duration:
+    days, seconds = _euclidian_div(seconds, SECS_IN_DAY)
+    hours, seconds = _euclidian_div(seconds, SECS_IN_HOUR)
+    minutes, seconds = _euclidian_div(seconds, SECS_IN_MINUTE)
     return Duration(days=days, hours=hours, minutes=minutes, seconds=seconds)
 
 
-def get_timestamp(seconds):
+def get_timestamp(seconds: int) -> str:
     time = seconds_to_dhms(seconds)
     if time.days > 0:
         return _("%(days).2dd %(hours).2dh") % time._asdict()
@@ -56,3 +49,7 @@ def get_timestamp(seconds):
     if time.seconds > 0:
         return _("%(seconds).2ds") % time._asdict()
     return ''
+
+
+def _euclidian_div(a: int, b: int) -> tuple[int, int]:
+    return a // b, a % b

@@ -1,10 +1,8 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
 # Copyright (C) 2021 Bob Swift
-# Copyright (C) 2021 Philipp Wolfer
-# Copyright (C) 2021-2024 Laurent Monin
+# Copyright (C) 2021, 2026 Philipp Wolfer
+# Copyright (C) 2021-2025 Laurent Monin
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -17,8 +15,7 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
 from enum import (
@@ -53,7 +50,7 @@ SCRIPT_WEIGHTING_FACTORS = {
 }
 
 
-def detect_script_weighted(string_to_check, threshold=0.0):
+def detect_script_weighted(string_to_check: str, threshold: float = 0.0) -> dict[str, float]:
     """Provide a dictionary of the unicode scripts found in the supplied string that meet
     or exceed the specified weighting threshold based on the number of characters matching
     the script as a weighted percentage of the number of characters matching all scripts.
@@ -79,7 +76,7 @@ def detect_script_weighted(string_to_check, threshold=0.0):
     return dict(filter(lambda item: item[1] >= threshold, scripts.items()))
 
 
-def list_script_weighted(string_to_check, threshold=0.0):
+def list_script_weighted(string_to_check: str, threshold: float = 0.0) -> list[str]:
     """Provide a list of the unicode scripts found in the supplied string that meet
     or exceed the specified weighting threshold based on the number of characters
     matching the script as a weighted percentage of the number of characters matching
@@ -93,4 +90,8 @@ def list_script_weighted(string_to_check, threshold=0.0):
         list: List of the scripts represented in the string sorted in descending order of weighted values.
     """
     weighted_dict = detect_script_weighted(string_to_check, threshold)
-    return sorted(weighted_dict, key=weighted_dict.get, reverse=True)
+
+    def get_weight(foo: str) -> int | float:
+        return weighted_dict.get(foo, 0.0)
+
+    return sorted(weighted_dict, key=get_weight, reverse=True)

@@ -1,8 +1,9 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
+# Copyright (C) 2025 Khoa Nguyen
 # Copyright (C) 2025 The MusicBrainz Team
+# Copyright (C) 2026 Bob Swift
+# Copyright (C) 2026 Philipp Wolfer
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -15,8 +16,8 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
+
 
 """Constants for session management.
 
@@ -62,11 +63,8 @@ class SessionConstants:
     FAST_RETRY_DELAY_MS : int
         Lower-latency delay (milliseconds) for local readiness checks where
         objects stabilize quickly (e.g., file/album becomes ready) and we want
-        prompt feedback. Used for:
-        - Moving files to tracks once file/album are ready
-          (see `TrackMover.move_files_to_tracks`).
-        - Specialized helpers like `RetryHelper.retry_until_file_ready` and
-          `RetryHelper.retry_until_album_ready`.
+        prompt feedback. Used for e.g. moving files to tracks once file/album
+        are ready (see `TrackMover.move_files_to_tracks`).
 
         Trade-offs
         ----------

@@ -1,9 +1,7 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
-# Copyright (C) 2021-2023, 2025 Philipp Wolfer
-# Copyright (C) 2021-2024 Laurent Monin
+# Copyright (C) 2021-2023, 2025-2026 Philipp Wolfer
+# Copyright (C) 2021-2026 Laurent Monin
 # Copyright (C) 2022 Bob Swift
 # Copyright (C) 2022 jesus2099
 #
@@ -18,8 +16,8 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
+
 
 from dataclasses import dataclass
 from html import escape
@@ -28,9 +26,10 @@ import re
 from secrets import token_bytes
 from types import ModuleType
 
-from PyQt6.QtCore import QCoreApplication
-
-from picard import log
+from picard import (
+    log,
+    tagger_instance,
+)
 from picard.const import BROWSER_INTEGRATION_LOCALHOST
 from picard.i18n import gettext as _
 from picard.util import format_time
@@ -79,7 +78,7 @@ def is_available():
 
 
 def is_enabled():
-    tagger = QCoreApplication.instance()
+    tagger = tagger_instance()
     return tagger.browser_integration.is_running
 
 
@@ -92,10 +91,11 @@ def submit_file(file, as_release=False):
 
 
 def serve_form(token):
+    assert jwt, "jwt is not available"
     try:
         payload = jwt.decode(token, __key, algorithms=__algorithm)
         log.debug("received JWT token %r", payload)
-        tagger = QCoreApplication.instance()
+        tagger = tagger_instance()
         tport = tagger.browser_integration.port
         if 'cluster' in payload:
             cluster = _find_cluster(tagger, payload['cluster'])
@@ -117,6 +117,7 @@ def serve_form(token):
 
 
 def _generate_token(payload):
+    assert jwt, "jwt is not available"
     token = jwt.encode(payload, __key, algorithm=__algorithm)
     if isinstance(token, bytes):  # For compatibility with PyJWT 1.x
         token = token.decode()
@@ -125,7 +126,7 @@ def _generate_token(payload):
 
 def _open_url_with_token(payload):
     token = _generate_token(payload)
-    browser_integration = QCoreApplication.instance().browser_integration
+    browser_integration = tagger_instance().browser_integration
     url = f'http://{BROWSER_INTEGRATION_LOCALHOST}:{browser_integration.port}/add?token={token}'
     open(url)
 

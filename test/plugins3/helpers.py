@@ -1,8 +1,8 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
-# Copyright (C) 2024 Philipp Wolfer
+# Copyright (C) 2024, 2026 Philipp Wolfer
+# Copyright (C) 2026 Bob Swift
+# Copyright (C) 2026 Laurent Monin
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -15,10 +15,13 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
-from io import StringIO
+
+from io import (
+    BytesIO,
+    StringIO,
+)
 from pathlib import Path
 from unittest.mock import Mock
 
@@ -30,16 +33,20 @@ from picard.git.factory import (
 )
 from picard.plugin3.api import PluginApi
 from picard.plugin3.cli import PluginCLI
+from picard.plugin3.constants import DEFAULT_SOURCE_LOCALE
 from picard.plugin3.manager import PluginManager
 from picard.plugin3.manifest import PluginManifest
-from picard.plugin3.output import PluginOutput
+from picard.plugin3.output import PluginCliOutput
 from picard.plugin3.plugin import (
     Plugin,
     PluginState,
 )
 from picard.plugin3.registry import PluginRegistry
 from picard.plugin3.validation import PluginValidation
-from picard.plugin3.validator import generate_uuid
+from picard.plugin3.validator import (
+    DEFAULT_INTERFACES,
+    generate_uuid,
+)
 
 import pytest
 
@@ -104,7 +111,7 @@ class MockPluginManager(Mock):
         self.find_similar_plugin_ids = find_similar_plugin_ids_impl
 
 
-class MockTagger(Mock):
+class MockPluginTagger(Mock):
     """Mock Tagger with sensible defaults."""
 
     def __init__(self, **kwargs):
@@ -114,6 +121,20 @@ class MockTagger(Mock):
             self.webservice = Mock()
         if 'register_cleanup' not in kwargs:
             self.register_cleanup = Mock()
+
+
+def make_manifest(interfaces=None, name='test-plugin') -> PluginManifest:
+    """Create a valid PluginManifest, declaring `interfaces` if given (None: not declared)."""
+    lines = [
+        f'uuid = "{generate_uuid()}"',
+        f'name = "{name}"',
+        'description = "Test plugin"',
+        'api = ["3.0"]',
+    ]
+    if interfaces is not None:
+        interfaces_str = ', '.join(f'"{i}"' for i in interfaces)
+        lines.append(f'interfaces = [{interfaces_str}]')
+    return PluginManifest(name, BytesIO('\n'.join(lines).encode()))
 
 
 def load_plugin_manifest(plugin_name: str) -> PluginManifest:
@@ -130,14 +151,9 @@ def load_test_registry():
     except ModuleNotFoundError:
         import tomli as tomllib
 
-    registry_path = Path(get_test_data_path('testplugins3', 'registry.toml'))
+    registry_path = get_test_data_path('testplugins3', 'registry.toml')
     with open(registry_path, 'rb') as f:
         return tomllib.load(f)
-
-
-def get_test_registry_path():
-    """Get path to test registry file."""
-    return Path(get_test_data_path('testplugins3', 'registry.toml'))
 
 
 def create_test_registry():
@@ -149,47 +165,47 @@ def create_test_registry():
 
 
 def create_cli_output():
-    """Create PluginOutput with StringIO streams."""
-    return PluginOutput(stdout=StringIO(), stderr=StringIO(), color=False)
+    """Create PluginCliOutput with StringIO streams."""
+    return PluginCliOutput(stdout=StringIO(), stderr=StringIO(), color=False)
 
 
 class MockCliArgs(Mock):
     """Mock CLI args with sensible defaults."""
 
     def __init__(self, **kwargs):
+        # Name has special meaning in Mock
+        name = kwargs.get('name', None)
+        if name is not None:
+            del kwargs['name']
         defaults = {
+            'verb': None,
             'ref': None,
-            'list': False,
-            'info': None,
-            'list_refs': None,
-            'enable': None,
-            'disable': None,
-            'install': None,
-            'uninstall': None,
-            'remove': None,
-            'status': None,
-            'update': None,
             'update_all': False,
-            'check_updates': False,
-            'browse': False,
-            'search': None,
-            'check_blacklist': None,
             'uuid': None,
-            'refresh_registry': False,
-            'switch_ref': None,
-            'clean_config': None,
-            'validate': None,
-            'manifest': None,
+            'target_dir': None,
+            'parent_dir': None,
+            'author': None,
             'yes': False,
             'purge': False,
             'reinstall': False,
             'force_blacklisted': False,
             'category': None,
+            'interface': None,
             'trust': None,
             'locale': 'en',
+            'with_translations': False,
+            'no_git': False,
+            'no_commit': False,
+            'source_locale': DEFAULT_SOURCE_LOCALE,
+            'query': None,
+            'plugin': None,
+            'source': None,
+            'url': None,
+            'force': False,
         }
         defaults.update(kwargs)
         super().__init__(**defaults)
+        self.name = name
 
 
 def run_cli(manager, **args_kwargs):
@@ -228,6 +244,7 @@ class MockPlugin(Plugin):
             self.manifest.uuid = uuid
             self.manifest.version = version
             self.manifest.name = Mock(return_value=display_name)
+            self.manifest.interfaces = tuple(DEFAULT_INTERFACES)
 
         # Set uuid shortcut property
         self.uuid = uuid
@@ -330,6 +347,24 @@ def backend_create_branch(repo_path, branch_name, commit_id=None):
         commit_id = repo.get_head_target()
     backend.create_branch(repo, branch_name, commit_id)
     repo.free()
+
+
+def backend_orphan_head_and_drop_main(repo_path):
+    """Arrange the PluginSourceGit.sync() branch-resolution fallback state.
+
+    Points HEAD at a non-existent branch and deletes ``main`` so that neither
+    ``HEAD`` nor ``main`` resolves, forcing sync() into the "first available
+    branch" fallback that iterates the repository's local branches.
+
+    The public git backend has no branch-delete/orphan-HEAD operation, so this
+    reaches into the underlying pygit2 repository directly. It is test-only
+    scaffolding for the sync() regression test.
+    """
+    backend = git_backend()
+    with backend.create_repository(repo_path) as repo:
+        pygit2_repo = repo._repo
+        pygit2_repo.set_head('refs/heads/__nonexistent__')
+        pygit2_repo.branches.local.delete('main')
 
 
 def backend_add_and_commit(repo_path, message="Commit", author_name="Test", author_email="test@example.com"):
@@ -487,8 +522,7 @@ def create_test_plugin_api(plugin_dir, locale='en', module_name='test'):
 
     with open(manifest_path, 'rb') as f:
         manifest = PluginManifest(module_name, f)
-        api = PluginApi(manifest, Mock())
-        api._plugin_dir = plugin_dir
+        api = PluginApi(manifest, Mock(), Mock(), plugin_dir)
         api.get_locale = Mock(return_value=locale)
         api._load_translations()
     return api

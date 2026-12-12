@@ -108,58 +108,9 @@
        </widget>
       </item>
       <item>
-       <widget class="QCheckBox" name="builtin_search">
-        <property name="text">
-         <string>Use builtin search rather than looking in browser</string>
-        </property>
-       </widget>
-      </item>
-      <item>
-       <widget class="QCheckBox" name="use_adv_search_syntax">
-        <property name="text">
-         <string>Use advanced query syntax</string>
-        </property>
-       </widget>
-      </item>
-      <item>
-       <widget class="QCheckBox" name="new_user_dialog">
-        <property name="text">
-         <string>Show the new user dialog when starting Picard</string>
-        </property>
-       </widget>
-      </item>
-      <item>
-       <widget class="QCheckBox" name="rtd_updates_ask">
-        <property name="text">
-         <string>Show documentation update checking disabled dialog</string>
-        </property>
-       </widget>
-      </item>
-      <item>
-       <widget class="QCheckBox" name="quit_confirmation">
-        <property name="text">
-         <string>Show a quit confirmation dialog for unsaved changes</string>
-        </property>
-       </widget>
-      </item>
-      <item>
-       <widget class="QCheckBox" name="file_save_warning">
-        <property name="text">
-         <string>Show a confirmation dialog when saving files</string>
-        </property>
-       </widget>
-      </item>
-      <item>
        <widget class="QCheckBox" name="filebrowser_horizontal_autoscroll">
         <property name="text">
          <string>Adjust horizontal position in file browser automatically</string>
-        </property>
-       </widget>
-      </item>
-      <item>
-       <widget class="QCheckBox" name="player_now_playing">
-        <property name="text">
-         <string>Enable audio player &quot;now playing&quot; notifications</string>
         </property>
        </widget>
       </item>
@@ -242,14 +193,7 @@
   <tabstop>ui_language</tabstop>
   <tabstop>ui_theme</tabstop>
   <tabstop>allow_multi_dirs_selection</tabstop>
-  <tabstop>builtin_search</tabstop>
-  <tabstop>use_adv_search_syntax</tabstop>
-  <tabstop>new_user_dialog</tabstop>
-  <tabstop>rtd_updates_ask</tabstop>
-  <tabstop>quit_confirmation</tabstop>
-  <tabstop>file_save_warning</tabstop>
   <tabstop>filebrowser_horizontal_autoscroll</tabstop>
-  <tabstop>player_now_playing</tabstop>
   <tabstop>starting_directory</tabstop>
   <tabstop>starting_directory_path</tabstop>
   <tabstop>starting_directory_browse</tabstop>

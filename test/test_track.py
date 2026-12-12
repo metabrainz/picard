@@ -1,9 +1,7 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
-# Copyright (C) 2021-2022 Laurent Monin
 # Copyright (C) 2021-2022, 2024-2026 Philipp Wolfer
+# Copyright (C) 2021-2022, 2025-2026 Laurent Monin
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -16,28 +14,39 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
+
 
 from collections import Counter
-from unittest.mock import Mock
+from unittest.mock import (
+    MagicMock,
+    Mock,
+)
 
 from test.picardtestcase import PicardTestCase
 
 from picard.album import (
     Album,
     AlbumArtist,
+    NatAlbum,
 )
 from picard.const import VARIOUS_ARTISTS_ID
 from picard.file import File
+from picard.metadata import Metadata
 from picard.releasegroup import ReleaseGroup
 from picard.track import (
+    NonAlbumTrack,
     Track,
     TrackArtist,
 )
+from picard.workspace import Workspace
 
 
 class TrackTest(PicardTestCase):
+    def setUp(self):
+        super().setUp()
+        self.patch_tagger_instance('picard.item')
+
     def test_can_link_fingerprint(self):
         track = Track('123')
         self.assertTrue(track.can_link_fingerprint)
@@ -139,13 +148,51 @@ class TrackTest(PicardTestCase):
         self.assertEqual(track.column('coverdimensions'), '100x100')
 
 
+class TrackRunScriptsWhitespaceTest(PicardTestCase):
+    """Regression tests for PICARD-3570.
+
+    Whitespace in multi-value elements produced by tagging scripts (e.g. join
+    phrases like " feat. ") must be preserved, regardless of whether a file is
+    attached to the track.
+    """
+
+    def setUp(self):
+        super().setUp()
+        self.patch_tagger_instance('picard.item', 'picard.track')
+        self.set_config_values(
+            setting={
+                'enable_tagger_scripts': True,
+                'list_of_scripts': [(0, 'test', True, '$setmulti(test,a ; b)')],
+            }
+        )
+
+    def _file_values_after_update(self, clear_existing_tags):
+        self.set_config_values(setting={'clear_existing_tags': clear_existing_tags})
+        track = Track('123')
+        track_file = File('somefile.opus')
+        track.files.append(track_file)
+        track.update_file_metadata(track_file)
+        return track_file.metadata.getall('test')
+
+    def test_run_scripts_preserves_whitespace(self):
+        metadata = Metadata()
+        Track.run_scripts(metadata)
+        self.assertEqual(metadata.getall('test'), ['a ', 'b'])
+
+    def test_update_file_metadata_preserves_whitespace_when_clearing_existing_tags(self):
+        self.assertEqual(self._file_values_after_update(True), ['a ', 'b'])
+
+    def test_update_file_metadata_preserves_whitespace_when_keeping_existing_tags(self):
+        self.assertEqual(self._file_values_after_update(False), ['a ', 'b'])
+
+
 class TrackGenresToMetadataTest(PicardTestCase):
     def test_empty(self):
         genres = Counter()
         ret = Track._genres_to_metadata(genres)
         self.assertEqual(ret, [])
 
-    def test_basic(self):
+    def test_sorted_titlecased_by_count(self):
         genres = Counter(pop=6, rock=7, blues=2)
         ret = Track._genres_to_metadata(genres)
         self.assertEqual(ret, ['Blues', 'Pop', 'Rock'])
@@ -215,3 +262,45 @@ class TrackGenresToMetadataTest(PicardTestCase):
         ret1 = Track._genres_to_metadata(genres_order1, limit=1)
         ret2 = Track._genres_to_metadata(genres_order2, limit=1)
         self.assertEqual(ret1, ret2)
+
+
+class TestRemoveNat(PicardTestCase):
+    def setUp(self):
+        super().setUp()
+        self.patch_tagger_instance('picard.track')
+        self.set_config_values(setting={'nat_name': 'Standalone Recordings'})
+        self.nats = NatAlbum()
+        # NonAlbumTrack.__init__ reads tagger_instance().nats; give the patched
+        # tagger the same NAT container the Workspace uses.
+        self.tagger.nats = self.nats
+        # remove_nat now lives on Workspace; drive it directly with a Workspace
+        # whose NAT container is set and whose album/file removal is mocked.
+        self.workspace = Workspace()
+        self.workspace.nats = self.nats
+        self.workspace.albums = {'NATS': self.nats}
+        self.workspace.remove_files = MagicMock()
+        self.workspace.remove_album = MagicMock()
+
+    def _make_nat(self, nat_id):
+        nat = NonAlbumTrack(nat_id)
+        self.nats.tracks.append(nat)
+        return nat
+
+    def test_remove_nat_track_not_in_list(self):
+        """Removing a NAT track not in self.nats.tracks should not raise ValueError."""
+        nat = NonAlbumTrack('fake-recording-id')
+        # Track is NOT in self.nats.tracks — this must not crash
+        self.workspace.remove_nat(nat)
+
+    def test_remove_nat_last_track_removes_album(self):
+        """Removing the last NAT track should remove the NAT album."""
+        nat = self._make_nat('recording-1')
+        self.workspace.remove_nat(nat)
+        self.workspace.remove_album.assert_called_once_with(self.nats)
+
+    def test_remove_nat_not_last_track_updates(self):
+        """Removing a NAT track when others remain should update the album."""
+        nat1 = self._make_nat('recording-1')
+        self._make_nat('recording-2')
+        self.workspace.remove_nat(nat1)
+        self.assertNotIn(nat1, self.nats.tracks)

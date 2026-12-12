@@ -1,15 +1,14 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
 # Copyright (C) 2006-2007 Lukáš Lalinský
-# Copyright (C) 2009, 2018-2023, 2025 Philipp Wolfer
+# Copyright (C) 2009, 2018-2023, 2025-2026 Philipp Wolfer
 # Copyright (C) 2011-2013 Michael Wiencek
 # Copyright (C) 2012 Chad Wilson
-# Copyright (C) 2013-2014, 2018, 2020-2021, 2023-2024 Laurent Monin
+# Copyright (C) 2013-2014, 2018, 2020-2021, 2023-2026 Laurent Monin
 # Copyright (C) 2014 Sophist-UK
 # Copyright (C) 2016-2017 Sambhav Kothari
 # Copyright (C) 2018 Vishal Choudhary
+# Copyright (C) 2025 James Le Cuirot
 # Copyright (C) 2026 metaisfacil
 #
 # This program is free software; you can redistribute it and/or
@@ -23,8 +22,8 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
+
 
 from html import escape
 
@@ -50,6 +49,7 @@ from picard.util import (
     compare_barcodes,
     restore_method,
 )
+from picard.util.isrc import format_isrc
 
 from picard.ui import PicardDialog
 from picard.ui.columns import (
@@ -112,7 +112,7 @@ class CDLookupDialog(PicardDialog):
                     selected = item
                 values = {
                     'album': release['title'],
-                    'artist': artist_credit_from_node(release['artist-credit'])[0],
+                    'artist': artist_credit_from_node(release['artist-credit']).name,
                     'dates': myjoin(dates),
                     'countries': myjoin(countries),
                     'labels': myjoin(labels),
@@ -141,12 +141,28 @@ class CDLookupDialog(PicardDialog):
             self.ui.submit_button.hide()
         self.restore_header_state()
         self.finished.connect(self.save_header_state)
+        self._show_disc_isrcs()
+
+    def _show_disc_isrcs(self):
+        """Add a button to view per-track ISRCs extracted from the disc."""
+        if not self.disc.isrcs:
+            return
+        isrc_count = len(self.disc.isrcs)
+        button = QtWidgets.QPushButton(_("View ISRCs (%(count)d)") % {'count': isrc_count}, self)
+        button.clicked.connect(self._show_isrc_dialog)
+        # Insert before the button layout (last item in vboxlayout)
+        layout = self.ui.vboxlayout
+        layout.insertWidget(layout.count() - 1, button)
+
+    def _show_isrc_dialog(self):
+        dialog = DiscISRCDialog(self.disc, parent=self)
+        dialog.exec()
 
     def accept(self):
         release_list = self.ui.release_list
         for index in release_list.selectionModel().selectedRows():
             release_id = release_list.itemFromIndex(index).data(_DATA_COLUMN, QtCore.Qt.ItemDataRole.UserRole)
-            self.tagger.load_album(release_id, discid=self.disc.id)
+            self.tagger.load_album(release_id, discid=self.disc.id, disc_isrcs=self.disc.isrcs)
         super().accept()
 
     def get_selected_release_id(self):
@@ -197,3 +213,37 @@ class CDLookupDialog(PicardDialog):
         for medium in release.get('media', []):
             if any(disc.get('id') == self.disc.id for disc in medium.get('discs', [])):
                 return medium
+
+
+class DiscISRCDialog(PicardDialog):
+    """Dialog showing per-track ISRCs extracted from a disc."""
+
+    def __init__(self, disc, parent=None):
+        super().__init__(parent=parent)
+        self.setWindowTitle(_("Disc ISRCs"))
+        self.resize(400, 300)
+        layout = QtWidgets.QVBoxLayout(self)
+
+        table = QtWidgets.QTableWidget(self)
+        table.setColumnCount(2)
+        table.setHorizontalHeaderLabels([_("Track"), _("ISRC")])
+        table.horizontalHeader().setStretchLastSection(True)
+        table.setEditTriggers(QtWidgets.QAbstractItemView.EditTrigger.NoEditTriggers)
+        table.setSelectionBehavior(QtWidgets.QAbstractItemView.SelectionBehavior.SelectRows)
+        table.verticalHeader().setVisible(False)
+
+        sorted_isrcs = sorted(disc.isrcs.items())
+        table.setRowCount(len(sorted_isrcs))
+        for row, (track_num, isrc) in enumerate(sorted_isrcs):
+            table.setItem(row, 0, QtWidgets.QTableWidgetItem(str(track_num)))
+            table.setItem(row, 1, QtWidgets.QTableWidgetItem(format_isrc(isrc)))
+        table.resizeColumnsToContents()
+
+        layout.addWidget(table)
+
+        close_button = QtWidgets.QPushButton(_("&Close"), self)
+        close_button.clicked.connect(self.accept)
+        button_layout = QtWidgets.QHBoxLayout()
+        button_layout.addStretch()
+        button_layout.addWidget(close_button)
+        layout.addLayout(button_layout)

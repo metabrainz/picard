@@ -1,8 +1,8 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
 # Copyright (C) 2025 Philipp Wolfer, Laurent Monin
+# Copyright (C) 2025-2026 Laurent Monin
+# Copyright (C) 2026 Philipp Wolfer
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -15,15 +15,19 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
+
+import os
 from pathlib import Path
+import tempfile
 import unittest
 from unittest.mock import (
     Mock,
     patch,
 )
+
+from test.plugins3.helpers import skip_if_no_git_backend
 
 from picard.git.backend import (
     GitBackend,
@@ -32,8 +36,10 @@ from picard.git.backend import (
     GitRef,
     GitRefType,
     GitRepository,
+    GitResetMode,
     GitStatusFlag,
 )
+from picard.git.backends import pygit2 as pygit2_backend
 from picard.git.factory import git_backend
 
 
@@ -96,11 +102,17 @@ class MockGitRepository(GitRepository):
     def set_remote_url(self, name, url):
         pass
 
-    def get_branches(self):
-        return Mock()
+    def local_branches(self):
+        return ['main']
+
+    def create_tracking_branch(self, name, commit_id, upstream):
+        pass
 
     def get_commit_date(self, commit_id):
         return 1234567890  # Mock timestamp
+
+    def get_commit_author(self, commit_id):
+        return ('Test Author', 'test@example.com')  # Mock author
 
     def fetch_remote(self, remote, refspec=None, callbacks=None):
         pass
@@ -146,6 +158,9 @@ class MockGitBackend(GitBackend):
     def get_remote(self, name):
         return Mock()
 
+    def get_config_value(self, key, default=''):
+        return default
+
     def create_commit(self, repo, message, author_name="Test", author_email="test@example.com"):
         return "abc123"
 
@@ -157,9 +172,6 @@ class MockGitBackend(GitBackend):
 
     def add_and_commit_files(self, repo, message, author_name="Test", author_email="test@example.com"):
         return "abc123"
-
-    def reset_hard(self, repo, commit_id):
-        pass
 
     def create_reference(self, repo, ref_name, commit_id):
         pass
@@ -190,10 +202,7 @@ class TestGitBackend(unittest.TestCase):
         """Test fetch_remote_refs with a local repository to ensure refs have proper targets"""
         import tempfile
 
-        from picard.git.factory import has_git_backend
-
-        if not has_git_backend():
-            self.skipTest("git backend not available")
+        skip_if_no_git_backend()
 
         backend = git_backend()
 
@@ -270,6 +279,8 @@ class TestGitBackend(unittest.TestCase):
 
     def test_git_backend_exceptions(self):
         """Test that git backend raises proper exceptions"""
+        skip_if_no_git_backend()
+
         from picard.plugin3 import GitReferenceError, GitRepositoryError
 
         backend = git_backend()
@@ -358,6 +369,149 @@ class TestGitBackend(unittest.TestCase):
         self.assertIn("name='refs/tags/v1.0'", repr(ref))
         self.assertIn("remote=True", repr(ref))
         self.assertIn("annotated=True", repr(ref))
+
+    def test_get_commit_author(self):
+        """Test get_commit_author returns author name and email."""
+        import tempfile
+
+        skip_if_no_git_backend()
+
+        backend = git_backend()
+        with tempfile.TemporaryDirectory() as tmpdir:
+            repo_path = Path(tmpdir) / "test-repo"
+            repo_path.mkdir()
+            repo = backend.init_repository(repo_path)
+            (repo_path / "file.txt").write_text("test")
+            commit_id = backend.add_and_commit_files(
+                repo, "Test commit", author_name="Alice", author_email="alice@example.com"
+            )
+            name, email = repo.get_commit_author(commit_id)
+            self.assertEqual(name, "Alice")
+            self.assertEqual(email, "alice@example.com")
+            repo.free()
+
+
+class TestGitNetworkTimeouts(unittest.TestCase):
+    """Tests for libgit2 network timeout configuration from environment variables."""
+
+    def setUp(self):
+        skip_if_no_git_backend()
+
+    def _run_with_env(self, connect=None, server=None):
+        """Run _apply_network_timeouts with a fake pygit2.settings and env vars.
+
+        Returns the dict of values that would be assigned to pygit2.settings
+        (attribute name -> value in milliseconds).
+        """
+        applied = {}
+
+        class FakeSettings:
+            # Present attributes so hasattr() is True, like libgit2 1.7+.
+            server_connect_timeout = 0
+            server_timeout = 0
+
+            def __setattr__(self, name, value):
+                applied[name] = value
+
+        env = {}
+        if connect is not None:
+            env[pygit2_backend.GIT_CONNECT_TIMEOUT_ENV] = connect
+        if server is not None:
+            env[pygit2_backend.GIT_SERVER_TIMEOUT_ENV] = server
+
+        # Start from a clean slate: remove our env vars, then set any provided.
+        with patch.dict(os.environ, env, clear=False):
+            if connect is None:
+                os.environ.pop(pygit2_backend.GIT_CONNECT_TIMEOUT_ENV, None)
+            if server is None:
+                os.environ.pop(pygit2_backend.GIT_SERVER_TIMEOUT_ENV, None)
+            with patch.object(pygit2_backend.pygit2, 'settings', FakeSettings()):
+                pygit2_backend.Pygit2Backend._apply_network_timeouts()
+        return applied
+
+    def test_defaults_applied_when_env_unset(self):
+        applied = self._run_with_env()
+        # Defaults are in seconds; libgit2 wants milliseconds.
+        self.assertEqual(applied.get('server_connect_timeout'), pygit2_backend.DEFAULT_GIT_CONNECT_TIMEOUT * 1000)
+        self.assertEqual(applied.get('server_timeout'), pygit2_backend.DEFAULT_GIT_SERVER_TIMEOUT * 1000)
+
+    def test_env_overrides_in_seconds_converted_to_ms(self):
+        applied = self._run_with_env(connect='5', server='45')
+        self.assertEqual(applied.get('server_connect_timeout'), 5000)
+        self.assertEqual(applied.get('server_timeout'), 45000)
+
+    def test_zero_leaves_libgit2_default(self):
+        # 0 means "do not impose a Picard timeout" -> attribute is not set.
+        applied = self._run_with_env(connect='0', server='0')
+        self.assertNotIn('server_connect_timeout', applied)
+        self.assertNotIn('server_timeout', applied)
+
+    def test_unparseable_falls_back_to_defaults(self):
+        applied = self._run_with_env(connect='abc', server='')
+        self.assertEqual(applied.get('server_connect_timeout'), pygit2_backend.DEFAULT_GIT_CONNECT_TIMEOUT * 1000)
+        self.assertEqual(applied.get('server_timeout'), pygit2_backend.DEFAULT_GIT_SERVER_TIMEOUT * 1000)
+
+    def test_values_clamped_to_maximum(self):
+        applied = self._run_with_env(connect='999999', server='999999')
+        self.assertEqual(applied.get('server_connect_timeout'), pygit2_backend.MAX_GIT_TIMEOUT * 1000)
+        self.assertEqual(applied.get('server_timeout'), pygit2_backend.MAX_GIT_TIMEOUT * 1000)
+
+    def test_missing_libgit2_support_is_ignored(self):
+        class OldSettings:
+            # No server_* attributes -> emulate libgit2 < 1.7.
+            pass
+
+        with patch.dict(os.environ, {}, clear=False):
+            os.environ.pop(pygit2_backend.GIT_CONNECT_TIMEOUT_ENV, None)
+            os.environ.pop(pygit2_backend.GIT_SERVER_TIMEOUT_ENV, None)
+            with patch.object(pygit2_backend.pygit2, 'settings', OldSettings()):
+                # Must not raise even though the settings are unsupported.
+                pygit2_backend.Pygit2Backend._apply_network_timeouts()
+
+
+class TestPygit2ResetModes(unittest.TestCase):
+    """Each GitResetMode must map to the matching libgit2 reset behavior."""
+
+    def setUp(self):
+        skip_if_no_git_backend()
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.path = Path(self._tmp.name)
+        self.backend = pygit2_backend.Pygit2Backend()
+        self.repo = self.backend.init_repository(self.path)
+        self.addCleanup(self.repo.free)
+        self.file = self.path / 'file.txt'
+        self.file.write_text('one')
+        self.first = self.backend.add_and_commit_files(self.repo, 'first')
+        self.file.write_text('two')
+        self.second = self.backend.add_and_commit_files(self.repo, 'second')
+
+    def _raw_status(self):
+        return pygit2_backend.pygit2.Repository(str(self.path)).status()
+
+    def test_reset_hard_helper(self):
+        self.repo.reset_hard(self.first)
+        self.assertEqual(self.repo.get_head_target(), self.first)
+        self.assertEqual(self.file.read_text(), 'one')
+        self.assertEqual(self._raw_status(), {})
+
+    def test_hard_resets_head_index_and_worktree(self):
+        self.repo.reset(self.first, GitResetMode.HARD)
+        self.assertEqual(self.repo.get_head_target(), self.first)
+        self.assertEqual(self.file.read_text(), 'one')
+        self.assertEqual(self._raw_status(), {})
+
+    def test_mixed_resets_head_and_index_keeps_worktree(self):
+        self.repo.reset(self.first, GitResetMode.MIXED)
+        self.assertEqual(self.repo.get_head_target(), self.first)
+        self.assertEqual(self.file.read_text(), 'two')
+        self.assertEqual(self._raw_status(), {'file.txt': pygit2_backend.pygit2.enums.FileStatus.WT_MODIFIED})
+
+    def test_soft_resets_head_only(self):
+        self.repo.reset(self.first, GitResetMode.SOFT)
+        self.assertEqual(self.repo.get_head_target(), self.first)
+        self.assertEqual(self.file.read_text(), 'two')
+        self.assertEqual(self._raw_status(), {'file.txt': pygit2_backend.pygit2.enums.FileStatus.INDEX_MODIFIED})
 
 
 if __name__ == '__main__':

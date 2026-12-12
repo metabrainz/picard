@@ -1,8 +1,9 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
+# Copyright (C) 2025 Khoa Nguyen
 # Copyright (C) 2025 The MusicBrainz Team
+# Copyright (C) 2025-2026 Philipp Wolfer
+# Copyright (C) 2026 Laurent Monin
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -15,17 +16,18 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
+
 
 """Sorting adapters that add `sort_key` support to value providers."""
-
-from __future__ import annotations
 
 from collections.abc import Callable
 from weakref import WeakKeyDictionary
 
-from picard.i18n import sort_key as _sort_key
+from picard.i18n.collate import (
+    Comparable,
+    sort_key as _sort_key,
+)
 from picard.item import Item
 
 from picard.ui.itemviews.custom_columns.protocols import (
@@ -83,7 +85,7 @@ class _AdapterBase(SortKeyProvider):
 class LocaleAwareSortAdapter(_AdapterBase):
     """Provide case-insensitive sort using `str.casefold()` on evaluated value."""
 
-    def sort_key(self, obj: Item):  # pragma: no cover - thin wrapper
+    def sort_key(self, obj: Item) -> Comparable:  # pragma: no cover - thin wrapper
         """Return case-insensitive sort key for item."""
         return _sort_key(self._base.evaluate(obj) or "")
 
@@ -91,30 +93,38 @@ class LocaleAwareSortAdapter(_AdapterBase):
 class CasefoldSortAdapter(_AdapterBase):
     """Provide case-insensitive sort using `str.casefold()` on evaluated value."""
 
-    def sort_key(self, obj: Item):  # pragma: no cover - thin wrapper
+    def sort_key(self, obj: Item) -> Comparable:  # pragma: no cover - thin wrapper
         """Return case-insensitive sort key for item."""
         return _sort_key((self._base.evaluate(obj) or "").casefold())
 
 
 class NumericSortAdapter(_AdapterBase):
-    """Provide numeric sort using a parser (default: float) on evaluated value."""
+    """Provide numeric sort using a parser (default: float) on value.
+    Sorting will happen on the raw metadata value, if set. Otherwise falls back
+    to base provider evaluate.
+    """
 
     def __init__(self, base: ColumnValueProvider, parser: Callable[[str], float] | None = None):
         super().__init__(base)
-        self._parser = parser or (lambda s: float(s))
+        self._parser = parser or float
 
     def __repr__(self) -> str:  # pragma: no cover - debug helper
         parser_name = getattr(self._parser, "__name__", repr(self._parser))
         return f"{self.__class__.__name__}(base={self._base!r}, parser={parser_name})"
 
-    def sort_key(self, obj: Item):  # pragma: no cover - thin wrapper
+    def sort_key(self, obj: Item) -> Comparable:  # pragma: no cover - thin wrapper
         """Return numeric-first composite sort key for item.
 
         Returns a tuple to avoid cross-type comparisons:
         - (0, number) when the value parses as numeric (numbers first)
         - (1, natural_key) when non-numeric (fallback, sorted naturally)
         """
-        value_str: str = self._base.evaluate(obj) or ""
+        value_str = ""
+        if key := getattr(self._base, 'key', None):
+            if metadata := getattr(obj, 'metadata', None):
+                value_str = metadata[key]
+        if not value_str:
+            value_str = self._base.evaluate(obj) or ""
         try:
             parsed_value = self._parser(value_str)
         except (ValueError, TypeError):
@@ -123,10 +133,26 @@ class NumericSortAdapter(_AdapterBase):
             return (0, parsed_value)
 
 
+class MetadataDurationSortAdapter(NumericSortAdapter):
+    """Sort items by their metadata.length (audio duration).
+
+    Fall back to numeric sort adapter of the field value.
+    """
+
+    def sort_key(self, obj: Item) -> Comparable:
+        """Return length-based sort key for item."""
+        metadata = getattr(obj, 'metadata', None)
+        if metadata:
+            # Return a tuple for consistency with NumericSortAdapter
+            return (0, metadata.length)
+        else:
+            return super().sort_key(obj)
+
+
 class LengthSortAdapter(_AdapterBase):
     """Provide sort by string length of evaluated value."""
 
-    def sort_key(self, obj: Item):  # pragma: no cover - thin wrapper
+    def sort_key(self, obj: Item) -> Comparable:  # pragma: no cover - thin wrapper
         """Return length-based sort key for item."""
         return len(self._base.evaluate(obj) or "")
 
@@ -150,19 +176,33 @@ class ArticleInsensitiveAdapter(_AdapterBase):
     def __repr__(self) -> str:  # pragma: no cover - debug helper
         return f"{self.__class__.__name__}(base={self._base!r}, articles={self._articles!r})"
 
-    def sort_key(self, obj: Item):  # pragma: no cover - thin wrapper
+    def sort_key(self, obj: Item) -> Comparable:  # pragma: no cover - thin wrapper
         """Return article-insensitive sort key for item.
 
-        Returns a tuple (tail, original_lower) so items compare by the tail
-        (without article) and tie-break by the original lowercased value.
+        Returns a tuple ``(tail, has_article, article)`` so items compare
+        primarily by the article-stripped tail (locale-aware), and tie-break
+        deterministically:
+
+        - ``has_article`` (0 for no article, 1 otherwise) groups the bare form
+          before the articled form when both reduce to the same tail.
+        - ``article`` (the normalized leading article, e.g. ``"an"``) orders
+          different articles against each other with a plain string compare.
+
+        The tie-break deliberately avoids collating a possibly-empty string:
+        the ordering of ``QCollator.sortKey("")`` against a non-empty key is
+        not stable across ICU versions (it changed between the ICU releases
+        bundled with Qt 6.11 and 6.12), and collating ``""`` could even place
+        the bare and articled forms of the same tail on opposite sides of an
+        unrelated value. A structural tie-break keeps the result stable and
+        reproducible regardless of the underlying collation backend.
         """
         v = (self._base.evaluate(obj) or "").strip()
         lv = v.casefold()
         for art in self._articles:
             prefix = f"{art} "
             if lv.startswith(prefix):
-                return (_sort_key(lv[len(prefix) :]), _sort_key(prefix))
-        return (_sort_key(lv), _sort_key(""))
+                return (_sort_key(lv[len(prefix) :]), 1, art)
+        return (_sort_key(lv), 0, "")
 
 
 class CompositeSortAdapter(_AdapterBase):
@@ -171,7 +211,7 @@ class CompositeSortAdapter(_AdapterBase):
     Each key function takes the item and returns a comparable value.
     """
 
-    def __init__(self, base: ColumnValueProvider, key_funcs: list[Callable[[Item], object]]):
+    def __init__(self, base: ColumnValueProvider, key_funcs: list[Callable[[Item], Comparable]]):
         """Initialize adapter.
 
         Parameters
@@ -188,7 +228,7 @@ class CompositeSortAdapter(_AdapterBase):
         funcs = [getattr(f, "__name__", repr(f)) for f in self._key_funcs]
         return f"{self.__class__.__name__}(base={self._base!r}, key_funcs={funcs})"
 
-    def sort_key(self, obj: Item):  # pragma: no cover - thin wrapper
+    def sort_key(self, obj: Item) -> Comparable:  # pragma: no cover - thin wrapper
         """Return composite tuple sort key for item.
 
         Normalize each component to ensure cross-item comparability and avoid
@@ -209,7 +249,7 @@ class CompositeSortAdapter(_AdapterBase):
 class NullsLastAdapter(_AdapterBase):
     """Provide sort with empty values ordered last."""
 
-    def sort_key(self, obj: Item):  # pragma: no cover - thin wrapper
+    def sort_key(self, obj: Item) -> Comparable:  # pragma: no cover - thin wrapper
         """Return sort key that pushes empty values to the end."""
         v = self._base.evaluate(obj)
         cleaned = _clean_invisible_and_whitespace(v)
@@ -221,7 +261,7 @@ class NullsLastAdapter(_AdapterBase):
 class NullsFirstAdapter(_AdapterBase):
     """Provide sort with empty values ordered first."""
 
-    def sort_key(self, obj: Item):  # pragma: no cover - thin wrapper
+    def sort_key(self, obj: Item) -> Comparable:  # pragma: no cover - thin wrapper
         """Return sort key that pulls empty values to the front."""
         v = self._base.evaluate(obj)
         cleaned = _clean_invisible_and_whitespace(v)
@@ -234,7 +274,7 @@ class CachedSortAdapter(_AdapterBase):
     """Provide cached sort keys for an underlying provider (value or sort_key)."""
 
     def __init__(
-        self, base: ColumnValueProvider, key_func: Callable[[Item, ColumnValueProvider], object] | None = None
+        self, base: ColumnValueProvider, key_func: Callable[[Item, ColumnValueProvider], Comparable] | None = None
     ):
         """Initialize adapter.
 
@@ -247,10 +287,10 @@ class CachedSortAdapter(_AdapterBase):
             use provider.sort_key if available, otherwise use casefolded evaluate.
         """
         super().__init__(base)
-        self._cache: WeakKeyDictionary[Item, object] = WeakKeyDictionary()
+        self._cache: WeakKeyDictionary[Item, Comparable] = WeakKeyDictionary()
         self._key_func = key_func
 
-    def sort_key(self, obj: Item):  # pragma: no cover - thin wrapper
+    def sort_key(self, obj: Item) -> Comparable:  # pragma: no cover - thin wrapper
         """Return cached sort key for item.
 
         If a custom key_func is provided normalize the result to avoid
@@ -301,7 +341,7 @@ class CachedSortAdapter(_AdapterBase):
 class NaturalSortAdapter(_AdapterBase):
     """Provide natural (alphanumeric) sort using locale-aware natural ordering."""
 
-    def sort_key(self, obj: Item):  # pragma: no cover - thin wrapper
+    def sort_key(self, obj: Item) -> Comparable:  # pragma: no cover - thin wrapper
         """Return natural sort key for item.
 
         Uses natural sorting to handle mixed text/numbers intelligently.

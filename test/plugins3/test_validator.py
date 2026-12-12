@@ -1,8 +1,7 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
 # Copyright (C) 2025 Philipp Wolfer
+# Copyright (C) 2026 Laurent Monin
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -15,14 +14,20 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
-from test.picardtestcase import PicardTestCase
+
+from test.picardtestcase import (
+    PicardTestCase,
+    subtest_cases,
+)
 
 from picard.plugin3.validator import (
+    DEFAULT_INTERFACES,
+    INTERFACES,
     PLACEHOLDER_UUIDS,
     _is_placeholder_uuid,
+    check_manifest_warnings,
     render_markdown,
     validate_manifest_dict,
 )
@@ -149,25 +154,63 @@ class TestManifestValidator(PicardTestCase):
         errors = validate_manifest_dict(manifest)
         self.assertEqual(errors, [])
 
-    def test_validate_source_locale(self):
-        """Test validation of source_locale field."""
+    def test_validate_i18n_section_wrong_type(self):
+        """Validation rejects an i18n section that is not a table/dict."""
+        manifest = _valid_manifest(name_i18n='enabled')
+        errors = validate_manifest_dict(manifest)
+        self.assertIn("Section 'name_i18n' must be a table of locale -> string", errors)
+
+    def test_validate_i18n_section_array(self):
+        """Validation rejects an i18n section declared as an array."""
+        manifest = _valid_manifest(name_i18n=['x'])
+        errors = validate_manifest_dict(manifest)
+        self.assertIn("Section 'name_i18n' must be a table of locale -> string", errors)
+
+    def test_validate_i18n_non_string_value(self):
+        """Validation rejects non-string values within an i18n section."""
+        manifest = _valid_manifest(name_i18n={'en': 123})
+        errors = validate_manifest_dict(manifest)
+        self.assertIn("Section 'name_i18n' value for locale 'en' must be a string", errors)
+
+    def test_validate_i18n_invalid_locale_key(self):
+        """Validation rejects invalid locale keys within an i18n section."""
+        manifest = _valid_manifest(name_i18n={'not-a-locale': 'X'})
+        errors = validate_manifest_dict(manifest)
+        self.assertIn("Section 'name_i18n' has invalid locale key 'not-a-locale'", errors)
+
+    @subtest_cases(
+        "locale",
+        ['en', 'de', 'fr', 'pt', 'en_US', 'pt_BR', 'zh_CN', 'haw', 'haw_US'],
+    )
+    def test_validate_source_locale_valid(self, locale):
         manifest = _valid_manifest()
+        manifest['source_locale'] = locale
+        errors = validate_manifest_dict(manifest)
+        self.assertEqual(errors, [])
 
-        # Valid locales
-        for locale in ['en', 'de', 'fr', 'pt', 'en_US', 'pt_BR', 'zh_CN']:
-            with self.subTest(locale=locale):
-                manifest['source_locale'] = locale
-                errors = validate_manifest_dict(manifest)
-                self.assertEqual(errors, [])
+    @subtest_cases(
+        "locale",
+        {
+            'empty': ('',),
+            'single letter': ('e',),
+            'full word': ('english',),
+            'hyphen separator': ('en-US',),
+            'lowercase region': ('en_us',),
+            'uppercase language': ('EN',),
+            'three-letter region': ('en_USA',),
+            'digits': ('123',),
+            'trailing space': ('en ',),
+            'one-letter region': ('en_U',),
+        },
+    )
+    def test_validate_source_locale_invalid_format(self, locale):
+        manifest = _valid_manifest()
+        manifest['source_locale'] = locale
+        errors = validate_manifest_dict(manifest)
+        self.assertTrue(any('source_locale' in e for e in errors))
 
-        # Invalid formats
-        for locale in ['', 'e', 'english', 'en-US', 'en_us', 'EN', 'en_USA', '123']:
-            with self.subTest(locale=locale):
-                manifest['source_locale'] = locale
-                errors = validate_manifest_dict(manifest)
-                self.assertTrue(any('source_locale' in e for e in errors))
-
-        # Wrong type
+    def test_validate_source_locale_wrong_type(self):
+        manifest = _valid_manifest()
         manifest['source_locale'] = 123
         errors = validate_manifest_dict(manifest)
         self.assertIn("Field 'source_locale' must be a string", errors)
@@ -211,6 +254,45 @@ class TestManifestValidator(PicardTestCase):
         manifest['homepage'] = 123
         errors = validate_manifest_dict(manifest)
         self.assertIn("Field 'homepage' must be a string", errors)
+
+    def test_validate_report_bugs_to(self):
+        """Test validation of report_bugs_to field (URL schemes only)."""
+        manifest = _valid_manifest()
+
+        # Valid https URL
+        manifest['report_bugs_to'] = 'https://github.com/user/plugin/issues'
+        errors = validate_manifest_dict(manifest)
+        self.assertEqual(errors, [])
+
+        # Valid http URL
+        manifest['report_bugs_to'] = 'http://bugs.example.com'
+        errors = validate_manifest_dict(manifest)
+        self.assertEqual(errors, [])
+
+        # Valid mailto URL
+        manifest['report_bugs_to'] = 'mailto:bugs@example.com'
+        errors = validate_manifest_dict(manifest)
+        self.assertEqual(errors, [])
+
+        # Invalid: bare email (must use mailto:)
+        manifest['report_bugs_to'] = 'bugs@example.com'
+        errors = validate_manifest_dict(manifest)
+        self.assertTrue(any("report_bugs_to" in e for e in errors))
+
+        # Invalid: not a URL
+        manifest['report_bugs_to'] = 'not-a-url'
+        errors = validate_manifest_dict(manifest)
+        self.assertTrue(any("report_bugs_to" in e for e in errors))
+
+        # Empty string
+        manifest['report_bugs_to'] = ''
+        errors = validate_manifest_dict(manifest)
+        self.assertIn("Field 'report_bugs_to' must not be empty", errors)
+
+        # Wrong type
+        manifest['report_bugs_to'] = 123
+        errors = validate_manifest_dict(manifest)
+        self.assertIn("Field 'report_bugs_to' must be a string", errors)
 
     def test_validate_min_python_version(self):
         """Test validation of min_python_version field."""
@@ -318,32 +400,138 @@ code block
         errors = validate_manifest_dict(manifest)
         self.assertEqual(errors, [], "Valid complex markdown should not produce errors")
 
-    def test_validate_placeholder_uuids(self):
+    @subtest_cases("uuid", PLACEHOLDER_UUIDS)
+    def test_validate_placeholder_uuids(self, uuid):
         """Test validation catches various placeholder/test UUIDs."""
-        for uuid in PLACEHOLDER_UUIDS:
-            with self.subTest(uuid=uuid):
-                manifest = _valid_manifest(uuid=uuid)
-                errors = validate_manifest_dict(manifest)
-                self.assertTrue(any('placeholder/test UUID' in e for e in errors))
+        manifest = _valid_manifest(uuid=uuid)
+        errors = validate_manifest_dict(manifest)
+        self.assertTrue(any('placeholder/test UUID' in e for e in errors))
 
-    def test_validate_all_known_placeholders_fail_entropy(self):
+    @subtest_cases("uuid", PLACEHOLDER_UUIDS)
+    def test_validate_all_known_placeholders_fail_entropy(self, uuid):
         """Test that all UUIDs in PLACEHOLDER_UUIDS fail Shannon entropy check."""
-        for placeholder_uuid in PLACEHOLDER_UUIDS:
-            with self.subTest(uuid=placeholder_uuid):
-                self.assertTrue(
-                    _is_placeholder_uuid(placeholder_uuid), f"UUID {placeholder_uuid} should be detected as placeholder"
-                )
+        self.assertTrue(_is_placeholder_uuid(uuid), f"UUID {uuid} should be detected as placeholder")
 
-    def test_validate_real_uuids(self):
-        """Test that real UUIDs are not flagged as placeholders."""
-        real_uuids = [
+    @subtest_cases(
+        "uuid",
+        [
             '74807b76-c451-419f-bbd4-42a78e2444a6',  # ReplayGain plugin
             '550e8400-e29b-41d4-a716-446655440000',
             'f47ac10b-58cc-4372-a567-0e02b2c3d479',
             '3d6f0e4a-8c9b-4f2e-a1d7-5b8c9e0f1a2b',
-        ]
-        for uuid in real_uuids:
-            with self.subTest(uuid=uuid):
-                manifest = _valid_manifest(uuid=uuid)
-                errors = validate_manifest_dict(manifest)
-                self.assertEqual(errors, [])
+        ],
+    )
+    def test_validate_real_uuids(self, uuid):
+        """Test that real UUIDs are not flagged as placeholders."""
+        manifest = _valid_manifest(uuid=uuid)
+        errors = validate_manifest_dict(manifest)
+        self.assertEqual(errors, [])
+
+
+class TestManifestInterfaces(PicardTestCase):
+    def test_interfaces_constants(self):
+        self.assertEqual(INTERFACES, ['qt-gui', 'headless'])
+        self.assertEqual(DEFAULT_INTERFACES, ['qt-gui'])
+
+    @subtest_cases(
+        "interfaces",
+        {
+            'gui only': (['qt-gui'],),
+            'headless only': (['headless'],),
+            'both': (['qt-gui', 'headless'],),
+            'unknown identifier': (['qt-gui', 'web'],),
+        },
+    )
+    def test_validate_interfaces_valid(self, interfaces):
+        manifest = _valid_manifest(interfaces=interfaces)
+        self.assertEqual(validate_manifest_dict(manifest), [])
+
+    def test_validate_interfaces_absent_is_valid(self):
+        self.assertNotIn('interfaces', _valid_manifest())
+        self.assertEqual(validate_manifest_dict(_valid_manifest()), [])
+
+    def test_validate_interfaces_empty(self):
+        errors = validate_manifest_dict(_valid_manifest(interfaces=[]))
+        self.assertIn("Field 'interfaces' must contain at least one interface if present", errors)
+
+    def test_validate_interfaces_not_an_array(self):
+        errors = validate_manifest_dict(_valid_manifest(interfaces='qt-gui'))
+        self.assertIn("Field 'interfaces' must be an array", errors)
+
+    @subtest_cases(
+        "item",
+        {
+            'integer': (1,),
+            'empty string': ('',),
+            'blank string': ('  ',),
+            'table': ({'name': 'qt-gui'},),
+        },
+    )
+    def test_validate_interfaces_invalid_item(self, item):
+        errors = validate_manifest_dict(_valid_manifest(interfaces=['qt-gui', item]))
+        self.assertIn(f"Invalid interface: {item}", errors)
+
+
+class TestManifestWarnings(PicardTestCase):
+    def test_no_warning_when_declared(self):
+        manifest = _valid_manifest(interfaces=['qt-gui', 'headless'])
+        self.assertEqual(check_manifest_warnings(manifest), [])
+
+    def test_warning_when_missing(self):
+        warnings = check_manifest_warnings(_valid_manifest())
+        self.assertEqual(len(warnings), 1)
+        self.assertIn("'interfaces'", warnings[0])
+        self.assertIn('qt-gui', warnings[0])
+
+    def test_warning_unknown_interface(self):
+        warnings = check_manifest_warnings(_valid_manifest(interfaces=['qt-gui', 'web']))
+        self.assertEqual(len(warnings), 1)
+        self.assertIn("Unknown interface 'web'", warnings[0])
+
+    def test_warning_duplicate_interface(self):
+        warnings = check_manifest_warnings(_valid_manifest(interfaces=['qt-gui', 'qt-gui']))
+        self.assertEqual(len(warnings), 1)
+        self.assertIn("Duplicate interface 'qt-gui'", warnings[0])
+
+    @subtest_cases(
+        "interfaces",
+        {
+            'not an array': ('qt-gui',),
+            'empty': ([],),
+            'non-string items': ([1, None],),
+        },
+    )
+    def test_no_warning_for_malformed_interfaces(self, interfaces):
+        """Malformed values are reported as errors by the validator, not as warnings."""
+        self.assertEqual(check_manifest_warnings(_valid_manifest(interfaces=interfaces)), [])
+
+    @subtest_cases(
+        "interfaces,api",
+        {
+            'headless only, API 3.0': (['headless'], ['3.0']),
+            'headless only, API 3.0 and 3.1': (['headless'], ['3.0', '3.1']),
+            'unknown interface only, API 3.0': (['web'], ['3.0']),
+        },
+    )
+    def test_warning_plugin_without_gui_loadable_by_older_picard(self, interfaces, api):
+        """A Picard supporting only API 3.0 ignores the interfaces: it would load the plugin in its GUI."""
+        warnings = check_manifest_warnings(_valid_manifest(interfaces=interfaces, api=api))
+        api_warnings = [w for w in warnings if 'API' in w]
+        self.assertEqual(len(api_warnings), 1, warnings)
+        self.assertIn('3.1', api_warnings[0])
+        self.assertIn("'3.0'", api_warnings[0])
+
+    @subtest_cases(
+        "interfaces,api",
+        {
+            'headless only, API 3.1': (['headless'], ['3.1']),
+            'headless only, newer API': (['headless'], ['3.1', '4.0']),
+            'GUI and headless, API 3.0': (['qt-gui', 'headless'], ['3.0']),
+            'GUI only, API 3.0': (['qt-gui'], ['3.0']),
+            'malformed API version': (['headless'], ['x', '3.1']),
+            'API not an array': (['headless'], '3.0'),
+        },
+    )
+    def test_no_api_warning(self, interfaces, api):
+        warnings = check_manifest_warnings(_valid_manifest(interfaces=interfaces, api=api))
+        self.assertEqual([w for w in warnings if 'API' in w], [])

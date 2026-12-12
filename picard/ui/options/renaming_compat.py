@@ -1,22 +1,21 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
 # Copyright (C) 2006-2008, 2011 Lukáš Lalinský
 # Copyright (C) 2008-2009 Nikolai Prokoschenko
-# Copyright (C) 2009-2010, 2014-2015, 2018-2025 Philipp Wolfer
+# Copyright (C) 2009-2010, 2014-2015, 2018-2026 Philipp Wolfer
 # Copyright (C) 2011-2013 Michael Wiencek
 # Copyright (C) 2011-2013 Wieland Hoffmann
 # Copyright (C) 2013 Calvin Walton
 # Copyright (C) 2013 Ionuț Ciocîrlan
 # Copyright (C) 2013-2014 Sophist-UK
-# Copyright (C) 2013-2015, 2018-2021, 2023-2024 Laurent Monin
+# Copyright (C) 2013-2015, 2018-2021, 2023-2026 Laurent Monin
 # Copyright (C) 2015 Alex Berman
 # Copyright (C) 2015 Ohm Patel
 # Copyright (C) 2016 Suhas
 # Copyright (C) 2016-2017 Sambhav Kothari
-# Copyright (C) 2021 Bob Swift
 # Copyright (C) 2021 Gabriel Ferreira
+# Copyright (C) 2021, 2026 Bob Swift
+# Copyright (C) 2025 Khoa Nguyen
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -29,12 +28,12 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
 import os
 import re
+from typing import ClassVar
 
 from PyQt6 import (
     QtCore,
@@ -53,13 +52,12 @@ from picard.i18n import (
 from picard.util import system_supports_long_paths
 
 from picard.ui import PicardDialog
-from picard.ui.forms.ui_options_renaming_compat import (
-    Ui_RenamingCompatOptionsPage,
-)
+from picard.ui.forms.ui_options_renaming_compat import Ui_RenamingCompatOptionsPage
 from picard.ui.forms.ui_win_compat_dialog import Ui_WinCompatDialog
 from picard.ui.options import (
     OptionsCheckError,
     OptionsPage,
+    PageOptionConfigs,
 )
 from picard.ui.util import set_widget_fixed_width_for_text
 
@@ -71,15 +69,14 @@ class RenamingCompatOptionsPage(OptionsPage):
     ACTIVE = True
     HELP_URL = "/config/options_filerenaming_compat.html"
 
-    OPTIONS = (
-        ('ascii_filenames', ['ascii_filenames']),
-        ('windows_compatibility', ['windows_compatibility']),
-        ('win_compat_replacements', ['win_compat_replacements']),
-        ('windows_long_paths', ['windows_long_paths']),
-        ('replace_spaces_with_underscores', ['replace_spaces_with_underscores']),
-        ('replace_dir_separator', ['replace_dir_separator']),
-    )
-
+    OPTIONS: ClassVar[PageOptionConfigs] = {
+        'ascii_filenames': {'widgets': ['ascii_filenames']},
+        'windows_compatibility': {'widgets': ['windows_compatibility']},
+        'win_compat_replacements': {'widgets': ['btn_windows_compatibility_change']},
+        'windows_long_paths': {'widgets': ['windows_long_paths']},
+        'replace_spaces_with_underscores': {'widgets': ['replace_spaces_with_underscores']},
+        'replace_dir_separator': {'widgets': ['replace_dir_separator']},
+    }
     options_changed = QtCore.pyqtSignal(dict)
 
     def __init__(self, parent=None):

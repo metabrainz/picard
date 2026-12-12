@@ -1,8 +1,7 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
-# Copyright (C) 2023-2024 Philipp Wolfer
+# Copyright (C) 2023-2026 Philipp Wolfer
+# Copyright (C) 2025-2026 Laurent Monin
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -15,8 +14,8 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
+
 
 try:
     import tomllib  # type: ignore[unresolved-import]
@@ -25,8 +24,16 @@ except (ImportError, ModuleNotFoundError):
 
 from typing import BinaryIO
 
-from picard.plugin3.constants import CATEGORIES
+from picard.plugin3.constants import (
+    CATEGORIES,
+    DEFAULT_SOURCE_LOCALE,
+)
 from picard.plugin3.validator import (
+    DEFAULT_INTERFACES,
+    INTERFACES,
+    INTERFACES_API_VERSION,
+    Interface,
+    check_manifest_warnings,
     generate_uuid,
     validate_manifest_dict,
 )
@@ -43,24 +50,37 @@ class PluginManifest:
         self.module_name = module_name
         self._data = tomllib.load(manifest_fp)
 
+    def _localized(self, i18n_field: str, plain_field: str, locale: str) -> str:
+        """Return a localized string field, tolerating malformed manifest data.
+
+        The ``*_i18n`` section and its values come from a plugin-authored
+        MANIFEST.toml and may have the wrong type (the validator only rejects
+        empty sections). Guard that the section is a dict and the resolved
+        value is a string; otherwise fall back to the plain field. Always
+        returns a string.
+        """
+        i18n = self._data.get(i18n_field)
+        if isinstance(i18n, dict):
+            value = i18n.get(locale)
+            if not isinstance(value, str):
+                # Try language without region (e.g., 'de' from 'de_DE')
+                value = i18n.get(locale.split('_')[0])
+            if isinstance(value, str):
+                return value
+        plain = self._data.get(plain_field, '')
+        return plain if isinstance(plain, str) else ''
+
     def name(self, locale: str = 'en') -> str:
         """Get plugin name, optionally translated."""
-        i18n = self._data.get('name_i18n') or {}
-        if locale in i18n:
-            return i18n[locale]
-        # Try language without region (e.g., 'de' from 'de_DE')
-        lang = locale.split('_')[0]
-        if lang in i18n:
-            return i18n[lang]
-        return self._data.get('name', '')
+        return self._localized('name_i18n', 'name', locale)
 
     @property
-    def authors(self) -> tuple[str]:
+    def authors(self) -> tuple[str, ...]:
         authors = self._data.get('authors', [])
         return tuple(authors) if authors else tuple()
 
     @property
-    def maintainers(self) -> tuple[str]:
+    def maintainers(self) -> tuple[str, ...]:
         maintainers = self._data.get('maintainers', [])
         return tuple(maintainers) if maintainers else tuple()
 
@@ -71,25 +91,11 @@ class PluginManifest:
 
     def description(self, locale: str = 'en') -> str:
         """Get short description, optionally translated."""
-        i18n = self._data.get('description_i18n') or {}
-        if locale in i18n:
-            return i18n[locale]
-        # Try language without region
-        lang = locale.split('_')[0]
-        if lang in i18n:
-            return i18n[lang]
-        return self._data.get('description', '')
+        return self._localized('description_i18n', 'description', locale)
 
     def long_description(self, locale: str = 'en') -> str:
         """Get long description, optionally translated."""
-        i18n = self._data.get('long_description_i18n') or {}
-        if locale in i18n:
-            return i18n[locale]
-        # Try language without region
-        lang = locale.split('_')[0]
-        if lang in i18n:
-            return i18n[lang]
-        return self._data.get('long_description', '')
+        return self._localized('long_description_i18n', 'long_description', locale)
 
     def _get_current_locale(self) -> str:
         """Get current locale from Picard's UI language setting or system locale."""
@@ -154,9 +160,37 @@ class PluginManifest:
         return self._data.get('license_url', '')
 
     @property
+    def report_bugs_to(self) -> str:
+        return self._data.get('report_bugs_to', '')
+
+    @property
+    def homepage(self) -> str:
+        return self._data.get('homepage', '')
+
+    @property
     def source_locale(self) -> str:
         """Get source locale for translations, defaults to 'en'."""
-        return self._data.get('source_locale', 'en')
+        return self._data.get('source_locale', DEFAULT_SOURCE_LOCALE)
+
+    @property
+    def interfaces(self) -> tuple[str, ...]:
+        """Get the interfaces the plugin supports.
+
+        Defaults to ``DEFAULT_INTERFACES`` when not declared (or when the
+        declaration is malformed, which ``validate()`` reports).
+        """
+        interfaces = self._data.get('interfaces')
+        if isinstance(interfaces, list) and interfaces and all(isinstance(i, str) for i in interfaces):
+            return tuple(interfaces)
+        return tuple(DEFAULT_INTERFACES)
+
+    def warnings(self) -> list:
+        """Check the manifest for problems that do not make it invalid.
+
+        Returns:
+            List of warning messages. Empty if there is nothing to report.
+        """
+        return check_manifest_warnings(self._data)
 
     def validate(self) -> list:
         """Validate manifest and return list of errors.
@@ -192,6 +226,8 @@ def generate_manifest_template():
     """
     generated_uuid = generate_uuid()
     categories_str = ', '.join(f'"{c}"' for c in CATEGORIES)
+    interfaces_str = ', '.join(f'"{i}"' for i in INTERFACES)
+    default_interfaces_str = ', '.join(f'"{i}"' for i in DEFAULT_INTERFACES)
 
     return f'''# MANIFEST.toml Template
 # See https://picard-docs.musicbrainz.org/en/extending/plugins.html
@@ -201,6 +237,11 @@ uuid = "{generated_uuid}"  # Generated UUID - keep this value
 name = "My Plugin Name"
 description = "Short one-line description (1-200 characters)"
 api = ["3.0"]
+
+# Interfaces the plugin works with, one or more of: {interfaces_str}
+# Add "headless" only if the plugin works without the GUI (no Qt widgets, no UI-only features).
+# A plugin without "{Interface.QT_GUI}" needs api = ["{INTERFACES_API_VERSION}"]: an older Picard would load it in its GUI.
+interfaces = [{default_interfaces_str}]
 
 # Optional fields
 # authors = ["Your Name"]
@@ -213,6 +254,7 @@ api = ["3.0"]
 # """
 # categories = [{categories_str}]
 # homepage = "https://github.com/username/plugin-name"
+# report_bugs_to = "https://github.com/username/plugin-name/issues"
 # min_python_version = "3.9"
 # source_locale = "en"  # Source language for translations (default: "en")
 

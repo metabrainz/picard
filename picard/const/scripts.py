@@ -1,10 +1,9 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
 # Copyright (C) 2021 Bob Swift
 # Copyright (C) 2021 Vladislav Karbovskii
-# Copyright (C) 2021-2024 Laurent Monin
+# Copyright (C) 2021-2025 Laurent Monin
+# Copyright (C) 2026 Philipp Wolfer
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -17,13 +16,12 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
 from picard.i18n import (
     N_,
-    gettext as _,
+    gettext_constants,
 )
 
 
@@ -43,4 +41,4 @@ SCRIPTS = {
 
 
 def scripts_sorted_by_localized_name():
-    yield from sorted([(k, _(v)) for k, v in SCRIPTS.items()], key=lambda i: i[1])
+    yield from sorted([(k, gettext_constants(v)) for k, v in SCRIPTS.items()], key=lambda i: i[1])

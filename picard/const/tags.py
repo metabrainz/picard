@@ -1,9 +1,11 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
-# Copyright (C) 2025 Laurent Monin
-# Copyright (C) 2025 Bob Swift
+# Copyright (C) 2025-2026 Bob Swift
+# Copyright (C) 2025-2026 Laurent Monin
+# Copyright (C) 2026 Deepak Tiwari
+# Copyright (C) 2026 Philipp Wolfer
+# Copyright (C) 2026 metaisfacil
+# Copyright (C) 2026 pranavsource1
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -16,8 +18,8 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
+
 
 from picard.const import PICARD_URLS
 from picard.i18n import N_
@@ -80,9 +82,24 @@ ALL_TAGS = TagVars(
             'The artists primarily credited on the release. These could be either "standardized" or '
             '"as credited" depending on whether the "Use standardized artist names" metadata option is enabled.'
         ),
+        is_multi_value=True,
+        see_also=('albumartist', '_albumartists'),
+    ),
+    TagVar(
+        'albumartists',
+        shortdesc=N_('Album Artists'),
+        longdesc=N_(
+            'The artists primarily credited on the release. These could be either "standardized" or '
+            '"as credited" depending on whether the "Use standardized artist names" metadata option is enabled.'
+        ),
+        additionaldesc=N_(
+            'This hidden variable is retained for backward compatibility with existing scripts. '
+            'It is never written to files; use the "albumartists" tag instead.'
+        ),
         is_hidden=True,
         is_tag=False,
         is_multi_value=True,
+        see_also=('albumartists',),
     ),
     TagVar(
         'albumartists_countries',
@@ -100,6 +117,25 @@ ALL_TAGS = TagVars(
         is_hidden=True,
         is_tag=False,
         is_multi_value=True,
+    ),
+    TagVar(
+        'albumartists_comments',
+        shortdesc=N_('Album Artists Comments'),
+        longdesc=N_(
+            'The disambiguation comments for all of the credited album artists, in the same order as the artists.'
+        ),
+        is_hidden=True,
+        is_tag=False,
+        is_multi_value=True,
+    ),
+    TagVar(
+        'albumartistcomment',
+        shortdesc=N_('Album Artist Comment'),
+        longdesc=N_(
+            'The disambiguation comment for the album artist. This is only set if there is a single album artist.'
+        ),
+        is_hidden=True,
+        is_tag=False,
     ),
     TagVar(
         'albumartistsort',
@@ -170,6 +206,25 @@ ALL_TAGS = TagVars(
         is_hidden=True,
         is_tag=False,
         is_multi_value=True,
+    ),
+    TagVar(
+        'artists_comments',
+        shortdesc=N_('Artists Comments'),
+        longdesc=N_(
+            'The disambiguation comments for all of the credited track artists, in the same order as the artists.'
+        ),
+        is_hidden=True,
+        is_tag=False,
+        is_multi_value=True,
+    ),
+    TagVar(
+        'artistcomment',
+        shortdesc=N_('Artist Comment'),
+        longdesc=N_(
+            'The disambiguation comment for the track artist. This is only set if there is a single track artist.'
+        ),
+        is_hidden=True,
+        is_tag=False,
     ),
     TagVar(
         'artistsort',
@@ -544,6 +599,7 @@ ALL_TAGS = TagVars(
         shortdesc=N_('Length'),
         longdesc=N_('The length of the track in format mins:secs.'),
         is_hidden=True,
+        is_read_only=True,
         is_tag=False,
     ),
     TagVar(
@@ -798,6 +854,30 @@ ALL_TAGS = TagVars(
         'podcast',
         shortdesc=N_('Podcast'),
         longdesc=N_('Indicates whether or not the recording is a podcast.'),
+        is_from_mb=False,
+    ),
+    TagVar(
+        'podcastcategory',
+        shortdesc=N_('Podcast Category'),
+        longdesc=N_('The category of the podcast, if the recording is a podcast.'),
+        is_from_mb=False,
+    ),
+    TagVar(
+        'podcastdesc',
+        shortdesc=N_('Podcast Description'),
+        longdesc=N_('The description of the podcast episode, if the recording is a podcast.'),
+        is_from_mb=False,
+    ),
+    TagVar(
+        'podcastid',
+        shortdesc=N_('Podcast ID'),
+        longdesc=N_('The unique identifier (GUID) of the podcast episode, if the recording is a podcast.'),
+        is_from_mb=False,
+    ),
+    TagVar(
+        'podcastkeywords',
+        shortdesc=N_('Podcast Keywords'),
+        longdesc=N_('The keywords associated with the podcast, if the recording is a podcast.'),
         is_from_mb=False,
     ),
     TagVar(

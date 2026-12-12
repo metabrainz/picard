@@ -1,9 +1,8 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
 # Copyright (C) 2019, 2023 Philipp Wolfer
-# Copyright (C) 2019-2021, 2024 Laurent Monin
+# Copyright (C) 2019-2021, 2024, 2026 Laurent Monin
+# Copyright (C) 2026 OscarL
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -16,19 +15,23 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
+import os
 import sys
 
 
-IS_WIN = sys.platform == 'win32'
-IS_LINUX = sys.platform == 'linux'
-IS_MACOS = sys.platform == 'darwin'
-IS_HAIKU = sys.platform == 'haiku1'
+# Operating system detection
+IS_WIN: bool = sys.platform == 'win32'
+IS_LINUX: bool = sys.platform == 'linux'
+IS_MACOS: bool = sys.platform == 'darwin'
+IS_HAIKU: bool = sys.platform == 'haiku'
+
+# Detect whether running as a Snap package
+IS_SNAP: bool = IS_LINUX and os.getenv('SNAP_NAME', '') == 'picard'
 
 # These variables are set by pyinstaller if running from a packaged build
 # See http://pyinstaller.readthedocs.io/en/stable/runtime-information.html
-IS_FROZEN = getattr(sys, 'frozen', False) and hasattr(sys, '_MEIPASS')
-FROZEN_TEMP_PATH = getattr(sys, '_MEIPASS', '')
+IS_FROZEN: bool = getattr(sys, 'frozen', False) and hasattr(sys, '_MEIPASS')
+FROZEN_TEMP_PATH: str = getattr(sys, '_MEIPASS', '')

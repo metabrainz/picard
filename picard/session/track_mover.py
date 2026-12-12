@@ -1,8 +1,8 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
+# Copyright (C) 2025 Khoa Nguyen
 # Copyright (C) 2025 The MusicBrainz Team
+# Copyright (C) 2025-2026 Philipp Wolfer
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -15,8 +15,8 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
+
 
 """Track movement functionality for session management.
 
@@ -24,15 +24,13 @@ This module handles moving files to their designated tracks when loading session
 separating the complex file-to-track movement logic from other concerns.
 """
 
-from __future__ import annotations
-
 from pathlib import Path
 from typing import Any
 
 from picard.album import Album
 from picard.file import File
 from picard.session.constants import SessionConstants
-from picard.session.retry_helper import RetryHelper
+from picard.session.retry_helper import retry_until
 
 
 class TrackMover:
@@ -102,9 +100,7 @@ class TrackMover:
             file, track = _get_file_and_track()
             return file is not None and track is not None
 
-        RetryHelper.retry_until(
-            condition_fn=_is_ready, action_fn=_attempt_move, delay_ms=SessionConstants.FAST_RETRY_DELAY_MS
-        )
+        retry_until(condition_fn=_is_ready, action_fn=_attempt_move, delay_ms=SessionConstants.FAST_RETRY_DELAY_MS)
 
     def move_file_to_nat(self, fpath: Path, recording_id: str) -> None:
         """Move a file to NAT (Non-Album Track) when ready.
@@ -127,6 +123,6 @@ class TrackMover:
             file = self.tagger.files.get(str(fpath))
             return file is not None and file.state != File.State.PENDING
 
-        RetryHelper.retry_until(
+        retry_until(
             condition_fn=is_file_ready, action_fn=attempt_nat_move, delay_ms=SessionConstants.DEFAULT_RETRY_DELAY_MS
         )

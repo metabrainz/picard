@@ -1,8 +1,6 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
-# Copyright (C) 2019-2021, 2024 Laurent Monin
+# Copyright (C) 2019-2021, 2024-2026 Laurent Monin
 # Copyright (C) 2019-2022 Philipp Wolfer
 #
 # This program is free software; you can redistribute it and/or
@@ -16,14 +14,16 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
-
-from collections import defaultdict
 
 from PyQt6 import QtGui
 
+# The default color values are UI-independent and live in picard.colors so
+# that core modules (e.g. picard.options) can obtain them without importing
+# the GUI layer. The human-readable descriptions stay here because they are
+# only meaningful in the UI.
+from picard.colors import DEFAULT_INTERFACE_COLORS
 from picard.config import get_config
 from picard.i18n import (
     N_,
@@ -52,9 +52,9 @@ _COLOR_DESCRIPTIONS = {
     'log_error': ColorDescription(title=N_('Log view text (error)'), group=N_("Logging")),
     'log_info': ColorDescription(title=N_('Log view text (info)'), group=N_("Logging")),
     'log_warning': ColorDescription(title=N_('Log view text (warning)'), group=N_("Logging")),
+    'match_similarity_low': ColorDescription(title=N_("Low match similarity background"), group=N_("Others")),
     'profile_hl_bg': ColorDescription(title=N_("Profile highlight background"), group=N_("Profiles")),
     'profile_hl_fg': ColorDescription(title=N_("Profile highlight foreground"), group=N_("Profiles")),
-    'row_highlight': ColorDescription(title=N_("Row Highlight"), group=N_("Others")),
     'tagstatus_added': ColorDescription(title=N_("Tag added"), group=N_("Tags")),
     'tagstatus_changed': ColorDescription(title=N_("Tag changed"), group=N_("Tags")),
     'tagstatus_removed': ColorDescription(title=N_("Tag removed"), group=N_("Tags")),
@@ -67,62 +67,24 @@ _COLOR_DESCRIPTIONS = {
     'syntax_hl_var': ColorDescription(title=N_("Variable syntax highlight"), group=N_("Syntax Highlighting")),
 }
 
-_DEFAULT_COLORS: dict[str, dict] = defaultdict(dict)
-
 
 class DefaultColor:
     def __init__(self, value, description):
-        qcolor = QtGui.QColor(value)
-        self.value = qcolor.name()
+        self.value = value
         self.description = description
 
 
-def register_color(themes, name, value):
-    description = _COLOR_DESCRIPTIONS.get(name, "FIXME: color desc for %s" % name)
-    for theme_name in themes:
-        _DEFAULT_COLORS[theme_name][name] = DefaultColor(value, description)
+def _build_default_colors():
+    colors: dict[str, dict] = {}
+    for theme_name, values in DEFAULT_INTERFACE_COLORS.items():
+        colors[theme_name] = {
+            name: DefaultColor(value, _COLOR_DESCRIPTIONS.get(name, "FIXME: color desc for %s" % name))
+            for name, value in values.items()
+        }
+    return colors
 
 
-_DARK = ('dark',)
-_LIGHT = ('light',)
-_ALL = _DARK + _LIGHT
-
-register_color(_ALL, 'entity_error', '#C80000')
-register_color(_ALL, 'entity_pending', '#808080')
-register_color(_ALL, 'entity_saved', '#00AA00')
-register_color(_LIGHT, 'log_debug', 'purple')
-register_color(_DARK, 'log_debug', 'plum')
-register_color(_ALL, 'log_error', 'red')
-register_color(_LIGHT, 'log_info', 'black')
-register_color(_DARK, 'log_info', 'white')
-register_color(_ALL, 'log_warning', 'darkorange')
-register_color(_ALL, 'tagstatus_added', 'green')
-register_color(_ALL, 'tagstatus_changed', 'darkgoldenrod')
-register_color(_ALL, 'tagstatus_removed', 'red')
-register_color(_DARK, 'profile_hl_fg', '#FFFFFF')
-register_color(_LIGHT, 'profile_hl_fg', '#000000')
-register_color(_DARK, 'profile_hl_bg', '#000080')
-register_color(_LIGHT, 'profile_hl_bg', '#F9F906')
-register_color(_LIGHT, 'row_highlight', '#FFFFE0')
-register_color(_DARK, 'row_highlight', '#90907E')
-register_color(_LIGHT, 'first_cover_hl', 'darkgoldenrod')
-register_color(_DARK, 'first_cover_hl', 'orange')
-
-# syntax highlighting colors
-register_color(_LIGHT, 'syntax_hl_error', 'red')
-register_color(_LIGHT, 'syntax_hl_escape', 'darkRed')
-register_color(_LIGHT, 'syntax_hl_func', 'blue')
-register_color(_LIGHT, 'syntax_hl_noop', 'darkGray')
-register_color(_LIGHT, 'syntax_hl_special', 'blue')
-register_color(_LIGHT, 'syntax_hl_unicode', 'darkRed')
-register_color(_LIGHT, 'syntax_hl_var', 'darkCyan')
-register_color(_DARK, 'syntax_hl_error', '#F16161')
-register_color(_DARK, 'syntax_hl_escape', '#4BEF1F')
-register_color(_DARK, 'syntax_hl_func', '#FF57A0')
-register_color(_DARK, 'syntax_hl_noop', '#04E7D5')
-register_color(_DARK, 'syntax_hl_special', '#FF57A0')
-register_color(_DARK, 'syntax_hl_unicode', '#4BEF1F')
-register_color(_DARK, 'syntax_hl_var', '#FCBB51')
+_DEFAULT_COLORS = _build_default_colors()
 
 
 class InterfaceColors:
@@ -156,6 +118,17 @@ class InterfaceColors:
         for color_key in self.default_colors:
             self.set_default_color(color_key)
 
+    def reload(self):
+        """Reload colors for the current theme from config.
+
+        Call this after a theme switch to pick up the correct color set
+        (dark or light) and any user customizations.
+        Emits colors_changed to notify all consumers.
+        """
+        self.set_default_colors()
+        self.load_from_config()
+        theme.colors_changed.emit()
+
     def set_default_color(self, color_key):
         color_value = self.default_colors[color_key].value
         self.set_color(color_key, color_value)
@@ -185,6 +158,11 @@ class InterfaceColors:
 
     def get_qcolor(self, color_key):
         return QtGui.QColor(self.get_color(color_key))
+
+    def get_color_css_rgba(self, color_key, alpha=255):
+        """Return an rgba() string for use in Qt stylesheets. Alpha is 0-255."""
+        color = self.get_qcolor(color_key)
+        return f'rgba({color.red()}, {color.green()}, {color.blue()}, {alpha})'
 
     def get_color_description(self, color_key):
         return _(self.default_colors[color_key].description)
@@ -225,3 +203,29 @@ class InterfaceColors:
 
 
 interface_colors = InterfaceColors()
+
+# Reload colors automatically when the theme changes at runtime.
+theme.theme_changed.connect(interface_colors.reload)
+
+
+# Theme-aware validation indicator colors.
+# These are not user-configurable; they are standard UX patterns
+# (green = success, red = error) that adapt to dark/light themes.
+_VALIDATION_COLORS = {
+    'light': {'success_bg': '#229922', 'error_bg': '#ff5555'},
+    'dark': {'success_bg': '#2d8a2d', 'error_bg': '#cc4444'},
+}
+
+
+def _validation_colors():
+    return _VALIDATION_COLORS['dark'] if theme.is_dark_theme else _VALIDATION_COLORS['light']
+
+
+def stylesheet_validation_success():
+    bg = _validation_colors()['success_bg']
+    return f"QWidget {{ background-color: {bg}; color: white; padding: 2px; }}"
+
+
+def stylesheet_validation_error():
+    bg = _validation_colors()['error_bg']
+    return f"QWidget {{ background-color: {bg}; color: white; font-weight: bold; padding: 2px; }}"

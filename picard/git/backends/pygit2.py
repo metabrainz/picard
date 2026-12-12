@@ -1,8 +1,8 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
 # Copyright (C) 2025 Philipp Wolfer, Laurent Monin
+# Copyright (C) 2025-2026 Laurent Monin
+# Copyright (C) 2025-2026 Philipp Wolfer
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -15,8 +15,8 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
+
 
 """Pygit2 backend implementation."""
 
@@ -34,6 +34,7 @@ except ImportError:
     pygit2 = None  # type: ignore[assignment]
 
 from picard import log
+from picard.env import parse_int_env
 from picard.git.backend import (
     GitBackend,
     GitCommitError,
@@ -49,6 +50,39 @@ from picard.git.backend import (
     GitStatusFlag,
     _log_git_call,
 )
+
+
+# Network timeout defaults for git operations, in seconds.
+#
+# These guard against Picard hanging when a remote git server is unreachable or
+# stalls (e.g. during plugin install/update ref fetches). libgit2 exposes two
+# distinct, purely programmatic settings (no env var of its own); we surface
+# them through Picard-owned environment variables.
+#
+# - connect timeout: time allowed to establish the TCP/TLS connection. libgit2
+#   caps this at the operating system default, so a shorter value only ever
+#   shortens the wait. This is bandwidth-independent.
+# - server timeout: a PER socket read/write (stall) timeout, NOT a total
+#   operation budget. A slow but progressing transfer is unaffected; it only
+#   trips when the socket goes silent for longer than the value. This makes it
+#   safe to keep generous without penalizing slow networks or large repos.
+#
+# A value of 0 means "use the libgit2/OS default" (no Picard-imposed timeout).
+GIT_CONNECT_TIMEOUT_ENV = 'PICARD_GIT_CONNECT_TIMEOUT'
+GIT_SERVER_TIMEOUT_ENV = 'PICARD_GIT_TIMEOUT'
+DEFAULT_GIT_CONNECT_TIMEOUT = 30
+DEFAULT_GIT_SERVER_TIMEOUT = 60
+# Upper bound guards against absurd values; one hour is well beyond any sane use.
+MAX_GIT_TIMEOUT = 3600
+
+
+def _to_pygit2_reset_mode(mode: GitResetMode):
+    """Map a GitResetMode to pygit2's ResetMode (resolved lazily, pygit2 is optional)"""
+    return {
+        GitResetMode.SOFT: pygit2.enums.ResetMode.SOFT,
+        GitResetMode.MIXED: pygit2.enums.ResetMode.MIXED,
+        GitResetMode.HARD: pygit2.enums.ResetMode.HARD,
+    }[mode]
 
 
 class Pygit2RemoteCallbacks(GitRemoteCallbacks):
@@ -68,12 +102,12 @@ class Pygit2RemoteCallbacks(GitRemoteCallbacks):
             return None
         self._attempted = True
 
-        if allowed_types & pygit2.GIT_CREDENTIAL_SSH_KEY:
+        if allowed_types & pygit2.enums.CredentialType.SSH_KEY:
             try:
                 return pygit2.Keypair('git', None, None, '')
             except (pygit2.GitError, OSError):
                 return None
-        elif allowed_types & pygit2.GIT_CREDENTIAL_USERPASS_PLAINTEXT:
+        elif allowed_types & pygit2.enums.CredentialType.USERPASS_PLAINTEXT:
             try:
                 return pygit2.Username('git')
             except (pygit2.GitError, OSError):
@@ -89,9 +123,9 @@ class Pygit2Repository(GitRepository):
         status = self._repo.status()
         result = {}
         for filepath, flags in status.items():
-            if flags == pygit2.GIT_STATUS_CURRENT:
+            if flags == pygit2.enums.FileStatus.CURRENT:
                 result[filepath] = GitStatusFlag.CURRENT
-            elif flags == pygit2.GIT_STATUS_IGNORED:
+            elif flags == pygit2.enums.FileStatus.IGNORED:
                 result[filepath] = GitStatusFlag.IGNORED
             else:
                 # Any other status means the file is modified/added/deleted/untracked
@@ -117,7 +151,7 @@ class Pygit2Repository(GitRepository):
     def revparse_single(self, ref: str) -> GitObject:
         try:
             obj = self._repo.revparse_single(ref)
-            obj_type = GitObjectType.COMMIT if obj.type == pygit2.GIT_OBJECT_COMMIT else GitObjectType.TAG
+            obj_type = GitObjectType.COMMIT if obj.type == pygit2.enums.ObjectType.COMMIT else GitObjectType.TAG
             ret = GitObject(str(obj.id), obj_type)
             _log_git_call("revparse_single", ref, retval=ret)
             return ret
@@ -130,8 +164,8 @@ class Pygit2Repository(GitRepository):
 
     def peel_to_commit(self, obj: GitObject) -> GitObject:
         pygit_obj = self._repo.get(obj.id)
-        if pygit_obj.type == pygit2.GIT_OBJECT_TAG:
-            commit = pygit_obj.peel(pygit2.GIT_OBJECT_COMMIT)
+        if pygit_obj.type == pygit2.enums.ObjectType.TAG:
+            commit = pygit_obj.peel(pygit2.enums.ObjectType.COMMIT)
             ret = GitObject(str(commit.id), GitObjectType.COMMIT)
         else:
             ret = obj
@@ -140,7 +174,7 @@ class Pygit2Repository(GitRepository):
 
     def reset(self, commit_id: str, mode: GitResetMode):
         _log_git_call("reset", commit_id, mode.value)
-        self._repo.reset(commit_id, pygit2.enums.ResetMode.HARD)
+        self._repo.reset(commit_id, _to_pygit2_reset_mode(mode))
 
     def checkout_tree(self, obj: GitObject):
         _log_git_call("checkout_tree", obj)
@@ -268,11 +302,11 @@ class Pygit2Repository(GitRepository):
                     else:
                         # Remote reference
                         obj = repo.get(ref.oid)
-                    is_annotated = obj.type == pygit2.GIT_OBJECT_TAG
+                    is_annotated = obj.type == pygit2.enums.ObjectType.TAG
 
                     # For annotated tags, dereference to get the commit ID
                     if is_annotated:
-                        commit = obj.peel(pygit2.GIT_OBJECT_COMMIT)
+                        commit = obj.peel(pygit2.enums.ObjectType.COMMIT)
                         target = str(commit.id)
                     # For lightweight tags, target is already the commit ID
                 except Exception:
@@ -306,15 +340,27 @@ class Pygit2Repository(GitRepository):
         self._repo.remotes.set_url(name, url)
         _log_git_call("set_remote_url", name, url)
 
-    def get_branches(self) -> Any:
-        ret = self._repo.branches
-        _log_git_call("get_branches", retval=ret)
+    def local_branches(self) -> list[str]:
+        ret = list(self._repo.branches.local)
+        _log_git_call("local_branches", retval=ret)
         return ret
+
+    def create_tracking_branch(self, name: str, commit_id: str, upstream: str) -> None:
+        _log_git_call("create_tracking_branch", name, commit_id, upstream)
+        commit = self._repo.get(commit_id)
+        branch = self._repo.branches.local.create(name, commit, force=True)
+        branch.upstream = self._repo.branches.remote[upstream]
 
     def get_commit_date(self, commit_id: str) -> int:
         commit = self._repo.get(commit_id)
         _log_git_call("get_commit_date", commit_id, retval=commit.commit_time)
         return commit.commit_time
+
+    def get_commit_author(self, commit_id: str) -> tuple[str, str]:
+        commit = self._repo.get(commit_id)
+        ret = (commit.author.name, commit.author.email)
+        _log_git_call("get_commit_author", commit_id, retval=ret)
+        return ret
 
     def fetch_remote(self, remote, refspec: str | None = None, callbacks=None):
         _log_git_call("fetch_remote", str(remote.name), refspec)
@@ -343,6 +389,51 @@ class Pygit2Backend(GitBackend):
     def __init__(self):
         if not HAS_PYGIT2:
             raise ImportError("pygit2 not available")
+        self._apply_network_timeouts()
+
+    @staticmethod
+    def _apply_network_timeouts():
+        """Configure libgit2 network timeouts from Picard environment variables.
+
+        Reads ``PICARD_GIT_CONNECT_TIMEOUT`` and ``PICARD_GIT_TIMEOUT`` (both in
+        seconds) and applies them to the libgit2 global settings, converting to
+        milliseconds. A value of 0 leaves the corresponding libgit2/OS default in
+        place. Each setting is guarded with ``hasattr`` and any failure to apply
+        is logged and ignored rather than preventing the backend from
+        initializing.
+        """
+        connect_timeout = parse_int_env(
+            GIT_CONNECT_TIMEOUT_ENV, DEFAULT_GIT_CONNECT_TIMEOUT, minimum=0, maximum=MAX_GIT_TIMEOUT
+        )
+        server_timeout = parse_int_env(
+            GIT_SERVER_TIMEOUT_ENV, DEFAULT_GIT_SERVER_TIMEOUT, minimum=0, maximum=MAX_GIT_TIMEOUT
+        )
+
+        # (setting attribute name, value in seconds)
+        for attr, seconds in (
+            ('server_connect_timeout', connect_timeout),
+            ('server_timeout', server_timeout),
+        ):
+            if seconds <= 0:
+                continue
+            if not hasattr(pygit2.settings, attr):
+                log.debug('libgit2 build lacks %s; skipping git timeout setup', attr)
+                continue
+            try:
+                setattr(pygit2.settings, attr, seconds * 1000)
+                log.debug('Set libgit2 %s to %d seconds', attr, seconds)
+            except (pygit2.GitError, OSError, ValueError) as e:
+                log.warning('Failed to set libgit2 %s: %s', attr, e)
+
+    @staticmethod
+    def _raw(repo: GitRepository):
+        """Return the underlying pygit2 repository for a Pygit2Repository.
+
+        All repositories created by this backend are Pygit2Repository instances;
+        the assertion documents and enforces that invariant for the type checker.
+        """
+        assert isinstance(repo, Pygit2Repository)
+        return repo._repo
 
     def create_repository(self, path: Path) -> GitRepository:
         _log_git_call("create_repository", str(path))
@@ -360,7 +451,7 @@ class Pygit2Backend(GitBackend):
     def create_commit(
         self, repo: GitRepository, message: str, author_name: str = "Test", author_email: str = "test@example.com"
     ) -> str:
-        pygit_repo = repo._repo
+        pygit_repo = self._raw(repo)
         index = pygit_repo.index
         index.add_all()
         index.write()
@@ -382,13 +473,13 @@ class Pygit2Backend(GitBackend):
         author_email: str = "test@example.com",
     ):
         _log_git_call("create_tag", tag_name, commit_id, message)
-        pygit_repo = repo._repo
+        pygit_repo = self._raw(repo)
         author = pygit2.Signature(author_name, author_email)
-        pygit_repo.create_tag(tag_name, commit_id, pygit2.GIT_OBJECT_COMMIT, author, message)
+        pygit_repo.create_tag(tag_name, commit_id, pygit2.enums.ObjectType.COMMIT, author, message)
 
     def create_branch(self, repo: GitRepository, branch_name: str, commit_id: str):
         _log_git_call("create_branch", branch_name, commit_id)
-        pygit_repo = repo._repo
+        pygit_repo = self._raw(repo)
         # Create branch reference pointing to the commit
         pygit_repo.create_reference(f'refs/heads/{branch_name}', commit_id)
 
@@ -396,7 +487,7 @@ class Pygit2Backend(GitBackend):
         self, repo: GitRepository, message: str, author_name: str = "Test", author_email: str = "test@example.com"
     ) -> str:
         try:
-            pygit_repo = repo._repo
+            pygit_repo = self._raw(repo)
             index = pygit_repo.index
             index.add_all()
             index.write()
@@ -418,19 +509,14 @@ class Pygit2Backend(GitBackend):
         except pygit2.GitError as e:
             raise GitCommitError(f"Failed to create commit: {e}") from e
 
-    def reset_hard(self, repo: GitRepository, commit_id: str):
-        _log_git_call("reset_hard", commit_id)
-        pygit_repo = repo._repo
-        pygit_repo.reset(commit_id, pygit2.enums.ResetMode.HARD)
-
     def create_reference(self, repo: GitRepository, ref_name: str, commit_id: str):
         _log_git_call("create_reference", ref_name, commit_id)
-        pygit_repo = repo._repo
+        pygit_repo = self._raw(repo)
         pygit_repo.create_reference(ref_name, commit_id)
 
     def set_head_detached(self, repo: GitRepository, commit_id: str):
         _log_git_call("set_head_detached", commit_id)
-        pygit_repo = repo._repo
+        pygit_repo = self._raw(repo)
 
         # To create a true detached HEAD, we need to make HEAD point directly to a commit
         # rather than to a branch reference
@@ -520,3 +606,15 @@ class Pygit2Backend(GitBackend):
     def create_remote_callbacks(self) -> GitRemoteCallbacks:
         _log_git_call("create_remote_callbacks")
         return Pygit2RemoteCallbacks()
+
+    def get_config_value(self, key: str, default: str = '') -> str:
+        try:
+            cfg = pygit2.Config.get_global_config()
+            if key in cfg:
+                ret = cfg[key]
+                _log_git_call("get_config_value", key, retval=ret)
+                return ret
+        except Exception:
+            pass
+        _log_git_call("get_config_value", key, retval=default)
+        return default

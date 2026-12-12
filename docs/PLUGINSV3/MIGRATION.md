@@ -160,6 +160,7 @@ uuid = "550e8400-e29b-41d4-a716-446655440000"  # Generate with: uuidgen
 name = "Example Plugin"
 description = "Example plugin for demonstration"
 api = ["3.0"]
+interfaces = ["qt-gui"]
 authors = ["John Doe"]
 license = "GPL-2.0-or-later"
 license_url = "https://www.gnu.org/licenses/gpl-2.0.html"
@@ -212,7 +213,7 @@ The `PluginApi` is passed explicitly to functions and classes:
 **For Processors:** API is injected as first parameter via `functools.partial`
 
 ```python
-def process_track(api, track, metadata):
+def process_track(api, track, metadata, track_node, release_node=None):
     """API is automatically injected as first parameter."""
     api.logger.info("Processing track")
     if api.global_config.setting['example_enabled']:
@@ -228,6 +229,7 @@ def enable(api):
 
 ```python
 from picard.plugin3.api import OptionsPage
+
 
 class ExampleOptionsPage(OptionsPage):
     NAME = "example"
@@ -267,13 +269,15 @@ If your v2 plugin used `album._requests` to track web requests, you need to migr
 ```python
 from picard.metadata import register_album_metadata_processor
 
+
 def fetch_data(album, metadata, release):
     album._requests += 1
     album.tagger.webservice.get(
         'example.com',
         '/api/data',
-        handler=lambda response, reply, error: handle_response(album, response, error)
+        handler=lambda response, reply, error: handle_response(album, response, error),
     )
+
 
 def handle_response(album, response, error):
     try:
@@ -284,6 +288,7 @@ def handle_response(album, response, error):
         album._requests -= 1
         album._finalize_loading(None)
 
+
 register_album_metadata_processor(fetch_data)
 ```
 
@@ -291,20 +296,23 @@ register_album_metadata_processor(fetch_data)
 ```python
 from functools import partial
 
+
 def fetch_data(api, album, metadata, release):
     task_id = f'data_{album.id}'
 
     def create_request():
         return api.web_service.get_url(
             url='https://example.com/api/data',
-            handler=partial(handle_response, api, album, task_id)
+            handler=partial(handle_response, api, album, task_id),
         )
 
     api.add_album_task(
-        album, task_id,
+        album,
+        task_id,
         'Fetching data',
-        request_factory=create_request
+        request_factory=create_request,
     )
+
 
 def handle_response(api, album, task_id, data, error):
     try:
@@ -313,6 +321,7 @@ def handle_response(api, album, task_id, data, error):
             pass
     finally:
         api.complete_album_task(album, task_id)
+
 
 def enable(api):
     api.register_album_metadata_processor(fetch_data)
@@ -407,7 +416,7 @@ example-plugin/
   ui_options.py
 ```
 
-**__init__.py:**
+**`__init__.py`:**
 ```python
 PLUGIN_NAME = "Example Plugin"
 PLUGIN_AUTHOR = "John Doe"
@@ -421,6 +430,7 @@ from picard import log, config
 from picard.metadata import register_track_metadata_processor
 from picard.ui.options import register_options_page, OptionsPage
 from PyQt5.QtWidgets import QCheckBox
+
 
 class ExampleOptionsPage(OptionsPage):
     NAME = "example"
@@ -438,10 +448,12 @@ class ExampleOptionsPage(OptionsPage):
     def save(self):
         config.setting['example_enabled'] = self.checkbox.isChecked()
 
-def process_track(api, album, metadata, track, release):
-    log.info("Processing track: %s", track)
+
+def process_track(album, metadata, track_node, release_node):
+    log.info("Processing track: %s", track_node)
     if config.setting['example_enabled']:
         metadata['example'] = 'processed'
+
 
 def register():
     log.info("Registering Example Plugin")
@@ -465,13 +477,14 @@ uuid = "550e8400-e29b-41d4-a716-446655440000"
 name = "Example Plugin"
 description = "Example plugin for demonstration"
 api = ["3.0"]
+interfaces = ["qt-gui"]
 authors = ["John Doe"]
 license = "GPL-2.0-or-later"
 license_url = "https://www.gnu.org/licenses/gpl-2.0.html"
 categories = ["metadata"]
 ```
 
-**__init__.py:**
+**`__init__.py`:**
 ```python
 from picard.plugin3.api import OptionsPage
 from PyQt6.QtWidgets import QCheckBox
@@ -496,7 +509,7 @@ class ExampleOptionsPage(OptionsPage):
         self.api.global_config.setting['example_enabled'] = self.checkbox.isChecked()
 
 
-def process_track(api, track, metadata):
+def process_track(api, track, metadata, track_node, release_node=None):
     api.logger.info(f"Processing track: {track}")
     if api.global_config.setting.get('example_enabled', False):
         metadata['example'] = 'processed'
@@ -537,12 +550,14 @@ if my_bool.value:
 **V3 uses direct config access:**
 ```python
 # In processors
-def process(api, track, metadata):
+def process(api, track, metadata, track_node, release_node=None):
     if api.plugin_config.get('my_enabled', True):
         text = api.plugin_config.get('my_key', 'default')
 
+
 # In OptionsPage
 from picard.plugin3.api import OptionsPage
+
 
 class MyPage(OptionsPage):
     def load(self):
@@ -556,11 +571,13 @@ class MyPage(OptionsPage):
 ```python
 from picard.plugin3.api import OptionsPage
 
+
 # V2 - options attribute for metadata
 class MyPage(OptionsPage):
     options = [
         config.BoolOption("setting", "my_option", True),
     ]
+
 
 # V3 - no options attribute needed
 class MyPage(OptionsPage):
@@ -638,7 +655,20 @@ The tool will:
 - Update Qt imports
 - Create git repository structure
 
-**Note:** Manual review and testing still required.
+**Note:** Manual review and testing still required. The tool also validates
+its own output and warns if the generated `__init__.py` is not valid Python,
+or if it could not finish cleanup automatically (in which case obsolete
+`register_*()` calls or imports may remain).
+
+### Coverage reference
+
+The migrator has been exercised against the full set of v2 plugins in the
+[picard-plugins](https://github.com/metabrainz/picard-plugins) `2.0` branch
+(74 plugins). All of them migrate to syntactically valid v3 code. This is a
+smoke test of the mechanical conversion only — it does not guarantee runtime
+behavior, so migrated plugins still need manual review and testing (in
+particular, verify processor function signatures and any multi-module
+plugins, which may need registrations wired up in `enable()` by hand).
 
 ---
 
@@ -646,7 +676,7 @@ The tool will:
 
 ```bash
 # Install from local directory
-picard-plugins --install ~/dev/picard-plugin-example
+picard-cli plugins install ~/dev/picard-plugin-example
 
 # Test in Picard
 picard
@@ -655,7 +685,7 @@ picard
 tail -f ~/.config/MusicBrainz/Picard/picard.log
 
 # Uninstall
-picard-plugins --uninstall example
+picard-cli plugins remove example
 ```
 
 ---
@@ -670,8 +700,8 @@ picard-plugins --uninstall example
 4. Update plugin documentation
 
 **Note**: The plugin system supports both branches and tags:
-- **Branches**: `picard-plugins --update` pulls latest commits
-- **Tags**: `picard-plugins --update` automatically finds and switches to the latest tag (based on version number)
+- **Branches**: `picard-cli plugins update` pulls latest commits
+- **Tags**: `picard-cli plugins update` automatically finds and switches to the latest tag (based on version number)
 
 **Supported tag formats**:
 - `v1.0.0`, `v1.0`, `v1` (with v prefix)

@@ -1,9 +1,8 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
-# Copyright (C) 2025 Laurent Monin
-# Copyright (C) 2025 Philipp Wolfer
+# Copyright (C) 2025-2026 Laurent Monin
+# Copyright (C) 2025-2026 Philipp Wolfer
+# Copyright (C) 2026 Bob Swift
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -16,10 +15,11 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
+
 
 from functools import partial
+import html
 
 from PyQt6 import (
     QtCore,
@@ -27,8 +27,12 @@ from PyQt6 import (
     QtWidgets,
 )
 
-from picard import log
+from picard import (
+    log,
+    tagger_instance,
+)
 from picard.config import get_config
+from picard.git.utils import get_local_path
 from picard.i18n import gettext as _
 from picard.metadata import (
     album_metadata_processors,
@@ -36,13 +40,31 @@ from picard.metadata import (
 )
 from picard.plugin3.asyncops.manager import AsyncPluginManager
 from picard.plugin3.plugin import PluginState
+from picard.plugin3.plugin_metadata import (
+    LOCAL_DEV_MARKER,
+    LOCAL_MARKER,
+    REF_TYPE_LOCAL_DEV,
+    is_local_plugin,
+)
 from picard.plugin3.ref_item import RefItem
-from picard.util import temporary_disconnect
+from picard.util.qt import temporary_disconnect
 
 from picard.ui.dialogs.installconfirm import InstallConfirmDialog
+from picard.ui.dialogs.plugin_error import show_plugin_error
 from picard.ui.dialogs.plugin_order_selector import display_plugin_order_selector
 from picard.ui.dialogs.plugininfo import PluginInfoDialog
-from picard.ui.util import font_scaled_size
+from picard.ui.formattedtextdelegate import FormattedTextDelegate
+from picard.ui.util import (
+    context_menu_global_pos,
+    context_menu_item,
+    font_scaled_size,
+    open_local_path,
+)
+from picard.ui.widgets.pluginformat import (
+    commit_date_display,
+    html_ref_format,
+    unsupported_interface_text,
+)
 from picard.ui.widgets.refselector import RefSelectorWidget
 
 
@@ -108,6 +130,25 @@ class UpdatePanel(QtWidgets.QWidget):
         self.update_selected_plugins.emit([])
 
 
+class PluginTreeWidget(QtWidgets.QTreeWidget):
+    """Tree widget that resolves the target item and position for context menus.
+
+    Handling ``contextMenuEvent`` gives access to the event, so both mouse and
+    keyboard requests are resolved consistently via
+    :func:`~picard.ui.util.context_menu_item` and
+    :func:`~picard.ui.util.context_menu_global_pos`.
+    """
+
+    #: Emitted with (item, global_pos) when a context menu is requested.
+    context_menu_requested = QtCore.pyqtSignal(object, QtCore.QPoint)
+
+    def contextMenuEvent(self, event):
+        item = context_menu_item(self, event)
+        if item is not None:
+            self.context_menu_requested.emit(item, context_menu_global_pos(self, event))
+        event.accept()
+
+
 class PluginListWidget(QtWidgets.QWidget):
     """Widget for displaying and managing plugins."""
 
@@ -129,13 +170,12 @@ class PluginListWidget(QtWidgets.QWidget):
         layout.setSpacing(0)
 
         # Create tree widget
-        self.tree_widget = QtWidgets.QTreeWidget()
+        self.tree_widget = PluginTreeWidget()
         self.tree_widget.setHeaderLabels([_("Enabled"), _("Plugin"), _("Version"), _("New Version")])
         self.tree_widget.setRootIsDecorated(False)
         self.tree_widget.setAlternatingRowColors(True)
         self.tree_widget.setSelectionMode(QtWidgets.QAbstractItemView.SelectionMode.SingleSelection)
         self.tree_widget.setEditTriggers(QtWidgets.QAbstractItemView.EditTrigger.NoEditTriggers)
-        self.tree_widget.setContextMenuPolicy(QtCore.Qt.ContextMenuPolicy.CustomContextMenu)
 
         # Set column sizing
         header = self.tree_widget.header()
@@ -144,6 +184,11 @@ class PluginListWidget(QtWidgets.QWidget):
         header.setSectionResizeMode(COLUMN_VERSION, QtWidgets.QHeaderView.ResizeMode.ResizeToContents)
         header.setSectionResizeMode(COLUMN_NEW_VERSION, QtWidgets.QHeaderView.ResizeMode.ResizeToContents)
         header.setStretchLastSection(False)
+
+        # Use rich text delegate for version columns
+        version_delegate = FormattedTextDelegate(self.tree_widget)
+        self.tree_widget.setItemDelegateForColumn(COLUMN_VERSION, version_delegate)
+        self.tree_widget.setItemDelegateForColumn(COLUMN_NEW_VERSION, version_delegate)
 
         # Create update panel
         self.update_panel = UpdatePanel()
@@ -155,10 +200,11 @@ class PluginListWidget(QtWidgets.QWidget):
         # Connect tree widget signals
         self.tree_widget.itemSelectionChanged.connect(self._on_selection_changed)
         self.tree_widget.itemClicked.connect(self._on_item_clicked)
-        self.tree_widget.customContextMenuRequested.connect(self._show_context_menu)
+        self.tree_widget.context_menu_requested.connect(self._show_context_menu)
+        self.tree_widget.installEventFilter(self)
 
         # Cache tagger instance for performance
-        self.tagger = QtCore.QCoreApplication.instance()
+        self.tagger = tagger_instance()
         self.plugin_manager = self.tagger.get_plugin_manager()
         if not self.plugin_manager:
             raise RuntimeError("Plugin manager not available")
@@ -208,8 +254,12 @@ class PluginListWidget(QtWidgets.QWidget):
             except (AttributeError, Exception):
                 pass
 
+            if not self.plugin_manager.is_plugin_compatible(plugin):
+                self._mark_incompatible(item, plugin)
+
             # Column 2: Version (without update suffix)
             item.setText(COLUMN_VERSION, self._get_clean_version_display(plugin))
+            self._set_version_tooltip(item, plugin)
 
             # Column 3: Update checkbox and new version
             if self._setup_update_column(item, plugin):
@@ -230,6 +280,16 @@ class PluginListWidget(QtWidgets.QWidget):
         installed_plugins_ids = {plugin.plugin_id for plugin in plugins}
         self._resync_do_not_update(installed_plugins_ids)
 
+    def _mark_incompatible(self, item, plugin):
+        """Dim a plugin that does not support the running interface, and tell why."""
+        reason = _("Not loaded.") + ' ' + unsupported_interface_text(plugin, self.plugin_manager.interface)
+        description = item.toolTip(COLUMN_PLUGIN)
+        item.setToolTip(COLUMN_PLUGIN, f'{reason}\n\n{description}' if description else reason)
+        item.setForeground(
+            COLUMN_PLUGIN,
+            self.palette().color(QtGui.QPalette.ColorGroup.Disabled, QtGui.QPalette.ColorRole.Text),
+        )
+
     def _resync_do_not_update(self, plugin_id_set):
         """Resync do not update persist list with installed plugins list"""
         # A plugin could have been removed by another mean, so this ensures we removed old entries
@@ -247,15 +307,57 @@ class PluginListWidget(QtWidgets.QWidget):
         return self.plugin_manager.get_plugin_remote_url(plugin)
 
     def _get_clean_version_display(self, plugin):
-        """Get display text for plugin version without update suffix."""
-        return self.plugin_manager.get_plugin_version_display(plugin)
+        """Get HTML display text for plugin version."""
+        try:
+            if plugin.uuid:
+                metadata = self.plugin_manager._metadata.get_plugin_metadata(plugin.uuid)
+                if metadata:
+                    # For local plugins, show translated 'local' or 'local-dev'
+                    if is_local_plugin(metadata):
+                        label = LOCAL_DEV_MARKER if metadata.ref_type == REF_TYPE_LOCAL_DEV else LOCAL_MARKER
+                        return f'<b>{html.escape(_(label))}</b>'
+                    git_ref = metadata.get_git_ref()
+                    ref_item = RefItem.from_git_ref(git_ref)
+                    result = html_ref_format(ref_item)
+                    if result:
+                        return result
+                # No metadata (e.g. fresh config), fall back to local git repo
+                ref_name, commit = self.plugin_manager._metadata._get_current_ref_info(plugin)
+                if ref_name:
+                    ref_item = RefItem(shortname=ref_name, commit=commit)
+                    result = html_ref_format(ref_item)
+                    if result:
+                        return result
+        except Exception:
+            pass
+        if plugin.manifest:
+            version = plugin.manifest._data.get('version')
+            if version:
+                return version
+        return _("Unknown")
 
-    def _set_update_checkbox_tooltip(self, item, is_checked):
+    def _set_version_tooltip(self, item, plugin):
+        """Set tooltip on Version column with source path or commit date."""
+        if self.plugin_manager.is_local_plugin(plugin):
+            item.setToolTip(COLUMN_VERSION, str(plugin.local_path))
+            return
+        commit_date = plugin.get_current_commit_date()
+        if commit_date:
+            item.setToolTip(COLUMN_VERSION, commit_date_display(commit_date))
+
+    def _set_update_checkbox_tooltip(self, item, is_checked, plugin):
         """Set tooltip for update checkbox based on its state."""
+        parts = []
         if is_checked:
-            item.setToolTip(COLUMN_NEW_VERSION, _("This plugin is included in updates"))
+            parts.append(_("This plugin is included in updates"))
         else:
-            item.setToolTip(COLUMN_NEW_VERSION, _("This plugin is excluded from updates"))
+            parts.append(_("This plugin is excluded from updates"))
+
+        update = self._updates.get(plugin.plugin_id)
+        if update and update.commit_date:
+            parts.append(commit_date_display(update.commit_date))
+
+        item.setToolTip(COLUMN_NEW_VERSION, '\n'.join(parts))
 
     def _setup_update_column(self, item, plugin):
         """Setup update column with checkbox and new version. Returns True if plugin has updates."""
@@ -281,10 +383,10 @@ class PluginListWidget(QtWidgets.QWidget):
 
             if plugin.plugin_id in do_not_update:
                 item.setCheckState(COLUMN_NEW_VERSION, QtCore.Qt.CheckState.Unchecked)
-                self._set_update_checkbox_tooltip(item, False)
+                self._set_update_checkbox_tooltip(item, False, plugin)
             else:
                 item.setCheckState(COLUMN_NEW_VERSION, QtCore.Qt.CheckState.Checked)
-                self._set_update_checkbox_tooltip(item, True)
+                self._set_update_checkbox_tooltip(item, True, plugin)
             return True
         else:
             # No update available - no text, no checkbox
@@ -292,31 +394,22 @@ class PluginListWidget(QtWidgets.QWidget):
             item.setFlags(item.flags() & ~QtCore.Qt.ItemFlag.ItemIsUserCheckable)
             return False
 
-    def _format_update_version(self, update):
-        """Format update version info for display (matching git info format)."""
-        # Use the new RefItem directly from UpdateResult
-        new_ref_item = getattr(update, 'new_ref_item', None)
-        if new_ref_item:
-            return new_ref_item.format() or _("Available")
-
-        # Fallback for old UpdateResult format (backward compatibility)
-        ref = getattr(update, 'new_ref', None) or getattr(update, 'old_ref', 'main')
-        commit = getattr(update, 'new_commit', None)
-
-        # Create RefItem object for formatting - we need to guess the ref type
-        if ref:
-            # Try to determine ref type from name pattern
-            if ref.startswith('v') or '.' in ref:
-                ref_type = RefItem.Type.TAG
-            else:
-                ref_type = RefItem.Type.BRANCH
-        else:
-            # Just a commit hash
-            ref = commit
+    @staticmethod
+    def _format_update_version(update):
+        """Format update version info for display (HTML)."""
+        if update.new_ref_type == 'tag':
+            ref_type = RefItem.Type.TAG
+        elif update.new_ref_type == 'commit':
             ref_type = RefItem.Type.COMMIT
+        else:
+            ref_type = RefItem.Type.BRANCH
 
-        ref_item = RefItem(shortname=ref, ref_type=ref_type, commit=commit)
-        return ref_item.format() or _("Available")
+        ref = update.new_ref or update.new_commit
+        if not ref:
+            return _("Available")
+
+        ref_item = RefItem(shortname=ref, ref_type=ref_type, commit=update.new_commit)
+        return html_ref_format(ref_item) or _("Available")
 
     def _get_new_version(self, plugin):
         """Get the new version available for update."""
@@ -442,7 +535,7 @@ class PluginListWidget(QtWidgets.QWidget):
                     target_enabled = False  # Disable it
                 elif plugin.state == PluginState.LOADED:
                     target_enabled = False  # Disable loaded plugins (they're stuck, need to be reset)
-                elif plugin.state in (PluginState.DISABLED, PluginState.DISCOVERED):
+                elif plugin.state in {PluginState.DISABLED, PluginState.DISCOVERED}:
                     # Don't try to enable plugins that have failed before
                     if plugin.plugin_id in self._failed_enables:
                         return
@@ -493,7 +586,7 @@ class PluginListWidget(QtWidgets.QWidget):
                 is_checked = item.checkState(COLUMN_NEW_VERSION) == QtCore.Qt.CheckState.Checked
 
                 # Update tooltip based on new state
-                self._set_update_checkbox_tooltip(item, is_checked)
+                self._set_update_checkbox_tooltip(item, is_checked, plugin)
 
                 if not is_checked and plugin.plugin_id not in do_not_update:
                     # User unchecked - add to do not update list
@@ -506,6 +599,16 @@ class PluginListWidget(QtWidgets.QWidget):
 
             # Update panel when update checkboxes change
             self._update_panel_state()
+
+    def eventFilter(self, obj, event):
+        """Handle Space key to toggle plugin enabled state."""
+        if obj is self.tree_widget and event.type() == QtCore.QEvent.Type.KeyPress:
+            if event.key() == QtCore.Qt.Key.Key_Space:
+                item = self.tree_widget.currentItem()
+                if item:
+                    self._on_item_clicked(item, COLUMN_ENABLED)
+                    return True
+        return super().eventFilter(obj, event)
 
     def _refresh_plugin_list(self):
         """Refresh the plugin list to reflect current state."""
@@ -529,12 +632,8 @@ class PluginListWidget(QtWidgets.QWidget):
         else:
             self.plugin_manager.disable_plugin(plugin)
 
-    def _show_context_menu(self, position):
+    def _show_context_menu(self, item, global_pos):
         """Show context menu for plugin list."""
-        item = self.tree_widget.itemAt(position)
-        if not item:
-            return
-
         plugin = item.data(0, QtCore.Qt.ItemDataRole.UserRole)
         if not plugin:
             return
@@ -551,10 +650,17 @@ class PluginListWidget(QtWidgets.QWidget):
 
         menu.addSeparator()
 
-        # Update action
-        update_action = menu.addAction(_("Update"))
-        update_action.triggered.connect(lambda: self._update_plugin_from_menu(plugin))
-        update_action.setEnabled(self._has_update_available(plugin))
+        # Determine if this is a local non-git plugin
+        is_local = self.plugin_manager.is_local_plugin(plugin)
+
+        # Update/Reload action
+        if is_local:
+            reload_action = menu.addAction(_("Reload"))
+            reload_action.triggered.connect(lambda: self._update_plugin_from_menu(plugin))
+        else:
+            update_action = menu.addAction(_("Update"))
+            update_action.triggered.connect(lambda: self._update_plugin_from_menu(plugin))
+            update_action.setEnabled(self._has_update_available(plugin))
 
         # Uninstall action
         uninstall_action = menu.addAction(_("Uninstall"))
@@ -564,11 +670,10 @@ class PluginListWidget(QtWidgets.QWidget):
         reinstall_action = menu.addAction(_("Reinstall"))
         reinstall_action.triggered.connect(lambda: self._reinstall_plugin_from_menu(plugin))
 
-        # Switch ref action
-        switch_ref_action = menu.addAction(_("Switch Ref"))
-        switch_ref_action.triggered.connect(lambda: self._switch_ref_from_menu(plugin))
-
-        menu.addSeparator()
+        # Switch ref action (disabled for local non-git plugins)
+        if not is_local:
+            switch_ref_action = menu.addAction(_("Switch Ref"))
+            switch_ref_action.triggered.connect(lambda: self._switch_ref_from_menu(plugin))
 
         menu.addSeparator()
 
@@ -579,8 +684,17 @@ class PluginListWidget(QtWidgets.QWidget):
         # View repository action (if available)
         remote_url = self._get_plugin_remote_url(plugin)
         if remote_url:
-            view_repo_action = menu.addAction(_("View Repository"))
+            if is_local:
+                view_repo_action = menu.addAction(_("View Directory"))
+            else:
+                view_repo_action = menu.addAction(_("View Repository"))
             view_repo_action.triggered.connect(lambda: self._view_repository(plugin))
+
+        # Report bug action (if available)
+        report_bugs_to = self._get_report_bugs_to(plugin)
+        if report_bugs_to:
+            report_bug_action = menu.addAction(_("Report a Bug"))
+            report_bug_action.triggered.connect(lambda: self._open_report_bugs_to(report_bugs_to))
 
         menu.addSeparator()
 
@@ -589,20 +703,24 @@ class PluginListWidget(QtWidgets.QWidget):
         order_action.triggered.connect(self._show_execution_order_editor)
 
         # Show menu
-        menu.exec(self.tree_widget.mapToGlobal(position))
+        menu.exec(global_pos)
 
     def _enable_error_dialog(self, plugin, errmsg):
-        QtWidgets.QMessageBox.critical(
+        show_plugin_error(
             self,
             _("Plugin Error"),
-            _('Failed to enable plugin "{name}":\n{errmsg}').format(name=plugin.name(), errmsg=errmsg),
+            _("Failed to enable the plugin."),
+            error=errmsg,
+            plugin=plugin,
         )
 
     def _disable_error_dialog(self, plugin, errmsg):
-        QtWidgets.QMessageBox.critical(
+        show_plugin_error(
             self,
             _("Plugin Error"),
-            _('Failed to disable plugin "{name}":\n{errmsg}').format(name=plugin.name(), errmsg=errmsg),
+            _("Failed to disable the plugin."),
+            error=errmsg,
+            plugin=plugin,
         )
 
     def _toggle_plugin_from_menu(self, plugin, enabled):
@@ -629,10 +747,12 @@ class PluginListWidget(QtWidgets.QWidget):
         )
 
     def _update_error_dialog(self, plugin, errmsg):
-        QtWidgets.QMessageBox.critical(
+        show_plugin_error(
             self,
             _("Plugin Error"),
-            _('Failed to update plugin "{name}":\n{errmsg}').format(name=plugin.name(), errmsg=errmsg),
+            _("Failed to update the plugin."),
+            error=errmsg,
+            plugin=plugin,
         )
 
     def _on_context_update_complete(self, plugin, result):
@@ -641,22 +761,28 @@ class PluginListWidget(QtWidgets.QWidget):
             # Refresh the plugin list
             self.populate_plugins(self.plugin_manager.plugins)
             # Emit signal for options dialog to refresh and update updates dict
-            self.plugin_state_changed.emit(plugin, "updated")
+            action = "reloaded" if self.plugin_manager.is_local_plugin(plugin) else "updated"
+            self.plugin_state_changed.emit(plugin, action)
         else:
             error_msg = str(result.error) if result.error else _("Unknown error")
             self._update_error_dialog(plugin, error_msg)
 
     def _uninstall_error_dialog(self, plugin, errmsg):
-        QtWidgets.QMessageBox.critical(
+        show_plugin_error(
             self,
             _("Plugin Error"),
-            _('Failed to uninstall plugin "{name}":\n{errmsg}').format(name=plugin.name(), errmsg=errmsg),
+            _("Failed to uninstall the plugin."),
+            error=errmsg,
+            plugin=plugin,
         )
 
     def _uninstall_plugin_from_menu(self, plugin):
         """Uninstall plugin from context menu."""
         dialog = UninstallPluginDialog(plugin, self)
-        dialog.exec()
+        dialog.finished.connect(lambda: self._on_uninstall_dialog_finished(dialog, plugin))
+        dialog.open()
+
+    def _on_uninstall_dialog_finished(self, dialog, plugin):
         if dialog.uninstall_confirmed:
             async_manager = AsyncPluginManager(self.plugin_manager)
             async_manager.uninstall_plugin(
@@ -686,10 +812,34 @@ class PluginListWidget(QtWidgets.QWidget):
             # Get plugin URL from metadata
             uuid = self.plugin_manager._get_plugin_uuid(plugin)
             metadata = self.plugin_manager._get_plugin_metadata(uuid)
-            if not (metadata and hasattr(metadata, 'url')):
+            if not metadata:
                 self._reinstall_error_dialog(plugin, _("Could not find plugin repository URL"))
                 return
             plugin_url = metadata.url
+
+            # For local-dev plugins, warn that reinstall will switch to git-managed mode
+            no_git = False
+            if metadata.ref_type == REF_TYPE_LOCAL_DEV:
+                msgbox = QtWidgets.QMessageBox(self)
+                msgbox.setWindowTitle(_("Reinstall Local Plugin"))
+                msgbox.setText(
+                    _(
+                        "This plugin is loaded in local mode (git ignored).\n\n"
+                        "Do you want to keep it in local mode, or switch to "
+                        "git-managed mode (cloned to plugin directory)?"
+                    )
+                )
+                keep_local_btn = msgbox.addButton(_("Keep local"), QtWidgets.QMessageBox.ButtonRole.YesRole)
+                switch_git_btn = msgbox.addButton(_("Switch to git"), QtWidgets.QMessageBox.ButtonRole.NoRole)
+                msgbox.addButton(QtWidgets.QMessageBox.StandardButton.Cancel)
+                msgbox.exec()
+                clicked = msgbox.clickedButton()
+                if clicked == keep_local_btn:
+                    no_git = True
+                elif clicked == switch_git_btn:
+                    no_git = False
+                else:
+                    return
 
             # Get current ref for reinstall
             current_ref = None
@@ -701,19 +851,27 @@ class PluginListWidget(QtWidgets.QWidget):
                 pass
 
             # Show confirmation dialog
-            confirm_dialog = InstallConfirmDialog(plugin.name(), plugin_url, self, plugin.uuid, current_ref)
-            if confirm_dialog.exec() != QtWidgets.QDialog.DialogCode.Accepted:
-                return
+            show_ref_selector = not self.plugin_manager.is_local_plugin(plugin)
+            confirm_dialog = InstallConfirmDialog(
+                plugin.name(), plugin_url, self, plugin.uuid, current_ref, show_ref_selector=show_ref_selector
+            )
+            confirm_dialog.finished.connect(
+                lambda result: self._on_reinstall_confirm_finished(result, confirm_dialog, plugin, plugin_url, no_git)
+            )
+            confirm_dialog.open()
         except Exception as e:
             log.error("Failed to reinstall plugin %s: %s", plugin.plugin_id, e, exc_info=True)
             self._reinstall_error_dialog(plugin, str(e))
-            return
 
+    def _on_reinstall_confirm_finished(self, result, confirm_dialog, plugin, plugin_url, no_git=False):
+        if result != QtWidgets.QDialog.DialogCode.Accepted:
+            return
         async_manager = AsyncPluginManager(self.plugin_manager)
         async_manager.install_plugin(
             url=plugin_url,
             ref=confirm_dialog.selected_ref.shortname if confirm_dialog.selected_ref else None,
             reinstall=True,
+            no_git=no_git,
             callback=partial(self._on_reinstall_complete, plugin),
         )
 
@@ -737,7 +895,11 @@ class PluginListWidget(QtWidgets.QWidget):
     def _switch_ref_from_menu(self, plugin):
         """Switch plugin ref from context menu."""
         dialog = SwitchRefDialog(plugin, self)
-        if dialog.exec() == QtWidgets.QDialog.DialogCode.Accepted:
+        dialog.finished.connect(lambda result: self._on_switch_ref_dialog_finished(result, dialog, plugin))
+        dialog.open()
+
+    def _on_switch_ref_dialog_finished(self, result, dialog, plugin):
+        if result == QtWidgets.QDialog.DialogCode.Accepted:
             async_manager = AsyncPluginManager(self.plugin_manager)
             async_manager.switch_ref(
                 plugin=plugin,
@@ -772,10 +934,30 @@ class PluginListWidget(QtWidgets.QWidget):
         )
 
     def _view_repository(self, plugin):
-        """Open plugin repository in browser."""
+        """Open plugin repository in browser or local file manager."""
         remote_url = self._get_plugin_remote_url(plugin)
-        if remote_url:
+        if not remote_url:
+            return
+        # A plugin source may be a local filesystem path (e.g. a local git
+        # repo like "D:\git\my-plugin"). Passing such a path directly to
+        # QUrl() makes Qt misinterpret a Windows drive letter as the URL
+        # scheme, so QDesktopServices.openUrl() silently fails. Route local
+        # paths through open_local_path() (QUrl.fromLocalFile()) instead.
+        local_path = get_local_path(remote_url)
+        if local_path is not None:
+            open_local_path(str(local_path))
+        else:
             QtGui.QDesktopServices.openUrl(QtCore.QUrl(remote_url))
+
+    def _get_report_bugs_to(self, plugin):
+        """Get report_bugs_to value from plugin manifest."""
+        return plugin.manifest.report_bugs_to if plugin.manifest else ''
+
+    def _open_report_bugs_to(self, value):
+        """Open bug report URL."""
+        if not value:
+            return
+        QtGui.QDesktopServices.openUrl(QtCore.QUrl(value))
 
     def _show_plugin_info(self, plugin):
         """Show detailed plugin information dialog."""
@@ -803,7 +985,7 @@ class PluginListWidget(QtWidgets.QWidget):
             msg.setIcon(QtWidgets.QMessageBox.Icon.Warning)
             msg.setText(_("There were no installed metadata processing plugins found."))
             msg.setWindowTitle(_("No Data"))
-            msg.setWindowModality(QtCore.Qt.WindowModality.ApplicationModal)
+            msg.setWindowModality(QtCore.Qt.WindowModality.WindowModal)
             msg.setStandardButtons(QtWidgets.QMessageBox.StandardButton.Ok)
             msg.setDefaultButton(QtWidgets.QMessageBox.StandardButton.Ok)
             msg.show()
@@ -858,12 +1040,12 @@ class SwitchRefDialog(QtWidgets.QDialog):
         self.plugin = plugin
         self.selected_ref = None
         # Cache tagger instance for performance
-        self.tagger = QtCore.QCoreApplication.instance()
+        self.tagger = tagger_instance()
         self.plugin_manager = self.tagger.get_plugin_manager()
         if not self.plugin_manager:
             raise RuntimeError("Plugin manager not available")
         self.setWindowTitle(_("Switch Git Ref"))
-        self.setModal(True)
+        self.setWindowModality(QtCore.Qt.WindowModality.WindowModal)
         self.resize(font_scaled_size(self, 50, 20))
         self.setMinimumSize(font_scaled_size(self, 50, 20))
         self.setup_ui()

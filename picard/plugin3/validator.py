@@ -1,8 +1,7 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
-# Copyright (C) 2025 Philipp Wolfer
+# Copyright (C) 2025-2026 Laurent Monin
+# Copyright (C) 2025-2026 Philipp Wolfer
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -15,8 +14,8 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
+
 
 """Standalone manifest validation with minimal dependencies.
 
@@ -26,6 +25,7 @@ requiring the full Picard codebase.
 
 from collections import Counter
 from collections.abc import Callable
+from enum import Enum
 import math
 import re
 import uuid
@@ -41,6 +41,28 @@ except ImportError:
 
 # Required MANIFEST.toml fields
 REQUIRED_MANIFEST_FIELDS = ['uuid', 'name', 'description', 'api']
+
+
+# Interfaces (frontends) a plugin can declare support for in MANIFEST.toml.
+# A plugin that does not declare any is assumed to work in the Qt GUI only.
+class Interface(str, Enum):
+    """An interface (frontend) Picard runs as, and a plugin can support.
+
+    Members are strings: they compare equal to their MANIFEST.toml identifier.
+    """
+
+    QT_GUI = 'qt-gui'
+    HEADLESS = 'headless'
+
+    def __str__(self):
+        return self.value
+
+
+INTERFACES = list(Interface)
+DEFAULT_INTERFACES = [Interface.QT_GUI]
+# The plugin API version introducing the interfaces: an older Picard ignores them, and
+# loads every plugin in its GUI
+INTERFACES_API_VERSION = '3.1'
 
 # String length constraints for MANIFEST.toml fields
 MAX_NAME_LENGTH = 100
@@ -228,7 +250,7 @@ def _is_valid_uuid(uuid_str: str) -> tuple[bool, str | None]:
     if _is_placeholder_uuid(uuid_str):
         return False, (
             f"Field 'uuid' appears to be a placeholder/test UUID (got '{uuid_str}'). "
-            "Generate a real UUID using 'picard-plugins --manifest', 'uuidgen', or Python's uuid.uuid4()"
+            "Generate a real UUID using 'picard-cli plugins manifest', 'uuidgen', or Python's uuid.uuid4()"
         )
 
     return True, None
@@ -289,19 +311,40 @@ def validate_manifest_dict(manifest_data):
     _validate_string_field(manifest_data, 'license', errors)
     _validate_string_field(manifest_data, 'license_url', errors)
     _validate_string_field(manifest_data, 'homepage', errors)
+    _validate_string_field(manifest_data, 'report_bugs_to', errors)
     _validate_string_field(manifest_data, 'min_python_version', errors)
+
+    # report_bugs_to must be a URL (http, https, or mailto)
+    if 'report_bugs_to' in manifest_data and isinstance(manifest_data['report_bugs_to'], str):
+        value = manifest_data['report_bugs_to'].strip()
+        if value and not value.startswith(('http://', 'https://', 'mailto:')):
+            errors.append("Field 'report_bugs_to' must be a URL (http, https, or mailto)")
 
     # Optional array fields
     _validate_array_field(manifest_data, 'authors', errors, 'author')
     _validate_array_field(manifest_data, 'maintainers', errors, 'maintainer')
     _validate_array_field(manifest_data, 'categories', errors, 'category')
 
+    def check_interface(item, errs):
+        if not isinstance(item, str) or not item.strip():
+            errs.append(f"Invalid interface: {item}")
+
+    _validate_array_field(manifest_data, 'interfaces', errors, 'interface', check_items=check_interface)
+
     # Empty i18n sections
     for section in ['name_i18n', 'description_i18n', 'long_description_i18n']:
         if section in manifest_data:
             value = manifest_data[section]
-            if not value or (isinstance(value, dict) and len(value) == 0):
+            if not isinstance(value, dict):
+                errors.append(f"Section '{section}' must be a table of locale -> string")
+            elif len(value) == 0:
                 errors.append(f"Section '{section}' is present but empty")
+            else:
+                for locale, text in value.items():
+                    if not _is_valid_locale(locale):
+                        errors.append(f"Section '{section}' has invalid locale key '{locale}'")
+                    if not isinstance(text, str):
+                        errors.append(f"Section '{section}' value for locale '{locale}' must be a string")
 
     # Validate markdown in long_description_i18n
     if 'long_description_i18n' in manifest_data:
@@ -312,3 +355,67 @@ def validate_manifest_dict(manifest_data):
                     _validate_markdown(text, f'long_description_i18n.{locale}', errors)
 
     return errors
+
+
+def _api_version_key(version):
+    """Return (major, minor) of an API version string, None if it is not one."""
+    match = re.match(r'^(\d+)\.(\d+)$', version.strip()) if isinstance(version, str) else None
+    return (int(match.group(1)), int(match.group(2))) if match else None
+
+
+def check_manifest_warnings(manifest_data):
+    """Check manifest dictionary for problems that do not make it invalid.
+
+    Malformed values are not reported here, `validate_manifest_dict` reports
+    them as errors.
+
+    Args:
+        manifest_data: Parsed TOML data as dict
+
+    Returns:
+        list: Warnings (empty if there is nothing to report)
+    """
+    warnings = []
+
+    if 'interfaces' not in manifest_data:
+        warnings.append(
+            "Field 'interfaces' is missing, the plugin is assumed to support only "
+            f"{', '.join(DEFAULT_INTERFACES)}. Declare the supported interfaces explicitly "
+            f"(known interfaces: {', '.join(INTERFACES)})"
+        )
+        return warnings
+
+    interfaces = manifest_data['interfaces']
+    if isinstance(interfaces, list):
+        seen = set()
+        for interface in interfaces:
+            if not isinstance(interface, str):
+                continue
+            if interface in seen:
+                warnings.append(f"Duplicate interface '{interface}' in 'interfaces'")
+            elif interface not in INTERFACES:
+                warnings.append(
+                    f"Unknown interface '{interface}' in 'interfaces' (known interfaces: {', '.join(INTERFACES)})"
+                )
+            seen.add(interface)
+
+        # A Picard not supporting the interfaces ignores them: it would load the plugin in its
+        # GUI, if it supports one of the declared API versions. Only for a valid declaration,
+        # a malformed one is an error.
+        api = manifest_data.get('api')
+        declared = interfaces and all(isinstance(i, str) for i in interfaces)
+        if declared and Interface.QT_GUI not in interfaces and isinstance(api, list):
+            minimum = _api_version_key(INTERFACES_API_VERSION)
+            older = []
+            for version in api:
+                key = _api_version_key(version)
+                if key is not None and key < minimum:
+                    older.append(repr(version))
+            if older:
+                warnings.append(
+                    f"A plugin not supporting '{Interface.QT_GUI}' should only declare API versions "
+                    f"{INTERFACES_API_VERSION} or later (found: {', '.join(older)}): "
+                    "a Picard older than that ignores 'interfaces' and would load it in its GUI"
+                )
+
+    return warnings

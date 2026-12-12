@@ -1,17 +1,33 @@
-# -*- coding: utf-8 -*-
+# Picard, the next-generation MusicBrainz tagger
+#
+# Copyright (C) 2026 Laurent Monin
+#
+# This program is free software; you can redistribute it and/or
+# modify it under the terms of the GNU General Public License
+# as published by the Free Software Foundation; either version 2
+# of the License, or (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
+
 
 from io import StringIO
 
 from test.picardtestcase import PicardTestCase
 
-from picard.plugin3.output import PluginOutput
+from picard.plugin3.output import PluginCliOutput
 
 
-class TestPluginOutput(PicardTestCase):
+class TestPluginCliOutput(PicardTestCase):
     def test_print_and_nl(self):
         """Test print and newline methods."""
         stdout = StringIO()
-        output = PluginOutput(stdout=stdout, stderr=StringIO(), color=False)
+        output = PluginCliOutput(stdout=stdout, stderr=StringIO(), color=False)
 
         output.print('test message')
         output.nl()
@@ -24,7 +40,7 @@ class TestPluginOutput(PicardTestCase):
     def test_warning(self):
         """Test warning output."""
         stderr = StringIO()
-        output = PluginOutput(stdout=StringIO(), stderr=stderr, color=False)
+        output = PluginCliOutput(stdout=StringIO(), stderr=stderr, color=False)
 
         output.warning('test warning')
 
@@ -35,7 +51,7 @@ class TestPluginOutput(PicardTestCase):
     def test_warning_with_color(self):
         """Test warning output with color."""
         stderr = StringIO()
-        output = PluginOutput(stdout=StringIO(), stderr=stderr, color=True)
+        output = PluginCliOutput(stdout=StringIO(), stderr=stderr, color=True)
 
         output.warning('test warning')
 
@@ -49,20 +65,20 @@ class TestPluginOutput(PicardTestCase):
         mock_stdout = StringIO()
         mock_stdout.isatty = lambda: True
 
-        output = PluginOutput(stdout=mock_stdout, stderr=StringIO())
+        output = PluginCliOutput(stdout=mock_stdout, stderr=StringIO())
         self.assertTrue(output.color)
 
         # Mock stdout without isatty
         mock_stdout_no_tty = StringIO()
         mock_stdout_no_tty.isatty = lambda: False
 
-        output_no_color = PluginOutput(stdout=mock_stdout_no_tty, stderr=StringIO())
+        output_no_color = PluginCliOutput(stdout=mock_stdout_no_tty, stderr=StringIO())
         self.assertFalse(output_no_color.color)
 
     def test_error_without_color(self):
         """Test error output without color."""
         stderr = StringIO()
-        output = PluginOutput(stdout=StringIO(), stderr=stderr, color=False)
+        output = PluginCliOutput(stdout=StringIO(), stderr=stderr, color=False)
 
         output.error('test error')
 
@@ -74,7 +90,7 @@ class TestPluginOutput(PicardTestCase):
     def test_error_with_color(self):
         """Test error output with color."""
         stderr = StringIO()
-        output = PluginOutput(stdout=StringIO(), stderr=stderr, color=True)
+        output = PluginCliOutput(stdout=StringIO(), stderr=stderr, color=True)
 
         output.error('test error')
 

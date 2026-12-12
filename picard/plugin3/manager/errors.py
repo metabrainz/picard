@@ -1,5 +1,3 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
 # Copyright (C) 2024-2026 Laurent Monin
@@ -15,8 +13,7 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
 class PluginManagerError(Exception):
@@ -118,6 +115,19 @@ class PluginNoUUIDError(PluginManifestError):
     def __init__(self, plugin_id):
         self.plugin_id = plugin_id
         super().__init__(f"Plugin {plugin_id} has no UUID")
+
+
+class PluginInterfaceIncompatibleError(PluginManagerError):
+    """Raised when trying to enable a plugin that does not support the running interface."""
+
+    def __init__(self, plugin_id, supported, interface):
+        self.plugin_id = plugin_id
+        self.supported = tuple(supported)
+        self.interface = interface
+        supports = ', '.join(self.supported) if self.supported else 'no interface'
+        super().__init__(
+            f"Plugin {plugin_id} supports {supports}, but Picard is running as {interface}: it cannot be enabled"
+        )
 
 
 class PluginCommitPinnedError(PluginManagerError):

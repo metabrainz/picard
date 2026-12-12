@@ -1,11 +1,9 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
 # Copyright (C) 2006-2008 Lukáš Lalinský
-# Copyright (C) 2013, 2018-2021, 2024 Laurent Monin
+# Copyright (C) 2013, 2018-2021, 2024-2025 Laurent Monin
 # Copyright (C) 2016-2017 Sambhav Kothari
-# Copyright (C) 2020-2022 Philipp Wolfer
+# Copyright (C) 2019-2022, 2026 Philipp Wolfer
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -18,8 +16,7 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
 import os.path
@@ -27,6 +24,7 @@ import os.path
 from PyQt6 import QtGui
 
 from picard.const.sys import IS_WIN
+from picard.util import run_command_output
 
 
 if IS_WIN:
@@ -40,10 +38,12 @@ _current_theme = None
 if 'XDG_CURRENT_DESKTOP' in os.environ:
     desktop = os.environ['XDG_CURRENT_DESKTOP'].lower()
     if desktop in {'gnome', 'unity'}:
-        _current_theme = os.popen('gsettings get org.gnome.desktop.interface icon-theme').read().strip()[1:-1] or None
+        _gsettings_theme = run_command_output(['gsettings', 'get', 'org.gnome.desktop.interface', 'icon-theme'])
+        # gsettings quotes string values, e.g. "'Adwaita'".
+        _current_theme = _gsettings_theme.strip("'\"") if _gsettings_theme else None
 elif os.environ.get('KDE_FULL_SESSION'):
-    _current_theme = (
-        os.popen("kreadconfig --file kdeglobals --group Icons --key Theme --default crystalsvg").read().strip() or None
+    _current_theme = run_command_output(
+        ['kreadconfig', '--file', 'kdeglobals', '--group', 'Icons', '--key', 'Theme', '--default', 'crystalsvg']
     )
 
 
@@ -52,7 +52,7 @@ ICON_SIZE_TOOLBAR = ('22x22',)
 ICON_SIZE_ALL = ('22x22', '16x16')
 
 
-def lookup(name, size=ICON_SIZE_ALL):
+def lookup(name: str, size: tuple[str, ...] = ICON_SIZE_ALL) -> QtGui.QIcon:
     icon = QtGui.QIcon()
     if _current_theme:
         for path in _search_paths:

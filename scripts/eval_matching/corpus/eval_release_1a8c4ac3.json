@@ -1,0 +1,713 @@
+{
+  "artist-credit": [
+    {
+      "artist": {
+        "country": "GB",
+        "disambiguation": "",
+        "id": "bd13909f-1c29-4c27-a874-d4aaf27c5b1a",
+        "name": "Fleetwood Mac",
+        "sort-name": "Fleetwood Mac",
+        "type": "Group",
+        "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+      },
+      "joinphrase": "",
+      "name": "Fleetwood Mac"
+    }
+  ],
+  "asin": null,
+  "barcode": "075990301024",
+  "country": "GB",
+  "cover-art-archive": {
+    "artwork": true,
+    "back": false,
+    "count": 1,
+    "darkened": false,
+    "front": true
+  },
+  "date": "1984-04-24",
+  "disambiguation": "",
+  "id": "1a8c4ac3-6f47-4570-aedb-f1928a0498ea",
+  "label-info": [
+    {
+      "catalog-number": "03010-2",
+      "label": {
+        "disambiguation": "1958\u20132019; \u201cWB\u201d logo, with or without \u201crecords\u201d beneath or on banner across",
+        "id": "c595c289-47ce-4fba-b999-b87503e8cb71",
+        "label-code": 392,
+        "name": "Warner Bros. Records",
+        "sort-name": "Warner Bros. Records",
+        "type": "Imprint",
+        "type-id": "b6285b2a-3514-3d43-80df-fcf528824ded"
+      }
+    },
+    {
+      "catalog-number": "256 344",
+      "label": {
+        "disambiguation": "1958\u20132019; \u201cWB\u201d logo, with or without \u201crecords\u201d beneath or on banner across",
+        "id": "c595c289-47ce-4fba-b999-b87503e8cb71",
+        "label-code": 392,
+        "name": "Warner Bros. Records",
+        "sort-name": "Warner Bros. Records",
+        "type": "Imprint",
+        "type-id": "b6285b2a-3514-3d43-80df-fcf528824ded"
+      }
+    },
+    {
+      "catalog-number": "3010-2",
+      "label": {
+        "disambiguation": "1958\u20132019; \u201cWB\u201d logo, with or without \u201crecords\u201d beneath or on banner across",
+        "id": "c595c289-47ce-4fba-b999-b87503e8cb71",
+        "label-code": 392,
+        "name": "Warner Bros. Records",
+        "sort-name": "Warner Bros. Records",
+        "type": "Imprint",
+        "type-id": "b6285b2a-3514-3d43-80df-fcf528824ded"
+      }
+    }
+  ],
+  "media": [
+    {
+      "format": "CD",
+      "format-id": "9712d52a-4509-3d4b-a1a2-67c88c643e31",
+      "id": "aa232d5f-d3c5-38d8-8d8e-be3a43843ae2",
+      "position": 1,
+      "title": "",
+      "track-count": 11,
+      "track-offset": 0,
+      "tracks": [
+        {
+          "artist-credit": [
+            {
+              "artist": {
+                "country": "GB",
+                "disambiguation": "",
+                "id": "bd13909f-1c29-4c27-a874-d4aaf27c5b1a",
+                "name": "Fleetwood Mac",
+                "sort-name": "Fleetwood Mac",
+                "type": "Group",
+                "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+              },
+              "joinphrase": "",
+              "name": "Fleetwood Mac"
+            }
+          ],
+          "id": "938db19d-de3b-4ce5-9104-6e91a1633074",
+          "length": 173666,
+          "number": "1",
+          "position": 1,
+          "recording": {
+            "artist-credit": [
+              {
+                "artist": {
+                  "country": "GB",
+                  "disambiguation": "",
+                  "id": "bd13909f-1c29-4c27-a874-d4aaf27c5b1a",
+                  "name": "Fleetwood Mac",
+                  "sort-name": "Fleetwood Mac",
+                  "type": "Group",
+                  "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+                },
+                "joinphrase": "",
+                "name": "Fleetwood Mac"
+              }
+            ],
+            "disambiguation": "extra \u201cyeah yeah\u201d at end",
+            "first-release-date": "1977",
+            "id": "b25f351b-206f-4297-95bd-78459b704144",
+            "isrcs": [
+              "USWB10101367",
+              "USWB10202616",
+              "USWB10400045",
+              "USWB11301110",
+              "USWB19900177"
+            ],
+            "length": 173666,
+            "title": "Second Hand News",
+            "video": false
+          },
+          "title": "Second Hand News"
+        },
+        {
+          "artist-credit": [
+            {
+              "artist": {
+                "country": "GB",
+                "disambiguation": "",
+                "id": "bd13909f-1c29-4c27-a874-d4aaf27c5b1a",
+                "name": "Fleetwood Mac",
+                "sort-name": "Fleetwood Mac",
+                "type": "Group",
+                "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+              },
+              "joinphrase": "",
+              "name": "Fleetwood Mac"
+            }
+          ],
+          "id": "8dc43013-67d1-4ba3-b69d-9f9c850b3063",
+          "length": 257533,
+          "number": "2",
+          "position": 2,
+          "recording": {
+            "artist-credit": [
+              {
+                "artist": {
+                  "country": "GB",
+                  "disambiguation": "",
+                  "id": "bd13909f-1c29-4c27-a874-d4aaf27c5b1a",
+                  "name": "Fleetwood Mac",
+                  "sort-name": "Fleetwood Mac",
+                  "type": "Group",
+                  "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+                },
+                "joinphrase": "",
+                "name": "Fleetwood Mac"
+              }
+            ],
+            "disambiguation": "",
+            "first-release-date": "1977-02-04",
+            "id": "248cc9d1-97ea-493e-84d4-4c5ec718683b",
+            "isrcs": [
+              "USRH11802580",
+              "USWB10101368",
+              "USWB10202603",
+              "USWB10400046",
+              "USWB11301111",
+              "USWB19900178",
+              "USWB22600016"
+            ],
+            "length": 257000,
+            "title": "Dreams",
+            "video": false
+          },
+          "title": "Dreams"
+        },
+        {
+          "artist-credit": [
+            {
+              "artist": {
+                "country": "GB",
+                "disambiguation": "",
+                "id": "bd13909f-1c29-4c27-a874-d4aaf27c5b1a",
+                "name": "Fleetwood Mac",
+                "sort-name": "Fleetwood Mac",
+                "type": "Group",
+                "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+              },
+              "joinphrase": "",
+              "name": "Fleetwood Mac"
+            }
+          ],
+          "id": "963ca4eb-2da5-4ce4-b702-a567a1f8f83e",
+          "length": 135133,
+          "number": "3",
+          "position": 3,
+          "recording": {
+            "artist-credit": [
+              {
+                "artist": {
+                  "country": "GB",
+                  "disambiguation": "",
+                  "id": "bd13909f-1c29-4c27-a874-d4aaf27c5b1a",
+                  "name": "Fleetwood Mac",
+                  "sort-name": "Fleetwood Mac",
+                  "type": "Group",
+                  "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+                },
+                "joinphrase": "",
+                "name": "Fleetwood Mac"
+              }
+            ],
+            "disambiguation": "",
+            "first-release-date": "1977",
+            "id": "0b304971-9f84-485b-9f34-50f12004cf0d",
+            "isrcs": [
+              "USWB10101369",
+              "USWB10202610",
+              "USWB10400047",
+              "USWB11301112",
+              "USWB19900179"
+            ],
+            "length": 134426,
+            "title": "Never Going Back Again",
+            "video": false
+          },
+          "title": "Never Going Back Again"
+        },
+        {
+          "artist-credit": [
+            {
+              "artist": {
+                "country": "GB",
+                "disambiguation": "",
+                "id": "bd13909f-1c29-4c27-a874-d4aaf27c5b1a",
+                "name": "Fleetwood Mac",
+                "sort-name": "Fleetwood Mac",
+                "type": "Group",
+                "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+              },
+              "joinphrase": "",
+              "name": "Fleetwood Mac"
+            }
+          ],
+          "id": "a643b1b8-24a3-45fb-a50c-7da8f630caa1",
+          "length": 193973,
+          "number": "4",
+          "position": 4,
+          "recording": {
+            "artist-credit": [
+              {
+                "artist": {
+                  "country": "GB",
+                  "disambiguation": "",
+                  "id": "bd13909f-1c29-4c27-a874-d4aaf27c5b1a",
+                  "name": "Fleetwood Mac",
+                  "sort-name": "Fleetwood Mac",
+                  "type": "Group",
+                  "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+                },
+                "joinphrase": "",
+                "name": "Fleetwood Mac"
+              }
+            ],
+            "disambiguation": "",
+            "first-release-date": "1977-02-04",
+            "id": "1c0a78be-b883-4c5d-93f2-4f48405dbcb2",
+            "isrcs": [
+              "USRH11802582",
+              "USWB10101370",
+              "USWB10202619",
+              "USWB10400049",
+              "USWB11301113",
+              "USWB19900180",
+              "USWB22600009"
+            ],
+            "length": 192666,
+            "title": "Don\u2019t Stop",
+            "video": false
+          },
+          "title": "Don\u2019t Stop"
+        },
+        {
+          "artist-credit": [
+            {
+              "artist": {
+                "country": "GB",
+                "disambiguation": "",
+                "id": "bd13909f-1c29-4c27-a874-d4aaf27c5b1a",
+                "name": "Fleetwood Mac",
+                "sort-name": "Fleetwood Mac",
+                "type": "Group",
+                "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+              },
+              "joinphrase": "",
+              "name": "Fleetwood Mac"
+            }
+          ],
+          "id": "beaa98c0-32c9-41f0-8204-e9f357e1c131",
+          "length": 220226,
+          "number": "5",
+          "position": 5,
+          "recording": {
+            "artist-credit": [
+              {
+                "artist": {
+                  "country": "GB",
+                  "disambiguation": "",
+                  "id": "bd13909f-1c29-4c27-a874-d4aaf27c5b1a",
+                  "name": "Fleetwood Mac",
+                  "sort-name": "Fleetwood Mac",
+                  "type": "Group",
+                  "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+                },
+                "joinphrase": "",
+                "name": "Fleetwood Mac"
+              }
+            ],
+            "disambiguation": "",
+            "first-release-date": "1976-12-20",
+            "id": "66908b7f-050f-4e8d-82b0-a768a3d80c63",
+            "isrcs": [
+              "USLIC0601867",
+              "USRE11000837",
+              "USRH11802579",
+              "USWB10101371",
+              "USWB10202605",
+              "USWB10400050",
+              "USWB11301114",
+              "USWB19900181",
+              "USWB22600010"
+            ],
+            "length": 219144,
+            "title": "Go Your Own Way",
+            "video": false
+          },
+          "title": "Go Your Own Way"
+        },
+        {
+          "artist-credit": [
+            {
+              "artist": {
+                "country": "GB",
+                "disambiguation": "",
+                "id": "bd13909f-1c29-4c27-a874-d4aaf27c5b1a",
+                "name": "Fleetwood Mac",
+                "sort-name": "Fleetwood Mac",
+                "type": "Group",
+                "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+              },
+              "joinphrase": "",
+              "name": "Fleetwood Mac"
+            }
+          ],
+          "id": "69fd4d6d-d6ba-4668-be01-c47c9a1ef40d",
+          "length": 203200,
+          "number": "6",
+          "position": 6,
+          "recording": {
+            "artist-credit": [
+              {
+                "artist": {
+                  "country": "GB",
+                  "disambiguation": "",
+                  "id": "bd13909f-1c29-4c27-a874-d4aaf27c5b1a",
+                  "name": "Fleetwood Mac",
+                  "sort-name": "Fleetwood Mac",
+                  "type": "Group",
+                  "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+                },
+                "joinphrase": "",
+                "name": "Fleetwood Mac"
+              }
+            ],
+            "disambiguation": "",
+            "first-release-date": "1977-02-04",
+            "id": "70b64435-e956-4141-9149-789b19ebcf9f",
+            "isrcs": [
+              "USWB10101378",
+              "USWB10202615",
+              "USWB10400051",
+              "USWB11300057",
+              "USWB11301115",
+              "USWB19900182"
+            ],
+            "length": 200813,
+            "title": "Songbird",
+            "video": false
+          },
+          "title": "Songbird"
+        },
+        {
+          "artist-credit": [
+            {
+              "artist": {
+                "country": "GB",
+                "disambiguation": "",
+                "id": "bd13909f-1c29-4c27-a874-d4aaf27c5b1a",
+                "name": "Fleetwood Mac",
+                "sort-name": "Fleetwood Mac",
+                "type": "Group",
+                "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+              },
+              "joinphrase": "",
+              "name": "Fleetwood Mac"
+            }
+          ],
+          "id": "4b91c1a0-1ca5-4c09-839d-7b903e2e8fde",
+          "length": 271000,
+          "number": "7",
+          "position": 7,
+          "recording": {
+            "artist-credit": [
+              {
+                "artist": {
+                  "country": "GB",
+                  "disambiguation": "",
+                  "id": "bd13909f-1c29-4c27-a874-d4aaf27c5b1a",
+                  "name": "Fleetwood Mac",
+                  "sort-name": "Fleetwood Mac",
+                  "type": "Group",
+                  "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+                },
+                "joinphrase": "",
+                "name": "Fleetwood Mac"
+              }
+            ],
+            "disambiguation": "",
+            "first-release-date": "1977-02-04",
+            "id": "cd06c484-9319-4376-a104-504871e19756",
+            "isrcs": [
+              "USRH11802583",
+              "USWB10101373",
+              "USWB10202618",
+              "USWB10400053",
+              "USWB11301116",
+              "USWB19900183"
+            ],
+            "length": 269400,
+            "title": "The Chain",
+            "video": false
+          },
+          "title": "The Chain"
+        },
+        {
+          "artist-credit": [
+            {
+              "artist": {
+                "country": "GB",
+                "disambiguation": "",
+                "id": "bd13909f-1c29-4c27-a874-d4aaf27c5b1a",
+                "name": "Fleetwood Mac",
+                "sort-name": "Fleetwood Mac",
+                "type": "Group",
+                "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+              },
+              "joinphrase": "",
+              "name": "Fleetwood Mac"
+            }
+          ],
+          "id": "25ef7ef5-9579-4918-95af-28d302f142c8",
+          "length": 213106,
+          "number": "8",
+          "position": 8,
+          "recording": {
+            "artist-credit": [
+              {
+                "artist": {
+                  "country": "GB",
+                  "disambiguation": "",
+                  "id": "bd13909f-1c29-4c27-a874-d4aaf27c5b1a",
+                  "name": "Fleetwood Mac",
+                  "sort-name": "Fleetwood Mac",
+                  "type": "Group",
+                  "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+                },
+                "joinphrase": "",
+                "name": "Fleetwood Mac"
+              }
+            ],
+            "disambiguation": "",
+            "first-release-date": "1977-02-04",
+            "id": "cce551a1-5a6c-494b-89fe-6dfac5e8aed1",
+            "isrcs": [
+              "USRH11802584",
+              "USWB10101374",
+              "USWB10202604",
+              "USWB10400054",
+              "USWB11301117",
+              "USWB19900184",
+              "USWB22600025"
+            ],
+            "length": 213106,
+            "title": "You Make Loving Fun",
+            "video": false
+          },
+          "title": "You Make Loving Fun"
+        },
+        {
+          "artist-credit": [
+            {
+              "artist": {
+                "country": "GB",
+                "disambiguation": "",
+                "id": "bd13909f-1c29-4c27-a874-d4aaf27c5b1a",
+                "name": "Fleetwood Mac",
+                "sort-name": "Fleetwood Mac",
+                "type": "Group",
+                "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+              },
+              "joinphrase": "",
+              "name": "Fleetwood Mac"
+            }
+          ],
+          "id": "7d449bb6-b0ea-4a34-b33f-b4f7c9a7f565",
+          "length": 195493,
+          "number": "9",
+          "position": 9,
+          "recording": {
+            "artist-credit": [
+              {
+                "artist": {
+                  "country": "GB",
+                  "disambiguation": "",
+                  "id": "bd13909f-1c29-4c27-a874-d4aaf27c5b1a",
+                  "name": "Fleetwood Mac",
+                  "sort-name": "Fleetwood Mac",
+                  "type": "Group",
+                  "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+                },
+                "joinphrase": "",
+                "name": "Fleetwood Mac"
+              }
+            ],
+            "disambiguation": "",
+            "first-release-date": "1977-02-04",
+            "id": "fc53705e-f3d6-4246-b0e3-23d1acc8f1d1",
+            "isrcs": [
+              "USWB10101375",
+              "USWB10400055",
+              "USWB11301118",
+              "USWB19900185"
+            ],
+            "length": 195493,
+            "title": "I Don\u2019t Want to Know",
+            "video": false
+          },
+          "title": "I Don\u2019t Want to Know"
+        },
+        {
+          "artist-credit": [
+            {
+              "artist": {
+                "country": "GB",
+                "disambiguation": "",
+                "id": "bd13909f-1c29-4c27-a874-d4aaf27c5b1a",
+                "name": "Fleetwood Mac",
+                "sort-name": "Fleetwood Mac",
+                "type": "Group",
+                "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+              },
+              "joinphrase": "",
+              "name": "Fleetwood Mac"
+            }
+          ],
+          "id": "68192aca-41c5-4b7d-aef8-2b0a849cbad5",
+          "length": 237506,
+          "number": "10",
+          "position": 10,
+          "recording": {
+            "artist-credit": [
+              {
+                "artist": {
+                  "country": "GB",
+                  "disambiguation": "",
+                  "id": "bd13909f-1c29-4c27-a874-d4aaf27c5b1a",
+                  "name": "Fleetwood Mac",
+                  "sort-name": "Fleetwood Mac",
+                  "type": "Group",
+                  "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+                },
+                "joinphrase": "",
+                "name": "Fleetwood Mac"
+              }
+            ],
+            "disambiguation": "",
+            "first-release-date": "1977-02-04",
+            "id": "0c9684a3-1109-44cb-ac8c-808168ae8715",
+            "isrcs": [
+              "USWB10101376",
+              "USWB10400056",
+              "USWB11301119",
+              "USWB19900186"
+            ],
+            "length": 236226,
+            "title": "Oh Daddy",
+            "video": false
+          },
+          "title": "Oh Daddy"
+        },
+        {
+          "artist-credit": [
+            {
+              "artist": {
+                "country": "GB",
+                "disambiguation": "",
+                "id": "bd13909f-1c29-4c27-a874-d4aaf27c5b1a",
+                "name": "Fleetwood Mac",
+                "sort-name": "Fleetwood Mac",
+                "type": "Group",
+                "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+              },
+              "joinphrase": "",
+              "name": "Fleetwood Mac"
+            }
+          ],
+          "id": "87c199f1-43f5-449d-8a87-bf8654c5be18",
+          "length": 302400,
+          "number": "11",
+          "position": 11,
+          "recording": {
+            "artist-credit": [
+              {
+                "artist": {
+                  "country": "GB",
+                  "disambiguation": "",
+                  "id": "bd13909f-1c29-4c27-a874-d4aaf27c5b1a",
+                  "name": "Fleetwood Mac",
+                  "sort-name": "Fleetwood Mac",
+                  "type": "Group",
+                  "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+                },
+                "joinphrase": "",
+                "name": "Fleetwood Mac"
+              }
+            ],
+            "disambiguation": "hard start, glass break, soft howling",
+            "first-release-date": "1977",
+            "id": "6eda00db-318c-495b-96a1-494d249b04f5",
+            "isrcs": [
+              "USWB10101377",
+              "USWB10400057",
+              "USWB11301120",
+              "USWB19900187"
+            ],
+            "length": 302000,
+            "title": "Gold Dust Woman",
+            "video": false
+          },
+          "title": "Gold Dust Woman"
+        }
+      ]
+    }
+  ],
+  "packaging": "Jewel Case",
+  "packaging-id": "ec27701a-4a22-37f4-bfac-6616e0f9750a",
+  "quality": "normal",
+  "release-events": [
+    {
+      "area": {
+        "disambiguation": "",
+        "id": "8a754a16-0027-3a29-b6d7-2b40ea0481ed",
+        "iso-3166-1-codes": [
+          "GB"
+        ],
+        "name": "United Kingdom",
+        "sort-name": "United Kingdom",
+        "type": null,
+        "type-id": null
+      },
+      "date": "1984-04-24"
+    }
+  ],
+  "release-group": {
+    "artist-credit": [
+      {
+        "artist": {
+          "country": "GB",
+          "disambiguation": "",
+          "id": "bd13909f-1c29-4c27-a874-d4aaf27c5b1a",
+          "name": "Fleetwood Mac",
+          "sort-name": "Fleetwood Mac",
+          "type": "Group",
+          "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+        },
+        "joinphrase": "",
+        "name": "Fleetwood Mac"
+      }
+    ],
+    "disambiguation": "",
+    "first-release-date": "1977-02-04",
+    "id": "416bb5e5-c7d1-3977-8fd7-7c9daf6c2be6",
+    "primary-type": "Album",
+    "primary-type-id": "f529b476-6e62-324f-b0aa-1f3e33d313fc",
+    "secondary-type-ids": [],
+    "secondary-types": [],
+    "title": "Rumours"
+  },
+  "status": "Official",
+  "status-id": "4e304316-386d-3409-af2e-78857eec5cfe",
+  "text-representation": {
+    "language": "eng",
+    "script": "Latn"
+  },
+  "title": "Rumours"
+}

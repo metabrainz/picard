@@ -1,8 +1,8 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
 # Copyright (C) 2025 Philipp Wolfer, Laurent Monin
+# Copyright (C) 2025-2026 Laurent Monin
+# Copyright (C) 2025-2026 Philipp Wolfer
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -15,8 +15,8 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
+
 
 """Git backend abstraction layer."""
 
@@ -60,6 +60,8 @@ class GitStatusFlag(Enum):
 
 
 class GitResetMode(Enum):
+    SOFT = "soft"
+    MIXED = "mixed"
     HARD = "hard"
 
 
@@ -157,7 +159,14 @@ class GitObject:
 
 
 class GitRemoteCallbacks:
-    """Abstract remote callbacks for authentication"""
+    """Abstract remote callbacks for authentication.
+
+    Concrete backends store their native callbacks object in ``_callbacks``
+    (e.g. a ``pygit2.RemoteCallbacks`` instance).
+    """
+
+    #: Backend-specific native callbacks handle, populated by subclasses.
+    _callbacks: Any = None
 
 
 def _log_git_call(method_name: str, *args, **kwargs):
@@ -215,10 +224,9 @@ class GitRepository(ABC):
     def reset(self, commit_id: str, mode: GitResetMode):
         """Reset repository to commit"""
 
-    def reset_to_commit(self, commit_id: str, hard: bool = False):
-        """Reset repository to commit with simplified API"""
-        mode = GitResetMode.HARD if hard else GitResetMode.HARD  # Only HARD mode is defined
-        self.reset(commit_id, mode)
+    def reset_hard(self, commit_id: str):
+        """Hard reset: move HEAD, reset index and working tree to commit"""
+        self.reset(commit_id, GitResetMode.HARD)
 
     @abstractmethod
     def checkout_tree(self, obj: GitObject):
@@ -265,12 +273,31 @@ class GitRepository(ABC):
         return False
 
     @abstractmethod
-    def get_branches(self) -> Any:
-        """Get branches object"""
+    def local_branches(self) -> list[str]:
+        """Return the names of local branches."""
+
+    @abstractmethod
+    def create_tracking_branch(self, name: str, commit_id: str, upstream: str) -> None:
+        """Create a local branch at ``commit_id`` tracking ``upstream``.
+
+        Args:
+            name: Local branch name to create (overwritten if it exists).
+            commit_id: Commit the new branch should point at.
+            upstream: Remote-tracking branch name to set as upstream
+                (e.g. ``'origin/main'``).
+        """
 
     @abstractmethod
     def get_commit_date(self, commit_id: str) -> int:
         """Get commit timestamp for given commit ID"""
+
+    @abstractmethod
+    def get_commit_author(self, commit_id: str) -> tuple[str, str]:
+        """Get commit author name and email for given commit ID.
+
+        Returns:
+            tuple: (author_name, author_email)
+        """
 
     @abstractmethod
     def fetch_remote(self, remote, refspec: str | None = None, callbacks=None):
@@ -334,10 +361,6 @@ class GitBackend(ABC):
         """Add all files and create commit"""
 
     @abstractmethod
-    def reset_hard(self, repo: GitRepository, commit_id: str):
-        """Reset repository to commit (hard reset)"""
-
-    @abstractmethod
     def create_reference(self, repo: GitRepository, ref_name: str, commit_id: str):
         """Create a reference pointing to commit"""
 
@@ -362,3 +385,15 @@ class GitBackend(ABC):
     @abstractmethod
     def create_remote_callbacks(self) -> GitRemoteCallbacks:
         """Create remote callbacks for authentication"""
+
+    @abstractmethod
+    def get_config_value(self, key: str, default: str = '') -> str:
+        """Read a value from git config (merged system/global/local).
+
+        Args:
+            key: Config key (e.g. 'user.name', 'user.email')
+            default: Value to return if key is not set
+
+        Returns:
+            str: Config value or default
+        """

@@ -1,8 +1,8 @@
-# -*- coding: utf-8 -*-
-# pyright: reportMissingImports=false
 # Picard, the next-generation MusicBrainz tagger
 #
+# Copyright (C) 2025 Khoa Nguyen
 # Copyright (C) 2025 The MusicBrainz Team
+# Copyright (C) 2026 Laurent Monin
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -15,14 +15,17 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
+
+# pyright: reportMissingImports=false
 """List model for CustomColumnSpec entries."""
 
 from collections.abc import Iterable
 
 from PyQt6 import QtCore
+
+from picard.i18n import gettext as _
 
 from picard.ui.itemviews.custom_columns.shared import DEFAULT_NEW_COLUMN_NAME
 from picard.ui.itemviews.custom_columns.storage import CustomColumnSpec
@@ -78,7 +81,7 @@ class SpecListModel(QtCore.QAbstractListModel):
             return None
         spec = self._specs[index.row()]
         if role == QtCore.Qt.ItemDataRole.DisplayRole:
-            return spec.title or DEFAULT_NEW_COLUMN_NAME
+            return spec.title or _(DEFAULT_NEW_COLUMN_NAME)
         return None
 
     # Helpers

@@ -1,13 +1,11 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
 # Copyright (C) 2007-2008 Lukáš Lalinský
 # Copyright (C) 2008 Will
-# Copyright (C) 2009, 2019-2023, 2025 Philipp Wolfer
+# Copyright (C) 2009, 2019-2023, 2025-2026 Philipp Wolfer
 # Copyright (C) 2011, 2013 Michael Wiencek
 # Copyright (C) 2013, 2019 Wieland Hoffmann
-# Copyright (C) 2013-2014, 2018, 2020-2021, 2023-2024 Laurent Monin
+# Copyright (C) 2013-2014, 2018, 2020-2021, 2023-2026 Laurent Monin
 # Copyright (C) 2016 Rahul Raturi
 # Copyright (C) 2016-2018 Sambhav Kothari
 # Copyright (C) 2017 Antonio Larrosa
@@ -26,12 +24,12 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
 from collections import namedtuple
 import os.path
+from typing import ClassVar
 
 from PyQt6 import (
     QtCore,
@@ -49,13 +47,15 @@ from picard.util import icontheme
 
 from picard.ui import PicardDialog
 from picard.ui.enums import MainAction
-from picard.ui.forms.ui_options_interface_toolbar import (
-    Ui_InterfaceToolbarOptionsPage,
-)
+from picard.ui.forms.ui_options_interface_toolbar import Ui_InterfaceToolbarOptionsPage
 from picard.ui.moveable_list_view import MoveableListView
-from picard.ui.options import OptionsPage
+from picard.ui.options import (
+    OptionsPage,
+    PageOptionConfigs,
+)
 from picard.ui.util import (
     FileDialog,
+    keep_cursor_after_removal,
     qlistwidget_items,
 )
 
@@ -73,9 +73,10 @@ class InterfaceToolbarOptionsPage(OptionsPage):
     HELP_URL = "/config/options_interface_toolbar.html"
     SEPARATOR = '—' * 5
 
-    OPTIONS = (('toolbar_layout', ['toolbar_layout_list']),)
-
-    TOOLBAR_BUTTONS = {
+    OPTIONS: ClassVar[PageOptionConfigs] = {
+        'toolbar_layout': {'widgets': ['customize_toolbar_box']},
+    }
+    TOOLBAR_BUTTONS: ClassVar[dict[MainAction, ToolbarButtonDesc]] = {
         MainAction.ADD_DIRECTORY: ToolbarButtonDesc(
             N_("Add Folder"),
             'folder',
@@ -120,6 +121,10 @@ class InterfaceToolbarOptionsPage(OptionsPage):
             N_("Submit AcoustIDs"),
             'acoustid-fingerprinter',
         ),
+        MainAction.SUBMIT_ISRC: ToolbarButtonDesc(
+            N_("Submit ISRCs"),
+            'isrc-submit',
+        ),
         MainAction.DISCID_FROM_TAGS: ToolbarButtonDesc(
             N_("Lookup TOC tag…"),
             'media-optical-disc-id',
@@ -153,7 +158,7 @@ class InterfaceToolbarOptionsPage(OptionsPage):
             'system-search',
         ),
     }
-    ACTION_IDS = set(TOOLBAR_BUTTONS)
+    ACTION_IDS: ClassVar[set[MainAction]] = set(TOOLBAR_BUTTONS)
 
     def __init__(self, parent=None):
         super().__init__(parent=parent)
@@ -256,7 +261,8 @@ class InterfaceToolbarOptionsPage(OptionsPage):
         self._insert_item('-', index=insert_index)
 
     def remove_action(self):
-        item = self.ui.toolbar_layout_list.takeItem(self.ui.toolbar_layout_list.currentRow())
+        with keep_cursor_after_removal(self.ui.toolbar_layout_list):
+            item = self.ui.toolbar_layout_list.takeItem(self.ui.toolbar_layout_list.currentRow())
         del item
         self.update_buttons()
 
@@ -287,7 +293,6 @@ class AddActionDialog(PicardDialog):
         super().__init__(parent=parent)
         self.display_list = display_list
 
-        self.setWindowModality(QtCore.Qt.WindowModality.WindowModal)
         self.setWindowTitle(_("Select an action"))
 
         layout = QtWidgets.QVBoxLayout(self)

@@ -1,9 +1,18 @@
 # -*- mode: python -*-
 
 import glob
+from importlib import import_module
 import os
 import platform
 import sys
+
+from PyInstaller.building.api import (
+    COLLECT,
+    EXE,
+    PYZ,
+)
+from PyInstaller.building.build_main import Analysis
+from PyInstaller.building.osx import BUNDLE
 
 
 sys.path.insert(0, '.')
@@ -15,6 +24,7 @@ from picard import (
     PICARD_VERSION,
     __version__,
 )
+from picard.env import parse_bool_env
 
 
 def _picard_get_locale_files():
@@ -24,6 +34,7 @@ def _picard_get_locale_files():
         os.path.join('po', 'attributes'): 'picard-attributes',
         os.path.join('po', 'constants'): 'picard-constants',
         os.path.join('po', 'countries'): 'picard-countries',
+        os.path.join('po', 'languages'): 'picard-languages',
     }
     for path, domain in path_domain.items():
         for filepath in glob.glob(os.path.join(path, '*.po')):
@@ -45,8 +56,17 @@ def get_locale_messages():
     return data_files
 
 
+def has_module(module_name):
+    """Check whether the given module is available."""
+    try:
+        import_module(module_name)
+        return True
+    except ImportError:
+        return False
+
+
 os_name = platform.system()
-build_portable = bool(os.environ.get('PICARD_BUILD_PORTABLE'))
+build_portable = parse_bool_env('PICARD_BUILD_PORTABLE')
 binaries = []
 
 data_files = get_locale_messages()
@@ -74,24 +94,27 @@ if build_portable:
 
 hiddenimports = [
     'cffi',  # Needed for pygit2
-    'dataclasses',  # Provide dataclasses support for plugins
+    # Used by plugins (e.g. "Create Local Plugin"), but not otherwise
+    # referenced, so PyInstaller would not bundle it (PICARD-3432).
+    'picard.plugin3.cli',
+    # SQLite is part of the Python standard library but Picard does not import
+    # it, so PyInstaller would not bundle the sqlite3 module and its native
+    # extension. Include it so plugins (and potentially Picard itself) can use
+    # SQLite in packaged builds.
+    'sqlite3',
 ]
-try:
-    import zstandard as _
 
-    hiddenimports.append('zstandard')
-except ImportError:
-    # zstandard is not available, so we don't need to include it
-    pass
+if has_module('opencc'):
+    hiddenimports.append('opencc')  # opencc module
+
+if has_module('zstandard'):
+    hiddenimports.append('zstandard')  # xqaf plugin
 
 excludes = []
-try:
-    # If tomllib is available, tomli can be excluded
-    import tomllib  # type: ignore[unresolved-import] # noqa F401
 
+# If tomllib is available, tomli can be excluded
+if has_module('tomllib'):
     excludes.append('tomli')
-except ImportError:
-    pass
 
 a = Analysis(
     ['tagger.py'],
@@ -128,62 +151,54 @@ else:
         pyz,
         a.scripts,
         exclude_binaries=True,
-        target_arch=os.environ.get('TARGET_ARCH', None),
         # Avoid name clash between picard executable and picard module folder
         name='picard' if os_name == 'Windows' else 'picard-run',
         debug=False,
         strip=False,
         upx=False,
         icon='picard.ico',
-        version='win-version-info.txt',
         console=False,
-        # macOS code signing
-        codesign_identity=os.environ.get('CODESIGN_IDENTITY', None),
-        entitlements_file='./scripts/package/entitlements.plist',
-    )
-
-    # The picard-plugins CLI tool
-    a_plugins = Analysis(
-        ['picard/plugin3/cli.py'],
-        pathex=['picard'],
-        binaries=[],
-        datas=[],
-        hiddenimports=['cffi'],
-        hookspath=None,
-        runtime_hooks=[],
-        excludes=excludes,
-    )
-    pyz_plugins = PYZ(a_plugins.pure, a_plugins.zipped_data)
-    exe_plugins = EXE(
-        pyz_plugins,
-        a_plugins.scripts,
-        exclude_binaries=True,
-        target_arch=os.environ.get('TARGET_ARCH', None),
-        name='picard-plugins',
-        debug=False,
-        strip=False,
-        upx=False,
-        icon='picard.ico',
+        # Windows specific
         version='win-version-info.txt',
-        console=False if os_name == 'Darwin' else True,
-        # macOS code signing
+        # macOS specific
+        target_arch=os.environ.get('TARGET_ARCH', None),
         codesign_identity=os.environ.get('CODESIGN_IDENTITY', None),
         entitlements_file='./scripts/package/entitlements.plist',
     )
 
-    coll = COLLECT(
-        exe,
-        a.binaries,
-        a.zipfiles,
-        a.datas,
-        exe_plugins,
-        a_plugins.binaries,
-        a_plugins.zipfiles,
-        a_plugins.datas,
-        strip=False,
-        upx=False,
-        name='picard',
-    )
+    collect_items = [exe, a.binaries, a.zipfiles, a.datas]
+
+    # The picard-cli tool.
+    # Do not include on macOS, since macOS does not support multiple targets
+    # in the app bundle and mixing windowed and console executables.
+    if os_name != 'Darwin':
+        a_cli = Analysis(
+            ['picard/cli/__main__.py'],
+            pathex=['picard'],
+            binaries=[],
+            datas=[],
+            hiddenimports=['cffi', 'sqlite3'],
+            hookspath=None,
+            runtime_hooks=[],
+            excludes=excludes,
+        )
+        pyz_cli = PYZ(a_cli.pure, a_cli.zipped_data)
+        exe_cli = EXE(
+            pyz_cli,
+            a_cli.scripts,
+            exclude_binaries=True,
+            name='picard-cli',
+            debug=False,
+            strip=False,
+            upx=False,
+            icon='picard.ico',
+            console=True,
+            # Windows specific
+            version='win-version-info.txt',
+        )
+        collect_items.extend([exe_cli, a_cli.binaries, a_cli.zipfiles, a_cli.datas])
+
+    coll = COLLECT(*collect_items, strip=False, upx=False, name='picard')
 
     if os_name == 'Darwin':
         info_plist = {
@@ -197,6 +212,9 @@ else:
             'NSHighResolutionCapable': True,
             'NSPrincipalClass': 'NSApplication',
             'NSRequiresAquaSystemAppearance': False,
+            # Opt-out of the macOS 26 "Liquid Glass" design, as it causes
+            # rendering issues with checkboxes in a QTreeWidget.
+            'UIDesignRequiresCompatibility': True,
             'CFBundleDocumentTypes': [
                 {
                     # Add UTIs understood by macOS

@@ -1,15 +1,14 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
 # Copyright (C) 2011-2014 Michael Wiencek
 # Copyright (C) 2014 Sophist-UK
 # Copyright (C) 2016-2017 Sambhav Kothari
 # Copyright (C) 2017 Wieland Hoffmann
-# Copyright (C) 2017-2018, 2020-2024 Laurent Monin
+# Copyright (C) 2017-2018, 2020-2026 Laurent Monin
 # Copyright (C) 2018 Vishal Choudhary
-# Copyright (C) 2019-2022, 2024 Philipp Wolfer
+# Copyright (C) 2019-2022, 2024, 2026 Philipp Wolfer
 # Copyright (C) 2023 certuna
+# Copyright (C) 2025 Bob Swift
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -22,8 +21,7 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
 from PyQt6 import (
@@ -41,11 +39,12 @@ from picard.const import (
 from picard.const.countries import RELEASE_COUNTRIES
 from picard.i18n import gettext as _
 from picard.tags import tag_names
-from picard.util import temporary_disconnect
+from picard.util.qt import temporary_disconnect
 
 from picard.ui import PicardDialog
 from picard.ui.forms.ui_edittagdialog import Ui_EditTagDialog
 from picard.ui.metadatabox.replaceinvaluesdialog import ReplaceInValuesDialog
+from picard.ui.util import keep_cursor_after_removal
 
 
 AUTOCOMPLETE_RELEASE_TYPES = [s.lower() for s in sorted(RELEASE_PRIMARY_GROUPS) + sorted(RELEASE_SECONDARY_GROUPS)]
@@ -204,7 +203,7 @@ class EditTagDialog(PicardDialog):
     def _setup_tag_combobox(self):
         """Set up the tag name combobox with supported tags."""
         self.default_tags = self._get_supported_tags()
-        visible_tags = (tn for tn in self.default_tags if not tn.startswith("~"))  # TODO: use TagVar.is_hidden?
+        visible_tags = [tn for tn in self.default_tags if not tn.startswith("~")]  # TODO: use TagVar.is_hidden?
 
         self.ui.tag_names.addItem("")
         self.ui.tag_names.addItems(visible_tags)
@@ -219,7 +218,7 @@ class EditTagDialog(PicardDialog):
         Returns:
             List of supported tag names
         """
-        tags = sorted(list(tag_names()) + self.metadata_box.tag_diff.tag_names)
+        tags = sorted(set(tag_names()) | set(self.metadata_box.tag_diff.tag_names))
         if len(self.metadata_box.files) == 1:
             current_file = list(self.metadata_box.files)[0]
             tags = list(filter(current_file.supports_tag, tags))
@@ -312,7 +311,8 @@ class EditTagDialog(PicardDialog):
         row = value_list.currentRow()
         if row == 0 and self.is_grouped:
             self._group(False)
-        value_list.takeItem(row)
+        with keep_cursor_after_removal(value_list):
+            value_list.takeItem(row)
 
     def on_rows_inserted(self, parent, first, last):
         for row in range(first, last + 1):

@@ -1,5 +1,3 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
 # Copyright (C) 2007 Oliver Charles
@@ -7,12 +5,13 @@
 # Copyright (C) 2007-2011, 2014, 2018-2026 Philipp Wolfer
 # Copyright (C) 2011 Michael Wiencek
 # Copyright (C) 2011-2012, 2015 Wieland Hoffmann
-# Copyright (C) 2013-2015, 2018-2024 Laurent Monin
+# Copyright (C) 2013-2015, 2018-2026 Laurent Monin
 # Copyright (C) 2016 Ville Skyttä
 # Copyright (C) 2016-2018 Sambhav Kothari
 # Copyright (C) 2017 Antonio Larrosa
 # Copyright (C) 2018 Vishal Choudhary
 # Copyright (C) 2024 Giorgio Fontanive
+# Copyright (C) 2026 Bob Swift
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -25,21 +24,13 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
-import gc
-from hashlib import blake2b
 import os
 import shutil
-import tempfile
-from weakref import WeakValueDictionary
 
-from PyQt6.QtCore import (
-    QMutex,
-    QUrl,
-)
+from PyQt6.QtCore import QUrl
 
 from picard import log
 from picard.config import get_config
@@ -56,137 +47,17 @@ from picard.coverart.utils import (
 )
 from picard.metadata import Metadata
 from picard.util import (
-    decode_filename,
-    encode_filename,
     imageinfo,
     is_absolute_path,
-    periodictouch,
     sanitize_filename,
 )
+from picard.util.datahash import DataHash
 from picard.util.filenaming import (
     make_save_path,
     make_short_filename,
 )
 from picard.util.imageinfo import ImageInfo
 from picard.util.scripttofilename import script_to_filename
-
-
-class DataHash:
-    """Allows to hold binary data backed by temporary files on the file system.
-
-    This class can efficiently handle large binary data. Instead of holding the data
-    in memory it is stored in temporary files. Identical binary data results in the
-    same DataHash instance and hence the same temporary files.
-
-    Temporary files are automatically cleared once the last reference to a DataHash
-    instance gets deleted.
-    """
-
-    __datahashes: WeakValueDictionary[str, 'DataHash'] = WeakValueDictionary()
-    __datafile_mutex = QMutex()
-
-    def __new__(cls, data: bytes, prefix: str = 'picard', suffix: str = ''):
-        """Creates a new instance of DataHash for data.
-
-        If there is already an existing instance with the same data then this instance
-        will be returned. Otherwise a new instance will be created together with a
-        temporary file to hold the data.
-        """
-        if not isinstance(data, bytes):
-            raise TypeError('data must be bytes')
-
-        hash = blake2b(data).hexdigest()
-
-        # prevent garbage collection while lock is acquired
-        gc.disable()
-        DataHash.__datafile_mutex.lock()
-        try:
-            if instance := DataHash.__datahashes.get(hash, None):
-                return instance
-            instance = super().__new__(cls)
-            instance._write_data(hash, data, prefix, suffix)
-            DataHash.__datahashes[hash] = instance
-            return instance
-        finally:
-            DataHash.__datafile_mutex.unlock()
-            gc.enable()
-
-    def __eq__(self, other):
-        if other is None:
-            return False
-        return self._hash == getattr(other, '_hash', None)
-
-    def __lt__(self, other):
-        return self._hash < other._hash
-
-    def __repr__(self):
-        return f'<DataHash {self.shorthash}>'
-
-    def __str__(self):
-        return self._hash
-
-    def __hash__(self):
-        return hash(self._hash)
-
-    def __del__(self):
-        self._delete_file()
-
-    @property
-    def hash(self) -> str:
-        """The hash value of the data."""
-        return self._hash
-
-    @property
-    def shorthash(self) -> str:
-        """A shortened version of the hash for display purposes."""
-        return self._hash[:16]
-
-    def data(self) -> bytes:
-        """Returns the stored data.
-
-        The data is read from the file system. Might raise OSError.
-        """
-        with open(self._filename, 'rb') as imagefile:
-            return imagefile.read()
-
-    @property
-    def filename(self) -> str | None:
-        """The filename of the temporary file."""
-        return self._filename
-
-    def _write_data(self, hash, data, prefix, suffix):
-        self._hash: str = hash
-        (fd, filepath) = tempfile.mkstemp(prefix=prefix, suffix=suffix)
-        self._filename: str = filepath
-        # On some systems (notably macOS) temporary files are removed after
-        # a certain period of time without access.
-        periodictouch.register_file(filepath)
-        with os.fdopen(fd, 'wb') as imagefile:
-            imagefile.write(data)
-        log.debug("Saving image data %s to %r", self.shorthash, filepath)
-
-    def _delete_file(self):
-        if not self._filename:
-            return
-
-        DataHash.__datafile_mutex.lock()
-        try:
-            os.unlink(self._filename)
-            periodictouch.unregister_file(self._filename)
-        except BaseException as e:
-            log.debug("Failed to delete file %r: %s", self._filename, e)
-        finally:
-            DataHash.__datafile_mutex.unlock()
-
-    @staticmethod
-    def remove_all_files():
-        """This removes all temporary DataHash files stored on disk.
-        Warning: This will leave all existing DataHash instance without file data.
-        This method is not meant to be called during normal operation, but might be
-        called as part of the cleanup routine during application shutdown.
-        """
-        for hash in DataHash.__datahashes.values():
-            hash._delete_file()
 
 
 class CoverArtImageError(Exception):
@@ -205,9 +76,9 @@ class CoverArtImage:
     # Indicate if types are provided by the source, ie. CAA or certain file
     # formats may have types associated with cover art, but some other sources
     # don't provide such information
-    support_types = False
+    support_types: bool = False
     # Indicates that the source supports multiple types per image.
-    support_multi_types = False
+    support_multi_types: bool = False
     # `is_front` has to be explicitly set, it is used to handle CAA is_front
     # indicator
     is_front: bool | None = None
@@ -227,6 +98,7 @@ class CoverArtImage:
         support_types: bool | None = None,
         support_multi_types: bool | None = None,
         id3_type: Id3ImageType | None = None,
+        is_front: bool | None = None,
     ):
         if types is None:
             self.types = []
@@ -241,6 +113,8 @@ class CoverArtImage:
             self.url = None
         self.comment = comment
         self.datahash = None
+        self.width = 0
+        self.height = 0
         # thumbnail is used to link to another CoverArtImage, ie. for PDFs
         self.thumbnail = None
         self.external_file_coverart = None
@@ -260,15 +134,16 @@ class CoverArtImage:
         except ValueError:
             log.warning("Invalid ID3 image type %r in %r", type, self)
             self.id3_type = Id3ImageType.OTHER
+        self.is_front = is_front
 
     @property
-    def source(self):
+    def source(self) -> str:
         if self.url is not None:
             return "%s: %s" % (self.sourceprefix, self.url.toString())
         else:
             return "%s" % self.sourceprefix
 
-    def is_front_image(self):
+    def is_front_image(self) -> bool:
         """Indicates if image is considered as a 'front' image.
         It depends on few things:
             - if `is_front` was set, it is used over anything else
@@ -285,7 +160,7 @@ class CoverArtImage:
             return True
         return self.support_types is False
 
-    def imageinfo_as_string(self):
+    def imageinfo_as_string(self) -> str:
         if self.datahash is None:
             return ""
         return "w=%d h=%d mime=%s ext=%s datalen=%d file=%s" % (
@@ -297,7 +172,7 @@ class CoverArtImage:
             self.tempfile_filename,
         )
 
-    def dimensions_as_string(self):
+    def dimensions_as_string(self) -> str:
         if self.datahash is None:
             return ""
         return f"{self.width}x{self.height}"
@@ -372,7 +247,7 @@ class CoverArtImage:
             return 0
         return hash(self.datahash.hash)
 
-    def set_data(self, data: bytes):
+    def set_data(self, data: bytes) -> None:
         """Set the binary image data for this file.
 
         The image data is stored as a `DataHash` object in a temporary file. If the
@@ -396,11 +271,20 @@ class CoverArtImage:
         except OSError as e:
             raise CoverArtImageIOError(e) from e
 
-    def set_external_file_data(self, data: bytes):
-        self.external_file_coverart = CoverArtImage(data=data, url=self.url)
+    def set_external_file_data(self, data: bytes) -> None:
+        self.external_file_coverart = CoverArtImage(
+            data=data,
+            url=self.url,
+            comment=self.comment,
+            types=self.types,
+            support_types=self.support_types,
+            support_multi_types=self.support_multi_types,
+            id3_type=self.id3_type,
+            is_front=self.is_front,
+        )
 
     @property
-    def maintype(self):
+    def maintype(self) -> str:
         """Returns one type only, even for images having more than one type set.
         This is mostly used when saving cover art to tags because most formats
         don't support multiple types for one image.
@@ -422,7 +306,7 @@ class CoverArtImage:
             return image_type_as_id3_num(self.maintype)
 
     @id3_type.setter
-    def id3_type(self, type: Id3ImageType | None):
+    def id3_type(self, type: Id3ImageType | None) -> None:
         """Explicitly sets the ID3 APIC image type.
         If set to None the type will be derived from `maintype`."""
         if type is not None:
@@ -453,9 +337,9 @@ class CoverArtImage:
         relpath = make_short_filename(basedir, relpath, win_shorten_path=win_shorten_path)
         filename = os.path.join(basedir, relpath)
         filename = make_save_path(filename, win_compat=win_compat, mac_compat=IS_MACOS)
-        return encode_filename(filename)
+        return filename
 
-    def save(self, dirname: str, metadata: Metadata, counters: dict[str, int]):
+    def save(self, dirname: str, metadata: Metadata, counters: dict[str, int]) -> None:
         """Saves this image.
 
         :dirname: The name of the directory that contains the audio file
@@ -480,7 +364,7 @@ class CoverArtImage:
         filename = self._make_image_filename(filename, dirname, metadata, win_compat, win_shorten_path)
 
         overwrite = config.setting['save_images_overwrite']
-        ext = encode_filename(self.extension)
+        ext = self.extension
         image_filename = self._next_filename(filename, counters)
         while os.path.exists(image_filename + ext) and not overwrite:
             if not self._is_write_needed(image_filename + ext):
@@ -495,8 +379,7 @@ class CoverArtImage:
             log.debug("Saving cover image to %r", new_filename)
             try:
                 new_dirname = os.path.dirname(new_filename)
-                if not os.path.isdir(new_dirname):
-                    os.makedirs(new_dirname)
+                os.makedirs(new_dirname, exist_ok=True)
                 assert self.tempfile_filename is not None
                 shutil.copyfile(self.tempfile_filename, new_filename)
             except OSError as e:
@@ -505,11 +388,11 @@ class CoverArtImage:
     @staticmethod
     def _next_filename(filename, counters):
         if counters[filename]:
-            new_filename = "%s (%d)" % (decode_filename(filename), counters[filename])
+            new_filename = "%s (%d)" % (filename, counters[filename])
         else:
             new_filename = filename
         counters[filename] += 1
-        return encode_filename(new_filename)
+        return new_filename
 
     def _is_write_needed(self, filename):
         if os.path.exists(filename) and os.path.getsize(filename) == self.datalength:
@@ -518,7 +401,7 @@ class CoverArtImage:
         return True
 
     @property
-    def data(self):
+    def data(self) -> bytes | None:
         """Reads the data from the temporary file created for this image.
         May raise CoverArtImageIOError
         """
@@ -535,7 +418,7 @@ class CoverArtImage:
             return self.datahash.filename
         return None
 
-    def normalized_types(self):
+    def normalized_types(self) -> tuple[str, ...]:
         if self.types and self.support_types:
             # ensure front type is first, if any
             # the rest is sorted
@@ -548,7 +431,7 @@ class CoverArtImage:
             types = ['-']
         return tuple(types)
 
-    def types_as_string(self, translate=True, separator: str = TYPES_SEPARATOR):
+    def types_as_string(self, translate: bool = True, separator: str = TYPES_SEPARATOR) -> str:
         types = self.normalized_types()
         if translate:
             return translated_types_as_string(types, separator)

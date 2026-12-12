@@ -1,10 +1,8 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
-# Copyright (C) 2021, 2025 Bob Swift
-# Copyright (C) 2021-2022 Philipp Wolfer
-# Copyright (C) 2021-2024, 2025 Laurent Monin
+# Copyright (C) 2021, 2025-2026 Bob Swift
+# Copyright (C) 2021-2022, 2025-2026 Philipp Wolfer
+# Copyright (C) 2021-2026 Laurent Monin
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -17,11 +15,10 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
-from collections import namedtuple
+from contextlib import contextmanager
 
 from PyQt6 import (
     QtCore,
@@ -29,21 +26,19 @@ from PyQt6 import (
     QtWidgets,
 )
 
-from picard.const.tags import ALL_TAGS
-from picard.extension_points.script_variables import ext_point_script_variables
+from picard import tagger_instance
 from picard.i18n import gettext as _
 from picard.script import script_function_documentation_all
 from picard.tags.docs import (
-    display_plugin_tag_full_description,
     display_tag_full_description,
+    documented_script_variables,
 )
 from picard.util import get_url
 
 from picard.ui import FONT_FAMILY_MONOSPACE
 from picard.ui.colors import interface_colors
+from picard.ui.theme import theme
 
-
-DocItem = namedtuple('DocItem', 'name desc plugin')
 
 DOCUMENTATION_HTML_TEMPLATE = '''
 <!DOCTYPE html>
@@ -61,6 +56,9 @@ dd {
 code {
     font-family: %(monospace_font)s;
 }
+code.result {
+    color: %(result_fg)s
+}
 </style>
 </head>
 <body dir="%(dir)s">
@@ -74,6 +72,7 @@ def htmldoc(html, rtl):
     htmldoc = DOCUMENTATION_HTML_TEMPLATE % {
         'html': "<dl>%s</dl>" % html,
         'script_function_fg': interface_colors.get_qcolor('syntax_hl_func').name(),
+        'result_fg': interface_colors.get_qcolor('syntax_hl_var').name(),
         'monospace_font': FONT_FAMILY_MONOSPACE,
         'dir': 'rtl' if rtl else 'ltr',
         'inline_start': 'right' if rtl else 'left',
@@ -90,14 +89,30 @@ def htmldoc(html, rtl):
 class HtmlBrowser(QtWidgets.QTextBrowser):
     def __init__(self, html, rtl, parent=None):
         super().__init__(parent=parent)
-
+        self._html = html
+        self._rtl = rtl
         self.setEnabled(True)
         self.setFrameShape(QtWidgets.QFrame.Shape.NoFrame)
         self.setObjectName('func_browser')
         self.setOpenLinks(True)
         self.setOpenExternalLinks(True)
-        self.setHtml(htmldoc(html, rtl))
+        self._apply_html()
         self.show()
+        theme.colors_changed.connect(self._apply_html)
+
+    def _apply_html(self):
+        with self._preserve_scrollbar_position():
+            self.setHtml(htmldoc(self._html, self._rtl))
+
+    @contextmanager
+    def _preserve_scrollbar_position(self):
+        scrollbar = self.verticalScrollBar()
+        if not scrollbar:
+            yield
+            return
+        position = scrollbar.sliderPosition()
+        yield
+        scrollbar.setSliderPosition(position)
 
 
 class DocumentationPage(QtWidgets.QWidget):
@@ -118,7 +133,7 @@ class DocumentationPage(QtWidgets.QWidget):
 
 class FunctionsDocumentationPage(DocumentationPage):
     def generate_html(self):
-        self.tagger = QtCore.QCoreApplication.instance()
+        self.tagger = tagger_instance()
         manager = self.tagger.get_plugin_manager()
 
         def process_html(html, function):
@@ -129,9 +144,9 @@ class FunctionsDocumentationPage(DocumentationPage):
                 if function.plugin_id and manager:
                     plugin = manager.plugin_id_to_plugin(function.plugin_id)
                     name = _("Plugin: {plugin_name}").format(plugin_name=plugin.name()) if plugin else function.module
-                    module = '[' + name + ']'
+                    module = '<p>[' + name + ']</p>'
                 else:
-                    module = '[' + function.module + ']'
+                    module = '<p>[' + function.module + ']</p>'
             else:
                 module = ''
             try:
@@ -152,35 +167,36 @@ class TagsDocumentationPage(DocumentationPage):
             tag_title = f'<a id="{tag_name}"><code>%{tag_name}%</code></a>'
             return f'<dt>{tag_title}</dt><dd>{tag_desc}</dd>'
 
-        tags: list[DocItem] = []
-
-        # Process system-defined tags and variables
-        for tag_name in [tag.script_name() for tag in ALL_TAGS]:
-            tags.append(
-                DocItem(
-                    name=tag_name,
-                    desc=display_tag_full_description(tag_name),
-                    plugin='',
-                )
-            )
-
-        # Process plugin variables separately to allow plugin descriptions for duplicated variables.
-        for tag_name, tag_desc, plugin in ext_point_script_variables:
-            tags.append(
-                DocItem(
-                    name=tag_name,
-                    desc=display_plugin_tag_full_description(tag_name, tag_desc),
-                    plugin=plugin,
-                )
-            )
-
         html = ''
-        # Sort tags alphabetically regardless of whether they are hidden, with system tags shown
-        # before plugin tags having the same name.
-        for tag in sorted(tags, key=lambda x: f"{x.name.lstrip('_')}:{x.plugin}"):
-            html += process_tag(tag.name, tag.desc)
+        for var in documented_script_variables():
+            html += process_tag(var.script_name(), display_tag_full_description(var))
 
         return html
+
+
+class SearchLineEdit(QtWidgets.QLineEdit):
+    """Line edit that navigates search matches with Enter / Shift+Enter.
+
+    Enter requests the next match and Shift+Enter the previous one
+    (PICARD-3507). Handling this in ``keyPressEvent`` (rather than via the
+    ``returnPressed`` signal or an event filter) ensures the key is consumed
+    before a parent dialog's default button can react to it, and it works
+    regardless of where the widget is embedded.
+    """
+
+    find_next_requested = QtCore.pyqtSignal()
+    find_prev_requested = QtCore.pyqtSignal()
+
+    def keyPressEvent(self, a0: QtGui.QKeyEvent | None) -> None:
+        event = a0
+        if event is not None and event.key() in {QtCore.Qt.Key.Key_Return, QtCore.Qt.Key.Key_Enter}:
+            if event.modifiers() & QtCore.Qt.KeyboardModifier.ShiftModifier:
+                self.find_prev_requested.emit()
+            else:
+                self.find_next_requested.emit()
+            event.accept()
+            return
+        super().keyPressEvent(a0)
 
 
 class ScriptingDocumentationWidget(QtWidgets.QWidget):
@@ -206,10 +222,12 @@ class ScriptingDocumentationWidget(QtWidgets.QWidget):
         searchLabel = QtWidgets.QLabel(_("Find:"))
         self.searchLayout.addWidget(searchLabel)
 
-        self.searchText = QtWidgets.QLineEdit()
+        self.searchText = SearchLineEdit()
         self.searchText.setClearButtonEnabled(True)
         self.searchText.setMaxLength(30)
         self.searchText.textEdited.connect(self._search_text_edited)
+        self.searchText.find_next_requested.connect(self._find_next_if_possible)
+        self.searchText.find_prev_requested.connect(self._find_prev_if_possible)
         self.searchLayout.addWidget(self.searchText)
 
         self.searchCount = QtWidgets.QLabel('')
@@ -290,8 +308,22 @@ class ScriptingDocumentationWidget(QtWidgets.QWidget):
         self.searchCount.setVisible(True)
 
     def _set_button_status(self):
-        self.pb_prev.setDisabled(self.found_item < 2)
-        self.pb_next.setDisabled(not self.found_item < self.found_items)
+        self.pb_prev.setDisabled(not self._has_prev())
+        self.pb_next.setDisabled(not self._has_next())
+
+    def _has_prev(self):
+        return self.found_item >= 2
+
+    def _has_next(self):
+        return self.found_item < self.found_items
+
+    def _find_next_if_possible(self):
+        if self._has_next():
+            self._find_next()
+
+    def _find_prev_if_possible(self):
+        if self._has_prev():
+            self._find_prev()
 
     def _find_next(self):
         tab: DocumentationPage = self.tabs.currentWidget()

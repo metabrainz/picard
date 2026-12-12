@@ -1,8 +1,7 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
-# Copyright (C) 2024 Philipp Wolfer
+# Copyright (C) 2024, 2026 Philipp Wolfer
+# Copyright (C) 2026 Laurent Monin
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -15,8 +14,8 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
+
 
 import os
 from pathlib import Path
@@ -30,7 +29,7 @@ from unittest.mock import (
 from test.picardtestcase import PicardTestCase
 from test.plugins3.helpers import (
     MockPlugin,
-    MockTagger,
+    MockPluginTagger,
     create_test_registry,
 )
 
@@ -68,11 +67,13 @@ def mock_webservice_fetch(response_data, error=None):
 
 
 class TestPluginRegistry(PicardTestCase):
+    def setUp(self):
+        super().setUp()
+        self.patch_app_instance('picard.plugin3.registry')
+
     def _fetch_registry(self, registry, response_data, error=None):
         """Fetch registry with mocked webservice, return (success, error) result."""
-        mock_tagger = Mock()
-        mock_tagger.webservice = Mock()
-        mock_tagger.webservice.get_url = mock_webservice_fetch(response_data, error)
+        self.tagger.webservice.get_url = mock_webservice_fetch(response_data, error)
 
         result = {}
 
@@ -80,8 +81,7 @@ class TestPluginRegistry(PicardTestCase):
             result['success'] = success
             result['error'] = err
 
-        with patch('picard.plugin3.registry.QtCore.QCoreApplication.instance', return_value=mock_tagger):
-            registry.fetch_registry(use_cache=False, callback=callback)
+        registry.fetch_registry(use_cache=False, callback=callback)
 
         return result
 
@@ -314,7 +314,7 @@ class TestPluginRegistry(PicardTestCase):
         check for local installs (is_local=True), allowing locally cloned
         copies of UUID-blacklisted plugins to be installed.
         """
-        mock_tagger = MockTagger()
+        mock_tagger = MockPluginTagger()
         manager = PluginManager(mock_tagger)
         manager._registry = create_test_registry()
 
@@ -350,7 +350,7 @@ class TestPluginRegistry(PicardTestCase):
 
     def test_install_blocks_blacklisted_url(self):
         """Test that install blocks blacklisted plugins."""
-        mock_tagger = MockTagger()
+        mock_tagger = MockPluginTagger()
         manager = PluginManager(mock_tagger)
         manager._registry = create_test_registry()
 
@@ -365,7 +365,7 @@ class TestPluginRegistry(PicardTestCase):
 
     def test_install_with_force_blacklisted(self):
         """Test that --force-blacklisted bypasses blacklist."""
-        mock_tagger = MockTagger()
+        mock_tagger = MockPluginTagger()
         manager = PluginManager(mock_tagger)
         manager._registry = create_test_registry()
         test_uuid = generate_uuid()
@@ -402,7 +402,7 @@ class TestPluginRegistry(PicardTestCase):
 
     def test_check_blacklisted_plugins_on_startup(self):
         """Test that blacklisted plugins are disabled on startup."""
-        mock_tagger = MockTagger()
+        mock_tagger = MockPluginTagger()
         manager = PluginManager(mock_tagger)
         manager._registry = create_test_registry()
 
@@ -439,7 +439,7 @@ class TestPluginRegistry(PicardTestCase):
 
     def test_blacklist_warning_shown(self):
         """Test that blacklisted plugins are returned for warning display."""
-        mock_tagger = MockTagger()
+        mock_tagger = MockPluginTagger()
         manager = PluginManager(mock_tagger)
         manager._registry = create_test_registry()
 
@@ -499,22 +499,20 @@ class TestPluginRegistry(PicardTestCase):
 
             mock_response_data = b'[[blacklist]]\nurl = "test"'
 
-            mock_tagger = Mock()
-            mock_tagger.webservice = Mock()
-            mock_tagger.webservice.get_url = mock_webservice_fetch(mock_response_data)
+            self.tagger.webservice.get_url = mock_webservice_fetch(mock_response_data)
 
             result = {}
 
             def callback(success, error):
                 result['success'] = success
 
-            with patch('picard.plugin3.registry.QtCore.QCoreApplication.instance', return_value=mock_tagger):
-                # Fetch and save to cache
-                registry.fetch_registry(use_cache=False, callback=callback)
+            self.patch_app_instance('picard.plugin3.registry')
+            # Fetch and save to cache
+            registry.fetch_registry(use_cache=False, callback=callback)
 
-                self.assertTrue(result['success'])
-                # Verify cache file was created (with URL-specific hash)
-                self.assertTrue(registry.cache_path.exists())
+            self.assertTrue(result['success'])
+            # Verify cache file was created (with URL-specific hash)
+            self.assertTrue(registry.cache_path.exists())
 
             # Create new registry instance and load from cache
             registry2 = PluginRegistry(registry_url='https://test.example.com/registry.toml', cache_dir=tmpdir)
@@ -549,9 +547,6 @@ class TestPluginRegistry(PicardTestCase):
         url2 = 'https://second.example.com/registry.toml'
         registry = PluginRegistry(registry_url=[url1, url2])
 
-        mock_tagger = Mock()
-        mock_tagger.webservice = Mock()
-
         calls = []
 
         def get_url_mock(url, handler, **kwargs):
@@ -562,7 +557,7 @@ class TestPluginRegistry(PicardTestCase):
             else:
                 handler(b'plugins = []\nblacklist = []', Mock(), None)
 
-        mock_tagger.webservice.get_url = get_url_mock
+        self.tagger.webservice.get_url = get_url_mock
 
         result = {}
 
@@ -570,14 +565,13 @@ class TestPluginRegistry(PicardTestCase):
             result['success'] = success
             result['error'] = error
 
-        with patch('picard.plugin3.registry.QtCore.QCoreApplication.instance', return_value=mock_tagger):
-            registry.fetch_registry(use_cache=False, callback=callback)
+        registry.fetch_registry(use_cache=False, callback=callback)
 
-            self.assertTrue(result['success'])
-            self.assertEqual(len(calls), 2)
-            self.assertEqual(calls[0], url1)
-            self.assertEqual(calls[1], url2)
-            self.assertTrue(registry.is_registry_loaded())
+        self.assertTrue(result['success'])
+        self.assertEqual(len(calls), 2)
+        self.assertEqual(calls[0], url1)
+        self.assertEqual(calls[1], url2)
+        self.assertTrue(registry.is_registry_loaded())
 
     def test_registry_all_urls_fail(self):
         """Test registry returns error when all URLs fail."""
@@ -585,16 +579,13 @@ class TestPluginRegistry(PicardTestCase):
         url2 = 'https://second.example.com/registry.toml'
         registry = PluginRegistry(registry_url=[url1, url2])
 
-        mock_tagger = Mock()
-        mock_tagger.webservice = Mock()
-
         calls = []
 
         def get_url_mock(url, handler, **kwargs):
             calls.append(url.toString())
             handler(b'', Mock(), Exception('Network error'))
 
-        mock_tagger.webservice.get_url = get_url_mock
+        self.tagger.webservice.get_url = get_url_mock
 
         result = {}
 
@@ -602,22 +593,18 @@ class TestPluginRegistry(PicardTestCase):
             result['success'] = success
             result['error'] = error
 
-        with patch('picard.plugin3.registry.QtCore.QCoreApplication.instance', return_value=mock_tagger):
-            registry.fetch_registry(use_cache=False, callback=callback)
+        registry.fetch_registry(use_cache=False, callback=callback)
 
-            self.assertFalse(result['success'])
-            self.assertIsInstance(result['error'], RegistryFetchError)
-            self.assertEqual(len(calls), 2)  # Both URLs should be tried
-            self.assertFalse(registry.is_registry_loaded())
+        self.assertFalse(result['success'])
+        self.assertIsInstance(result['error'], RegistryFetchError)
+        self.assertEqual(len(calls), 2)  # Both URLs should be tried
+        self.assertFalse(registry.is_registry_loaded())
 
     def test_registry_parse_error_stops_fallback(self):
         """Test that parse errors don't trigger fallback to next URL."""
         url1 = 'https://first.example.com/registry.toml'
         url2 = 'https://second.example.com/registry.toml'
         registry = PluginRegistry(registry_url=[url1, url2])
-
-        mock_tagger = Mock()
-        mock_tagger.webservice = Mock()
 
         calls = []
 
@@ -626,7 +613,7 @@ class TestPluginRegistry(PicardTestCase):
             # First URL returns invalid TOML
             handler(b'invalid toml [', Mock(), None)
 
-        mock_tagger.webservice.get_url = get_url_mock
+        self.tagger.webservice.get_url = get_url_mock
 
         result = {}
 
@@ -634,13 +621,12 @@ class TestPluginRegistry(PicardTestCase):
             result['success'] = success
             result['error'] = error
 
-        with patch('picard.plugin3.registry.QtCore.QCoreApplication.instance', return_value=mock_tagger):
-            registry.fetch_registry(use_cache=False, callback=callback)
+        registry.fetch_registry(use_cache=False, callback=callback)
 
-            self.assertFalse(result['success'])
-            self.assertIsInstance(result['error'], RegistryParseError)
-            self.assertEqual(len(calls), 1)  # Only first URL should be tried
-            self.assertFalse(registry.is_registry_loaded())
+        self.assertFalse(result['success'])
+        self.assertIsInstance(result['error'], RegistryParseError)
+        self.assertEqual(len(calls), 1)  # Only first URL should be tried
+        self.assertFalse(registry.is_registry_loaded())
 
     def test_ui_dialog_blacklist_check_passes_uuid(self):
         """Test that blacklist check detects UUID-only blacklist entries.
@@ -668,16 +654,13 @@ class TestPluginRegistry(PicardTestCase):
         """Test that blacklist check doesn't fail if registry fetch fails."""
         registry = PluginRegistry()
 
-        mock_tagger = Mock()
-        mock_tagger.webservice = Mock()
-        mock_tagger.webservice.get_url = mock_webservice_fetch(b'', error=Exception('Network error'))
+        self.tagger.webservice.get_url = mock_webservice_fetch(b'', error=Exception('Network error'))
 
-        with patch('picard.plugin3.registry.QtCore.QCoreApplication.instance', return_value=mock_tagger):
-            # Should not raise, just return False (not blacklisted)
-            is_blacklisted, reason = registry.is_blacklisted('https://example.com/plugin')
+        # Should not raise, just return False (not blacklisted)
+        is_blacklisted, reason = registry.is_blacklisted('https://example.com/plugin')
 
-            self.assertFalse(is_blacklisted)
-            self.assertIsNone(reason)
+        self.assertFalse(is_blacklisted)
+        self.assertIsNone(reason)
 
     def test_registry_get_registry_info(self):
         """Test getting registry metadata."""

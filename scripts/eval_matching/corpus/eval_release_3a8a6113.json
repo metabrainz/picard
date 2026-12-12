@@ -1,0 +1,597 @@
+{
+  "artist-credit": [
+    {
+      "artist": {
+        "country": "US",
+        "disambiguation": "American rock band",
+        "id": "6fe07aa5-fec0-4eca-a456-f29bff451b04",
+        "name": "Weezer",
+        "sort-name": "Weezer",
+        "type": "Group",
+        "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+      },
+      "joinphrase": "",
+      "name": "Weezer"
+    }
+  ],
+  "asin": null,
+  "barcode": "720642462928",
+  "country": "US",
+  "cover-art-archive": {
+    "artwork": false,
+    "back": false,
+    "count": 0,
+    "darkened": false,
+    "front": false
+  },
+  "date": "1994-05-10",
+  "disambiguation": "blue album, JVC Pressing",
+  "id": "3a8a6113-03dc-46a2-aa94-2b25e553fb64",
+  "label-info": [
+    {
+      "catalog-number": "DGCD-24629",
+      "label": {
+        "disambiguation": "",
+        "id": "68803e28-86fe-4a95-985f-8e493795ab31",
+        "label-code": 6406,
+        "name": "DGC Records",
+        "sort-name": "DGC Records",
+        "type": "Original Production",
+        "type-id": "7aaa37fe-2def-3476-b359-80245850062d"
+      }
+    }
+  ],
+  "media": [
+    {
+      "format": "CD",
+      "format-id": "9712d52a-4509-3d4b-a1a2-67c88c643e31",
+      "id": "2714ee37-5c8f-3500-b2be-6880553650ab",
+      "position": 1,
+      "title": "",
+      "track-count": 10,
+      "track-offset": 0,
+      "tracks": [
+        {
+          "artist-credit": [
+            {
+              "artist": {
+                "country": "US",
+                "disambiguation": "American rock band",
+                "id": "6fe07aa5-fec0-4eca-a456-f29bff451b04",
+                "name": "Weezer",
+                "sort-name": "Weezer",
+                "type": "Group",
+                "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+              },
+              "joinphrase": "",
+              "name": "Weezer"
+            }
+          ],
+          "id": "1ceb1965-4183-44fa-bbb0-cdc728e918a4",
+          "length": 205000,
+          "number": "1",
+          "position": 1,
+          "recording": {
+            "artist-credit": [
+              {
+                "artist": {
+                  "country": "US",
+                  "disambiguation": "American rock band",
+                  "id": "6fe07aa5-fec0-4eca-a456-f29bff451b04",
+                  "name": "Weezer",
+                  "sort-name": "Weezer",
+                  "type": "Group",
+                  "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+                },
+                "joinphrase": "",
+                "name": "Weezer"
+              }
+            ],
+            "disambiguation": "",
+            "first-release-date": "1994-05-10",
+            "id": "392cea06-94c2-416b-80aa-f5b1e7d0fb1c",
+            "isrcs": [
+              "USGF19562904",
+              "USGF19962901"
+            ],
+            "length": 204466,
+            "title": "My Name Is Jonas",
+            "video": false
+          },
+          "title": "My Name Is Jonas"
+        },
+        {
+          "artist-credit": [
+            {
+              "artist": {
+                "country": "US",
+                "disambiguation": "American rock band",
+                "id": "6fe07aa5-fec0-4eca-a456-f29bff451b04",
+                "name": "Weezer",
+                "sort-name": "Weezer",
+                "type": "Group",
+                "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+              },
+              "joinphrase": "",
+              "name": "Weezer"
+            }
+          ],
+          "id": "6e88f4fa-c2e9-462b-9519-b5f7dff3c925",
+          "length": 185000,
+          "number": "2",
+          "position": 2,
+          "recording": {
+            "artist-credit": [
+              {
+                "artist": {
+                  "country": "US",
+                  "disambiguation": "American rock band",
+                  "id": "6fe07aa5-fec0-4eca-a456-f29bff451b04",
+                  "name": "Weezer",
+                  "sort-name": "Weezer",
+                  "type": "Group",
+                  "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+                },
+                "joinphrase": "",
+                "name": "Weezer"
+              }
+            ],
+            "disambiguation": "",
+            "first-release-date": "1994-05-10",
+            "id": "271a81af-6c2d-44cf-a0b8-a25ad74c82f9",
+            "isrcs": [
+              "USGF19562905",
+              "USGF19962902"
+            ],
+            "length": 184666,
+            "title": "No One Else",
+            "video": false
+          },
+          "title": "No One Else"
+        },
+        {
+          "artist-credit": [
+            {
+              "artist": {
+                "country": "US",
+                "disambiguation": "American rock band",
+                "id": "6fe07aa5-fec0-4eca-a456-f29bff451b04",
+                "name": "Weezer",
+                "sort-name": "Weezer",
+                "type": "Group",
+                "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+              },
+              "joinphrase": "",
+              "name": "Weezer"
+            }
+          ],
+          "id": "3d4a52ed-2fb2-46df-a1a4-dad2e44c05cf",
+          "length": 259266,
+          "number": "3",
+          "position": 3,
+          "recording": {
+            "artist-credit": [
+              {
+                "artist": {
+                  "country": "US",
+                  "disambiguation": "American rock band",
+                  "id": "6fe07aa5-fec0-4eca-a456-f29bff451b04",
+                  "name": "Weezer",
+                  "sort-name": "Weezer",
+                  "type": "Group",
+                  "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+                },
+                "joinphrase": "",
+                "name": "Weezer"
+              }
+            ],
+            "disambiguation": "",
+            "first-release-date": "1994-05-10",
+            "id": "5d7e41b2-ec4b-44dd-b25a-a576d7a08adb",
+            "isrcs": [
+              "USGF19562906",
+              "USGF19962903"
+            ],
+            "length": 259266,
+            "title": "The World Has Turned and Left Me Here",
+            "video": false
+          },
+          "title": "The World Has Turned and Left Me Here"
+        },
+        {
+          "artist-credit": [
+            {
+              "artist": {
+                "country": "US",
+                "disambiguation": "American rock band",
+                "id": "6fe07aa5-fec0-4eca-a456-f29bff451b04",
+                "name": "Weezer",
+                "sort-name": "Weezer",
+                "type": "Group",
+                "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+              },
+              "joinphrase": "",
+              "name": "Weezer"
+            }
+          ],
+          "id": "6a7eeae8-7550-4580-852f-58ad0cc564b3",
+          "length": 159400,
+          "number": "4",
+          "position": 4,
+          "recording": {
+            "artist-credit": [
+              {
+                "artist": {
+                  "country": "US",
+                  "disambiguation": "American rock band",
+                  "id": "6fe07aa5-fec0-4eca-a456-f29bff451b04",
+                  "name": "Weezer",
+                  "sort-name": "Weezer",
+                  "type": "Group",
+                  "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+                },
+                "joinphrase": "",
+                "name": "Weezer"
+              }
+            ],
+            "disambiguation": "",
+            "first-release-date": "1994-05-10",
+            "id": "d615590b-1546-441d-9703-b3cf88487cbd",
+            "isrcs": [
+              "USGF19562907"
+            ],
+            "length": 160000,
+            "title": "Buddy Holly",
+            "video": false
+          },
+          "title": "Buddy Holly"
+        },
+        {
+          "artist-credit": [
+            {
+              "artist": {
+                "country": "US",
+                "disambiguation": "American rock band",
+                "id": "6fe07aa5-fec0-4eca-a456-f29bff451b04",
+                "name": "Weezer",
+                "sort-name": "Weezer",
+                "type": "Group",
+                "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+              },
+              "joinphrase": "",
+              "name": "Weezer"
+            }
+          ],
+          "id": "5a0e14c9-cce6-43eb-aa48-4ad79fd10121",
+          "length": 306000,
+          "number": "5",
+          "position": 5,
+          "recording": {
+            "artist-credit": [
+              {
+                "artist": {
+                  "country": "US",
+                  "disambiguation": "American rock band",
+                  "id": "6fe07aa5-fec0-4eca-a456-f29bff451b04",
+                  "name": "Weezer",
+                  "sort-name": "Weezer",
+                  "type": "Group",
+                  "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+                },
+                "joinphrase": "",
+                "name": "Weezer"
+              }
+            ],
+            "disambiguation": "",
+            "first-release-date": "1994-05-10",
+            "id": "48908d8b-3a40-46fa-bfee-3a88012c2689",
+            "isrcs": [
+              "USGF19562908",
+              "USGF19962905"
+            ],
+            "length": 305400,
+            "title": "Undone \u2013 The Sweater Song",
+            "video": false
+          },
+          "title": "Undone \u2013 The Sweater Song"
+        },
+        {
+          "artist-credit": [
+            {
+              "artist": {
+                "country": "US",
+                "disambiguation": "American rock band",
+                "id": "6fe07aa5-fec0-4eca-a456-f29bff451b04",
+                "name": "Weezer",
+                "sort-name": "Weezer",
+                "type": "Group",
+                "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+              },
+              "joinphrase": "",
+              "name": "Weezer"
+            }
+          ],
+          "id": "dcdfdafa-3e5e-4fcf-8dc8-feae7cfdd704",
+          "length": 187000,
+          "number": "6",
+          "position": 6,
+          "recording": {
+            "artist-credit": [
+              {
+                "artist": {
+                  "country": "US",
+                  "disambiguation": "American rock band",
+                  "id": "6fe07aa5-fec0-4eca-a456-f29bff451b04",
+                  "name": "Weezer",
+                  "sort-name": "Weezer",
+                  "type": "Group",
+                  "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+                },
+                "joinphrase": "",
+                "name": "Weezer"
+              }
+            ],
+            "disambiguation": "",
+            "first-release-date": "1994-05-10",
+            "id": "d8f04ba0-8f7e-4016-b818-5f07514d11e8",
+            "isrcs": [
+              "USGF19562909"
+            ],
+            "length": 186506,
+            "title": "Surf Wax America",
+            "video": false
+          },
+          "title": "Surf Wax America"
+        },
+        {
+          "artist-credit": [
+            {
+              "artist": {
+                "country": "US",
+                "disambiguation": "American rock band",
+                "id": "6fe07aa5-fec0-4eca-a456-f29bff451b04",
+                "name": "Weezer",
+                "sort-name": "Weezer",
+                "type": "Group",
+                "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+              },
+              "joinphrase": "",
+              "name": "Weezer"
+            }
+          ],
+          "id": "ad03b128-10c3-47cb-93e1-f4cbd4fe7eec",
+          "length": 258800,
+          "number": "7",
+          "position": 7,
+          "recording": {
+            "artist-credit": [
+              {
+                "artist": {
+                  "country": "US",
+                  "disambiguation": "American rock band",
+                  "id": "6fe07aa5-fec0-4eca-a456-f29bff451b04",
+                  "name": "Weezer",
+                  "sort-name": "Weezer",
+                  "type": "Group",
+                  "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+                },
+                "joinphrase": "",
+                "name": "Weezer"
+              }
+            ],
+            "disambiguation": "album version",
+            "first-release-date": "1994-05-10",
+            "id": "e7ada1d0-0604-4ff2-9361-939ebf5b53af",
+            "isrcs": [
+              "USGF19562901",
+              "USGF19962907",
+              "USIR10400084"
+            ],
+            "length": 258800,
+            "title": "Say It Ain\u2019t So",
+            "video": false
+          },
+          "title": "Say It Ain\u2019t So"
+        },
+        {
+          "artist-credit": [
+            {
+              "artist": {
+                "country": "US",
+                "disambiguation": "American rock band",
+                "id": "6fe07aa5-fec0-4eca-a456-f29bff451b04",
+                "name": "Weezer",
+                "sort-name": "Weezer",
+                "type": "Group",
+                "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+              },
+              "joinphrase": "",
+              "name": "Weezer"
+            }
+          ],
+          "id": "f2b3dc6f-b944-4373-95e7-65389a7a32d5",
+          "length": 235760,
+          "number": "8",
+          "position": 8,
+          "recording": {
+            "artist-credit": [
+              {
+                "artist": {
+                  "country": "US",
+                  "disambiguation": "American rock band",
+                  "id": "6fe07aa5-fec0-4eca-a456-f29bff451b04",
+                  "name": "Weezer",
+                  "sort-name": "Weezer",
+                  "type": "Group",
+                  "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+                },
+                "joinphrase": "",
+                "name": "Weezer"
+              }
+            ],
+            "disambiguation": "",
+            "first-release-date": "1994-05-10",
+            "id": "3761f313-1239-46e9-b720-9d24b06da5ab",
+            "isrcs": [
+              "USGF19562911",
+              "USGF19962908"
+            ],
+            "length": 235760,
+            "title": "In the Garage",
+            "video": false
+          },
+          "title": "In the Garage"
+        },
+        {
+          "artist-credit": [
+            {
+              "artist": {
+                "country": "US",
+                "disambiguation": "American rock band",
+                "id": "6fe07aa5-fec0-4eca-a456-f29bff451b04",
+                "name": "Weezer",
+                "sort-name": "Weezer",
+                "type": "Group",
+                "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+              },
+              "joinphrase": "",
+              "name": "Weezer"
+            }
+          ],
+          "id": "7829ae5f-a199-431c-8d22-48bf91d9fb84",
+          "length": 204866,
+          "number": "9",
+          "position": 9,
+          "recording": {
+            "artist-credit": [
+              {
+                "artist": {
+                  "country": "US",
+                  "disambiguation": "American rock band",
+                  "id": "6fe07aa5-fec0-4eca-a456-f29bff451b04",
+                  "name": "Weezer",
+                  "sort-name": "Weezer",
+                  "type": "Group",
+                  "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+                },
+                "joinphrase": "",
+                "name": "Weezer"
+              }
+            ],
+            "disambiguation": "",
+            "first-release-date": "1994-05-10",
+            "id": "e5b7a191-79d2-41ca-aa96-2d041c741aac",
+            "isrcs": [
+              "USGF19562912",
+              "USGF19962909"
+            ],
+            "length": 204866,
+            "title": "Holiday",
+            "video": false
+          },
+          "title": "Holiday"
+        },
+        {
+          "artist-credit": [
+            {
+              "artist": {
+                "country": "US",
+                "disambiguation": "American rock band",
+                "id": "6fe07aa5-fec0-4eca-a456-f29bff451b04",
+                "name": "Weezer",
+                "sort-name": "Weezer",
+                "type": "Group",
+                "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+              },
+              "joinphrase": "",
+              "name": "Weezer"
+            }
+          ],
+          "id": "56753fed-b1a0-465d-9776-38c0fdecc70d",
+          "length": 480000,
+          "number": "10",
+          "position": 10,
+          "recording": {
+            "artist-credit": [
+              {
+                "artist": {
+                  "country": "US",
+                  "disambiguation": "American rock band",
+                  "id": "6fe07aa5-fec0-4eca-a456-f29bff451b04",
+                  "name": "Weezer",
+                  "sort-name": "Weezer",
+                  "type": "Group",
+                  "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+                },
+                "joinphrase": "",
+                "name": "Weezer"
+              }
+            ],
+            "disambiguation": "",
+            "first-release-date": "1994-05-10",
+            "id": "e1b7cd2e-bdf9-45d5-b52e-cc8a94d5d1da",
+            "isrcs": [
+              "USGF19562913",
+              "USGF19962910"
+            ],
+            "length": 479000,
+            "title": "Only in Dreams",
+            "video": false
+          },
+          "title": "Only in Dreams"
+        }
+      ]
+    }
+  ],
+  "packaging": "Jewel Case",
+  "packaging-id": "ec27701a-4a22-37f4-bfac-6616e0f9750a",
+  "quality": "normal",
+  "release-events": [
+    {
+      "area": {
+        "disambiguation": "",
+        "id": "489ce91b-6658-3307-9877-795b68554c98",
+        "iso-3166-1-codes": [
+          "US"
+        ],
+        "name": "United States",
+        "sort-name": "United States",
+        "type": null,
+        "type-id": null
+      },
+      "date": "1994-05-10"
+    }
+  ],
+  "release-group": {
+    "artist-credit": [
+      {
+        "artist": {
+          "country": "US",
+          "disambiguation": "American rock band",
+          "id": "6fe07aa5-fec0-4eca-a456-f29bff451b04",
+          "name": "Weezer",
+          "sort-name": "Weezer",
+          "type": "Group",
+          "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+        },
+        "joinphrase": "",
+        "name": "Weezer"
+      }
+    ],
+    "disambiguation": "Blue Album",
+    "first-release-date": "1994-05-10",
+    "id": "c7b245c9-8099-32ea-af95-893acedde2cf",
+    "primary-type": "Album",
+    "primary-type-id": "f529b476-6e62-324f-b0aa-1f3e33d313fc",
+    "secondary-type-ids": [],
+    "secondary-types": [],
+    "title": "Weezer"
+  },
+  "status": "Official",
+  "status-id": "4e304316-386d-3409-af2e-78857eec5cfe",
+  "text-representation": {
+    "language": "eng",
+    "script": "Latn"
+  },
+  "title": "Weezer"
+}

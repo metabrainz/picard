@@ -1,10 +1,8 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
-# Copyright (C) 2021-2022, 2024 Bob Swift
-# Copyright (C) 2021-2024 Laurent Monin
-# Copyright (C) 2021-2025 Philipp Wolfer
+# Copyright (C) 2021-2022, 2024, 2026 Bob Swift
+# Copyright (C) 2021-2026 Laurent Monin
+# Copyright (C) 2021-2026 Philipp Wolfer
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -17,12 +15,12 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
 import datetime
 import os
+from typing import ClassVar
 
 from PyQt6 import (
     QtCore,
@@ -36,30 +34,26 @@ from picard.config import (
     get_config,
     load_new_config,
 )
-from picard.config_upgrade import upgrade_config
+from picard.config_upgrade import run_config_upgrades
 from picard.const.defaults import DEFAULT_AUTOBACKUP_DIRECTORY
 from picard.extension_points.options_pages import register_options_page
 from picard.i18n import (
     N_,
     gettext as _,
 )
-from picard.util import open_local_path
+from picard.util import (
+    resolve_fs_path,
+)
 
 from picard.ui.forms.ui_options_maintenance import Ui_MaintenanceOptionsPage
-from picard.ui.options import OptionsPage
-from picard.ui.util import FileDialog
-
-
-OPTIONS_NOT_IN_PAGES = {
-    # Include options that are required but are not entered directly from the options pages.
-    'file_renaming_scripts',
-    'selected_file_naming_script_id',
-    'log_verbosity',
-    # Items missed if TagsCompatibilityWaveOptionsPage does not register.
-    'remove_wave_riff_info',
-    'wave_riff_info_encoding',
-    'write_wave_riff_info',
-}
+from picard.ui.options import (
+    OptionsPage,
+    PageOptionConfigs,
+)
+from picard.ui.util import (
+    FileDialog,
+    open_local_path,
+)
 
 
 def _safe_autobackup_dir(path):
@@ -76,8 +70,9 @@ class MaintenanceOptionsPage(OptionsPage):
     ACTIVE = True
     HELP_URL = "/config/options_maintenance.html"
 
-    OPTIONS = (('autobackup_directory', ['autobackup_dir']),)
-
+    OPTIONS: ClassVar[PageOptionConfigs] = {
+        'autobackup_directory': {'widgets': ['autobackup_dir']},
+    }
     signal_reload = QtCore.pyqtSignal()
 
     def __init__(self, parent=None):
@@ -163,10 +158,7 @@ class MaintenanceOptionsPage(OptionsPage):
         self.ui.config_file.setText(config.fileName())
 
         # Setting options from all option pages and loaded plugins (including plugins currently disabled).
-        key_options = set(config.setting.as_dict())
-
-        # Combine all page and plugin settings with required options not appearing in option pages.
-        current_options = OPTIONS_NOT_IN_PAGES.union(key_options)
+        current_options = set(config.setting.as_dict())
 
         # All setting options included in the INI file.
         config.beginGroup('setting')
@@ -327,7 +319,7 @@ class MaintenanceOptionsPage(OptionsPage):
             directory=directory,
             filter=self._get_dialog_filetypes(ext),
         )
-        return filename
+        return resolve_fs_path(filename) if filename else filename
 
     def load_backup(self):
         directory = self.get_current_autobackup_dir()
@@ -349,7 +341,7 @@ class MaintenanceOptionsPage(OptionsPage):
         log.warning("Loading configuration from %s", filename)
         if load_new_config(filename):
             config = get_config()
-            upgrade_config(config)
+            run_config_upgrades(config)
             self.signal_reload.emit()
             self._dialog_load_backup_success(filename)
         else:

@@ -1,9 +1,8 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
-# Copyright (C) 2025 Laurent Monin
-# Copyright (C) 2025 Philipp Wolfer
+# Copyright (C) 2025 Bob Swift
+# Copyright (C) 2025-2026 Laurent Monin
+# Copyright (C) 2025-2026 Philipp Wolfer
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -16,8 +15,10 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
+
+
+from html import escape
 
 from PyQt6 import (
     QtCore,
@@ -28,11 +29,11 @@ from picard.i18n import gettext as _
 from picard.plugin3.categories import PluginCategorySet
 from picard.plugin3.installable import InstallablePlugin
 
-from picard.ui import PreserveGeometry
+from picard.ui import PicardDialog
 from picard.ui.util import font_scaled_size
 
 
-class PluginInfoDialog(QtWidgets.QDialog, PreserveGeometry):
+class PluginInfoDialog(PicardDialog):
     """Dialog showing detailed plugin information for both registry and installed plugins."""
 
     defaultsize = QtCore.QSize(600, 500)
@@ -42,17 +43,11 @@ class PluginInfoDialog(QtWidgets.QDialog, PreserveGeometry):
         self._plugin_data = plugin_data
 
         # Cache plugin manager for performance
-        tagger = QtCore.QCoreApplication.instance()
-        self.plugin_manager = tagger.get_plugin_manager()
+        self.plugin_manager = self.tagger.get_plugin_manager()
 
         self.setWindowTitle(_("Plugin Information"))
-        self.setModal(True)
         self.setMinimumSize(font_scaled_size(self, 60, 20))
         self.setup_ui()
-
-    def showEvent(self, event):
-        super().showEvent(event)
-        self.restore_geometry()
 
     @property
     def plugin_data(self):
@@ -115,6 +110,7 @@ class PluginInfoDialog(QtWidgets.QDialog, PreserveGeometry):
         self._add_field(details_layout, _("License:"), self._get_license())
         self._add_field(details_layout, _("License URL:"), self._get_license_url())
         self._add_field(details_layout, _("Homepage:"), self._get_homepage())
+        self._add_field(details_layout, _("Report Bugs To:"), self._get_report_bugs_to())
         self._add_field(details_layout, _("Path:"), self._get_path())
         self._add_field(details_layout, _("Versioning:"), self._get_versioning_scheme())
 
@@ -163,9 +159,9 @@ class PluginInfoDialog(QtWidgets.QDialog, PreserveGeometry):
         if value:
             value_label = self._make_label()
 
-            # Check if value is a URL and make it clickable
-            if isinstance(value, str) and (value.startswith('http://') or value.startswith('https://')):
-                value_label.setText(f'<a href="{value}">{value}</a>')
+            if isinstance(value, str) and value.startswith(('http://', 'https://', 'mailto:')):
+                escaped = escape(value)
+                value_label.setText(f'<a href="{escaped}">{escaped}</a>')
                 value_label.setTextInteractionFlags(
                     QtCore.Qt.TextInteractionFlag.TextSelectableByMouse
                     | QtCore.Qt.TextInteractionFlag.LinksAccessibleByMouse
@@ -228,7 +224,7 @@ class PluginInfoDialog(QtWidgets.QDialog, PreserveGeometry):
         """Get trust level."""
         if self._is_installable_plugin():
             trust_level = getattr(self.plugin_data, 'trust_level', '')
-            return trust_level.title() if trust_level else ''
+            return self._format_trust_level(trust_level)
         else:
             # For installed plugins, use the plugin manager to get trust level
             try:
@@ -305,6 +301,8 @@ class PluginInfoDialog(QtWidgets.QDialog, PreserveGeometry):
             return getattr(self.plugin_data, 'git_url', getattr(self.plugin_data, 'source_url', '')) or ''
         else:
             try:
+                if self.plugin_manager and self.plugin_manager.is_local_plugin(self.plugin_data):
+                    return ''
                 return self.plugin_manager.get_plugin_remote_url(self.plugin_data) or '' if self.plugin_manager else ''
             except (AttributeError, Exception):
                 return ''
@@ -361,6 +359,16 @@ class PluginInfoDialog(QtWidgets.QDialog, PreserveGeometry):
         else:
             try:
                 return self.plugin_data.manifest._data.get('homepage', '') if self.plugin_data.manifest else ''
+            except (AttributeError, Exception):
+                return ''
+
+    def _get_report_bugs_to(self):
+        """Get report bugs URL or email."""
+        if self._is_installable_plugin():
+            return getattr(self.plugin_data, 'report_bugs_to', '') or ''
+        else:
+            try:
+                return self.plugin_data.manifest.report_bugs_to if self.plugin_data.manifest else ''
             except (AttributeError, Exception):
                 return ''
 

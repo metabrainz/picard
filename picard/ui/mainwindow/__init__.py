@@ -1,5 +1,3 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
 # Copyright (C) 2006-2008, 2011-2012, 2014 Lukáš Lalinský
@@ -7,14 +5,14 @@
 # Copyright (C) 2008 Gary van der Merwe
 # Copyright (C) 2008 Robert Kaye
 # Copyright (C) 2008 Will
-# Copyright (C) 2008-2010, 2015, 2018-2025 Philipp Wolfer
+# Copyright (C) 2008-2010, 2015, 2018-2026 Philipp Wolfer
 # Copyright (C) 2009 Carlin Mangar
 # Copyright (C) 2009 David Hilton
 # Copyright (C) 2011-2012 Chad Wilson
 # Copyright (C) 2011-2013, 2015-2017 Wieland Hoffmann
 # Copyright (C) 2011-2014 Michael Wiencek
 # Copyright (C) 2013-2014, 2017 Sophist-UK
-# Copyright (C) 2013-2024 Laurent Monin
+# Copyright (C) 2013-2026 Laurent Monin
 # Copyright (C) 2015 Ohm Patel
 # Copyright (C) 2015 samithaj
 # Copyright (C) 2016 Rahul Raturi
@@ -25,10 +23,12 @@
 # Copyright (C) 2018 Kartik Ohri
 # Copyright (C) 2018 Vishal Choudhary
 # Copyright (C) 2018 virusMac
-# Copyright (C) 2018, 2021-2023, 2025 Bob Swift
+# Copyright (C) 2018, 2021-2023, 2025-2026 Bob Swift
 # Copyright (C) 2019 Timur Enikeev
 # Copyright (C) 2020-2021 Gabriel Ferreira
 # Copyright (C) 2021 Petit Minion
+# Copyright (C) 2025 João Sousa
+# Copyright (C) 2025 Khoa Nguyen
 # Copyright (C) 2026 metaisfacil
 #
 # This program is free software; you can redistribute it and/or
@@ -42,14 +42,14 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
+
+
 from collections import namedtuple
 from contextlib import suppress
 from copy import deepcopy
 import datetime
 from functools import partial
-import itertools
 import os.path
 from pathlib import Path
 
@@ -62,15 +62,16 @@ from PyQt6 import (
 )
 
 from picard import (
-    PICARD_APP_ID,
     log,
+    tagger_instance,
 )
 from picard.album import Album
 from picard.browser import addrelease
 from picard.cluster import (
     Cluster,
-    FileList,
+    TempItemList,
 )
+from picard.collection import load_user_collections
 from picard.config import (
     SettingConfigSection,
     get_config,
@@ -84,15 +85,23 @@ from picard.const.sys import (
     IS_MACOS,
     IS_WIN,
 )
+from picard.debug_opts import DebugOpt
+from picard.extension_points.item_actions import add_action_to_menu
 from picard.extension_points.plugin_tools_menu import (
     ext_point_plugin_tools_items,
     signaler,
 )
+from picard.external_services.metabrainz import METABRAINZ_PROVIDER
+from picard.external_services.oauth_provider import OAuthProvider
 from picard.file import File
 from picard.i18n import (
     N_,
     gettext as _,
     ngettext,
+)
+from picard.item import (
+    Item,
+    MetadataItem,
 )
 from picard.options import (
     Option,
@@ -111,23 +120,35 @@ from picard.util import (
     icontheme,
     iter_files_from_objects,
     iter_unique,
-    open_local_path,
-    reconnect,
+    resolve_fs_path,
     restore_method,
     sanitize_filename,
     thread,
-    throttle,
     webbrowser2,
 )
 from picard.util.cdrom import (
+    DISCID_NO_ISRC_MESSAGE,
+    DISCID_NOT_LOADED_MESSAGE,
     discid,
     get_cdrom_drives,
+    has_isrc_support,
+)
+from picard.util.isrc import valid_isrc
+from picard.util.qt import (
+    create_qmenu,
+    reconnect,
+    throttle,
 )
 from picard.util.readthedocs import ReadTheDocs
+from picard.webservice.api_helpers import escape_lucene_query
+from picard.workspace_events import workspace_events
 
-from picard.ui import PreserveGeometry
+from picard.ui import (
+    PicardDialog,
+    PreserveGeometry,
+    modal_options,
+)
 from picard.ui.aboutdialog import AboutDialog
-from picard.ui.allowrtdupdatesdialog import AllowRtdUpdatesDialog
 from picard.ui.coverartbox import CoverArtBox
 from picard.ui.enums import MainAction
 from picard.ui.filebrowser import FileBrowser
@@ -139,6 +160,7 @@ from picard.ui.infodialog import (
     TrackInfoDialog,
 )
 from picard.ui.infostatus import InfoStatus
+from picard.ui.isrcsubmitdialog import ISRCSubmitDialog
 from picard.ui.itemviews import (
     BaseTreeView,
     MainPanel,
@@ -155,6 +177,8 @@ from picard.ui.passworddialog import (
     PasswordDialog,
     ProxyDialog,
 )
+from picard.ui.player import NowPlayingService
+from picard.ui.quitconfirmationdialog import QuitConfirmationDialog
 from picard.ui.savewarningdialog import SaveWarningDialog
 from picard.ui.scripteditor import ScriptEditorDialog
 from picard.ui.scripteditor.examples import ScriptEditorExamples
@@ -170,14 +194,66 @@ from picard.ui.theme import theme
 from picard.ui.tutorial import TutorialManager
 from picard.ui.util import (
     FileDialog,
+    busy_cursor_stop,
     find_starting_directory,
+    flash_busy_cursor,
+    is_keyboard_context_menu_event,
     menu_builder,
+    open_local_path,
     show_session_not_found_dialog,
 )
-from picard.ui.widgets.checkboxmenuitem import CheckboxMenuItem
+from picard.ui.widgets.checkboxmenuitem import create_checkable_menu_item
+
+
+def _add_dialog_directories() -> tuple[str, str]:
+    """Return the `directory` and `default_directory` of the Add Files and Add Folder dialogs.
+
+    A fixed starting directory, if enabled, wins over the remembered directory.
+    Otherwise the remembered directory is used, or the home directory.
+    """
+    starting_directory = find_starting_directory()
+    fixed = get_config().setting['starting_directory']
+    return (starting_directory if fixed else ''), starting_directory
 
 
 SuspendWhileLoadingFuncs = namedtuple('SuspendWhileLoadingFuncs', ('on_enter', 'on_exit'))
+
+
+# Toggleable search options shown in the search button's context menu.
+_SEARCH_OPTIONS = {
+    'use_adv_search_syntax': N_("&Advanced search"),
+    'builtin_search': N_("&Builtin search"),
+}
+
+
+class SearchButton(QtWidgets.QToolButton):
+    """Search toolbar button with a context menu to toggle search options.
+
+    Handling ``contextMenuEvent`` gives access to the event, so keyboard
+    requests drop the menu below the button while mouse requests use the click
+    position.
+    """
+
+    def contextMenuEvent(self, event):
+        config = get_config()
+        menu = QtWidgets.QMenu(self)
+
+        def toggle_opt(opt, checked):
+            config.setting[opt] = checked
+
+        for opt, label in _SEARCH_OPTIONS.items():
+            action = QtGui.QAction(_(label), menu)
+            action.setCheckable(True)
+            action.setChecked(config.setting[opt])
+            action.triggered.connect(partial(toggle_opt, opt))
+            menu.addAction(action)
+
+        if is_keyboard_context_menu_event(event):
+            global_pos = self.mapToGlobal(self.rect().bottomLeft())
+        else:
+            global_pos = event.globalPos()
+        menu.exec(global_pos)
+        event.accept()
 
 
 class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
@@ -188,12 +264,12 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
     def __init__(self, parent=None, disable_player=False):
         super().__init__(parent=parent)
         self.action_map = {}
-        self.setAttribute(QtCore.Qt.WidgetAttribute.WA_NativeWindow)
         self.__shown = False
-        self.tagger = QtCore.QCoreApplication.instance()
+        self._menus_created = False
+        self.tagger = tagger_instance()
         self._is_wayland = self.tagger.is_wayland
         self.selected_objects = []
-        self.ignore_selection_changes = IgnoreUpdatesContext(on_exit=self.update_selection)
+        self.ignore_selection_changes = IgnoreUpdatesContext(on_exit=self._selection_changes_resumed)
 
         self._suspend_while_loading_funcs = []
         self.suspend_while_loading = IgnoreUpdatesContext(
@@ -211,6 +287,7 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
 
         self.toolbar = None
         self.player = None
+        self.plugin_updates_button = None
         self.status_indicators = []
         if DesktopStatusIndicator:
             self.ready_for_display.connect(self._setup_desktop_status_indicator)
@@ -232,9 +309,11 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
 
         self.setupUi()
 
-        webservice_manager = self.tagger.webservice.manager
+        webservice = self.tagger.webservice
+        webservice_manager = webservice.manager
         webservice_manager.authenticationRequired.connect(self._show_password_dialog)
         webservice_manager.proxyAuthenticationRequired.connect(self._show_proxy_dialog)
+        webservice.authorization_required.connect(self._show_authorization_dialog)
 
     def register_suspend_while_loading(self, on_enter=None, on_exit=None):
         funcs = SuspendWhileLoadingFuncs(on_enter=on_enter, on_exit=on_exit)
@@ -243,23 +322,15 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
     def suspend_while_loading_enter(self):
         for func in self._suspend_while_loading_funcs:
             if func.on_enter:
-                log.debug("enter, running: %r", func.on_enter)
                 func.on_enter()
 
     def suspend_while_loading_exit(self):
         for func in self._suspend_while_loading_funcs:
             if func.on_exit:
-                log.debug("exit, running: %r", func.on_exit)
                 func.on_exit()
 
     def setupUi(self):
         self.setWindowTitle(_("MusicBrainz Picard"))
-        icon = QtGui.QIcon()
-        for size in (16, 24, 32, 48, 128, 256):
-            icon.addFile(
-                ":/images/{size}x{size}/{app_id}.png".format(size=size, app_id=PICARD_APP_ID), QtCore.QSize(size, size)
-            )
-        self.setWindowIcon(icon)
 
         self.show_close_window = IS_MACOS
 
@@ -283,8 +354,8 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
             self.file_browser.hide()
         self.panel.insertWidget(0, self.file_browser)
 
-        self.log_dialog = LogView(self)
-        self.history_dialog = HistoryView(self)
+        self.log_dialog = LogView()
+        self.history_dialog = HistoryView()
 
         self.metadata_box = MetadataBox(parent=self)
         self.cover_art_box = CoverArtBox(parent=self)
@@ -319,9 +390,40 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
         # Initially set the plugin updates available status in the status bar.
         self._update_statusbar_plugin_updates_available()
 
+        theme.theme_changed.connect(self._on_theme_changed)
+
+    def _on_theme_changed(self):
+        """Update theme-dependent icons and stylesheets after a theme switch."""
+        self._update_toolbar_theme()
+        self._update_statusbar_plugin_icon()
+        self.metadata_box.update()
+
+    def _update_toolbar_theme(self):
+        """Refresh toolbar extension button icon and stylesheet for current theme."""
+        if not self.toolbar:
+            return
+        if theme.is_dark_theme:
+            self._apply_toolbar_extension_button_dark_theme_styling(self.toolbar)
+        else:
+            self.toolbar.setStyleSheet("")
+            ext_button = self.toolbar.findChild(QtWidgets.QToolButton, 'qt_toolbar_ext_button')
+            if ext_button:
+                ext_button.setIcon(QtGui.QIcon())
+
+    def _update_statusbar_plugin_icon(self):
+        """Swap the plugin updates icon for the current theme."""
+        if not self.plugin_updates_button:
+            return
+        if theme.is_dark_theme:
+            icon = QtGui.QIcon(":/images/plugin-dark.png")
+        else:
+            icon = QtGui.QIcon(":/images/plugin.png")
+        self.plugin_updates_button.setIcon(icon)
+
     def _setup_player(self):
         # Local import: player depends on QtMultimedia which is an optional runtime dependency
         from picard.ui.player import get_now_playing_service, get_player
+        from picard.ui.player.listenbrainz import ListenBrainzSubmissionService
 
         player = get_player(self)
         if not (player and player.available):
@@ -330,22 +432,37 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
         self.player = player
         self.player.error.connect(self._on_player_error)
         self.player.playback_available.connect(self._on_player_available_changed)
-        self._player_now_playing = get_now_playing_service(player)
+
+        # Setup now playing services
+        self._now_playing_services: list[tuple[NowPlayingService, str]] = []
+        now_playing_service = get_now_playing_service(player)
+        if now_playing_service:
+            self._now_playing_services.append((now_playing_service, 'player_now_playing'))
+        self._now_playing_services.append(
+            (ListenBrainzSubmissionService(player, self.tagger.webservice, self.tagger), 'listenbrainz_enabled')
+        )
+        self.update_now_playing_services()
+
+    def update_now_playing_services(self):
+        config = get_config()
+        for service, config_key in getattr(self, '_now_playing_services', []):
+            if config.setting[config_key]:
+                service.enable()
+            else:
+                service.disable()
 
     def handle_settings_changed(self, name, old_value, new_value):
-        if name == 'rename_files':
-            self.action_map[MainAction.ENABLE_RENAMING].setChecked(new_value)
-        elif name == 'move_files':
-            self.action_map[MainAction.ENABLE_MOVING].setChecked(new_value)
-        elif name == 'enable_tag_saving':
-            self.action_map[MainAction.ENABLE_TAG_SAVING].setChecked(new_value)
-        elif name in {'file_renaming_scripts', 'selected_file_naming_script_id'}:
+        if name in {'file_renaming_scripts', 'active_file_naming_script_id'}:
+            self._check_and_repair_naming_scripts()
             self._make_script_selector_menu()
+        if name in {'rename_files', 'move_files'}:
+            self._update_script_editor_examples()
 
-        # Also update items in quick settings if needed
+        # Update quick settings if needed
         config = get_config()
         if name in config.setting['quick_menu_items']:
-            self._make_settings_selector_menu()
+            if not self.quick_settings_menu.isVisible():
+                self._make_quick_settings_menu()
 
     def handle_profiles_changed(self, name, old_value, new_value):
         if name == SettingConfigSection.PROFILES_KEY:
@@ -353,6 +470,35 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
 
     def set_processing(self, processing=True):
         self.panel.set_processing(processing)
+
+    def flash_busy_cursor(self):
+        flash_busy_cursor()
+
+    def disc_lookup_finished(self):
+        """Sink for picard.disc.presentation: end the lookup busy cursor."""
+        busy_cursor_stop()
+
+    def present_disc_releases(self, disc, releases, files_to_match=None):
+        """Sink for picard.disc.presentation: show the CD lookup release picker.
+
+        Shows the modal :class:`CDLookupDialog` for the user to choose a
+        release; when ``files_to_match`` is given, matches them to the chosen
+        release once the user accepts.
+        """
+        # Imported here (not at module load) to keep the dialog dependency local
+        # to this presentation sink.
+        from picard.ui.cdlookup import CDLookupDialog
+
+        dialog = CDLookupDialog(releases, disc, parent=self)
+        if files_to_match:
+            dialog.accepted.connect(partial(self._disc_dialog_accepted, dialog, files_to_match))
+        dialog.exec()
+
+    def _disc_dialog_accepted(self, dialog, files_to_match):
+        release_id = dialog.get_selected_release_id()
+        if release_id and files_to_match:
+            album = self.tagger.load_album(release_id)
+            self.tagger.move_files_to_album(files_to_match, album=album)
 
     def set_sorting(self, sorting=True):
         self.panel.set_sorting(sorting)
@@ -391,11 +537,11 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
         if not self.__shown:
             self.ready_for_display.emit()
             self.__shown = True
+            self._make_script_selector_menu()
         super().showEvent(event)
 
     def closeEvent(self, event):
-        config = get_config()
-        if config.setting['quit_confirmation'] and not self.show_quit_confirmation():
+        if not self.show_quit_confirmation():
             event.ignore()
             return
         if self.player:
@@ -410,6 +556,7 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
                 # Silently close the script editor without displaying the confirmation a second time.
                 self.script_editor_dialog.loading = True
         event.accept()
+        PicardDialog.close_all_parentless()
 
     def _setup_desktop_status_indicator(self):
         if DesktopStatusIndicator:
@@ -423,30 +570,13 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
         if self.tagger.stopping:
             return True
 
+        if QuitConfirmationDialog.is_hidden():
+            return True
+
         unsaved_files = sum(a.get_num_unsaved_files() for a in self.tagger.albums.values())
-        QMessageBox = QtWidgets.QMessageBox
-
         if unsaved_files > 0:
-            msg = QMessageBox(self)
-            msg.setIcon(QMessageBox.Icon.Question)
-            msg.setWindowModality(QtCore.Qt.WindowModality.WindowModal)
-            msg.setWindowTitle(_("Unsaved Changes"))
-            msg.setText(_("Are you sure you want to quit Picard?"))
-            txt = (
-                ngettext(
-                    "There is %d unsaved file. Closing Picard will lose all unsaved changes.",
-                    "There are %d unsaved files. Closing Picard will lose all unsaved changes.",
-                    unsaved_files,
-                )
-                % unsaved_files
-            )
-            msg.setInformativeText(txt)
-            cancel = msg.addButton(QMessageBox.StandardButton.Cancel)
-            msg.setDefaultButton(cancel)
-            msg.addButton(_("&Quit Picard"), QMessageBox.ButtonRole.YesRole)
-            ret = msg.exec()
-
-            if ret == QMessageBox.StandardButton.Cancel:
+            dialog = QuitConfirmationDialog(self, unsaved_files)
+            if dialog.exec() == QtWidgets.QMessageBox.StandardButton.Cancel:
                 return False
 
         return True
@@ -584,7 +714,8 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
         self.statusBar().addPermanentWidget(infostatus)
         self.statusBar().addPermanentWidget(self.listening_label)
         self.statusBar().addPermanentWidget(self.plugin_updates_button)
-        self.tagger.tagger_stats_changed.connect(self._update_statusbar_stats)
+        infostatus.stop_requested.connect(self.stop_network_requests)
+        workspace_events().tagger_stats_changed.connect(self._update_statusbar_stats)
         self.tagger.listen_port_changed.connect(self._update_statusbar_listen_port)
         self._register_status_indicator(infostatus)
         self._update_statusbar_stats()
@@ -608,6 +739,15 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
             self.listening_label.setText(_("Listening on port %(port)d") % {"port": listen_port})
         else:
             self.listening_label.setVisible(False)
+
+    def stop_network_requests(self):
+        self.tagger.webservice.stop_and_notify()
+        # Finalize albums still loading (queued requests that never
+        # started won't have their handlers called by stop_and_notify).
+        for album in list(self.tagger.albums.values()):
+            if not album.loaded:
+                album.abort_loading(reason=_("Stopped by user"))
+        self.tagger.webservice.pending_requests_changed.emit()
 
     def _update_statusbar_plugin_updates_available(self):
         if not self.plugin_manager:
@@ -682,14 +822,56 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
                 if msg.clickedButton() == open_options:
                     self.show_options('fingerprinting')
             else:
-                self.tagger.acoustidmanager.submit()
+                self.tagger.acoustid_manager.submit()
+
+    def _on_submit_isrc(self):
+        manager = self.tagger.isrc_submit_manager
+        details = manager.pending_details()
+        if not details:
+            return
+        dialog = ISRCSubmitDialog(details, parent=self)
+        if dialog.exec():
+            manager.submit(isrcs_to_submit=dialog.get_submitted_isrcs())
+
+    def _on_lookup_isrc(self):
+        objects = self.selected_objects
+        if not objects:
+            return
+        # Find the first valid ISRC from selected files
+        source_file = None
+        isrc = None
+        for obj in iter_files_from_objects(objects):
+            for value in obj.metadata.getall('isrc'):
+                isrc = valid_isrc(value)
+                if isrc:
+                    source_file = obj
+                    break
+            if isrc:
+                break
+        else:
+            log.debug_if(DebugOpt.ISRC, "ISRC lookup: no ISRC found in selected files")
+            return
+
+        log.debug_if(
+            DebugOpt.ISRC,
+            "ISRC lookup: searching for ISRC %s",
+            isrc,
+        )
+        dialog = TrackSearchDialog(self, force_advanced_search=True, matched_file=source_file)
+        dialog.search(f'isrc:{escape_lucene_query(isrc)}')
+        dialog.exec()
+
+    def create_lookup_by_menu(self, parent):
+        """Create a 'Lookup by…' submenu for use in context menus."""
+        lookup_menu = create_qmenu(_("Lookup by…"), icontheme.lookup('system-search'), parent)
+        lookup_menu.addAction(self.action_map[MainAction.LOOKUP_ISRC])
+        return lookup_menu
 
     def _create_actions(self):
         self.action_map = dict(create_actions(self))
 
     def _create_cd_lookup_menu(self):
-        menu = QtWidgets.QMenu(_("Lookup &CD…"))
-        menu.setIcon(icontheme.lookup('media-optical'))
+        menu = create_qmenu(_("Lookup &CD…"), icontheme.lookup('media-optical'))
         self.cd_lookup_menu = menu
         self._init_cd_lookup_menu()
 
@@ -698,8 +880,7 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
 
         The menu content is populated from the persisted recent sessions list.
         """
-        self.recent_sessions_menu = QtWidgets.QMenu(_("Recent Sessions"))
-        self.recent_sessions_menu.setIcon(icontheme.lookup('document-open-recent'))
+        self.recent_sessions_menu = create_qmenu(_("Recent Sessions"), icontheme.lookup('document-open-recent'))
         self._populate_recent_sessions_menu()
         return self.recent_sessions_menu
 
@@ -776,11 +957,13 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
 
     def _init_cd_lookup_menu(self):
         if discid is None:
-            log.warning("CDROM: discid library not found - Lookup CD functionality disabled")
+            log.warning(DISCID_NOT_LOADED_MESSAGE)
             self.enable_action(MainAction.CD_LOOKUP, False)
             self.enable_action(MainAction.DISCID_FROM_LOGFILE, False)
             self.update_cd_lookup_menu(None)
         else:
+            if not has_isrc_support():
+                log.warning(DISCID_NO_ISRC_MESSAGE)
             thread.run_task(get_cdrom_drives, self._update_cd_lookup_actions)
 
     def _update_cd_lookup_actions(self, result=None, error=None):
@@ -796,6 +979,7 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
             shortcut_drive = config.setting['cd_lookup_device'].split(",")[0] if len(drives) > 1 else ""
             for drive in drives:
                 action = self.cd_lookup_menu.addAction(drive)
+                action.setMenuRole(QtGui.QAction.MenuRole.NoRole)
                 action.triggered.connect(self.lookup_cd)
                 action.setData(drive)
                 if drive == shortcut_drive:
@@ -830,8 +1014,10 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
             else:
                 button.setMenu(None)
 
-    def lookup_cd(self, action):
+    def lookup_cd(self, action=None):
         device = None
+        if not isinstance(action, QtGui.QAction):
+            action = self.sender()
         if isinstance(action, QtGui.QAction):
             device = action.data()
         self.tagger.lookup_cd(device)
@@ -842,28 +1028,10 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
         if files:
             self.tagger.lookup_discid_from_tags(files)
 
-    def toggle_rename_files(self, checked):
-        config = get_config()
-        config.setting['rename_files'] = checked
-        self._update_script_editor_examples()
-
-    def toggle_move_files(self, checked):
-        config = get_config()
-        config.setting['move_files'] = checked
-        self._update_script_editor_examples()
-
-    def toggle_tag_saving(self, checked):
-        config = get_config()
-        config.setting['enable_tag_saving'] = checked
-
     def _reset_option_menu_state(self):
-        config = get_config()
-        self.action_map[MainAction.ENABLE_RENAMING].setChecked(config.setting['rename_files'])
-        self.action_map[MainAction.ENABLE_MOVING].setChecked(config.setting['move_files'])
-        self.action_map[MainAction.ENABLE_TAG_SAVING].setChecked(config.setting['enable_tag_saving'])
+        self._make_quick_settings_menu()
         self._make_script_selector_menu()
         self._init_cd_lookup_menu()
-        self._make_settings_selector_menu()
 
     def _get_selected_or_unmatched_files(self):
         if self.selected_objects:
@@ -898,6 +1066,7 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
             '-',
             MainAction.SAVE,
             MainAction.SUBMIT_ACOUSTID,
+            MainAction.SUBMIT_ISRC,
             MainAction.TRASH,
             '-',
             MainAction.LOAD_SESSION,
@@ -931,29 +1100,28 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
             MainAction.PLAYER_TOOLBAR_TOGGLE if self.player else None,
         )
 
-        self.script_quick_selector_menu = QtWidgets.QMenu(_("&Select file naming script"))
-        self.script_quick_selector_menu.setIcon(icontheme.lookup('document-open'))
+        self.file_naming_scripts_menu = create_qmenu(_("File naming &scripts"), icontheme.lookup('document-open'))
+        self._script_actions = []
         self._make_script_selector_menu()
+        self.file_naming_scripts_menu.addSeparator()
+        self.file_naming_scripts_menu.addAction(self.action_map[MainAction.SHOW_SCRIPT_EDITOR])
 
-        self.profile_quick_selector_menu = QtWidgets.QMenu(_("&Enable/disable profiles"))
+        self.profile_quick_selector_menu = create_qmenu(
+            _("&Profiles"), self.style().standardIcon(QtWidgets.QStyle.StandardPixmap.SP_FileDialogDetailedView)
+        )
         self._make_profile_selector_menu()
 
-        self.settings_quick_selector_menu = QtWidgets.QMenu(_("&Quick settings"))
-        self._make_settings_selector_menu()
+        self.quick_settings_menu = create_qmenu(_("&Quick settings"), icontheme.lookup('applications-system'))
+        self._make_quick_settings_menu()
 
-        add_menu(
-            _("&Options"),
-            MainAction.ENABLE_RENAMING,
-            MainAction.ENABLE_MOVING,
-            MainAction.ENABLE_TAG_SAVING,
-            '-',
-            self.script_quick_selector_menu,
-            MainAction.SHOW_SCRIPT_EDITOR,
-            '-',
+        self.options_menu = self.menuBar().addMenu(_("&Options"))
+        self.options_menu.menuAction().setMenuRole(QtGui.QAction.MenuRole.NoRole)
+        menu_builder(
+            self.options_menu,
+            self.action_map,
+            self.quick_settings_menu,
+            self.file_naming_scripts_menu,
             self.profile_quick_selector_menu,
-            '-',
-            self.settings_quick_selector_menu,
-            '-',
             MainAction.OPTIONS,
         )
 
@@ -986,6 +1154,7 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
             MainAction.VIEW_HISTORY,
             '-',
             MainAction.CHECK_UPDATE if self.tagger.autoupdate_enabled else None,
+            MainAction.SHOW_SETUP_WIZARD,
             '-',
             MainAction.SUPPORT_FORUM,
             MainAction.REPORT_BUG,
@@ -994,6 +1163,8 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
             MainAction.DONATE,
             MainAction.ABOUT,
         )
+
+        self._menus_created = True
 
     def update_toolbar_style(self):
         config = get_config()
@@ -1092,7 +1263,6 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
         self.player_toolbar = toolbar
 
     def _create_search_toolbar(self):
-        config = get_config()
         self.search_toolbar = toolbar = self.addToolBar(_("Search"))
         self.action_map[MainAction.SEARCH_TOOLBAR_TOGGLE] = self.search_toolbar.toggleViewAction()
         toolbar.setObjectName('search_toolbar')
@@ -1113,33 +1283,11 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
         self.search_edit.returnPressed.connect(self._trigger_search_action)
         self.search_edit.textChanged.connect(self._toggle_search)
         hbox.addWidget(self.search_edit, 0)
-        self.search_button = QtWidgets.QToolButton(search_panel)
+        self.search_button = SearchButton(search_panel)
         self.search_button.setAutoRaise(True)
         self.search_button.setDefaultAction(self.action_map[MainAction.SEARCH])
         self.search_button.setIconSize(QtCore.QSize(22, 22))
         self.search_button.setAttribute(QtCore.Qt.WidgetAttribute.WA_MacShowFocusRect)
-
-        # search button contextual menu, shortcut to toggle search options
-        def search_button_menu(position):
-            menu = QtWidgets.QMenu()
-            opts = {
-                'use_adv_search_syntax': N_("&Advanced search"),
-                'builtin_search': N_("&Builtin search"),
-            }
-
-            def toggle_opt(opt, checked):
-                config.setting[opt] = checked
-
-            for opt, label in opts.items():
-                action = QtGui.QAction(_(label), menu)
-                action.setCheckable(True)
-                action.setChecked(config.setting[opt])
-                action.triggered.connect(partial(toggle_opt, opt))
-                menu.addAction(action)
-            menu.exec(self.search_button.mapToGlobal(position))
-
-        self.search_button.setContextMenuPolicy(QtCore.Qt.ContextMenuPolicy.CustomContextMenu)
-        self.search_button.customContextMenuRequested.connect(search_button_menu)
         hbox.addWidget(self.search_button)
         toolbar.addWidget(search_panel)
 
@@ -1196,7 +1344,6 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
 
     def add_files(self):
         """Add files to the tagger."""
-        current_directory = find_starting_directory()
         formats = []
         extensions = []
         for exts, name in self.tagger.format_registry.supported_formats():
@@ -1216,40 +1363,43 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
         extensions.sort()
         formats.insert(0, _("All supported formats") + " (%s)" % " ".join(extensions))
         formats.insert(1, _("All files") + " (*)")
+        directory, default_directory = _add_dialog_directories()
         files, _filter = FileDialog.getOpenFileNames(
             parent=self,
-            directory=current_directory,
+            directory=directory,
             filter=";;".join(formats),
+            history_key='add_files',
+            default_directory=default_directory,
         )
         if files:
-            config = get_config()
-            config.persist['current_directory'] = os.path.dirname(files[0])
             self.tagger.add_files(files)
             self.tutorial.show('add_files')
 
     def add_directory(self):
         """Add directory to the tagger."""
-        current_directory = find_starting_directory()
-
         dir_list = []
         config = get_config()
+        start_directory, default_directory = _add_dialog_directories()
         if not config.setting['allow_multi_dirs_selection']:
             directory = FileDialog.getExistingDirectory(
                 parent=self,
-                directory=current_directory,
+                directory=start_directory,
+                history_key='add_directory',
+                default_directory=default_directory,
             )
             if directory:
                 dir_list.append(directory)
         else:
             dir_list = FileDialog.getMultipleDirectories(
                 parent=self,
-                directory=current_directory,
+                directory=start_directory,
+                history_key='add_directory',
+                default_directory=default_directory,
             )
 
         dir_count = len(dir_list)
         if dir_count:
             parent = os.path.dirname(dir_list[0]) if dir_count > 1 else dir_list[0]
-            config.persist['current_directory'] = parent
             if dir_count > 1:
                 self.set_statusbar_message(
                     N_('Adding multiple directories from "%(directory)s" …'),
@@ -1274,30 +1424,38 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
         ReadTheDocs.update_documentation_items()  # Retry updates if required
         options_dialog = OptionsDialog.show_instance(page, self)
         options_dialog.finished.connect(self._options_closed)
-        if self.script_editor_dialog is not None:
-            # Disable signal processing to avoid saving changes not processed with "Make It So!"
-            for signal in self.script_editor_signals:
-                signal.disconnect()
+        if not modal_options():
+            self._disable_while_dialog_shown(options_dialog)
 
         return options_dialog
 
     def _options_closed(self):
-        if self.script_editor_dialog is not None:
-            self.open_file_naming_script_editor()
-            self.script_editor_dialog.show()
-        else:
-            self.enable_action(MainAction.SHOW_SCRIPT_EDITOR, True)
         self._make_profile_selector_menu()
-        self._make_script_selector_menu()
-        self._make_settings_selector_menu()
+        self._make_quick_settings_menu()
+
+    def _disable_while_dialog_shown(self, dialog):
+        """Disable MainWindow while dialog is shown, re-enable when it closes.
+
+        Connects to both `finished` (normal close path) and `destroyed`
+        (safety net if the dialog is destroyed without emitting `finished`,
+        e.g. via deleteLater or parent destruction). The isEnabled() guard
+        prevents double-action when both signals fire in sequence.
+        """
+
+        def re_enable():
+            if not self.isEnabled():
+                self.setEnabled(True)
+
+        dialog.destroyed.connect(re_enable)
+        dialog.finished.connect(re_enable)
+        self.setEnabled(False)
+        dialog.setEnabled(True)
 
     def show_help(self):
         webbrowser2.open('documentation')
 
     def _show_log_dialog(self, dialog):
-        dialog.show()
-        dialog.raise_()
-        dialog.activateWindow()
+        dialog.show_nonmodal()
 
     def show_log(self):
         self._show_log_dialog(self.log_dialog)
@@ -1317,14 +1475,11 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
     def save(self):
         """Tell the tagger to save the selected objects."""
         self.tutorial.show('save')
-        config = get_config()
-        if config.setting['file_save_warning']:
-            count = len(list(iter_files_from_objects(self.selected_objects)))
-            msg = SaveWarningDialog(self, count)
-            proceed_with_save, disable_warning = msg.show()
-            config.setting['file_save_warning'] = not disable_warning
-        else:
+        if SaveWarningDialog.is_hidden():
             proceed_with_save = True
+        else:
+            count = len(list(iter_files_from_objects(self.selected_objects)))
+            proceed_with_save = SaveWarningDialog(self, count).exec() == QtWidgets.QMessageBox.StandardButton.Ok
         if proceed_with_save:
             self.tagger.save(self.selected_objects)
 
@@ -1463,6 +1618,7 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
             ),
         )
         if path:
+            path = resolve_fs_path(path)
             # Initial progress feedback before heavy load
             self.set_statusbar_message(N_('Loading session from "%(path)s" …'), {'path': path})
             try:
@@ -1516,6 +1672,7 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
             return
         # Clear current state
         self.tagger.clear_session()
+        self.update_selection([])
         # Reset last_session_path so subsequent saves prompt for a new path
         config = get_config()
         config.persist['last_session_path'] = ''
@@ -1630,23 +1787,47 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
         if obj and obj.release_group:
             AlbumSearchDialog.show_releasegroup_search(obj.release_group.id, obj)
 
-    def view_info(self, default_tab=0):
-        try:
-            selected = self.selected_objects[0]
-        except IndexError:
-            return
-        if isinstance(selected, Album):
-            dialog_class = AlbumInfoDialog
-        elif isinstance(selected, Cluster):
-            dialog_class = ClusterInfoDialog
-        elif isinstance(selected, Track):
-            dialog_class = TrackInfoDialog
+    @staticmethod
+    def _get_info_dialog(item: object) -> tuple[type, object] | None:
+        """Resolve an item to the appropriate info dialog class and target object.
+
+        Returns a (dialog_class, item) tuple, or None if no dialog can be shown.
+        """
+        if isinstance(item, Album):
+            return (AlbumInfoDialog, item)
+        elif isinstance(item, Cluster):
+            return (ClusterInfoDialog, item)
+        elif isinstance(item, Track):
+            return (TrackInfoDialog, item)
         else:
             try:
-                selected = next(iter_files_from_objects(self.selected_objects))
+                file = next(iter_files_from_objects([item]))
             except StopIteration:
+                return None
+            return (FileInfoDialog, file)
+
+    def view_info(self, default_tab: int = 0, item: Item | None = None) -> None:
+        """Open the info dialog for the given item or the current selection.
+
+        Args:
+            default_tab: Index of the tab to show initially.
+            item: Item to show info for.  If None, uses the first item
+                from selected_objects.
+        """
+        if item:
+            if not item.can_view_info:
                 return
-            dialog_class = FileInfoDialog
+            selected = item
+        else:
+            try:
+                selected = self.selected_objects[0]
+            except IndexError:
+                log.debug("view_info: no item selected")
+                return
+        result = self._get_info_dialog(selected)
+        if not result:
+            return
+        dialog_class, selected = result
         dialog = dialog_class(selected, self)
         dialog.ui.tabWidget.setCurrentIndex(default_tab)
         dialog.exec()
@@ -1654,16 +1835,7 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
     def cluster(self):
         # Cluster all selected unclustered files. If there are no selected
         # unclustered files cluster all unclustered files.
-        files = (
-            f for f in iter_files_from_objects(self.selected_objects) if f.parent_item == self.tagger.unclustered_files
-        )
-        try:
-            file = next(files)
-        except StopIteration:
-            files = self.tagger.unclustered_files.files
-        else:
-            files = itertools.chain([file], files)
-        self.tagger.cluster(files, self._cluster_finished)
+        self.tagger.cluster(self.tagger.files_to_cluster(self.selected_objects), self._cluster_finished)
 
     def _cluster_finished(self):
         self.panel.update_current_view()
@@ -1783,20 +1955,30 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
         self.enable_action(MainAction.SIMILAR_ITEMS_SEARCH, is_file or is_cluster)
         self.enable_action(MainAction.TRACK_SEARCH, is_file)
         self.enable_action(MainAction.ALBUM_SEARCH, is_cluster)
+        self.enable_action(MainAction.LOOKUP_ISRC, have_files)
         self.enable_action(MainAction.ALBUM_OTHER_VERSIONS, is_album)
 
     def enable_action(self, action_id, enabled):
         if self.action_map[action_id]:
             self.action_map[action_id].setEnabled(bool(enabled))
 
-    def update_selection(self, objects=None, new_selection=True, drop_album_caches=False):
-        if self.ignore_selection_changes:
-            return
+    def _selection_changes_resumed(self):
+        # Selected items updated while selection changes were ignored only
+        # marked the selection for a rebuild (PICARD-3504), do it now. That
+        # also updates the selection, otherwise update it as before.
+        if self.ignore_selection_changes or not self.panel.resume_selection_changes():
+            self.update_selection()
 
+    def update_selection(self, objects=None, new_selection=True, drop_album_caches=False):
+        # Always update the selected objects, even if selection changes are currently ignored.
+        # This ensures the proper objects are processed once ignore_selection_changes suspends.
         if objects is not None:
             self.selected_objects = objects
         else:
             objects = self.selected_objects
+
+        if self.ignore_selection_changes:
+            return
 
         self._update_actions()
 
@@ -1844,9 +2026,12 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
                         }
                     self.set_statusbar_message(msg, mparms, echo=None, history=None)
         elif coverart_visible and new_selection:
-            # Create a temporary file list which allows changing cover art for all selected files
-            files = list(iter_files_from_objects(objects))
-            obj = FileList(files)
+            # A temporary aggregate over all selected items so the cover-art box
+            # shows images from every selected object (albums/tracks/files), not
+            # only their linked files (PICARD-3461). Cover-art drops still apply
+            # to the underlying files via iterfiles().
+            metadata_items = (obj for obj in objects if isinstance(obj, MetadataItem))
+            obj = TempItemList(items=metadata_items)
 
         if coverart_visible and new_selection:
             self.cover_art_box.set_item(obj)
@@ -1870,6 +2055,14 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
         self._update_script_editor_example_files()
 
     def refresh_metadatabox(self):
+        # During a bulk selection operation (e.g. moving many files between
+        # containers) update_selection() is suppressed via
+        # ignore_selection_changes and runs a single refresh when the operation
+        # completes. The per-item refreshes triggered here by track/album
+        # finalization must be skipped too, so both paths coalesce into that
+        # one final refresh.
+        if self.ignore_selection_changes:
+            return
         self.tagger.window.metadata_box.selection_dirty = True
         self.tagger.window.metadata_box.update()
 
@@ -1912,26 +2105,70 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
     def _show_password_dialog(self, reply, authenticator):
         config = get_config()
         if reply.url().host() == config.setting['server_host']:
-            ret = QtWidgets.QMessageBox.question(
-                self,
-                _("Authentication Required"),
-                _(
-                    "Picard needs authorization to access your personal data on the MusicBrainz server. Would you like to log in now?"
-                ),
-                QtWidgets.QMessageBox.StandardButton.Yes | QtWidgets.QMessageBox.StandardButton.No,
-                QtWidgets.QMessageBox.StandardButton.Yes,
+            # MB server authentication is handled by _show_authorization_dialog
+            # which is triggered by the webservice's authorization_required signal.
+            return
+        dialog = PasswordDialog(authenticator, reply, parent=self)
+        dialog.exec()
+
+    def _show_authorization_dialog(self, provider: OAuthProvider):
+        if provider is not METABRAINZ_PROVIDER:
+            # The login of this provider is not offered by the GUI (yet): the
+            # requests that wait for it go on without it, as when it is declined.
+            log.warning("Login on %s required, but not available: going on without it", provider.name)
+            self.tagger.webservice.discard_authorized_requests(provider)
+            return
+        config = get_config()
+        features = []
+        if config.setting['enable_ratings']:
+            features.append(_("personal ratings"))
+        if config.setting['enable_user_collections']:
+            features.append(_("collections"))
+        if config.setting['use_genres'] and config.setting['only_my_genres']:
+            features.append(_("personal genres/tags"))
+        if features:
+            feature_list = "".join(f"<li>{f}</li>" for f in features)
+            reason = "<p>%s</p><ul>%s</ul>" % (
+                _("Your current settings require logging in to MusicBrainz to access:"),
+                feature_list,
             )
-            if ret == QtWidgets.QMessageBox.StandardButton.Yes:
-                self.tagger.mb_login(self._on_mb_login_finished)
         else:
-            dialog = PasswordDialog(authenticator, reply, parent=self)
-            dialog.exec()
+            reason = "<p>%s</p>" % (_("A feature you are using requires logging in to MusicBrainz."),)
+        message = "%s<p>%s</p>" % (reason, _("Would you like to log in now?"))
+        ret = QtWidgets.QMessageBox.question(
+            self,
+            _("Authentication Required"),
+            message,
+            QtWidgets.QMessageBox.StandardButton.Yes | QtWidgets.QMessageBox.StandardButton.No,
+            QtWidgets.QMessageBox.StandardButton.Yes,
+        )
+        if ret == QtWidgets.QMessageBox.StandardButton.Yes:
+            self.set_statusbar_message(
+                N_("Waiting for MusicBrainz authentication…"),
+                echo=log.info,
+            )
+            self.tagger.mb_login(self._on_mb_login_finished)
+        else:
+            self.set_statusbar_message(
+                N_("MusicBrainz authentication declined"),
+                echo=log.info,
+            )
+            self.tagger.webservice.discard_authorized_requests(METABRAINZ_PROVIDER)
 
     def _on_mb_login_finished(self, successful, error_msg):
         if successful:
-            log.debug("MusicBrainz authentication finished successfully")
+            self.set_statusbar_message(
+                N_("Successfully authenticated with MusicBrainz"),
+                echo=log.info,
+            )
+            self.tagger.webservice.retry_authorized_requests(METABRAINZ_PROVIDER)
         else:
-            log.info("MusicBrainz authentication failed: %s", error_msg)
+            self.set_statusbar_message(
+                N_("MusicBrainz authentication failed: %(error)s"),
+                {'error': error_msg},
+                echo=log.warning,
+            )
+            self.tagger.webservice.discard_authorized_requests(METABRAINZ_PROVIDER)
             QtWidgets.QMessageBox.critical(
                 self,
                 _("Authentication failed"),
@@ -2020,7 +2257,7 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
 
     def _check_and_repair_naming_scripts(self):
         """Check the 'file_renaming_scripts' config setting to ensure that the list of scripts
-        is not empty.  Check that the 'selected_file_naming_script_id' config setting points to
+        is not empty.  Check that the 'active_file_naming_script_id' config setting points to
         a valid file naming script.
         """
         config = get_config()
@@ -2028,8 +2265,14 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
         if not config.setting[script_key]:
             config.setting[script_key] = {script['id']: script.to_dict() for script in get_file_naming_script_presets()}
         naming_script_ids = list(config.setting[script_key])
-        script_id_key = 'selected_file_naming_script_id'
+        script_id_key = 'active_file_naming_script_id'
         if config.setting[script_id_key] not in naming_script_ids:
+            if config.setting[script_id_key]:
+                log.warning(
+                    "Active file naming script '%s' not found, falling back to '%s'",
+                    config.setting[script_id_key],
+                    naming_script_ids[0],
+                )
             config.setting[script_id_key] = naming_script_ids[0]
 
     def _check_and_repair_profiles(self):
@@ -2037,7 +2280,7 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
         Checks that there is a settings dictionary for each profile, and that no profiles
         reference a non-existant file naming script.
         """
-        script_id_key = 'selected_file_naming_script_id'
+        script_id_key = 'active_file_naming_script_id'
         config = get_config()
         naming_scripts = config.setting['file_renaming_scripts']
         naming_script_ids = set(naming_scripts.keys())
@@ -2065,30 +2308,56 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
         config.profiles[SettingConfigSection.SETTINGS_KEY] = profile_settings
 
     def _make_script_selector_menu(self):
-        """Update the sub-menu of available file naming scripts."""
-        if self.script_editor_dialog is None or not isinstance(self.script_editor_dialog, ScriptEditorDialog):
-            config = get_config()
-            naming_scripts = config.setting['file_renaming_scripts']
-            selected_script_id = config.setting['selected_file_naming_script_id']
-        else:
-            naming_scripts = self.script_editor_dialog.naming_scripts
-            selected_script_id = self.script_editor_dialog.selected_script_id
+        """Update the file naming scripts menu with available scripts."""
+        config = get_config()
+        naming_scripts = config.setting['file_renaming_scripts']
+        selected_script_id = config.setting['active_file_naming_script_id']
 
-        self.script_quick_selector_menu.clear()
+        # Remove only the script actions, keep the separator and editor action
+        for action in self._script_actions:
+            self.file_naming_scripts_menu.removeAction(action)
+        self._script_actions = []
+        self.file_naming_scripts_menu.setToolTipsVisible(True)
 
-        group = QtGui.QActionGroup(self.script_quick_selector_menu)
+        group = QtGui.QActionGroup(self.file_naming_scripts_menu)
         group.setExclusive(True)
 
-        def _add_menu_item(title, id):
-            script_action = QtGui.QAction(title, self.script_quick_selector_menu)
+        # Tooltips require ScriptEditorExamples which accesses tagger.window;
+        # skip on the initial build since the window isn't assigned yet.
+        examples = ScriptEditorExamples(tagger=self.tagger) if self._menus_created else None
+
+        # Insert script actions before the separator
+        insert_before = self.file_naming_scripts_menu.actions()[0] if self.file_naming_scripts_menu.actions() else None
+
+        def _add_menu_item(title, id, script_text):
+            script_action = QtGui.QAction(title, self.file_naming_scripts_menu)
+            script_action.setMenuRole(QtGui.QAction.MenuRole.NoRole)
             script_action.triggered.connect(partial(self._select_new_naming_script, id))
             script_action.setCheckable(True)
             script_action.setChecked(id == selected_script_id)
-            self.script_quick_selector_menu.addAction(script_action)
+            if examples:
+                tooltip = self._script_example_tooltip(examples, script_text)
+                if tooltip:
+                    script_action.setToolTip(tooltip)
+            self.file_naming_scripts_menu.insertAction(insert_before, script_action)
             group.addAction(script_action)
+            self._script_actions.append(script_action)
 
         for id, naming_script in sorted(naming_scripts.items(), key=lambda item: item[1]['title']):
-            _add_menu_item(naming_script['title'], id)
+            _add_menu_item(naming_script['title'], id, naming_script['script'])
+
+    def _script_example_tooltip(self, examples, script_text):
+        """Generate a tooltip showing example output filenames for a script.
+
+        Args:
+            examples (ScriptEditorExamples): Examples instance with sample files
+            script_text (str): The file naming script text
+
+        Returns:
+            str: Tooltip text with example filenames, or empty string
+        """
+        examples.update_examples(script_text=script_text, override={'rename_files': True})
+        return examples.get_examples_tooltip()
 
     def _select_new_naming_script(self, id):
         """Update the currently selected naming script ID in the settings.
@@ -2098,32 +2367,16 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
         """
         config = get_config()
         log.debug("Setting naming script to: %s", id)
-        config.setting['selected_file_naming_script_id'] = id
-        if self.script_editor_dialog:
-            self.script_editor_dialog.set_selected_script_id(id)
+        config.setting['active_file_naming_script_id'] = id
 
     def open_file_naming_script_editor(self):
         """Open the file naming script editor / manager in a new window."""
         ReadTheDocs.update_documentation_items()  # Retry updates if required
         examples = ScriptEditorExamples(tagger=self.tagger)
         self.script_editor_dialog = ScriptEditorDialog.show_instance(parent=self, examples=examples)
-        self.script_editor_dialog.signal_save.connect(self._script_editor_save)
-        self.script_editor_dialog.signal_selection_changed.connect(self._update_selector_from_script_editor)
-        self.script_editor_dialog.signal_index_changed.connect(self._script_editor_index_changed)
+        self.script_editor_dialog.load(reload=True)
         self.script_editor_dialog.finished.connect(self._script_editor_closed)
-        # Create list of signals to disconnect when opening Options dialog.
-        # Do not include `finished` because that is still used to clean up
-        # locally when the editor is closed from the Options dialog.
-        self.script_editor_signals = [
-            self.script_editor_dialog.signal_save,
-            self.script_editor_dialog.signal_selection_changed,
-            self.script_editor_dialog.signal_index_changed,
-        ]
         self.enable_action(MainAction.SHOW_SCRIPT_EDITOR, False)
-
-    def _script_editor_save(self):
-        """Process "signal_save" signal from the script editor."""
-        self._make_script_selector_menu()
 
     def _script_editor_closed(self):
         """Process "finished" signal from the script editor."""
@@ -2149,36 +2402,33 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
             script_editor_dialog.examples.update_examples(override=override)
             script_editor_dialog.display_examples()
 
-    def _script_editor_index_changed(self):
-        """Process "signal_index_changed" signal from the script editor."""
-        self._script_editor_save()
-
-    def _update_selector_from_script_editor(self):
-        """Process "signal_selection_changed" signal from the script editor."""
-        self._script_editor_save()
-
     def _make_profile_selector_menu(self):
         """Update the sub-menu of available option profiles."""
         config = get_config()
         option_profiles = config.profiles[SettingConfigSection.PROFILES_KEY]
-        if not option_profiles:
-            self.profile_quick_selector_menu.setDisabled(True)
-            return
-        self.profile_quick_selector_menu.setDisabled(False)
         self.profile_quick_selector_menu.clear()
+        self.profile_quick_selector_menu.setEnabled(True)
 
         # Use QWidgetAction with a QCheckBox so toggling does not close the menu.
         def _add_menu_item(title, checked, profile_id):
-            menu = self.profile_quick_selector_menu
-            action = QtWidgets.QWidgetAction(menu)
-            action.setChecked(checked)
-            checkbox = CheckboxMenuItem(menu, action, title)
-            checkbox.toggled.connect(partial(self._set_profile_enabled, profile_id))
-            action.setDefaultWidget(checkbox)
+            action = create_checkable_menu_item(self.menuBar(), self.profile_quick_selector_menu, title, checked)
+            action.toggled.connect(partial(self._set_profile_enabled, profile_id))
             self.profile_quick_selector_menu.addAction(action)
 
-        for profile in option_profiles:
-            _add_menu_item(profile['title'], profile['enabled'], profile['id'])
+        if option_profiles:
+            for profile in option_profiles:
+                _add_menu_item(profile['title'], profile['enabled'], profile['id'])
+        else:
+            placeholder = QtGui.QAction(_("No profiles configured"), self.profile_quick_selector_menu)
+            placeholder.setEnabled(False)
+            placeholder.setMenuRole(QtGui.QAction.MenuRole.NoRole)
+            self.profile_quick_selector_menu.addAction(placeholder)
+
+        self.profile_quick_selector_menu.addSeparator()
+        edit_action = QtGui.QAction(_("Configure profiles…"), self.profile_quick_selector_menu)
+        edit_action.setMenuRole(QtGui.QAction.MenuRole.NoRole)
+        edit_action.triggered.connect(lambda: self.show_options('profiles'))
+        self.profile_quick_selector_menu.addAction(edit_action)
 
     def _set_profile_enabled(self, profile_id: str, enabled: bool) -> None:
         """Set the enabled state of a profile and refresh dependent UI.
@@ -2205,54 +2455,55 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
         """Update the Plugin Tools menu"""
         actions = list(ext_point_plugin_tools_items)
 
-        self.plugin_tools_menu.clear()
+        plugin_tools_menu = self.plugin_tools_menu
+        if plugin_tools_menu is None:
+            return
+        plugin_tools_menu.clear()
 
         if not actions:
-            self.plugin_tools_menu.menuAction().setVisible(False)
+            plugin_tools_menu.menuAction().setVisible(False)
             return
 
-        self.plugin_tools_menu.menuAction().setVisible(True)
+        plugin_tools_menu.menuAction().setVisible(True)
+        plugin_menus = {}
 
         for ActionClass in actions:
             # Instantiate action with API
             try:
-                action = ActionClass()
-                action.setParent(self.plugin_tools_menu)  # Set parent to keep action alive
-                self.plugin_tools_menu.addAction(action)
+                add_action_to_menu(ActionClass, plugin_tools_menu, plugin_menus)
             except Exception as ex:
                 log.error("Error adding plugin action", exc_info=ex)
 
-    def _make_settings_selector_menu(self):
-        """Update the sub-menu of selected option settings."""
+    def _make_quick_settings_menu(self):
+        """Update the quick settings submenu."""
         config = get_config()
-        quick_settings: list = deepcopy(config.setting['quick_menu_items'])
+        quick_settings = [s for s in config.setting['quick_menu_items'] if Option.exists('setting', s)]
 
-        # Don't try to display any settings that don't exist in the current context,
-        # such as settings from a plugin options page that has not been loaded.
-        for setting in config.setting['quick_menu_items']:
-            if not Option.exists('setting', setting):
-                quick_settings.remove(setting)
+        self.quick_settings_menu.clear()
+        self.quick_settings_menu.setEnabled(True)
 
-        if not quick_settings:
-            self.settings_quick_selector_menu.setDisabled(True)
-            return
+        if quick_settings:
+            # Sort by translated display title
+            for setting_id, title in sorted(
+                ((s, _(get_option_title(s))) for s in quick_settings),
+                key=lambda x: x[1],
+            ):
+                action = create_checkable_menu_item(
+                    self.menuBar(), self.quick_settings_menu, title, bool(config.setting[setting_id])
+                )
+                action.toggled.connect(partial(self._toggle_quick_setting, setting_id))
+                self.quick_settings_menu.addAction(action)
+        else:
+            placeholder = QtGui.QAction(_("No quick settings configured"), self.quick_settings_menu)
+            placeholder.setMenuRole(QtGui.QAction.MenuRole.NoRole)
+            placeholder.setEnabled(False)
+            self.quick_settings_menu.addAction(placeholder)
 
-        self.settings_quick_selector_menu.setDisabled(False)
-        self.settings_quick_selector_menu.clear()
-
-        group = QtGui.QActionGroup(self.settings_quick_selector_menu)
-        group.setExclusive(False)
-
-        def _add_menu_item(setting_id, title, enabled):
-            setting_action = QtGui.QAction(title, self.settings_quick_selector_menu)
-            setting_action.triggered.connect(partial(self._toggle_quick_setting, setting_id))
-            setting_action.setCheckable(True)
-            setting_action.setChecked(enabled)
-            self.settings_quick_selector_menu.addAction(setting_action)
-            group.addAction(setting_action)
-
-        for setting_id in quick_settings:
-            _add_menu_item(setting_id, get_option_title(setting_id), config.setting[setting_id])
+        self.quick_settings_menu.addSeparator()
+        edit_action = QtGui.QAction(_("Configure quick settings…"), self.quick_settings_menu)
+        edit_action.setMenuRole(QtGui.QAction.MenuRole.NoRole)
+        edit_action.triggered.connect(lambda: self.show_options('interface_quick_menu'))
+        self.quick_settings_menu.addAction(edit_action)
 
     def _toggle_quick_setting(self, setting_id):
         """Toggle the enabled state of the selected setting.
@@ -2261,33 +2512,25 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
             settingid (str): ID code of the setting to modify
         """
         config = get_config()
-        config.setting[setting_id] = not config.setting[setting_id]
+        new_value = not config.setting[setting_id]
+        config.setting[setting_id] = new_value
+
+        if setting_id == 'enable_user_collections' and new_value:
+            load_user_collections()
 
     def show_startup_dialogs(self):
-        config = get_config()
-        self.show_new_user_dialog(config)
+        self.show_new_user_dialog()
         self.show_setup_wizard()
-        self.show_allow_rtd_updates_dialog(config)
         self.tutorial.show('overview')
 
-    def show_setup_wizard(self) -> None:
-        if SetupWizard.should_show():
+    def show_setup_wizard(self, force=False) -> None:
+        if SetupWizard.should_show() or force:
             wizard = SetupWizard(self)
             wizard.exec()
 
-    def show_new_user_dialog(self, config):
-        if config.setting['show_new_user_dialog']:
-            msg = NewUserDialog(self)
-            config.setting['show_new_user_dialog'] = msg.show()
-
-    def show_allow_rtd_updates_dialog(self, config):
-        if not config.setting['check_rtd_updates'] and config.setting['rtd_updates_ask']:
-            msg = AllowRtdUpdatesDialog(self)
-            allow, ask = msg.show()
-            config.setting['check_rtd_updates'] = allow
-            config.setting['rtd_updates_ask'] = ask
-
-        ReadTheDocs.update_documentation_items()  # Retry updates if required
+    def show_new_user_dialog(self):
+        if not NewUserDialog.is_hidden():
+            NewUserDialog(self).exec()
 
     def show_plugins_options_page(self):
         self.show_options(page='plugins')

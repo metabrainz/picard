@@ -1,10 +1,8 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
-# Copyright (C) 2008-2009, 2020-2021, 2025 Philipp Wolfer
+# Copyright (C) 2008-2009, 2020-2021, 2025-2026 Philipp Wolfer
 # Copyright (C) 2012-2013 Michael Wiencek
-# Copyright (C) 2018, 2020-2021, 2023-2024 Laurent Monin
+# Copyright (C) 2018, 2020-2021, 2023-2026 Laurent Monin
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -17,31 +15,35 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
+
+from typing import ClassVar
 
 from picard.config import get_config
 from picard.extension_points.options_pages import register_options_page
 from picard.i18n import N_
 
 from picard.ui.forms.ui_options_ratings import Ui_RatingsOptionsPage
-from picard.ui.options import OptionsPage
+from picard.ui.options import (
+    OptionsPage,
+    PageOptionConfigs,
+)
 
 
 class RatingsOptionsPage(OptionsPage):
     NAME = 'ratings'
     TITLE = N_("Ratings")
     PARENT = 'metadata'
-    SORT_ORDER = 20
+    SORT_ORDER = 25
     ACTIVE = True
     HELP_URL = "/config/options_ratings.html"
 
-    OPTIONS = (
-        ('enable_ratings', ['enable_ratings']),
-        ('rating_user_email', ['rating_user_email']),
-        ('submit_ratings', ['submit_ratings']),
-    )
+    OPTIONS: ClassVar[PageOptionConfigs] = {
+        'enable_ratings': {'widgets': ['enable_ratings']},
+        'rating_user_email': {'widgets': ['rating_user_email']},
+        'submit_ratings': {'widgets': ['submit_ratings']},
+    }
 
     def __init__(self, parent=None):
         super().__init__(parent=parent)

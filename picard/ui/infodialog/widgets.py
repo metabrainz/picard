@@ -1,19 +1,18 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
 # Copyright (C) 2006 Lukáš Lalinský
 # Copyright (C) 2011-2014 Michael Wiencek
 # Copyright (C) 2012-2014, 2017, 2019 Wieland Hoffmann
-# Copyright (C) 2013-2014, 2018-2025 Laurent Monin
+# Copyright (C) 2013-2014, 2018-2026 Laurent Monin
 # Copyright (C) 2014, 2017, 2020 Sophist-UK
 # Copyright (C) 2016 Rahul Raturi
 # Copyright (C) 2016-2017 Sambhav Kothari
 # Copyright (C) 2017-2019 Antonio Larrosa
 # Copyright (C) 2018 Vishal Choudhary
-# Copyright (C) 2018-2024 Philipp Wolfer
+# Copyright (C) 2018-2024, 2026 Philipp Wolfer
 # Copyright (C) 2024 Giorgio Fontanive
 # Copyright (C) 2024 Suryansh Shakya
+# Copyright (C) 2026 Bryan Roessler
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -26,15 +25,25 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
+
+
+from typing import ClassVar
 
 from PyQt6 import (
     QtCore,
     QtWidgets,
 )
 
-from picard.i18n import gettext as _
+from picard.i18n import (
+    N_,
+    gettext as _,
+)
+
+from picard.ui.util import (
+    apply_removal_overlay,
+    strikethrough_removal_text,
+)
 
 
 class ArtworkCoverWidget(QtWidgets.QWidget):
@@ -42,26 +51,29 @@ class ArtworkCoverWidget(QtWidgets.QWidget):
 
     SIZE = 170
 
-    def __init__(self, pixmap=None, text=None, size=None, parent=None):
+    def __init__(self, pixmap=None, text=None, size=None, parent=None, marked_for_removal=False):
         super().__init__(parent=parent)
         layout = QtWidgets.QVBoxLayout()
 
         if pixmap is not None:
             if size is None:
                 size = self.SIZE
-            image_label = QtWidgets.QLabel()
-            image_label.setPixmap(
-                pixmap.scaled(
-                    size,
-                    size,
-                    QtCore.Qt.AspectRatioMode.KeepAspectRatio,
-                    QtCore.Qt.TransformationMode.SmoothTransformation,
-                )
+            scaled_pixmap = pixmap.scaled(
+                size,
+                size,
+                QtCore.Qt.AspectRatioMode.KeepAspectRatio,
+                QtCore.Qt.TransformationMode.SmoothTransformation,
             )
+            if marked_for_removal:
+                scaled_pixmap = apply_removal_overlay(scaled_pixmap)
+            image_label = QtWidgets.QLabel()
+            image_label.setPixmap(scaled_pixmap)
             image_label.setAlignment(QtCore.Qt.AlignmentFlag.AlignCenter)
             layout.addWidget(image_label)
 
         if text is not None:
+            if marked_for_removal:
+                text = strikethrough_removal_text(text)
             text_label = QtWidgets.QLabel()
             text_label.setText(text)
             text_label.setAlignment(QtCore.Qt.AlignmentFlag.AlignCenter)
@@ -78,9 +90,9 @@ class ArtworkTable(QtWidgets.QTableWidget):
     NUM_ROWS = 0
     NUM_COLS = 3
 
-    _columns: dict[str, int] = {}
+    _columns: ClassVar[dict[str, int]] = {}
     _labels: tuple[str, ...] = ()
-    _tooltips: dict[str, str] = {}
+    _tooltips: ClassVar[dict[str, str]] = {}
     artwork_columns: tuple[str, ...] = ()
 
     def __init__(self, parent=None):
@@ -93,9 +105,10 @@ class ArtworkTable(QtWidgets.QTableWidget):
         v_header = self.verticalHeader()
         v_header.setDefaultSectionSize(self.V_SIZE)
 
-        self.setHorizontalHeaderLabels(self._labels)
+        self.setHorizontalHeaderLabels([_(label) for label in self._labels])
         for colname, index in self._columns.items():
-            self.horizontalHeaderItem(index).setToolTip(self._tooltips.get(colname, None))
+            tooltip = self._tooltips.get(colname, None)
+            self.horizontalHeaderItem(index).setToolTip(_(tooltip) if tooltip else None)
 
     def get_column_index(self, name):
         return self._columns[name]
@@ -110,7 +123,7 @@ class ArtworkTableSimple(ArtworkTable):
 
 
 class ArtworkTableNew(ArtworkTableSimple):
-    _columns = {
+    _columns: ClassVar[dict[str, int]] = {
         'type': 0,
         'new': 1,
         'external': 2,
@@ -121,35 +134,35 @@ class ArtworkTableNew(ArtworkTableSimple):
         'external',
     )
     _labels = (
-        _("Type"),
-        _("New Embedded"),
-        _("New Exported"),
+        N_("Type"),
+        N_("New Embedded"),
+        N_("New Exported"),
     )
-    _tooltips = {
-        'new': _("New cover art embedded into tags"),
-        'external': _("New cover art saved as a separate file"),
+    _tooltips: ClassVar[dict[str, str]] = {
+        'new': N_("New cover art embedded into tags"),
+        'external': N_("New cover art saved as a separate file"),
     }
 
 
 class ArtworkTableOriginal(ArtworkTableSimple):
     NUM_COLS = 2
 
-    _columns = {
+    _columns: ClassVar[dict[str, int]] = {
         'type': 0,
         'new': 1,
     }
 
     artwork_columns = ('new',)
-    _labels = (_("Type"), _("Existing Cover"))
-    _tooltips = {
-        'new': _("Existing cover art already embedded into tags"),
+    _labels = (N_("Type"), N_("Existing Cover"))
+    _tooltips: ClassVar[dict[str, str]] = {
+        'new': N_("Existing cover art already embedded into tags"),
     }
 
 
 class ArtworkTableExisting(ArtworkTable):
     NUM_COLS = 4
 
-    _columns = {
+    _columns: ClassVar[dict[str, int]] = {
         'orig': 0,
         'type': 1,
         'new': 2,
@@ -162,13 +175,13 @@ class ArtworkTableExisting(ArtworkTable):
         'external',
     )
     _labels = (
-        _("Existing Cover"),
-        _("Type"),
-        _("New Embedded"),
-        _("New Exported"),
+        N_("Existing Cover"),
+        N_("Type"),
+        N_("New Embedded"),
+        N_("New Exported"),
     )
-    _tooltips = {
-        'orig': _("Existing cover art already embedded into tags"),
-        'new': _("New cover art embedded into tags"),
-        'external': _("New cover art saved as a separate file"),
+    _tooltips: ClassVar[dict[str, str]] = {
+        'orig': N_("Existing cover art already embedded into tags"),
+        'new': N_("New cover art embedded into tags"),
+        'external': N_("New cover art saved as a separate file"),
     }

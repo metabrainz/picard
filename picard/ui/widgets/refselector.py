@@ -1,9 +1,7 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
-# Copyright (C) 2025 Laurent Monin
 # Copyright (C) 2025 Philipp Wolfer
+# Copyright (C) 2025-2026 Laurent Monin
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -16,13 +14,16 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
+
 
 from PyQt6 import QtWidgets
 
 from picard.i18n import gettext as _
 from picard.plugin3.ref_item import RefItem
+
+from picard.ui.formattedtextdelegate import FormattedTextDelegate
+from picard.ui.widgets.pluginformat import html_ref_format
 
 
 class RefSelectorWidget(QtWidgets.QWidget):
@@ -45,7 +46,9 @@ class RefSelectorWidget(QtWidgets.QWidget):
         if self.include_default:
             default_widget = QtWidgets.QWidget()
             default_layout = QtWidgets.QVBoxLayout(default_widget)
-            self.default_label = QtWidgets.QLabel(_("Use the default ref (usually main/master branch)"))
+            self.default_label = QtWidgets.QLabel()
+            self.default_label.setWordWrap(True)
+            self._set_default_label_text(None, None)
             default_layout.addWidget(self.default_label)
             default_layout.addStretch()
             self.tab_widget.addTab(default_widget, _("Default"))
@@ -54,12 +57,14 @@ class RefSelectorWidget(QtWidgets.QWidget):
 
         # Tags tab
         self.tags_list = QtWidgets.QListWidget()
+        self.tags_list.setItemDelegate(FormattedTextDelegate(self.tags_list))
         self.tab_widget.addTab(self.tags_list, _("Tags"))
         self.tags_tab_index = tab_index
         tab_index += 1
 
         # Branches tab
         self.branches_list = QtWidgets.QListWidget()
+        self.branches_list.setItemDelegate(FormattedTextDelegate(self.branches_list))
         self.tab_widget.addTab(self.branches_list, _("Branches"))
         self.branches_tab_index = tab_index
         tab_index += 1
@@ -89,7 +94,7 @@ class RefSelectorWidget(QtWidgets.QWidget):
                 commit=ref.get('commit', ''),
             )
             is_current = current_ref and ref['name'] == current_ref
-            list_item = QtWidgets.QListWidgetItem(ref_item.format(is_current=is_current))
+            list_item = QtWidgets.QListWidgetItem(html_ref_format(ref_item, is_current=is_current))
             list_item.setData(QtWidgets.QListWidgetItem.ItemType.UserType, ref_item)
             self.tags_list.addItem(list_item)
 
@@ -102,16 +107,23 @@ class RefSelectorWidget(QtWidgets.QWidget):
                 commit=ref.get('commit', ''),
             )
             is_current = current_ref and ref['name'] == current_ref
-            list_item = QtWidgets.QListWidgetItem(ref_item.format(is_current=is_current))
+            list_item = QtWidgets.QListWidgetItem(html_ref_format(ref_item, is_current=is_current))
             list_item.setData(QtWidgets.QListWidgetItem.ItemType.UserType, ref_item)
             self.branches_list.addItem(list_item)
+
+    def _set_default_label_text(self, ref_name, description):
+        """Update the default tab label text."""
+        if ref_name:
+            self.default_label.setText(
+                _("Recommended: <b>{ref}</b> ({description})").format(ref=ref_name, description=description)
+            )
+        else:
+            self.default_label.setText(_("Use the default ref (usually main/master branch)"))
 
     def set_default_ref_info(self, default_ref_name, description):
         """Update the default tab with specific ref information."""
         if self.include_default and hasattr(self, 'default_label') and default_ref_name:
-            self.default_label.setText(
-                _("Use default ref: {ref} ({description})").format(ref=default_ref_name, description=description)
-            )
+            self._set_default_label_text(default_ref_name, description)
 
     def get_selected_ref(self):
         """Get the currently selected ref."""

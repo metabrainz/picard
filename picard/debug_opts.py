@@ -1,8 +1,8 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
-# Copyright (C) 2024 Laurent Monin
+# Copyright (C) 2024-2026 Laurent Monin
+# Copyright (C) 2026 Bob Swift
+# Copyright (C) 2026 Philipp Wolfer
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -15,18 +15,24 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
+from collections.abc import (
+    Callable,
+    Generator,
+)
+from contextlib import contextmanager
 from enum import Enum
 import sys
+import time
+from typing import ClassVar
 
 from picard.i18n import N_
 
 
 class DebugOptEnum(int, Enum):
-    __registry__: set = set()
+    __registry__: ClassVar[set] = set()
     title: str
     description: str
 
@@ -58,6 +64,50 @@ class DebugOptEnum(int, Enum):
         """Returns a comma-separated list of all possible debug options"""
         return ','.join(sorted(o.optname for o in cls))
 
+    @contextmanager
+    def timing(
+        self,
+        msg: str = '',
+        *args: object,
+        msg_func: Callable[[], str] | None = None,
+    ) -> Generator[None]:
+        """Context manager that logs elapsed time if this debug option is enabled.
+
+        When disabled, this is effectively a no-op with minimal overhead
+        (just a boolean check).
+
+        Args:
+            msg: Format string for the log message.
+            *args: Arguments for the format string.
+            msg_func: A callable returning the message string. Called only
+                after the timed block completes and only if the option is
+                enabled. Use for expensive message construction.
+                Mutually exclusive with msg/args.
+
+        Usage:
+            with DebugOpt.TIMINGS.timing("Batch: %d items", count):
+                do_work()
+            # logs: "Batch: 25 items in 12.3 ms"
+
+            with DebugOpt.TIMINGS.timing(msg_func=lambda: f"Heavy {obj!r}"):
+                do_work()
+        """
+        if not self.enabled:
+            yield
+            return
+        from picard import log
+
+        t0 = time.perf_counter_ns()
+        yield
+        elapsed_ms = (time.perf_counter_ns() - t0) / 1_000_000
+        if msg_func is not None:
+            formatted = msg_func()
+        elif args:
+            formatted = msg % args
+        else:
+            formatted = msg
+        log.debug("%s in %.1f ms", formatted, elapsed_ms)
+
     @classmethod
     def help_text(cls):
         """Returns formatted help text for all debug options"""
@@ -84,8 +134,13 @@ class DebugOptEnum(int, Enum):
             for o in cls:
                 o.enabled = True
         else:
+            valid_names = {o.optname for o in cls}
             for o in cls:
                 o.enabled = o.optname in opts
+            unknown = opts - valid_names
+            if unknown:
+                print(f"Warning: unknown debug option(s): {', '.join(sorted(unknown))}", file=sys.stderr)
+                print(f"Available: {cls.opt_names()}", file=sys.stderr)
 
     @classmethod
     def to_string(cls):
@@ -102,6 +157,16 @@ class DebugOptEnum(int, Enum):
         """Returns current storage for enabled debug options"""
         return cls.__registry__
 
+    @classmethod
+    def any_enabled(cls):
+        """Returns True if at least one debug option is currently enabled.
+
+        Useful to decide whether debug-level logging should be forced on, so
+        that the log.debug() output guarded by these options is actually
+        emitted.
+        """
+        return bool(cls.__registry__)
+
 
 class DebugOpt(DebugOptEnum):
     PLUGIN_FULLPATH = 1, N_('Plugin Fullpath'), N_('Log plugin full paths')
@@ -110,3 +175,11 @@ class DebugOpt(DebugOptEnum):
     GIT_BACKEND = 4, N_('Git Backend'), N_('Log git backend method calls')
     PLUGIN_TRANSLATIONS = 5, N_('Plugin Translations'), N_('Log plugin translation lookups and fallbacks')
     PLUGIN_UPDATES = 6, N_('Plugin Updates'), N_('Log detailed plugin version checking and update detection')
+    COVERART = 7, N_('Cover Art'), N_('Log cover art filter, resize and convert operations')
+    MATCHING = 8, N_('Matching'), N_('Log similarity scores and match decisions')
+    PLUGIN_DEVELOPMENT = 9, N_('Plugin Development'), N_('Log plugin details typically only used during development')
+    TIMINGS = 10, N_('Timings'), N_('Log timing information for operations affecting UI responsiveness')
+    ISRC = 11, N_('ISRC'), N_('Log ISRC processing, submission, and lookup details')
+    RATECONTROL = 12, N_('Rate Control'), N_('Log request throttling, congestion window, and backoff details')
+    THEME = 13, N_('Theme'), N_('Log theme switching diagnostics, palette colors, and color scheme details')
+    BROWSER = 14, N_('Browser Integration'), N_('Log browser integration HTTP requests')

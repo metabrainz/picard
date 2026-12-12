@@ -1,17 +1,19 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
 # Copyright (C) 2017 David Mandelberg
 # Copyright (C) 2017-2018 Sambhav Kothari
-# Copyright (C) 2017-2023 Laurent Monin
-# Copyright (C) 2018-2023 Philipp Wolfer
+# Copyright (C) 2017-2023, 2025-2026 Laurent Monin
+# Copyright (C) 2018-2023, 2026 Philipp Wolfer
 # Copyright (C) 2019 Michael Wiencek
 # Copyright (C) 2020 dukeyin
 # Copyright (C) 2020, 2023, 2025 David Kellner
-# Copyright (C) 2021, 2025 Bob Swift
 # Copyright (C) 2021 Vladislav Karbovskii
+# Copyright (C) 2021, 2025 Bob Swift
 # Copyright (C) 2024 Rakim Middya
+# Copyright (C) 2025 Khoa Nguyen
+# Copyright (C) 2026 Anton Kesy
+# Copyright (C) 2026 Deepak Tiwari
+# Copyright (C) 2026 pranavsource1
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -24,20 +26,34 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
-from types import SimpleNamespace
-from typing import Any
+from collections import defaultdict
+from collections.abc import (
+    Callable,
+    Iterable,
+    Iterator,
+)
+from dataclasses import dataclass
+from typing import (
+    TYPE_CHECKING,
+    Any,
+    TypeAlias,
+)
 
 from picard import log
-from picard.config import get_config
+from picard.config import (
+    Config,
+    get_config,
+)
 from picard.const import (
     ALIAS_TYPE_ARTIST_NAME_ID,
     ALIAS_TYPE_LEGAL_NAME_ID,
+    ALIAS_TYPE_RECORDING_NAME_ID,
     RELEASE_FORMATS,
 )
+from picard.options import StandardizeArtistNames
 from picard.util import (
     format_time,
     linear_combination_of_weights,
@@ -45,6 +61,14 @@ from picard.util import (
     translate_from_sortname,
 )
 from picard.util.script_detector_weighted import detect_script_weighted
+
+
+if TYPE_CHECKING:
+    from picard.album import Album
+    from picard.item import MetadataItem
+    from picard.metadata import Metadata
+    from picard.releasegroup import ReleaseGroup
+    from picard.track import Track
 
 
 _ARTIST_REL_TYPES = {
@@ -77,7 +101,6 @@ _ARTIST_REL_TYPES = {
 _TRACK_TO_METADATA = {
     'number': '~musicbrainz_tracknumber',
     'position': 'tracknumber',
-    'title': 'title',
 }
 
 _MEDIUM_TO_METADATA = {
@@ -89,7 +112,6 @@ _MEDIUM_TO_METADATA = {
 _RECORDING_TO_METADATA = {
     'disambiguation': '~recordingcomment',
     'first-release-date': '~recording_firstreleasedate',
-    'title': 'title',
 }
 
 _RELEASE_TO_METADATA = {
@@ -116,10 +138,90 @@ _RELEASE_GROUP_TO_METADATA = {
 }
 
 _PREFIX_ATTRS = {'guest', 'additional', 'minor', 'solo'}
-_BLANK_SPECIAL_RELTYPES = {'vocal': 'vocals'}
+_BLANK_SPECIAL_RELTYPES = {'instrument': 'instruments', 'vocal': 'vocals'}
 
 
-def _parse_attributes(attrs, reltype, attr_credits):
+Node: TypeAlias = dict[str, Any]
+
+
+@dataclass
+class Alias:
+    """Represents an alias (alternative name) for an entity, including the name and sort name."""
+
+    name: str
+    sort_name: str
+
+
+@dataclass
+class ArtistCreditInfo:
+    """Artist credit info, including the combined name and all individual artist names and countries."""
+
+    name: str
+    sort_name: str
+    names: list[str]
+    sort_names: list[str]
+    countries: list[str]
+    comments: list[str]
+
+
+@dataclass
+class AliasMatch:
+    """Combines an alias with a matching score when selecting the best matching alias for an entity."""
+
+    score: float
+    alias: Alias
+
+
+@dataclass
+class TranslationOptions:
+    """Holds the options relevant to translating entities.
+
+    The options are gathered once in this helper class to avoid repeated config lookups.
+    """
+
+    translate_artist_names: bool
+    translate_artist_names_script_exception: bool
+    script_exceptions: list[tuple[str, int]]
+    translation_locales: list[str]
+    translate_from_sortname: bool
+    prefer_latin_sortnames: bool
+
+    @staticmethod
+    def from_config(config: Config) -> 'TranslationOptions':
+        return TranslationOptions(
+            translate_artist_names=config.setting['translate_artist_names'],
+            translate_artist_names_script_exception=config.setting['translate_artist_names_script_exception'],
+            script_exceptions=config.setting['script_exceptions'],
+            translation_locales=config.setting['translation_locales'],
+            translate_from_sortname=config.setting['translate_from_sortname'],
+            prefer_latin_sortnames=config.setting['prefer_latin_sortnames'],
+        )
+
+
+@dataclass
+class RelFuncContext:
+    """Give context for a RelFunc."""
+
+    config: Config
+    translation_options: TranslationOptions
+    entity: str | None
+    instrumental: bool
+    standardize_names_mode: StandardizeArtistNames
+    use_instrument_credits: bool
+    use_vocal_credits: bool
+    metadata_was_cleared: dict[str, bool]
+    per_medium_metadata: 'defaultdict[int, Metadata]'
+
+
+@dataclass
+class RelFunc:
+    """Encapsulates a relation function with a clear_metadata_first flag."""
+
+    func: 'Callable[[Node, Metadata, RelFuncContext], None]'
+    clear_metadata_first: bool = False
+
+
+def _parse_attributes(attrs: Iterable[str], reltype: str, attr_credits: dict[str, str]) -> str:
     prefixes = []
     nouns = []
     for attr in attrs:
@@ -139,21 +241,25 @@ def _parse_attributes(attrs, reltype, attr_credits):
     return " ".join([prefix, result]).strip()
 
 
-def _relation_attributes(relation):
+def _relation_attributes(relation: Node) -> tuple[str, ...]:
     try:
         return tuple(relation['attributes'])
     except KeyError:
         return tuple()
 
 
-def _relations_to_metadata_target_type_artist(relation, m, context):
+def _relations_to_metadata_target_type_artist(relation: Node, m: 'Metadata', context: RelFuncContext) -> None:
     artist = relation['artist']
-    translated_name, sort_name = _translate_artist_node(artist, config=context.config)
-    has_translation = translated_name != artist['name']
-    if not has_translation and context.use_credited_as and 'target-credit' in relation:
+    translated_alias = _translate_artist_node(artist, options=context.translation_options)
+    has_translation = translated_alias.name != artist['name']
+    artist_name = translated_alias.name
+    artist_sort_name = translated_alias.sort_name
+    if not has_translation and 'target-credit' in relation:
         credited_as = relation['target-credit']
-        if credited_as:
-            translated_name = credited_as
+        use_credited_as = not should_standardize_artist_name(context.standardize_names_mode, credited_as, artist)
+        if credited_as and use_credited_as and credited_as != artist['name']:
+            artist_name = credited_as
+            artist_sort_name = _select_sort_name_from_aliases(artist, credited_as, options=context.translation_options)
     reltype = relation['type']
     attribs = _relation_attributes(relation)
     if reltype in {'vocal', 'instrument', 'performer'}:
@@ -165,10 +271,13 @@ def _relations_to_metadata_target_type_artist(relation, m, context):
             attr_credits = {}
         name = 'performer:' + _parse_attributes(attribs, reltype, attr_credits)
     elif reltype == 'mix-DJ' and attribs:
-        if not hasattr(m, '_djmix_ars'):
-            m._djmix_ars = {}
         for attr in attribs:
-            m._djmix_ars.setdefault(attr.split()[1], []).append(translated_name)
+            if attr.startswith('medium'):
+                try:
+                    medium_no = int(attr.split()[1])
+                    context.per_medium_metadata[medium_no].add_unique('djmixer', artist_name)
+                except ValueError:
+                    log.warning('Invalid medium number in mix-DJ attribute: %s', attr)
         return
     else:
         try:
@@ -177,19 +286,19 @@ def _relations_to_metadata_target_type_artist(relation, m, context):
             return
     if context.instrumental and name == 'lyricist':
         return
-    m.add_unique(name, translated_name)
+    m.add_unique(name, artist_name)
     artist_id = artist.get('id')
     if name == 'composer':
-        m.add_unique('composersort', sort_name)
+        m.add_unique('composersort', artist_sort_name)
         if artist_id:
             m.add_unique('musicbrainz_composerid', artist_id)
     elif name == 'lyricist':
-        m.add_unique('~lyricistsort', sort_name)
+        m.add_unique('~lyricistsort', artist_sort_name)
     elif name == 'writer':
-        m.add_unique('~writersort', sort_name)
+        m.add_unique('~writersort', artist_sort_name)
 
 
-def _relations_to_metadata_target_type_work(relation, m, context):
+def _relations_to_metadata_target_type_work(relation: Node, m: 'Metadata', context: RelFuncContext) -> None:
     if relation['type'] == 'performance':
         performance_attributes = _relation_attributes(relation)
         for attribute in performance_attributes:
@@ -198,7 +307,7 @@ def _relations_to_metadata_target_type_work(relation, m, context):
         work_to_metadata(relation['work'], m, instrumental)
 
 
-def _relations_to_metadata_target_type_url(relation, m, context):
+def _relations_to_metadata_target_type_url(relation: Node, m: 'Metadata', context: RelFuncContext) -> None:
     if relation['type'] == 'amazon asin' and 'asin' not in m:
         amz = parse_amazon_url(relation['url']['resource'])
         if amz is not None:
@@ -208,7 +317,7 @@ def _relations_to_metadata_target_type_url(relation, m, context):
         m.add('license', url)
 
 
-def _relations_to_metadata_target_type_series(relation, m, context):
+def _relations_to_metadata_target_type_series(relation: Node, m: 'Metadata', context: RelFuncContext) -> None:
     if relation['type'] == 'part of':
         entity = context.entity
         series = relation['series']
@@ -232,14 +341,9 @@ def _relations_to_metadata_target_type_series(relation, m, context):
         m.add(number, relation['attribute-values'].get('number', ''))
 
 
-def _relations_to_metadata_target_type_label(relation, m, context):
+def _relations_to_metadata_target_type_label(relation: Node, m: 'Metadata', context: RelFuncContext) -> None:
     if relation['type'] == 'broadcast' and 'begin' in relation:
         m['~broadcast_date'] = relation['begin']
-
-
-class RelFunc(SimpleNamespace):
-    clear_metadata_first = False
-    func = None
 
 
 _RELATIONS_TO_METADATA_TARGET_TYPE_FUNC = {
@@ -254,16 +358,29 @@ _RELATIONS_TO_METADATA_TARGET_TYPE_FUNC = {
 }
 
 
-def _relations_to_metadata(relations, m, instrumental=False, config=None, entity=None):
+def _relations_to_metadata(
+    relations: list[Node],
+    m: 'Metadata',
+    instrumental: bool = False,
+    config: Config | None = None,
+    entity: str | None = None,
+    translation_options: TranslationOptions | None = None,
+) -> RelFuncContext:
+    from picard.metadata import Metadata  # inline import to avoid circular imports
+
     config = config or get_config()
-    context = SimpleNamespace(
+    if not translation_options:
+        translation_options = TranslationOptions.from_config(config)
+    context = RelFuncContext(
         config=config,
+        translation_options=translation_options,
         entity=entity,
         instrumental=instrumental,
-        use_credited_as=not config.setting['standardize_artists'],
+        standardize_names_mode=config.setting['standardize_artist_names'],
         use_instrument_credits=not config.setting['standardize_instruments'],
         use_vocal_credits=not config.setting['standardize_vocals'],
         metadata_was_cleared=dict(),
+        per_medium_metadata=defaultdict(Metadata),
     )
     for relation in relations:
         target = relation['target-type']
@@ -272,14 +389,14 @@ def _relations_to_metadata(relations, m, instrumental=False, config=None, entity
             if target not in context.metadata_was_cleared:
                 context.metadata_was_cleared[target] = not relfunc.clear_metadata_first
             relfunc.func(relation, m, context)
+    return context
 
 
-def _locales_from_aliases(aliases):
-    def check_higher_score(locale_dict, locale, score):
-        return locale not in locale_dict or score > locale_dict[locale][0]
+def _locales_from_aliases(aliases: list[Node]) -> dict[str, AliasMatch]:
+    def check_higher_score(locale_dict: dict[str, AliasMatch], locale: str, score: float) -> bool:
+        return locale not in locale_dict or score > locale_dict[locale].score
 
-    full_locales = {}
-    root_locales = {}
+    locales = {}
     for alias in aliases:
         if not alias.get('primary'):
             continue
@@ -295,61 +412,27 @@ def _locales_from_aliases(aliases):
             score = 0.4
         root_parts.append((score, 5))
         type_id = alias.get('type-id')
-        if type_id == ALIAS_TYPE_ARTIST_NAME_ID:
+        if type_id in {ALIAS_TYPE_ARTIST_NAME_ID, ALIAS_TYPE_RECORDING_NAME_ID}:
             score = 0.8
         elif type_id == ALIAS_TYPE_LEGAL_NAME_ID:
             score = 0.5
         else:
-            # as 2014/09/19, only Artist or Legal names should have the
+            # as 2014/09/19, only entity names or artist legal names should have the
             # Primary flag
             score = 0.0
         full_parts.append((score, 5))
         root_parts.append((score, 5))
         comb = linear_combination_of_weights(full_parts)
-        if check_higher_score(full_locales, full_locale, comb):
-            full_locales[full_locale] = (comb, (alias['name'], alias['sort-name']))
+        if check_higher_score(locales, full_locale, comb):
+            locales[full_locale] = AliasMatch(comb, Alias(alias['name'], alias['sort-name']))
         comb = linear_combination_of_weights(root_parts)
-        if check_higher_score(root_locales, root_locale, comb):
-            root_locales[root_locale] = (comb, (alias['name'], alias['sort-name']))
+        if check_higher_score(locales, root_locale, comb):
+            locales[root_locale] = AliasMatch(comb, Alias(alias['name'], alias['sort-name']))
 
-    return full_locales, root_locales
-
-
-def _build_alias_locale_maps(aliases: list[dict[str, Any]]) -> tuple[dict[str, str], dict[str, str]]:
-    """
-    Build maps of full and root locales from alias entries.
-
-    Parameters
-    ----------
-    aliases : list[dict[str, Any]]
-        Alias dictionaries that can include ``name`` and ``locale`` keys.
-
-    Returns
-    -------
-    tuple[dict[str, str], dict[str, str]]
-        A pair ``(full_locales, root_locales)`` where ``full_locales`` maps
-        full locale identifiers (e.g., ``"en_US"``) to names and
-        ``root_locales`` maps root language codes (e.g., ``"en"``) to names.
-    """
-    full_locales: dict[str, str] = {}
-    root_locales: dict[str, str] = {}
-    for alias in aliases:
-        locale = alias.get('locale')
-        name = alias.get('name')
-        if not locale or not name:
-            continue
-        full_locales.setdefault(locale, name)
-        root = locale.split('_')[0]
-        # Prefer explicit root-locale aliases (e.g., "en") over values derived
-        # from full locales (e.g., "en_US").
-        if '_' in locale:
-            root_locales.setdefault(root, name)
-        else:
-            root_locales[root] = name
-    return full_locales, root_locales
+    return locales
 
 
-def _first_match_in_order(order: list[str], mapping: dict[str, str]) -> str | None:
+def _first_alias_match_in_order(order: Iterable[str], mapping: dict[str, AliasMatch]) -> Alias | None:
     """
     Return the value for the first key in ``order`` that exists in ``mapping``.
 
@@ -362,17 +445,16 @@ def _first_match_in_order(order: list[str], mapping: dict[str, str]) -> str | No
 
     Returns
     -------
-    str or None
+    Alias or None
         The value corresponding to the first matching key; otherwise ``None``.
     """
     for key in order:
-        value = mapping.get(key)
-        if value:
-            return value
+        if value := mapping.get(key):
+            return value.alias
     return None
 
 
-def _find_localized_alias_name(aliases: list[dict[str, Any]] | None, preferred_locales: list[str]) -> str | None:
+def _find_localized_alias_name(aliases: list[Node] | None, preferred_locales: list[str]) -> Alias | None:
     """
     Select a localized alias by preferred locales for non-artist entities.
 
@@ -381,7 +463,7 @@ def _find_localized_alias_name(aliases: list[dict[str, Any]] | None, preferred_l
 
     Parameters
     ----------
-    aliases : list[dict[str, Any]] or None
+    aliases : list[Node] or None
         Alias entries as provided by the web service, each containing at
         least ``name`` and ``locale``.
     preferred_locales : list[str]
@@ -389,31 +471,31 @@ def _find_localized_alias_name(aliases: list[dict[str, Any]] | None, preferred_l
 
     Returns
     -------
-    str or None
+    Alias or None
         The localized alias name if a match is found; otherwise ``None``.
     """
     if not aliases:
         return None
 
-    full_locales, root_locales = _build_alias_locale_maps(aliases)
+    locales = _locales_from_aliases(aliases)
 
-    # 1) Exact full-locale match
-    name = _first_match_in_order(preferred_locales, full_locales)
+    # 1) Exact preferred locale match
+    name = _first_alias_match_in_order(preferred_locales, locales)
     if name:
         return name
 
-    # 2) Root language match
-    root_order = [locale.split('_')[0] for locale in preferred_locales]
-    return _first_match_in_order(root_order, root_locales)
+    # 2) Fallback to preferred languages root locale
+    root_order = (locale.split('_')[0] for locale in preferred_locales if '_' in locale)
+    return _first_alias_match_in_order(root_order, locales)
 
 
-def _is_script_exception_enabled(config: Any) -> bool:
+def _is_script_exception_enabled(options: TranslationOptions) -> bool:
     """
     Check whether script-exception matching is enabled.
 
     Parameters
     ----------
-    config : Any
+    config : Config
         Configuration object with a ``setting`` mapping.
 
     Returns
@@ -422,16 +504,16 @@ def _is_script_exception_enabled(config: Any) -> bool:
         ``True`` if ``translate_artist_names_script_exception`` is enabled,
         otherwise ``False``.
     """
-    return config.setting['translate_artist_names_script_exception']
+    return options.translate_artist_names_script_exception
 
 
-def _get_script_exceptions(config: Any) -> list[tuple[str, int]]:
+def _get_script_exceptions(options: TranslationOptions) -> list[tuple[str, int]]:
     """
     Get configured script-exception thresholds.
 
     Parameters
     ----------
-    config : Any
+    config : Config
         Configuration object with a ``setting`` mapping.
 
     Returns
@@ -439,7 +521,7 @@ def _get_script_exceptions(config: Any) -> list[tuple[str, int]]:
     list[tuple[str, int]]
         A list of pairs ``(script_id, threshold_percent)``.
     """
-    return config.setting['script_exceptions']
+    return options.script_exceptions
 
 
 def _log_detected_scripts(text: str, detected: dict[str, float]) -> None:
@@ -502,7 +584,7 @@ def _log_selected_scripts_match(exceptions: list[tuple[str, int]], matched: bool
     log.debug("%s found in selected scripts: %s", prefix, details)
 
 
-def _should_skip_translation_due_to_scripts(text: str | None, config: Any | None = None) -> bool:
+def _should_skip_translation_due_to_scripts(text: str | None, options: TranslationOptions) -> bool:
     """
     Determine whether translation should be skipped based on script exceptions.
 
@@ -510,7 +592,7 @@ def _should_skip_translation_due_to_scripts(text: str | None, config: Any | None
     ----------
     text : str or None
         The input text whose writing system scripts will be detected.
-    config : Any, optional
+    config : Config, optional
         Configuration object providing settings, by default ``None``. If
         ``None``, the global configuration from ``get_config()`` is used.
 
@@ -521,8 +603,7 @@ def _should_skip_translation_due_to_scripts(text: str | None, config: Any | None
         selected script at or above the configured threshold; otherwise
         ``False``.
     """
-    config = config or get_config()
-    if not text or not _is_script_exception_enabled(config):
+    if not text or not _is_script_exception_enabled(options):
         return False
 
     detected = detect_script_weighted(text)
@@ -530,7 +611,7 @@ def _should_skip_translation_due_to_scripts(text: str | None, config: Any | None
     if not detected:
         return False
 
-    exceptions = _get_script_exceptions(config)
+    exceptions = _get_script_exceptions(options)
     if not exceptions:
         log.warning("No scripts selected for translation exception match check.")
         return False
@@ -540,92 +621,163 @@ def _should_skip_translation_due_to_scripts(text: str | None, config: Any | None
     return matched
 
 
-def _translate_artist_node(node, config=None):
-    config = config or get_config()
-    translated_name, sort_name = None, None
-    if config.setting['translate_artist_names']:
-        if _should_skip_translation_due_to_scripts(node['name'], config=config):
-            return node['name'], node['sort-name']
-
+def _translate_artist_node(node: Node, options: TranslationOptions) -> Alias:
+    if options.translate_artist_names and not _should_skip_translation_due_to_scripts(node['name'], options=options):
         # Prepare dictionaries of available locale aliases
         if 'aliases' in node:
-            full_locales, root_locales = _locales_from_aliases(node['aliases'])
-
-            # First pass to match full locale if available
-            for locale in config.setting['artist_locales']:
-                if locale in full_locales:
-                    return full_locales[locale][1]
-
-            # Second pass to match root locale if available
-            for locale in config.setting['artist_locales']:
-                lang = locale.split('_')[0]
-                if lang in root_locales:
-                    return root_locales[lang][1]
+            translated_alias = _find_localized_alias_name(node['aliases'], options.translation_locales)
+            if translated_alias:
+                return translated_alias
 
         # No matches found in available alias locales
         sort_name = node['sort-name']
-        translated_name = translate_from_sortname(node['name'] or '', sort_name)
+        if options.translate_from_sortname:
+            translated_name = translate_from_sortname(node['name'] or '', sort_name)
+        else:
+            translated_name = node['name']
     else:
         translated_name, sort_name = node['name'], node['sort-name']
-    return (translated_name, sort_name)
+    return Alias(translated_name or '', sort_name or '')
 
 
-def artist_credit_from_node(node):
+def _is_preferred_sort_name(alias: dict, name: str, options: TranslationOptions) -> bool:
+    """Verifies whether the given alias is a preferred sort name for the given name."""
+    if alias['name'] != name or not alias['sort-name']:
+        return False
+
+    if options.prefer_latin_sortnames:
+        scripts = detect_script_weighted(alias['sort-name'], 0.7)
+        return 'LATIN' in scripts
+
+    return True
+
+
+def _select_sort_name_from_aliases(node: Node, name: str, options: TranslationOptions) -> str:
+    """Find a sort name matching the given credited name in the artist's aliases.
+
+    If translation is enabled, prefers an alias whose locale matches the
+    configured translation locales.  Falls back to the artist's default
+    sort-name, or the credited name itself if sort-name is empty.
+    """
+    if name == node['name'] and node['sort-name']:
+        return node['sort-name']
+
+    if 'aliases' in node:
+        candidates = [alias for alias in node['aliases'] if _is_preferred_sort_name(alias, name, options)]
+
+        # If translation is enabled, use alias from preferred locales first
+        if options.translate_artist_names:
+            if alias := _find_localized_alias_name(candidates, options.translation_locales):
+                return alias.sort_name
+
+        # Otherwise, use the first candidate (if any)
+        if candidates:
+            return candidates[0]['sort-name']
+
+    # Fallback: use the artist's own sort-name, or the credited name if empty
+    return node['sort-name'] or name
+
+
+def artist_credit_from_node(node: list[Node]) -> ArtistCreditInfo:
     artist_name = ''
     artist_sort_name = ''
     artist_names = []
     artist_sort_names = []
     artist_countries = []
+    artist_comments = []
+
     config = get_config()
-    use_credited_as = not config.setting['standardize_artists']
+    translation_options = TranslationOptions.from_config(config)
+    standardize_names_mode = config.setting['standardize_artist_names']
+
     for artist_info in node:
+        use_credited_as = not should_standardize_artist_name(
+            standardize_names_mode, artist_info['name'], artist_info['artist']
+        )
         artist = artist_info['artist']
         if artist and 'id' in artist and artist['id']:
             # Add artist's country code if specified, otherwise 'XX' (Unknown Country)
             artist_countries.append(artist['country'] if 'country' in artist and artist['country'] else 'XX')
-        translated_name, sort_name = _translate_artist_node(artist, config=config)
-        has_translation = translated_name != artist['name']
-        if has_translation:
-            name = translated_name
-        elif use_credited_as and 'name' in artist_info:
+            artist_comments.append(artist.get('disambiguation', ''))
+        translated_alias = _translate_artist_node(artist, options=translation_options)
+        has_translation = translated_alias.name != artist['name']
+
+        if not has_translation and use_credited_as and 'name' in artist_info:
             name = artist_info['name']
+            sort_name = _select_sort_name_from_aliases(artist, name, options=translation_options)
         else:
-            name = artist['name']
+            name = translated_alias.name
+            sort_name = translated_alias.sort_name
         artist_name += name
         artist_sort_name += sort_name or ''
-        artist_names.append(name)
-        artist_sort_names.append(sort_name or '')
         if 'joinphrase' in artist_info:
             artist_name += artist_info['joinphrase'] or ''
             artist_sort_name += artist_info['joinphrase'] or ''
-    return (artist_name, artist_sort_name, artist_names, artist_sort_names, artist_countries)
+
+        if config.setting['always_standardize_multivalue_artist']:
+            plural_name = translated_alias.name
+            plural_sort_name = translated_alias.sort_name
+        else:
+            plural_name = name
+            plural_sort_name = sort_name
+        artist_names.append(plural_name)
+        artist_sort_names.append(plural_sort_name or '')
+
+    return ArtistCreditInfo(
+        artist_name, artist_sort_name, artist_names, artist_sort_names, artist_countries, artist_comments
+    )
 
 
-def artist_credit_to_metadata(node, m, release=False):
+def should_standardize_artist_name(mode: StandardizeArtistNames, credited_name: str, artist: Node) -> bool:
+    if mode == StandardizeArtistNames.NONE:
+        return False
+
+    if mode == StandardizeArtistNames.ALL:
+        return True
+
+    # Only standardize if the artist credit is not considered a name change,
+    # i.e. if the artist name is not an alias that has been ended.
+    for alias in artist.get('aliases', []):
+        if (
+            alias.get('type-id', None) in {ALIAS_TYPE_ARTIST_NAME_ID, None}
+            and alias.get('ended', False)
+            and (credited_name in {alias['name'], alias['sort-name']})
+        ):
+            return False
+
+    return True
+
+
+def artist_credit_to_metadata(node: list[Node], m: 'Metadata', release: bool = False) -> None:
     ids = [n['artist']['id'] for n in node]
-    artist_name, artist_sort_name, artist_names, artist_sort_names, artist_countries = artist_credit_from_node(node)
+    credits = artist_credit_from_node(node)
     if release:
         m['musicbrainz_albumartistid'] = ids
-        m['albumartist'] = artist_name
-        m['albumartistsort'] = artist_sort_name
-        m['~albumartists'] = artist_names
-        m['~albumartists_sort'] = artist_sort_names
-        m['~albumartists_countries'] = artist_countries
+        m['albumartist'] = credits.name
+        m['albumartists'] = credits.names
+        m['albumartistsort'] = credits.sort_name
+        m['~albumartists'] = credits.names
+        m['~albumartists_sort'] = credits.sort_names
+        m['~albumartists_countries'] = credits.countries
+        m['~albumartists_comments'] = credits.comments
+        m['~albumartistcomment'] = credits.comments[0] if len(credits.comments) == 1 else ''
     else:
         m['musicbrainz_artistid'] = ids
-        m['artist'] = artist_name
-        m['artistsort'] = artist_sort_name
-        m['artists'] = artist_names
-        m['~artists_sort'] = artist_sort_names
-        m['~artists_countries'] = artist_countries
+        m['artist'] = credits.name
+        m['artistsort'] = credits.sort_name
+        m['artists'] = credits.names
+        m['~artists_sort'] = credits.sort_names
+        m['~artists_countries'] = credits.countries
+        m['~artists_comments'] = credits.comments
+        m['~artistcomment'] = credits.comments[0] if len(credits.comments) == 1 else ''
 
 
-def _release_event_iter(node):
+def _release_event_iter(node: Node) -> Iterator[Node]:
     if 'release-events' in node:
         yield from node['release-events']
 
 
-def _country_from_release_event(release_event):
+def _country_from_release_event(release_event: Node) -> str | None:
     try:
         return release_event['area']['iso-3166-1-codes'][0]
     # TypeError in case object is None
@@ -634,7 +786,7 @@ def _country_from_release_event(release_event):
     return None
 
 
-def countries_from_node(node):
+def countries_from_node(node: Node) -> list[str]:
     countries = []
     for release_event in _release_event_iter(node):
         country_code = _country_from_release_event(release_event)
@@ -643,7 +795,7 @@ def countries_from_node(node):
     return sorted(countries)
 
 
-def release_dates_and_countries_from_node(node):
+def release_dates_and_countries_from_node(node: Node) -> tuple[list[str], list[str]]:
     dates = []
     countries = []
     for release_event in _release_event_iter(node):
@@ -654,7 +806,7 @@ def release_dates_and_countries_from_node(node):
     return dates, countries
 
 
-def label_info_from_node(node):
+def label_info_from_node(node: list[Node]) -> tuple[list[str], list[str]]:
     labels = []
     catalog_numbers = []
     for label_info in node:
@@ -669,7 +821,7 @@ def label_info_from_node(node):
     return (labels, catalog_numbers)
 
 
-def media_formats_from_node(node):
+def media_formats_from_node(node: list[Node]) -> str:
     formats_count = {}
     formats_order = []
     for medium in node:
@@ -689,24 +841,19 @@ def media_formats_from_node(node):
     return " + ".join(formats)
 
 
-def _node_skip_empty_iter(node):
+def _node_skip_empty_iter(node: Node) -> Iterator[tuple[str, Any]]:
     for key, value in node.items():
         if value or value == 0:
             yield key, value
 
 
-def track_to_metadata(node, track):
+def track_to_metadata(node: Node, track: 'Track') -> None:
     m = track.metadata
-    recording_to_metadata(node['recording'], m, track)
-    config = get_config()
+    recording_to_metadata(node['recording'], m, track, node.get('title'))
     m.add_unique('musicbrainz_trackid', node['id'])
     # overwrite with data we have on the track
     for key, value in _node_skip_empty_iter(node):
-        if key == 'title':
-            # If translating track titles, keep the title potentially set from recording aliases
-            if not config.setting['translate_track_titles']:
-                m['title'] = value
-        elif key in _TRACK_TO_METADATA:
+        if key in _TRACK_TO_METADATA:
             m[_TRACK_TO_METADATA[key]] = value
         elif key == 'length' and value:
             m.length = value
@@ -716,10 +863,13 @@ def track_to_metadata(node, track):
         m['~length'] = format_time(m.length)
 
 
-def recording_to_metadata(node, m, track=None):
+def recording_to_metadata(
+    node: Node, m: 'Metadata', track: 'Track | None' = None, track_title: str | None = None
+) -> None:
     m.length = 0
     m.add_unique('musicbrainz_recordingid', node['id'])
     config = get_config()
+    translation_options = TranslationOptions.from_config(config)
     for key, value in _node_skip_empty_iter(node):
         if key in _RECORDING_TO_METADATA:
             m[_RECORDING_TO_METADATA[key]] = value
@@ -736,25 +886,30 @@ def recording_to_metadata(node, m, track=None):
                     artist_obj = track.append_track_artist(artist['id'])
                     add_genres_from_node(artist, artist_obj)
         elif key == 'relations':
-            _relations_to_metadata(value, m, config=config, entity='recording')
+            _relations_to_metadata(value, m, config=config, entity='recording', translation_options=translation_options)
         elif key == 'isrcs':
             add_isrcs_to_metadata(value, m)
         elif key == 'video' and value:
             m['~video'] = '1'
     add_genres_from_node(node, track)
-    # Translate track title from recording aliases if enabled, unless script exception applies
+    # Translate recording title from recording aliases if enabled, unless script exception applies
+    recording_title = node.get('title')
     if config.setting['translate_track_titles']:
-        if not _should_skip_translation_due_to_scripts(node.get('title'), config=config):
-            alias_name = _find_localized_alias_name(node.get('aliases'), config.setting['artist_locales'])
-            if alias_name:
-                m['title'] = alias_name
-    if m['title']:
-        m['~recordingtitle'] = m['title']
+        alias = _find_localized_alias_name(node.get('aliases'), translation_options.translation_locales)
+        if alias:
+            if not _should_skip_translation_due_to_scripts(recording_title, options=translation_options):
+                recording_title = alias.name
+            if track_title and not _should_skip_translation_due_to_scripts(track_title, options=translation_options):
+                track_title = alias.name
+
+    m['title'] = track_title or recording_title
+    if recording_title:
+        m['~recordingtitle'] = recording_title
     if m.length:
         m['~length'] = format_time(m.length)
 
 
-def work_to_metadata(work, m, instrumental=False):
+def work_to_metadata(work: Node, m: 'Metadata', instrumental: bool = False) -> None:
     m.add_unique('musicbrainz_workid', work['id'])
     if instrumental:
         m.add_unique('language', 'zxx')  # no lyrics
@@ -769,9 +924,11 @@ def work_to_metadata(work, m, instrumental=False):
         m.add_unique('~workcomment', work['disambiguation'])
     if 'relations' in work:
         _relations_to_metadata(work['relations'], m, instrumental, entity='work')
+    if 'iswcs' in work:
+        add_iswcs_to_metadata(work['iswcs'], m)
 
 
-def medium_to_metadata(node, m):
+def medium_to_metadata(node: Node, m: 'Metadata') -> None:
     for key, value in _node_skip_empty_iter(node):
         if key in _MEDIUM_TO_METADATA:
             m[_MEDIUM_TO_METADATA[key]] = value
@@ -782,7 +939,7 @@ def medium_to_metadata(node, m):
         m['totaltracks'] = totaltracks
 
 
-def artist_to_metadata(node, m):
+def artist_to_metadata(node: Node, m: 'Metadata') -> None:
     """Make metadata dict from a JSON 'artist' node."""
     m.add_unique('musicbrainz_artistid', node['id'])
     for key, value in _node_skip_empty_iter(node):
@@ -803,9 +960,10 @@ def artist_to_metadata(node, m):
             m['endarea'] = value['name']
 
 
-def release_to_metadata(node, m, album=None):
+def release_to_metadata(node: Node, m: 'Metadata', album: 'Album | None' = None) -> None:
     """Make metadata dict from a JSON 'release' node."""
     config = get_config()
+    translation_options = TranslationOptions.from_config(config)
     m.add_unique('musicbrainz_albumid', node['id'])
     for key, value in _node_skip_empty_iter(node):
         if key in _RELEASE_TO_METADATA:
@@ -821,7 +979,11 @@ def release_to_metadata(node, m, album=None):
                     artist_obj = album.append_album_artist(artist['id'])
                     add_genres_from_node(artist, artist_obj)
         elif key == 'relations' and config.setting['release_ars']:
-            _relations_to_metadata(value, m, config=config, entity='release')
+            context = _relations_to_metadata(
+                value, m, config=config, entity='release', translation_options=translation_options
+            )
+            if album:
+                album.per_medium_metadata = context.per_medium_metadata
         elif key == 'label-info':
             m['label'], m['catalognumber'] = label_info_from_node(value)
         elif key == 'text-representation':
@@ -839,14 +1001,14 @@ def release_to_metadata(node, m, album=None):
             break
     # Translate album title from release aliases if enabled, unless script exception applies
     if config.setting['translate_album_titles']:
-        if not _should_skip_translation_due_to_scripts(node.get('title'), config=config):
-            alias_name = _find_localized_alias_name(node.get('aliases'), config.setting['artist_locales'])
-            if alias_name:
-                m['album'] = alias_name
+        if not _should_skip_translation_due_to_scripts(node.get('title'), options=translation_options):
+            alias = _find_localized_alias_name(node.get('aliases'), config.setting['translation_locales'])
+            if alias:
+                m['album'] = alias.name
     add_genres_from_node(node, album)
 
 
-def release_group_to_metadata(node, m, release_group=None):
+def release_group_to_metadata(node: Node, m: 'Metadata', release_group: 'ReleaseGroup | None' = None) -> None:
     """Make metadata dict from a JSON 'release-group' node taken from inside a 'release' node."""
     config = get_config()
     m.add_unique('musicbrainz_releasegroupid', node['id'])
@@ -866,12 +1028,12 @@ def release_group_to_metadata(node, m, release_group=None):
     m['releasetype'] = m.getall('~primaryreleasetype') + m.getall('~secondaryreleasetype')
 
 
-def add_secondary_release_types(node, m):
+def add_secondary_release_types(node: list[str], m: 'Metadata') -> None:
     for secondary_type in node:
         m.add_unique('~secondaryreleasetype', secondary_type.lower())
 
 
-def add_genres_from_node(node, obj):
+def add_genres_from_node(node: Node, obj: 'MetadataItem | None') -> None:
     if obj is None:
         return
     if 'tags' in node:
@@ -884,32 +1046,37 @@ def add_genres_from_node(node, obj):
         add_user_genres(node['user-genres'], obj)
 
 
-def add_genres(node, obj):
+def add_genres(node: list[Node], obj: 'MetadataItem') -> None:
     for tag in node:
         obj.add_genre(tag['name'], tag['count'])
 
 
-def add_user_genres(node, obj):
+def add_user_genres(node: list[Node], obj: 'MetadataItem') -> None:
     for tag in node:
         obj.add_genre(tag['name'], 1)
 
 
-def add_tags(node, obj):
+def add_tags(node: list[Node], obj: 'MetadataItem') -> None:
     for tag in node:
         obj.add_folksonomy_tag(tag['name'], tag['count'])
 
 
-def add_user_tags(node, obj):
+def add_user_tags(node: list[Node], obj: 'MetadataItem') -> None:
     for tag in node:
         obj.add_folksonomy_tag(tag['name'], 1)
 
 
-def add_isrcs_to_metadata(node, metadata):
+def add_isrcs_to_metadata(node: list[str], metadata: 'Metadata') -> None:
     for isrc in node:
         metadata.add('isrc', isrc)
 
 
-def get_score(node):
+def add_iswcs_to_metadata(node: list[str], metadata: 'Metadata') -> None:
+    for iswc in node:
+        metadata.add('~iswc', iswc)
+
+
+def get_score(node: Node) -> float:
     """Returns the score attribute for a node.
     The score is expected to be an integer between 0 and 100, it is returned as
     a value between 0.0 and 1.0. If there is no score attribute or it has an

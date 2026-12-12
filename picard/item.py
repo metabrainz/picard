@@ -1,12 +1,10 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
 # Copyright (C) 2006-2007 Lukáš Lalinský
 # Copyright (C) 2010, 2018, 2020-2022, 2024-2026 Philipp Wolfer
 # Copyright (C) 2011-2012 Michael Wiencek
 # Copyright (C) 2012 Chad Wilson
-# Copyright (C) 2013, 2020-2021, 2023-2024 Laurent Monin
+# Copyright (C) 2013, 2020-2021, 2023-2026 Laurent Monin
 # Copyright (C) 2014 Sophist-UK
 # Copyright (C) 2021 Gabriel Ferreira
 # Copyright (C) 2021 Petit Minion
@@ -24,8 +22,7 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
 from collections import (
@@ -39,7 +36,10 @@ import weakref
 
 from PyQt6 import QtCore
 
-from picard import log
+from picard import (
+    log,
+    tagger_instance,
+)
 from picard.config import get_config
 from picard.i18n import ngettext
 from picard.metadata import Metadata
@@ -48,6 +48,8 @@ from picard.util.imagelist import ImageList
 
 
 if TYPE_CHECKING:
+    from picard import Tagger
+
     from picard.ui.itemviews import TreeItem
 
 
@@ -126,15 +128,16 @@ class Item:
         """Return True if this item can provide a recording ID for linking to AcoustID."""
         return False
 
-    @property
-    def is_permanently_hidden(self) -> bool:
-        """Indicates, that this item should be considered hidden.
-
-        By default items are visible, but can be overridden by subclasses.
-        """
-        return False
-
     def load(self, priority=False, refresh=False):
+        pass
+
+    def lookup_metadata(self):
+        """Look up metadata for this item from MusicBrainz.
+
+        Taggable subtypes (File, Track, Album, Cluster) override this; the base
+        is a no-op so callers can treat any Item guarded by ``can_autotag``
+        uniformly.
+        """
         pass
 
     @property
@@ -149,6 +152,16 @@ class Item:
 
     def clear_errors(self):
         self._errors = []
+
+    def update(self, signal: bool = True):
+        """
+        Update the UI item if it exists and signal is True.
+
+        Subclasses should implement this method to perform any necessary updates
+        when the UI needs to be refreshed.
+        """
+        if signal and self.ui_item:
+            self.ui_item.update()
 
 
 class ImageListState:
@@ -183,13 +196,13 @@ class MetadataItem(QtCore.QObject, Item):
         self._folksonomy_tags = Counter()
 
     @property
-    def tagger(self):
-        return QtCore.QCoreApplication.instance()
+    def tagger(self) -> 'Tagger':
+        return tagger_instance()
 
     @tagger.setter
-    def tagger(self, value):
+    def tagger(self, value: 'Tagger'):
         # We used to set tagger property in subclasses, but that's not needed anymore
-        assert value == QtCore.QCoreApplication.instance()
+        assert value == tagger_instance()
         stack = inspect.stack()
         f = stack[1]
         log.warning("MetadataItem.tagger property set at %s:%d in %s", f.filename, f.lineno, f.function)
@@ -233,7 +246,6 @@ class MetadataItem(QtCore.QObject, Item):
             for child in list(self.children_metadata_items()):
                 if child.can_show_coverart:
                     child.keep_original_images()
-        self.update_metadata_images()
 
     def children_metadata_items(self) -> Iterable['MetadataItem']:
         """Yield MetadataItems that are children of the current object"""
@@ -383,7 +395,7 @@ class MetadataItem(QtCore.QObject, Item):
         return require_authentication
 
 
-class ListOfMetadataItems(UserList):
+class ListOfMetadataItems(UserList[MetadataItem]):
     """
     UserList with length attribute equals to the sum of items metadata lengths.
     """

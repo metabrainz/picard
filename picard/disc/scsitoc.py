@@ -1,9 +1,9 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
-# Copyright (C) 2022 Philipp Wolfer
-# Copyright (C) 2022-2024 Laurent Monin
+# Copyright (C) 2022, 2026 Philipp Wolfer
+# Copyright (C) 2022-2024, 2026 Laurent Monin
+# Copyright (C) 2026 Martin Natano
+# Copyright (C) 2026 leo60228
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -16,22 +16,25 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
+
 
 from collections import namedtuple
+from pathlib import Path
+from typing import BinaryIO
 
 from picard.disc.utils import (
     DATA_TRACK_GAP,
     PREGAP_LENGTH,
     NotSupportedTOCError,
+    TocNumbers,
 )
 
 
 ScsiTocEntry = namedtuple('ScsiTocEntry', 'number start_sector is_data')
 
 
-def parse_toc_entries(f):
+def parse_toc_entries(f: BinaryIO) -> TocNumbers:
     """Parse a TOC in the format used by SCSI's READ TOC command."""
 
     data = f.read()
@@ -43,7 +46,7 @@ def parse_toc_entries(f):
     first_track = data[2]
     last_track = data[3]
 
-    entries = []
+    entries: list[ScsiTocEntry] = []
     leadout_offset = None
 
     for i, off in enumerate(range(4, 2 + datalen, 8)):
@@ -72,7 +75,7 @@ def parse_toc_entries(f):
     return (first_track, last_track, leadout_offset + PREGAP_LENGTH) + offsets
 
 
-def toc_from_file(path):
+def toc_from_file(path: Path) -> TocNumbers:
     """Reads a TOC in the SCSI format, generates MusicBrainz disc TOC listing for use as discid."""
 
     with open(path, 'rb') as f:

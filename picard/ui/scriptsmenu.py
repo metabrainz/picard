@@ -1,10 +1,8 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
 # Copyright (C) 2018 Yvan Rivière
-# Copyright (C) 2018, 2020-2021, 2024 Laurent Monin
-# Copyright (C) 2018, 2020-2022 Philipp Wolfer
+# Copyright (C) 2018, 2020-2021, 2024-2025 Laurent Monin
+# Copyright (C) 2018, 2020-2022, 2026 Philipp Wolfer
 # Copyright (C) 2024 Yohay
 #
 # This program is free software; you can redistribute it and/or
@@ -18,18 +16,17 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
 from functools import partial
 
-from PyQt6 import (
-    QtCore,
-    QtWidgets,
-)
+from PyQt6 import QtWidgets
 
-from picard import log
+from picard import (
+    log,
+    tagger_instance,
+)
 from picard.album import Album
 from picard.cluster import (
     Cluster,
@@ -47,7 +44,7 @@ from picard.util import iter_unique
 class ScriptsMenu(QtWidgets.QMenu):
     def __init__(self, scripts, title, parent=None):
         super().__init__(title, parent=parent)
-        self.tagger = QtCore.QCoreApplication.instance()
+        self.tagger = tagger_instance()
 
         for script in scripts:
             action = self.addAction(script.name)

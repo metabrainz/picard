@@ -1,9 +1,7 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
-# Copyright (C) 2022 Philipp Wolfer
-# Copyright (C) 2023-2024 Laurent Monin
+# Copyright (C) 2022, 2024, 2026 Philipp Wolfer
+# Copyright (C) 2023-2026 Laurent Monin
 # Copyright (C) 2024 ShubhamBhut
 #
 # This program is free software; you can redistribute it and/or
@@ -17,15 +15,20 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
+from collections.abc import (
+    Iterable,
+    Iterator,
+)
+from pathlib import Path
 import re
 
 from picard.disc.utils import (
     NotSupportedTOCError,
     TocEntry,
+    TocNumbers,
     calculate_mb_toc_numbers,
 )
 from picard.util import detect_file_encoding
@@ -34,7 +37,7 @@ from picard.util import detect_file_encoding
 RE_TOC_ENTRY = re.compile(r"^Track (?P<num>\d+):\s+Ripped LBA (?P<start_sector>\d+) to (?P<end_sector>\d+)")
 
 
-def filter_toc_entries(lines):
+def filter_toc_entries(lines: Iterable[str]) -> Iterator[TocEntry]:
     """
     Take iterator of lines, return iterator of toc entries
     """
@@ -51,7 +54,7 @@ def filter_toc_entries(lines):
             yield TocEntry(track_num, int(m['start_sector']), int(m['end_sector']) - 1)
 
 
-def toc_from_file(path):
+def toc_from_file(path: Path) -> TocNumbers:
     """Reads dBpoweramp log files, generates MusicBrainz disc TOC listing for use as discid."""
     encoding = detect_file_encoding(path)
     with open(path, 'r', encoding=encoding) as f:

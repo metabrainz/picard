@@ -1,9 +1,7 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
-# Copyright (C) 2025 Philipp Wolfer
-# Copyright (C) 2025 Laurent Monin
+# Copyright (C) 2025-2026 Laurent Monin
+# Copyright (C) 2025-2026 Philipp Wolfer
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -16,14 +14,17 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
+
 
 """Callback and signal definitions for async operations."""
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any
+from typing import (
+    Any,
+    TypeAlias,
+)
 
 
 @dataclass
@@ -48,5 +49,5 @@ class ProgressUpdate:
 
 
 # Callback type definitions
-OperationCallback = Callable[[OperationResult], None]
-ProgressCallback = Callable[[ProgressUpdate], None]
+OperationCallback: TypeAlias = Callable[[OperationResult], None]
+ProgressCallback: TypeAlias = Callable[[ProgressUpdate], None]

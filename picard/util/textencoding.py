@@ -1,13 +1,11 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
 # Copyright (C) 2004 Robert Kaye
 # Copyright (C) 2006 Lukáš Lalinský
 # Copyright (C) 2014 Sophist-UK
-# Copyright (C) 2014, 2018, 2020-2021, 2024 Laurent Monin
+# Copyright (C) 2014, 2018, 2020-2021, 2024-2025 Laurent Monin
 # Copyright (C) 2017 Sambhav Kothari
-# Copyright (C) 2018-2019, 2021 Philipp Wolfer
+# Copyright (C) 2018-2019, 2021, 2026 Philipp Wolfer
 # Copyright (C) 2020 Gabriel Ferreira
 # Copyright (C) 2020 Undearius
 #
@@ -22,8 +20,7 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
 # This modules provides functionality for simplifying unicode strings.
@@ -106,7 +103,7 @@ _ADDITIONAL_COMPATIBILITY = {
 }
 
 
-def unicode_simplify_compatibility(string, pathsave=False, win_compat=False):
+def unicode_simplify_compatibility(string: str, pathsave: bool = False, win_compat: bool = False) -> str:
     interim = ''.join(_replace_char(_ADDITIONAL_COMPATIBILITY, ch, pathsave, win_compat) for ch in string)
     return unicodedata.normalize("NFKC", interim)
 
@@ -184,7 +181,7 @@ _SIMPLIFY_PUNCTUATION = {
 }
 
 
-def unicode_simplify_punctuation(string, pathsave=False, win_compat=False):
+def unicode_simplify_punctuation(string: str, pathsave: bool = False, win_compat: bool = False) -> str:
     return ''.join(_replace_char(_SIMPLIFY_PUNCTUATION, ch, pathsave, win_compat) for ch in string)
 
 
@@ -415,7 +412,7 @@ _SIMPLIFY_COMBINATIONS = {
 }
 
 
-def _replace_unicode_simplify_combinations(char, pathsave, win_compat):
+def _replace_unicode_simplify_combinations(char: str, pathsave: bool, win_compat: bool) -> str:
     result = _SIMPLIFY_COMBINATIONS.get(char)
     if result is None:
         return char
@@ -425,25 +422,25 @@ def _replace_unicode_simplify_combinations(char, pathsave, win_compat):
         return sanitize_filename(result, win_compat=win_compat)
 
 
-def unicode_simplify_combinations(string, pathsave=False, win_compat=False):
+def unicode_simplify_combinations(string: str, pathsave: bool = False, win_compat: bool = False) -> str:
     return ''.join(_replace_unicode_simplify_combinations(c, pathsave, win_compat) for c in string)
 
 
-def unicode_simplify_accents(string):
+def unicode_simplify_accents(string: str) -> str:
     return ''.join(c for c in unicodedata.normalize('NFKD', string) if not unicodedata.combining(c))
 
 
-def asciipunct(string):
+def asciipunct(string: str) -> str:
     interim = unicode_simplify_compatibility(string)
     return unicode_simplify_punctuation(interim)
 
 
-def unaccent(string):
+def unaccent(string: str) -> str:
     """Remove accents ``string``."""
     return unicode_simplify_accents(string)
 
 
-def replace_non_ascii(string, repl="_", pathsave=False, win_compat=False):
+def replace_non_ascii(string: str, repl: str = "_", pathsave: bool = False, win_compat: bool = False) -> str:
     """Replace non-ASCII characters from ``string`` by ``repl``."""
     interim = unicode_simplify_combinations(string, pathsave, win_compat)
     interim = unicode_simplify_punctuation(interim, pathsave, win_compat)
@@ -458,7 +455,7 @@ def replace_non_ascii(string, repl="_", pathsave=False, win_compat=False):
     return interim.encode('ascii', 'repl').decode('ascii')
 
 
-def _replace_char(mapping, ch, pathsave=False, win_compat=False):
+def _replace_char(mapping: dict[str, str], ch: str, pathsave: bool = False, win_compat: bool = False) -> str:
     try:
         result = mapping[ch]
         if ch != result and pathsave:
@@ -466,3 +463,21 @@ def _replace_char(mapping, ch, pathsave=False, win_compat=False):
         return result
     except KeyError:
         return ch
+
+
+def error_simplify(e: UnicodeError) -> tuple[str | bytes, int]:
+    """Encoding error handler that attempts to replace the character with a simplified equivalent.
+    If no replacement can be found, it behaves like the standard "replace" error handler.
+    """
+    if isinstance(e, UnicodeEncodeError):
+        chars = e.object[e.start : e.end]
+        chars = unicode_simplify_combinations(chars)
+        chars = unicode_simplify_punctuation(chars)
+        chars = unicode_simplify_compatibility(chars)
+        chars = unicode_simplify_accents(chars)
+        repl = chars.encode(e.encoding, errors='replace')
+        return (repl, e.end)
+    raise e
+
+
+codecs.register_error('simplify', error_simplify)

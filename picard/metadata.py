@@ -1,14 +1,12 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
 # Copyright (C) 2006-2008, 2011 Lukáš Lalinský
-# Copyright (C) 2009, 2015, 2018-2023 Philipp Wolfer
+# Copyright (C) 2009, 2015, 2018-2023, 2025-2026 Philipp Wolfer
 # Copyright (C) 2011-2014 Michael Wiencek
 # Copyright (C) 2012 Chad Wilson
 # Copyright (C) 2012 Johannes Weißl
 # Copyright (C) 2012-2014, 2018, 2020 Wieland Hoffmann
-# Copyright (C) 2013-2014, 2016, 2018-2024 Laurent Monin
+# Copyright (C) 2013-2014, 2016, 2018-2026 Laurent Monin
 # Copyright (C) 2013-2014, 2017 Sophist-UK
 # Copyright (C) 2016 Rahul Raturi
 # Copyright (C) 2016-2017 Sambhav Kothari
@@ -18,8 +16,8 @@
 # Copyright (C) 2020 Gabriel Ferreira
 # Copyright (C) 2020 Ray Bouchard
 # Copyright (C) 2021 Petit Minion
-# Copyright (C) 2022 Bob Swift
 # Copyright (C) 2022 skelly37
+# Copyright (C) 2022, 2025 Bob Swift
 # Copyright (C) 2024 x11x
 #
 # This program is free software; you can redistribute it and/or
@@ -33,11 +31,9 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
-from collections import namedtuple
 from collections.abc import (
     Callable,
     Iterable,
@@ -46,118 +42,34 @@ from collections.abc import (
 from functools import partial
 from typing import TYPE_CHECKING
 
-from PyQt6 import QtCore
-
-from picard.config import get_config
-from picard.mbjson import (
-    artist_credit_from_node,
-    get_score,
-)
+from picard.matching import length_score
 from picard.plugin import PluginFunctions
 from picard.similarity import similarity2
 from picard.tags import preserved_tag_names
 from picard.util import (
-    ReadWriteLockContext,
-    extract_year_from_date,
     linear_combination_of_weights,
 )
 from picard.util.imagelist import ImageList
+from picard.util.qt import ReadWriteLockContext
 
 
 if TYPE_CHECKING:
+    from picard.album import Album
     from picard.coverart.image import CoverArtImage
+    from picard.track import Track
 
 MULTI_VALUED_JOINER = '; '
 
-# lengths difference over this number of milliseconds will give a score of 0.0
-# equal lengths will give a score of 1.0
-# example
-# a     b     score
-# 20000 0     0.333333333333
-# 20000 10000 0.666666666667
-# 20000 20000 1.0
-# 20000 30000 0.666666666667
-# 20000 40000 0.333333333333
-# 20000 50000 0.0
-LENGTH_SCORE_THRES_MS = 30000
-
-SimMatchTrack = namedtuple('SimMatchTrack', 'similarity releasegroup release track')
-SimMatchRelease = namedtuple('SimMatchRelease', 'similarity release')
-
-
-def weights_from_release_type_scores(parts, release, release_type_scores, weight_release_type=1):
-    # This function generates a score that determines how likely this release will be selected in a lookup.
-    # The score goes from 0 to 1 with 1 being the most likely to be chosen and 0 the least likely
-    # This score is based on the preferences of release-types found in this release
-    # This algorithm works by taking the scores of the primary type (and secondary if found) and averages them
-    # If no types are found, it is set to the score of the 'Other' type or 0.5 if 'Other' doesnt exist
-    # It appends (score, weight_release_type) to passed parts list
-
-    # if our preference is zero for the release_type, force to never return this recording
-    # by using a large zero weight. This means it only gets picked if there are no others at all.
-    skip_release = False
-
-    type_scores = dict(release_type_scores)
-    score = 0.0
-    other_score = type_scores.get('Other', 0.5)
-    if 'release-group' in release and 'primary-type' in release['release-group']:
-        types_found = [release['release-group']['primary-type']]
-        if 'secondary-types' in release['release-group']:
-            types_found += release['release-group']['secondary-types']
-        for release_type in types_found:
-            type_score = type_scores.get(release_type, other_score)
-            if type_score == 0:
-                skip_release = True
-            score += type_score
-        score /= len(types_found)
-    else:
-        score = other_score
-
-    if skip_release:
-        parts.append((0, 9999))
-    else:
-        parts.append((score, weight_release_type))
-
-
-def weights_from_preferred_countries(parts, release, preferred_countries, weight):
-    total_countries = len(preferred_countries)
-    if total_countries:
-        score = 0.0
-        if "country" in release:
-            try:
-                i = preferred_countries.index(release['country'])
-                score = float(total_countries - i) / float(total_countries)
-            except ValueError:
-                pass
-        parts.append((score, weight))
-
-
-def weights_from_preferred_formats(parts, release, preferred_formats, weight):
-    total_formats = len(preferred_formats)
-    if total_formats and 'media' in release:
-        score = 0.0
-        subtotal = 0
-        for medium in release['media']:
-            if "format" in medium:
-                try:
-                    i = preferred_formats.index(medium['format'])
-                    score += float(total_formats - i) / float(total_formats)
-                except ValueError:
-                    pass
-                subtotal += 1
-        if subtotal > 0:
-            score /= subtotal
-        parts.append((score, weight))
-
-
-def trackcount_score(actual, expected):
-    return 0.0 if actual > expected else 0.3 if actual < expected else 1.0
+# Tags whose values are compared as integers (not fuzzy strings) when scoring
+# metadata similarity, so that e.g. "1" and "01" match and "1" vs "2" is a
+# clean mismatch. Used by Metadata.compare() and Metadata.compare_changes().
+NUMERIC_COMPARE_TAGS = frozenset({'tracknumber', 'totaltracks', 'discnumber', 'totaldiscs'})
 
 
 class Metadata(MutableMapping[str, str | list[str] | None]):
     """List of metadata items with dict-like access."""
 
-    __weights = [
+    __weights = (
         ('title', 22),
         ('artist', 6),
         ('album', 12),
@@ -165,16 +77,9 @@ class Metadata(MutableMapping[str, str | list[str] | None]):
         ('totaltracks', 5),
         ('discnumber', 5),
         ('totaldiscs', 4),
-    ]
+    )
 
-    __date_match_factors = {
-        'exact': 1.00,
-        'year': 0.95,
-        'close_year': 0.85,
-        'exists_vs_null': 0.65,
-        'no_release_date': 0.25,
-        'differed': 0.0,
-    }
+    _LENGTH_WEIGHT = 8
 
     multi_valued_joiner = MULTI_VALUED_JOINER
 
@@ -187,7 +92,11 @@ class Metadata(MutableMapping[str, str | list[str] | None]):
         **kwargs,
     ):
         self._lock = ReadWriteLockContext()
-        self._store: dict[str, list[str]] = dict()
+        # Values are stored either as a bare ``str`` (single value) or a
+        # ``list[str]`` (multiple values) to save memory on the common
+        # single-valued case. Use the accessors (getall/getraw/rawitems), which
+        # always present values as lists.
+        self._store: dict[str, str | list[str]] = dict()
         self.deleted_tags: set[str] = set()
         self.images: ImageList = ImageList()
         self.has_common_images = True
@@ -222,211 +131,216 @@ class Metadata(MutableMapping[str, str | list[str] | None]):
             raise ValueError("negative value: %d" % length)
         self._length = length
 
-    @staticmethod
-    def length_score(a: int, b: int):
-        if a is None or b is None:
-            return 0.0
-        return 1.0 - min(abs(a - b), LENGTH_SCORE_THRES_MS) / float(LENGTH_SCORE_THRES_MS)
+    def compare(self, other: 'Metadata', ignored: Iterable[str] | None = None) -> float:
+        ignored = set(ignored or [])
 
-    def compare(self, other: 'Metadata', ignored: Iterable[str] | None = None):
-        parts = []
-        if ignored is None:
-            ignored = []
-
+        # Snapshot both stores (and deleted-tag sets) once under their own
+        # locks, instead of holding one lock across the whole comparison.
         with self._lock.lock_for_read():
-            if self.length and other.length and '~length' not in ignored:
-                score = self.length_score(self.length, other.length)
-                parts.append((score, 8))
+            self_store = dict(self._store)
+            self_deleted = set(self.deleted_tags)
+            self_length = self.length
+        with other._lock.lock_for_read():
+            other_store = dict(other._store)
+            other_deleted = set(other.deleted_tags)
+            other_length = other.length
 
-            for name, weight in self.__weights:
-                if name in ignored:
-                    continue
-                a = self[name]
-                b = other[name]
-                if a and b:
-                    if name in {'tracknumber', 'totaltracks', 'discnumber', 'totaldiscs'}:
-                        try:
-                            ia = int(a)
-                            ib = int(b)
-                        except ValueError:
-                            ia = a
-                            ib = b
-                        score = 1.0 - (int(ia != ib))
-                    else:
-                        score = similarity2(a, b)
-                    parts.append((score, weight))
-                elif a and name in other.deleted_tags or b and name in self.deleted_tags:
-                    parts.append((0, weight))
+        # A weighted tag present on only one side is ignored unless the other
+        # side explicitly deleted it: a candidate that merely lacks a tag the
+        # file carries must not be penalized (see _compare_weighted).
+        parts = self._compare_weighted(
+            self_store,
+            other_store,
+            ignored,
+            deleted_a=self_deleted,
+            deleted_b=other_deleted,
+        )
+        if self_length and other_length and '~length' not in ignored:
+            score = length_score(self_length, other_length)
+            parts.append((score, self._LENGTH_WEIGHT))
 
         return linear_combination_of_weights(parts)
 
-    def compare_to_release(self, release: dict, weights: dict[str, int]):
-        """
-        Compare metadata to a MusicBrainz release. Produces a probability as a
-        linear combination of weights that the metadata matches a certain album.
-        """
-        parts = self.compare_to_release_parts(release, weights)
-        sim = linear_combination_of_weights(parts) * get_score(release)
-        return SimMatchRelease(similarity=sim, release=release)
+    # Default weight for a changed tag that is not in ``__weights`` (e.g.
+    # ``albumartists``). Mirrors the lower end of the weighted tags so an
+    # auxiliary field change registers without dominating the score.
+    _CHANGE_DEFAULT_WEIGHT = 5
 
-    def compare_to_release_parts(self, release: dict, weights: dict[str, int]):
+    # Ceiling applied by :meth:`compare_changes` when the only difference is
+    # added tags (enrichment). Added tags are deliberately not scored per-tag
+    # (that caused the PICARD-3527 regression), so a pure-addition change-set
+    # would otherwise score a perfect 1.0. Capping it just below 1.0 drops the
+    # indicator one match level (out of fully solid green) so "Picard will add
+    # some tags" is distinct from "no change". The exact value only needs to be
+    # below 1.0 and within the top non-perfect match band; it is not scaled by
+    # how many tags are added.
+    _ADDED_TAGS_CEILING = 0.95
+
+    def compare_changes(self, other: 'Metadata', ignored: Iterable[str] | None = None):
+        """Score the confidence that ``self`` and ``other`` are the same track.
+
+        This drives the per-track "Match" indicator. It expresses *how
+        confident we are that the file matches the right track*, not how much
+        metadata will change on save. It differs from :meth:`compare` (used by
+        the matching/lookup pipeline) in three ways:
+
+        * ``~length`` and other hidden (``~``-prefixed) tags are not scored.
+          These are read-only / Picard-computed tags the user never edits;
+          ``~length`` in particular jitters per track because the file length
+          and the MB recording length almost always differ by sub-second
+          rounding. Scoring it made two tracks with the *same* single edit show
+          different saturation. Skipping it is the actual fix for PICARD-3527.
+          A length difference above the configured tolerance is applied by
+          :meth:`File.update` as a multiplier instead (PICARD-3603).
+        * Tags *outside* the weighted set are considered too, so a genuine
+          conflict on an auxiliary field (e.g. a differing ``albumartist``)
+          still registers at ``_CHANGE_DEFAULT_WEIGHT``.
+        * A weighted tag present only on the file (``self``) and dropped on
+          save (``penalize_removed=True``) is penalized, so clearing existing
+          tags (e.g. ``clear_existing_tags``) still registers as a change.
+
+        Only genuine *conflicts* lower the score: a tag present on both sides
+        with differing values, a tag explicitly deleted on one side, or an
+        existing file tag that will be dropped (e.g. ``clear_existing_tags``).
+        A tag that is merely *added* (present only on the lookup result, absent
+        on the file) is enrichment -- Picard filling in data the file lacked --
+        and must NOT be treated as a mismatch.  Penalizing additions is what
+        regressed PICARD-3537: freshly ripped, minimally tagged files that
+        matched the correct track were shown as a red "bad match" purely
+        because the lookup adds many new tags.
+
+        As a nuance, a change-set that consists *solely* of added tags (no
+        conflict, nothing removed) is capped at ``_ADDED_TAGS_CEILING`` rather
+        than a perfect 1.0, so the indicator is not fully solid green when
+        Picard will still write new tags. The cap is a single ceiling, not a
+        per-tag penalty, so it does not reintroduce the regression.
+
+        A field that genuinely differs is scored exactly as :meth:`compare`
+        scores it, via :func:`_field_similarity` (numeric equality for
+        track/disc numbers, :func:`similarity2` otherwise). Unchanged fields
+        contribute a perfect 1.0 without calling :func:`similarity2` (equal
+        values always score 1.0 there, so this is only a shortcut), which keeps
+        this fast on heavily tagged files.
+        """
+        ignored = set(ignored or [])
+
+        # Snapshot both stores once under their own locks, instead of calling
+        # the locking accessors once per tag (``update()`` runs on every edit,
+        # often in bulk, so per-tag lock/normalize/list-build churn adds up).
+        with self._lock.lock_for_read():
+            self_store = dict(self._store)
+            self_deleted = set(self.deleted_tags)
+        with other._lock.lock_for_read():
+            other_store = dict(other._store)
+            other_deleted = set(other.deleted_tags)
+
+        # Known weighted fields form the confidence baseline. ``self`` is the
+        # file side and ``other`` is what will be written. A tag present only
+        # on ``self`` is existing data being removed -> penalized
+        # (penalize_removed=True) or, if explicitly deleted, scored 0.0. A tag
+        # present only on ``other`` is enrichment the lookup adds and is NOT
+        # penalized.
+        parts = self._compare_weighted(
+            self_store,
+            other_store,
+            ignored,
+            penalize_removed=True,
+            deleted_a=self_deleted,
+            deleted_b=other_deleted,
+        )
+
+        # Auxiliary (non-weighted) tags only lower the score on a genuine
+        # conflict: present on both sides with differing values, removed from
+        # the file side, or explicitly deleted. A plain addition (present only
+        # on ``other``, the lookup result) is enrichment and is skipped. Hidden
+        # (``~``-prefixed) tags are skipped entirely (see the docstring:
+        # ``~length`` is the main jitter source, and these tags are never
+        # user-edited anyway). The metadata box applies the same rule.
+        weighted_names = {name for name, _weight in self.__weights}
+        names = set(self_store) | set(other_store) | self_deleted | other_deleted
+        for name in names:
+            if name in weighted_names or name in ignored or name.startswith('~'):
+                continue
+            sa = self_store.get(name)
+            sb = other_store.get(name)
+            if sa == sb:
+                continue
+            if sa is None or sb is None:
+                # Present on one side only. Count it when it is an explicit
+                # deletion, or an existing file tag (``sa``) being dropped;
+                # skip a plain addition (``sb`` only), which is enrichment.
+                deleted = (sa is None and name in self_deleted) or (sb is None and name in other_deleted)
+                removed = sb is None  # present on file side, absent on write side
+                if not (deleted or removed):
+                    continue
+            parts.append((_changed_score(name, sa, sb), self._CHANGE_DEFAULT_WEIGHT))
+
+        score = linear_combination_of_weights(parts) if parts else 1.0
+
+        # If nothing conflicts or is removed the score is a perfect 1.0, but the
+        # file and the lookup result may still differ by *added* tags (present
+        # only on ``other``). Those are enrichment and are deliberately not
+        # scored per-tag (doing so caused the PICARD-3527 regression), yet the
+        # indicator should not read as a fully solid-green "no change". Cap such
+        # pure-addition change-sets just below a perfect match so they stay one
+        # match level down. Ignored and hidden (``~``) tags don't count as an
+        # addition, matching how they are excluded from scoring above.
+        if score == 1.0:
+            added = any(
+                name not in self_store and name not in ignored and not name.startswith('~') for name in other_store
+            )
+            if added:
+                score = self._ADDED_TAGS_CEILING
+        return score
+
+    def _compare_weighted(
+        self,
+        store_a: dict[str, str | list[str]],
+        store_b: dict[str, str | list[str]],
+        ignored: set[str],
+        deleted_a: set[str] | None = None,
+        deleted_b: set[str] | None = None,
+        penalize_removed: bool = False,
+    ) -> list[tuple[float, int]]:
+        """Compare all weighted fields in ``store_a`` and ``store_b`` and return a list of (score, weight) pairs.
+
+        A weighted tag present on both sides is always scored. A tag present on
+        only *one* side is ignored *unless* the other side explicitly deleted
+        it (``deleted_a`` / ``deleted_b``), in which case it scores 0.0. A tag
+        that is merely absent -- a candidate lacking a tag the file carries, or
+        the lookup adding a tag the file lacked -- is not penalized. This
+        expresses match confidence rather than how much data changes, and is
+        shared by :meth:`compare` and :meth:`compare_changes`.
+
+        ``penalize_removed=True`` (set by :meth:`compare_changes`) additionally
+        penalizes a tag present in ``store_a`` (the file) but absent from
+        ``store_b`` (what will be written): that is existing file data being
+        dropped (e.g. ``clear_existing_tags``), a real change. A tag present
+        only in ``store_b`` (enrichment added by the lookup) is still ignored.
+        """
+        deleted_a = deleted_a or set()
+        deleted_b = deleted_b or set()
         parts = []
 
-        with self._lock.lock_for_read():
-            if 'album' in self and 'album' in weights:
-                b = release['title']
-                parts.append((similarity2(self['album'], b), weights['album']))
-
-            if 'albumartist' in self and 'albumartist' in weights:
-                a = self['albumartist']
-                b = artist_credit_from_node(release['artist-credit'])[0]
-                parts.append((similarity2(a, b), weights['albumartist']))
-
-            if 'totaltracks' in weights:
-                try:
-                    a = int(self['totaltracks'])
-                    if 'media' in release:
-                        score = 0.0
-                        for media in release['media']:
-                            b = media.get('track-count', 0)
-                            score = max(score, trackcount_score(a, b))
-                            if score == 1.0:
-                                break
-                    else:
-                        b = release['track-count']
-                        score = trackcount_score(a, b)
-                    parts.append((score, weights['totaltracks']))
-                except (ValueError, KeyError):
-                    pass
-
-            if 'totalalbumtracks' in weights:
-                try:
-                    a = int(self['~totalalbumtracks'] or self['totaltracks'])
-                    b = release['track-count']
-                    score = trackcount_score(a, b)
-                    parts.append((score, weights['totalalbumtracks']))
-                except (ValueError, KeyError):
-                    pass
-
-            # Date Logic
-            date_match_factor = 0.0
-            if 'date' in weights:
-                if 'date' in release and release['date'] != '':
-                    release_date = release['date']
-                    if 'date' in self:
-                        metadata_date = self['date']
-                        if release_date == metadata_date:
-                            # release has a date and it matches what our metadata had exactly.
-                            date_match_factor = self.__date_match_factors['exact']
-                        else:
-                            release_year = extract_year_from_date(release_date)
-                            if release_year is not None:
-                                metadata_year = extract_year_from_date(metadata_date)
-                                if metadata_year is not None:
-                                    if release_year == metadata_year:
-                                        # release has a date and it matches what our metadata had for year exactly.
-                                        date_match_factor = self.__date_match_factors['year']
-                                    elif abs(release_year - metadata_year) <= 2:
-                                        # release has a date and it matches what our metadata had closely (year +/- 2).
-                                        date_match_factor = self.__date_match_factors['close_year']
-                                    else:
-                                        # release has a date but it does not match ours (all else equal,
-                                        # its better to have an unknown date than a wrong date, since
-                                        # the unknown could actually be correct)
-                                        date_match_factor = self.__date_match_factors['differed']
-                    else:
-                        # release has a date but we don't have one (all else equal, we prefer
-                        # tracks that have non-blank date values)
-                        date_match_factor = self.__date_match_factors['exists_vs_null']
-                else:
-                    # release has a no date (all else equal, we don't prefer this
-                    # release since its date is missing)
-                    date_match_factor = self.__date_match_factors['no_release_date']
-
-                parts.append((date_match_factor, weights['date']))
-
-        config = get_config()
-        if 'releasecountry' in weights:
-            weights_from_preferred_countries(
-                parts,
-                release,
-                config.setting['preferred_release_countries'],
-                weights['releasecountry'],
-            )
-
-        if 'format' in weights:
-            weights_from_preferred_formats(
-                parts,
-                release,
-                config.setting['preferred_release_formats'],
-                weights['format'],
-            )
-
-        if 'releasetype' in weights:
-            weights_from_release_type_scores(
-                parts,
-                release,
-                config.setting['release_type_scores'],
-                weights['releasetype'],
-            )
-
-        if 'release-group' in release:
-            tagger = QtCore.QCoreApplication.instance()
-            if tagger is None:
-                return parts
-            rg = tagger.get_release_group_by_id(release['release-group']['id'])  # type: ignore[attr-defined]
-            if release['id'] in rg.loaded_albums:
-                parts.append((1.0, 6))
+        for name, weight in self.__weights:
+            if name in ignored:
+                continue
+            sa = store_a.get(name)
+            sb = store_b.get(name)
+            if sa is None and sb is None:
+                continue
+            if sa is None or sb is None:
+                # Tag present on one side only.
+                deleted = (sa is None and name in deleted_a) or (sb is None and name in deleted_b)
+                # ``store_a`` is the file side; a tag only there is existing
+                # data being removed, which ``penalize_removed`` counts.
+                removed = penalize_removed and sb is None
+                if not (deleted or removed):
+                    continue
+            score = 1.0 if sa == sb else _changed_score(name, sa, sb)
+            parts.append((score, weight))
 
         return parts
-
-    def compare_to_track(self, track: dict, weights: dict[str, int]):
-        parts = []
-        releases = []
-
-        with self._lock.lock_for_read():
-            if 'title' in self:
-                a = self['title']
-                b = track.get('title', '')
-                parts.append((similarity2(a, b), weights["title"]))
-
-            if 'artist' in self:
-                a = self['artist']
-                artist_credits = track.get('artist-credit', [])
-                b = artist_credit_from_node(artist_credits)[0]
-                parts.append((similarity2(a, b), weights["artist"]))
-
-            a = self.length
-            if a > 0 and 'length' in track:
-                b = track['length']
-                score = self.length_score(a, b)
-                parts.append((score, weights["length"]))
-
-            if 'isvideo' in weights:
-                metadata_is_video = self['~video'] == '1'
-                track_is_video = bool(track.get('video'))
-                score = 1 if metadata_is_video == track_is_video else 0
-                parts.append((score, weights['isvideo']))
-
-            if "releases" in track:
-                releases = track['releases']
-
-            search_score = get_score(track)
-            if not releases:
-                config = get_config()
-                score = dict(config.setting['release_type_scores']).get('Other', 0.5)
-                parts.append((score, _get_total_release_weight(weights)))
-                sim = linear_combination_of_weights(parts) * search_score
-                return SimMatchTrack(similarity=sim, releasegroup=None, release=None, track=track)
-
-        result = SimMatchTrack(similarity=-1, releasegroup=None, release=None, track=None)
-        for release in releases:
-            release_parts = self.compare_to_release_parts(release, weights)
-            sim = linear_combination_of_weights(parts + release_parts) * search_score
-            if sim > result.similarity:
-                rg = release['release-group'] if "release-group" in release else None
-                result = SimMatchTrack(similarity=sim, releasegroup=rg, release=release, track=track)
-        return result
 
     def copy(self, other: 'Metadata', copy_images=True):
         self.clear()
@@ -462,8 +376,22 @@ class Metadata(MutableMapping[str, str | list[str] | None]):
             return m
 
     def _update_from_metadata(self, other, copy_images=True):
-        for k, v in other.rawitems():
-            self._set(k, v[:])
+        other_store = getattr(other, '_store', None)
+        if other_store is not None and type(other) is type(self):
+            # Fast path for Metadata->Metadata: copy the internal store
+            # directly. Bare str values are immutable so can be shared; only
+            # multi-value lists need a shallow copy. This avoids the
+            # list-normalization allocations of rawitems()/_set().
+            store = self._store
+            for k, v in other_store.items():
+                store[k] = v[:] if type(v) is list else v
+            # The tags we just copied are now set, so drop them from the list
+            # of deleted tags (mirrors the deleted_tags.discard() that _set()
+            # does on the slow path below).
+            self.deleted_tags.difference_update(other_store.keys())
+        else:
+            for k, v in other.rawitems():
+                self._set(k, v[:])
 
         for tag in other.deleted_tags:
             self._del(tag)
@@ -487,33 +415,81 @@ class Metadata(MutableMapping[str, str | list[str] | None]):
     def normalize_tag(name: str):
         return name.rstrip(':')
 
+    @staticmethod
+    def _as_list(stored) -> list[str]:
+        """Present a stored entry (bare str or list) as a list of strings.
+
+        For the bare-str case a new 1-element list is returned. For the
+        multi-value case the stored list is returned as-is (not copied),
+        matching the prior behavior of getall()/getraw(); no caller mutates
+        the returned list in place.
+        """
+        if type(stored) is str:
+            return [stored]
+        return stored
+
     def getall(self, name: str) -> list[str]:
+        """Return all values for a tag as a list.
+
+        Values are presented as a list regardless of the internal storage
+        (a single value is stored as a bare str, multiple as a list).
+        Use this method when you need the individual values (e.g., multiple
+        artists or labels). Returns an empty list if the tag is not set.
+        """
         with self._lock.lock_for_read():
-            return self._store.get(self.normalize_tag(name), [])
+            stored = self._store.get(self.normalize_tag(name))
+            return [] if stored is None else self._as_list(stored)
 
     def getraw(self, name: str):
+        """Return the raw stored list for a tag, raising KeyError if missing."""
         with self._lock.lock_for_read():
-            return self._store[self.normalize_tag(name)]
+            return self._as_list(self._store[self.normalize_tag(name)])
 
     def get(self, name: str, default=None) -> str | None:
+        """Return all values joined into a single string.
+
+        Multiple values are joined with `multi_valued_joiner` (default: "; ").
+        Use `getall()` instead when you need the individual values as a list.
+        Returns `default` if the tag is not set.
+        """
         with self._lock.lock_for_read():
-            values = self._store.get(self.normalize_tag(name), None)
-            if values:
-                return self.multi_valued_joiner.join(values)
-            else:
+            stored = self._store.get(self.normalize_tag(name), None)
+            if stored is None:
                 return default
+            if type(stored) is str:
+                # Single value stored bare; return as-is (do not char-join).
+                return stored or default
+            if stored:
+                return self.multi_valued_joiner.join(stored)
+            return default
 
     def __getitem__(self, name: str) -> str:
+        """Return all values joined as a string, or empty string if unset.
+
+        Equivalent to `self.get(name) or ''`. Use `getall()` when you need
+        individual values as a list.
+        """
         return self.get(name) or ''
 
     def _set(self, name, values):
+        """Store values for a tag.
+
+        A single value is stored internally as a bare ``str`` and multiple
+        values as a ``list[str]``. This avoids a one-element list wrapper for
+        the common single-valued case, which is a significant per-object memory
+        saving across large collections. All public accessors
+        (:meth:`getall`, :meth:`getraw`, :meth:`rawitems`, :meth:`items`) still
+        present values as lists, so the external contract is unchanged.
+        """
         name = self.normalize_tag(name)
         if isinstance(values, str) or not isinstance(values, Iterable):
             values = [values]
-        values = [str(value) for value in values if value or value == 0 or value == '']
+        values = [str(value) for value in values if value or value in {0, ''}]
         # Remove if there is only a single empty or blank element.
-        if values and (len(values) > 1 or values[0]):
-            self._store[name] = values
+        count = len(values)
+        if count and (count > 1 or values[0]):
+            # Store a bare str for the single-value case to save memory.
+            self._store[name] = values if count > 1 else values[0]
             self.deleted_tags.discard(name)
         elif name in self._store:
             self._del(name)
@@ -528,6 +504,25 @@ class Metadata(MutableMapping[str, str | list[str] | None]):
     def __contains__(self, name):
         with self._lock.lock_for_read():
             return self._store.__contains__(self.normalize_tag(name))
+
+    def get_new(self, name, default=''):
+        """Get a value only from the new metadata.
+
+        On a plain Metadata object this is the same as get().
+        On a MultiMetadataProxy this ignores the readonly fallback.
+        Provides a consistent interface for script functions.
+        """
+        return self.get(name, default)
+
+    def get_original(self, name, default=''):
+        """Get a value from the original (file) metadata.
+
+        On a plain Metadata object this is the same as get() (there is no
+        separate original source).
+        On a MultiMetadataProxy this reads only from the readonly fallback.
+        Provides a consistent interface for script functions.
+        """
+        return self.get(name, default)
 
     def _del(self, name):
         name = self.normalize_tag(name)
@@ -549,7 +544,15 @@ class Metadata(MutableMapping[str, str | list[str] | None]):
         if value or value == 0:
             with self._lock.lock_for_write():
                 name = self.normalize_tag(name)
-                self._store.setdefault(name, []).append(str(value))
+                stored = self._store.get(name)
+                if stored is None:
+                    # First value: store bare str.
+                    self._store[name] = str(value)
+                elif isinstance(stored, str):
+                    # Promote single bare str to a list on second value.
+                    self._store[name] = [stored, str(value)]
+                else:
+                    stored.append(str(value))
                 self.deleted_tags.discard(name)
 
     def add_unique(self, name: str, value: str):
@@ -576,9 +579,12 @@ class Metadata(MutableMapping[str, str | list[str] | None]):
 
     def items(self):
         with self._lock.lock_for_read():
-            for name, values in self._store.items():
-                for value in values:
-                    yield name, value
+            for name, stored in self._store.items():
+                if isinstance(stored, str):
+                    yield name, stored
+                else:
+                    for value in stored:
+                        yield name, value
 
     def rawitems(self):
         """Returns the metadata items.
@@ -586,7 +592,7 @@ class Metadata(MutableMapping[str, str | list[str] | None]):
         >>> m.rawitems()
         [("key1", ["value1", "value2"]), ("key2", ["value3"])]
         """
-        return self._store.items()
+        return [(name, self._as_list(stored)) for name, stored in self._store.items()]
 
     def apply_func(self, func: Callable[[str], str]):
         with self._lock.lock_for_write():
@@ -694,7 +700,7 @@ class MultiMetadataProxy:
     of the track.
     """
 
-    WRITE_METHODS = [
+    WRITE_METHODS = (
         'add_unique',
         'add',
         'apply_func',
@@ -707,13 +713,15 @@ class MultiMetadataProxy:
         'strip_whitespace',
         'unset',
         'update',
-    ]
+    )
 
     def __init__(self, metadata, *readonly_metadata):
         self.metadata = metadata
-        self.combined_metadata = Metadata()
+        self._original_metadata = Metadata()
         for m in reversed(readonly_metadata):
-            self.combined_metadata.update(m)
+            self._original_metadata.update(m)
+        self.combined_metadata = Metadata()
+        self.combined_metadata.update(self._original_metadata)
         self.combined_metadata.update(metadata)
 
     def __getattr__(self, name):
@@ -727,7 +735,7 @@ class MultiMetadataProxy:
                 return attribute
 
     def __setattr__(self, name, value):
-        if name in {'metadata', 'combined_metadata'}:
+        if name in {'metadata', 'combined_metadata', '_original_metadata'}:
             super().__setattr__(name, value)
         else:
             self.metadata.__setattr__(name, value)
@@ -761,30 +769,85 @@ class MultiMetadataProxy:
     def __contains__(self, name):
         return self.__read('__contains__', name)
 
+    def get_new(self, name, default=''):
+        """Get a value only from the new (writable) metadata, ignoring fallback.
+
+        This allows distinguishing values that were set by MusicBrainz/scripts
+        from values that only exist in the readonly fallback (file metadata).
+
+        Returns:
+            The value from the new metadata, or default if not present.
+        """
+        return self.metadata.get(name, default)
+
+    def get_original(self, name, default=''):
+        """Get a value only from the readonly (file) metadata, ignoring new metadata.
+
+        This allows accessing the file's original tag values regardless of
+        what MusicBrainz or scripts have set.
+
+        Returns:
+            The value from the readonly file metadata, or default if not present.
+        """
+        return self._original_metadata.get(name, default)
+
     def __repr__(self):
         return self.__read('__repr__')
 
 
-def _get_total_release_weight(weights):
-    release_weights = (
-        'album',
-        'totaltracks',
-        'totalalbumtracks',
-        'releasetype',
-        'releasecountry',
-        'format',
-        'date',
-    )
-    return sum(weights[w] for w in release_weights if w in weights)
+def _display(stored: str | list[str] | None) -> str:
+    """Join a raw store value (bare str or list) the same way Metadata.__getitem__ does.
+
+    Used for the fuzzy comparison of a changed field.
+    """
+    if stored is None:
+        return ''
+    if type(stored) is str:
+        return stored
+    return MULTI_VALUED_JOINER.join(stored)
 
 
-album_metadata_processors = PluginFunctions(label='album_metadata_processors')
-track_metadata_processors = PluginFunctions(label='track_metadata_processors')
+def _changed_score(name: str, sa: str | list[str] | None, sb: str | list[str] | None) -> float:
+    """Calculate a score for changed values ``sa`` and ``sb``.
+
+    Only called when the raw values differ. ``sa``/``sb`` are raw store values
+    (bare str, list, or None for missing).
+    """
+    a = _display(sa)
+    b = _display(sb)
+    if a and b:
+        return _field_similarity(name, a, b)
+    # Tag added on one side or removed on the other.
+    return 0.0
 
 
-def run_album_metadata_processors(album_object, metadata, release_node):
+def _field_similarity(name: str, a: str, b: str) -> float:
+    """Score the similarity of two non-empty field values.
+
+    Tags in :data:`NUMERIC_COMPARE_TAGS` are compared as integers (so "1"
+    and "01" match); everything else is scored with :func:`similarity2`.
+    Shared by :meth:`Metadata.compare` and :meth:`Metadata.compare_changes` so
+    the per-field scoring rule lives in one place.
+    """
+    if name in NUMERIC_COMPARE_TAGS:
+        try:
+            return 1.0 - int(int(a) != int(b))
+        except ValueError:
+            return 1.0 - int(a != b)
+    return similarity2(a, b)
+
+
+album_metadata_processors = PluginFunctions[['Album', Metadata, dict], None](label='album_metadata_processors')
+track_metadata_processors = PluginFunctions[['Track', Metadata, dict, dict | None], None](
+    label='track_metadata_processors'
+)
+
+
+def run_album_metadata_processors(album_object: 'Album', metadata: Metadata, release_node: dict):
     album_metadata_processors.run(album_object, metadata, release_node)
 
 
-def run_track_metadata_processors(track_object, metadata, track_node, release_node=None):
+def run_track_metadata_processors(
+    track_object: 'Track', metadata: Metadata, track_node: dict, release_node: dict | None = None
+):
     track_metadata_processors.run(track_object, metadata, track_node, release_node)

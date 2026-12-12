@@ -1,9 +1,8 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
-# Copyright (C) 2025 Laurent Monin
-# Copyright (C) 2025 Philipp Wolfer
+# Copyright (C) 2025-2026 Laurent Monin
+# Copyright (C) 2025-2026 Philipp Wolfer
+# Copyright (C) 2026 Bob Swift
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -16,8 +15,8 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
+
 
 from collections.abc import Callable
 import os
@@ -41,9 +40,18 @@ from picard.plugin3.installable import (
 from picard.plugin3.registry import RegistryPlugin
 
 from picard.ui import PicardDialog
+from picard.ui.colors import interface_colors
 from picard.ui.dialogs.installconfirm import InstallConfirmDialog
+from picard.ui.dialogs.plugin_error import show_plugin_error
 from picard.ui.dialogs.plugininfo import PluginInfoDialog
-from picard.ui.util import font_scaled_size
+from picard.ui.theme import theme
+from picard.ui.util import (
+    FileDialog,
+    context_menu_global_pos,
+    context_menu_item,
+    font_scaled_size,
+)
+from picard.ui.widgets.pluginformat import unsupported_interface_text
 
 
 render_markdown: Callable[[str], str] | None = None
@@ -60,6 +68,25 @@ TAB_URL = 1
 TAB_LOCAL = 2
 
 
+class PluginTableWidget(QtWidgets.QTableWidget):
+    """Table widget that resolves the target item and position for context menus.
+
+    Handling ``contextMenuEvent`` gives access to the event, so both mouse and
+    keyboard requests are resolved consistently via
+    :func:`~picard.ui.util.context_menu_item` and
+    :func:`~picard.ui.util.context_menu_global_pos`.
+    """
+
+    #: Emitted with (item, global_pos) when a context menu is requested.
+    context_menu_requested = QtCore.pyqtSignal(object, QtCore.QPoint)
+
+    def contextMenuEvent(self, event):
+        item = context_menu_item(self, event)
+        if item is not None:
+            self.context_menu_requested.emit(item, context_menu_global_pos(self, event))
+        event.accept()
+
+
 class InstallPluginDialog(PicardDialog):
     """Dialog for installing plugins."""
 
@@ -69,22 +96,24 @@ class InstallPluginDialog(PicardDialog):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setWindowTitle(_("Install Plugin"))
-        self.setModal(True)
         self.setMinimumSize(font_scaled_size(self, 60, 20))
 
         # Cache frequently accessed objects
         self.plugin_manager = self.tagger.get_plugin_manager()
+        self._local_path_valid = False
+
+        self.setup_ui()
 
         # Fetch registry on dialog open, fallback to cache if network fails
         log.debug('InstallPluginDialog: Fetching registry on dialog open')
 
         def on_registry_fetched(success, error):
-            if not success:
+            if success:
+                self._load_registry_plugins()
+            else:
                 log.debug('InstallPluginDialog: Registry fetch failed: %s', error)
 
         self.plugin_manager._registry.fetch_registry(use_cache=True, callback=on_registry_fetched)
-
-        self.setup_ui()
 
     def setup_ui(self):
         """Setup the dialog UI."""
@@ -114,15 +143,14 @@ class InstallPluginDialog(PicardDialog):
         registry_layout.addLayout(search_layout)
 
         # Plugin table
-        self.plugin_table = QtWidgets.QTableWidget()
+        self.plugin_table = PluginTableWidget()
         self.plugin_table.setColumnCount(3)
         self.plugin_table.setHorizontalHeaderLabels([_("Trust"), _("Name"), _("Categories")])
         self.plugin_table.setSelectionBehavior(QtWidgets.QAbstractItemView.SelectionBehavior.SelectRows)
         self.plugin_table.setSelectionMode(QtWidgets.QAbstractItemView.SelectionMode.SingleSelection)
         self.plugin_table.setAlternatingRowColors(True)
         self.plugin_table.setEditTriggers(QtWidgets.QAbstractItemView.EditTrigger.NoEditTriggers)
-        self.plugin_table.setContextMenuPolicy(QtCore.Qt.ContextMenuPolicy.CustomContextMenu)
-        self.plugin_table.customContextMenuRequested.connect(self._show_context_menu)
+        self.plugin_table.context_menu_requested.connect(self._show_context_menu)
         self.plugin_table.itemDoubleClicked.connect(self._on_item_double_clicked)
         self.plugin_table.itemSelectionChanged.connect(self._validate_input)
 
@@ -133,6 +161,9 @@ class InstallPluginDialog(PicardDialog):
         header.resizeSection(1, 250)  # Name column
 
         registry_layout.addWidget(self.plugin_table)
+
+        instructions = QtWidgets.QLabel(_("Double-click a plugin for detailed information."))
+        registry_layout.addWidget(instructions)
 
         self.tab_widget.addTab(registry_widget, _("Registry"))
 
@@ -182,16 +213,28 @@ class InstallPluginDialog(PicardDialog):
         self.local_ref_edit.setPlaceholderText(_("main"))
         local_form.addRow(_("Ref/Tag:"), self.local_ref_edit)
 
+        self.no_git_checkbox = QtWidgets.QCheckBox(_("Load in-place (ignore git)"))
+        self.no_git_checkbox.setToolTip(
+            _(
+                "If checked, the plugin will be loaded directly from disk without git features "
+                "(no updates, no ref switching). Useful for active development."
+            )
+        )
+        self.no_git_checkbox.setEnabled(False)
+        self.no_git_checkbox.toggled.connect(self._validate_local_path)
+        local_form.addRow("", self.no_git_checkbox)
+
         local_layout.addWidget(local_group)
         local_layout.addStretch()
         self.tab_widget.addTab(local_widget, _("Local"))
 
         # Warning label
         self.warning_label = QtWidgets.QLabel()
-        self.warning_label.setStyleSheet("color: orange; font-weight: bold;")
+        self._apply_warning_style()
         self.warning_label.setWordWrap(True)
         self.warning_label.hide()
         layout.addWidget(self.warning_label)
+        theme.colors_changed.connect(self._apply_warning_style)
 
         # Progress bar
         self.progress_bar = QtWidgets.QProgressBar()
@@ -211,13 +254,23 @@ class InstallPluginDialog(PicardDialog):
         button_box.rejected.connect(self.reject)
         layout.addWidget(button_box)
 
+        # Local tab status label (shown below the group box)
+        self.local_status_label = QtWidgets.QLabel()
+        self.local_status_label.setWordWrap(True)
+        self.local_status_label.hide()
+        local_layout.insertWidget(1, self.local_status_label)
+
         # Connect input changes to validation
         self.url_edit.textChanged.connect(self._validate_input)
-        self.path_edit.textChanged.connect(self._validate_input)
+        self.path_edit.textChanged.connect(self._validate_local_path)
         self.local_ref_edit.textChanged.connect(self._validate_input)
         self.tab_widget.currentChanged.connect(self._validate_input)
         self._load_registry_plugins()
         self._validate_input()
+
+    def _apply_warning_style(self):
+        """Apply warning color stylesheet from current interface colors."""
+        self.warning_label.setStyleSheet("color: %s; font-weight: bold;" % interface_colors.get_color('log_warning'))
 
     def _validate_input(self):
         """Validate input and update UI."""
@@ -232,8 +285,77 @@ class InstallPluginDialog(PicardDialog):
             if url:
                 self._check_trust_level(url)
         else:  # TAB_LOCAL - Local directory tab
-            path = self.path_edit.text().strip()
-            self.install_button.setEnabled(bool(path))
+            self.install_button.setEnabled(self._local_path_valid)
+
+    def _validate_local_path(self, *args):
+        """Validate local path and update Ref/Tag field and status."""
+        if getattr(self, '_validating_local_path', False):
+            return
+        self._validating_local_path = True
+        try:
+            self._do_validate_local_path()
+        finally:
+            self._validating_local_path = False
+
+    def _do_validate_local_path(self):
+        """Internal validation logic for local path."""
+        path = self.path_edit.text().strip()
+        self._local_path_valid = False
+        no_git = self.no_git_checkbox.isChecked()
+
+        if not path:
+            self.local_ref_edit.setEnabled(True)
+            self.no_git_checkbox.setEnabled(False)
+            self.local_status_label.hide()
+        elif not os.path.isdir(path):
+            self.local_ref_edit.setEnabled(False)
+            self.no_git_checkbox.setEnabled(False)
+            self.local_status_label.setStyleSheet("color: %s;" % interface_colors.get_color('log_error'))
+            self.local_status_label.setText(_("The selected path is not a directory."))
+            self.local_status_label.show()
+        elif not os.path.isfile(os.path.join(path, "MANIFEST.toml")):
+            self.local_ref_edit.setEnabled(False)
+            self.no_git_checkbox.setEnabled(False)
+            self.local_status_label.setStyleSheet("color: %s;" % interface_colors.get_color('log_error'))
+            self.local_status_label.setText(_("The directory does not contain a MANIFEST.toml file."))
+            self.local_status_label.show()
+        elif not os.path.exists(os.path.join(path, ".git")):
+            self.local_ref_edit.setEnabled(False)
+            self.local_ref_edit.clear()
+            self.no_git_checkbox.setEnabled(False)
+            # Block signals to avoid re-triggering _validate_local_path
+            with QtCore.QSignalBlocker(self.no_git_checkbox):
+                self.no_git_checkbox.setChecked(False)
+            self.local_status_label.setStyleSheet("color: %s;" % interface_colors.get_color('log_warning'))
+            self.local_status_label.setText(
+                _(
+                    "This plugin is not managed by git. "
+                    "It will be installed as a local non-git plugin without version management or updates."
+                )
+            )
+            self.local_status_label.show()
+            self._local_path_valid = True
+        elif no_git:
+            self.local_ref_edit.setEnabled(False)
+            if self.local_ref_edit.text():
+                self.local_ref_edit.clear()
+            self.no_git_checkbox.setEnabled(True)
+            self.local_status_label.setStyleSheet("color: %s;" % interface_colors.get_color('log_warning'))
+            self.local_status_label.setText(
+                _(
+                    "Git features (updates, refs) will be disabled. "
+                    "The plugin will be loaded directly from this directory."
+                )
+            )
+            self.local_status_label.show()
+            self._local_path_valid = True
+        else:
+            self.local_ref_edit.setEnabled(True)
+            self.no_git_checkbox.setEnabled(True)
+            self.local_status_label.hide()
+            self._local_path_valid = True
+
+        self._validate_input()
 
     def _load_registry_plugins(self):
         """Load plugins from registry."""
@@ -241,7 +363,9 @@ class InstallPluginDialog(PicardDialog):
             registry = self.plugin_manager._registry
             plugins = registry.list_plugins()
 
-            # Populate categories
+            # Populate categories (clear existing entries first to avoid duplicates)
+            self.category_combo.clear()
+            self.category_combo.addItem(_("All Categories"), "")
             categories = PluginCategorySet()
             for plugin in plugins:
                 categories.update(plugin.get('categories', []))
@@ -367,13 +491,12 @@ class InstallPluginDialog(PicardDialog):
             # Double-click on other columns installs the plugin
             self._install_selected_plugin()
 
-    def _show_context_menu(self, position):
+    def _show_context_menu(self, item, global_pos):
         """Show context menu for plugin table."""
-        if self.plugin_table.itemAt(position):
-            menu = QtWidgets.QMenu(self)
-            info_action = menu.addAction(_("Info"))
-            info_action.triggered.connect(self._show_plugin_info)
-            menu.exec(self.plugin_table.mapToGlobal(position))
+        menu = QtWidgets.QMenu(self)
+        info_action = menu.addAction(_("Info"))
+        info_action.triggered.connect(self._show_plugin_info)
+        menu.exec(global_pos)
 
     def _show_plugin_info(self):
         """Show detailed plugin information dialog."""
@@ -389,11 +512,14 @@ class InstallPluginDialog(PicardDialog):
 
     def _browse_directory(self):
         """Open directory browser for local plugin selection."""
-        directory = QtWidgets.QFileDialog.getExistingDirectory(
-            self,
-            _("Select Plugin Directory"),
-            "",
-            QtWidgets.QFileDialog.Option.ShowDirsOnly | QtWidgets.QFileDialog.Option.DontResolveSymlinks,
+        typed_path = self.path_edit.text().strip()
+        directory = FileDialog.getExistingDirectory(
+            parent=self,
+            caption=_("Select Plugin Directory"),
+            # Anything other than an existing directory would bypass the history
+            directory=typed_path if os.path.isdir(typed_path) else None,
+            options=QtWidgets.QFileDialog.Option.ShowDirsOnly | QtWidgets.QFileDialog.Option.DontResolveSymlinks,
+            history_key='plugin_directory',
         )
         if directory:
             self.path_edit.setText(directory)
@@ -406,7 +532,7 @@ class InstallPluginDialog(PicardDialog):
             plugin_data = registry.find_plugin(plugin_id=plugin_id)
             if plugin_data:
                 trust_level = registry.get_trust_level(plugin_data.get('url', ''))
-                if trust_level in ("community", "unregistered"):
+                if trust_level in {"community", "unregistered"}:
                     self._show_trust_warning(trust_level)
                 else:
                     self.warning_label.hide()
@@ -476,6 +602,7 @@ class InstallPluginDialog(PicardDialog):
         """Create LocalInstallablePlugin from local path input."""
         url = self.path_edit.text().strip()
         ref = self.local_ref_edit.text().strip() or None
+        no_git = self.no_git_checkbox.isChecked()
         if not url:
             QtWidgets.QMessageBox.warning(
                 self, _("No Directory Selected"), _("Please select a local plugin directory.")
@@ -493,18 +620,43 @@ class InstallPluginDialog(PicardDialog):
             QtWidgets.QMessageBox.critical(
                 self,
                 _("Invalid Plugin Directory"),
-                _(
-                    "The selected directory does not contain a MANIFEST.toml file. A valid plugin requires both a git repository and a MANIFEST.toml file."
-                ),
+                _("The selected directory does not contain a MANIFEST.toml file."),
             )
             return None
+
+        git_path = os.path.join(url, ".git")
+        has_git = os.path.exists(git_path)
+
+        if not has_git:
+            # No .git: warn about non-git limitations
+            result = QtWidgets.QMessageBox.warning(
+                self,
+                _("Plugin Not Managed by Git"),
+                _(
+                    "This plugin is not managed by git.\n\n"
+                    "A git repository is required to distribute a plugin"
+                    " and to have it added to the official registry."
+                    " Without git, version management and automatic updates"
+                    " are not available.\n\n"
+                    "Do you want to continue?"
+                ),
+                QtWidgets.QMessageBox.StandardButton.Yes | QtWidgets.QMessageBox.StandardButton.No,
+                QtWidgets.QMessageBox.StandardButton.No,
+            )
+            if result != QtWidgets.QMessageBox.StandardButton.Yes:
+                return None
+            ref = None
+        elif no_git:
+            # .git exists but user wants local mode
+            ref = None
 
         return LocalInstallablePlugin(url, ref, self.plugin_manager._registry)
 
     def _disable_ui_for_installation(self):
         """Disable UI elements during installation."""
+        print("_disable_ui_for_installation")
         for widget in self.findChildren(QtWidgets.QWidget):
-            if widget != self.progress_bar and widget != self.status_label:
+            if widget not in {self.progress_bar, self.status_label}:
                 widget.setEnabled(False)
 
     def _enable_ui_after_installation(self):
@@ -534,22 +686,40 @@ class InstallPluginDialog(PicardDialog):
             QtWidgets.QMessageBox.critical(self, _("Error"), _("Plugin has no repository URL"))
             return
 
+        # Determine no_git flag for local tab
+        no_git = current_tab == TAB_LOCAL and self.no_git_checkbox.isChecked()
+
         # Disable UI before showing confirmation dialog to prevent interaction
         self._disable_ui_for_installation()
 
-        ref = None
         if getattr(plugin, 'ref', None) is None:
             # Show confirmation dialog
             plugin_name = plugin.get_display_name()
             plugin_uuid = plugin.plugin_uuid
-            confirm_dialog = InstallConfirmDialog(plugin_name, url, self, plugin_uuid, None)
-            if confirm_dialog.exec() != QtWidgets.QDialog.DialogCode.Accepted:
-                # Re-enable UI if user cancels
-                self._enable_ui_after_installation()
-                return
-            if confirm_dialog.selected_ref:
-                ref = confirm_dialog.selected_ref.shortname
+            # Hide ref selector for non-git local plugins
+            show_ref_selector = not (
+                current_tab == TAB_LOCAL and (not os.path.exists(os.path.join(url, ".git")) or no_git)
+            )
+            confirm_dialog = InstallConfirmDialog(
+                plugin_name, url, self, plugin_uuid, None, show_ref_selector=show_ref_selector
+            )
+            confirm_dialog.finished.connect(
+                lambda result: self._on_install_confirm_finished(
+                    result, confirm_dialog, url, plugin, current_tab, no_git
+                )
+            )
+            confirm_dialog.open()
+        else:
+            self._proceed_with_install(url, plugin.ref, plugin, current_tab, no_git=no_git)
 
+    def _on_install_confirm_finished(self, result, confirm_dialog, url, plugin, current_tab, no_git=False):
+        if result != QtWidgets.QDialog.DialogCode.Accepted:
+            self._enable_ui_after_installation()
+            return
+        ref = confirm_dialog.selected_ref.shortname if confirm_dialog.selected_ref else None
+        self._proceed_with_install(url, ref, plugin, current_tab, no_git=no_git)
+
+    def _proceed_with_install(self, url, ref, plugin, current_tab, no_git=False):
         # Use versioning scheme for registry plugins when no ref specified
         if current_tab == TAB_REGISTRY and ref is None:
             # Get original plugin data for versioning scheme
@@ -564,9 +734,22 @@ class InstallPluginDialog(PicardDialog):
         self.progress_bar.show()
         self.progress_bar.setValue(0)
 
+        # Remember the plugin being installed so a failure dialog can offer a
+        # plugin-specific "report this issue" link when the info is available.
+        self._installing_plugin = plugin
+
         # Start async installation
         async_manager = AsyncPluginManager(self.plugin_manager)
-        async_manager.install_plugin(url=url, ref=ref, progress_callback=self._on_progress, callback=self._on_complete)
+        async_manager.install_plugin(
+            url=url, ref=ref, no_git=no_git, progress_callback=self._on_progress, callback=self._on_complete
+        )
+
+    def _not_enabled_reason(self, plugin_id):
+        """Why the installed plugin could not be enabled, None if nothing prevented it."""
+        plugin = self.plugin_manager.plugin_id_to_plugin(plugin_id)
+        if plugin is None or self.plugin_manager.is_plugin_compatible(plugin):
+            return None
+        return unsupported_interface_text(plugin, self.plugin_manager.interface)
 
     def _on_progress(self, update):
         """Handle installation progress."""
@@ -580,11 +763,22 @@ class InstallPluginDialog(PicardDialog):
         if result.success:
             self.status_label.setText(_("Plugin installed successfully"))
             self.plugin_installed.emit(result.result)
+            reason = self._not_enabled_reason(result.result)
+            if reason:
+                QtWidgets.QMessageBox.information(
+                    self, _("Plugin Not Enabled"), _("The plugin was installed, but not enabled.") + '\n\n' + reason
+                )
             # No need to re-enable UI, we're closing the dialog
             QtCore.QTimer.singleShot(1000, self.accept)  # Close after 1 second
         else:
             self.status_label.setText(_("Installation failed"))
             error_msg = str(result.error) if result.error else _("Unknown error")
-            QtWidgets.QMessageBox.critical(self, _("Installation Failed"), error_msg)
+            show_plugin_error(
+                self,
+                _("Installation Failed"),
+                _("Failed to install the plugin."),
+                error=error_msg,
+                plugin=getattr(self, '_installing_plugin', None),
+            )
             # Re-enable UI
             self._enable_ui_after_installation()

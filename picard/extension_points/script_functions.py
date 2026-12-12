@@ -1,24 +1,22 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
 # Copyright (C) 2006-2009, 2012 Lukáš Lalinský
 # Copyright (C) 2007 Javier Kohen
-# Copyright (C) 2008-2011, 2014-2015, 2018-2021, 2023 Philipp Wolfer
+# Copyright (C) 2008-2011, 2014-2015, 2018-2021, 2023, 2025-2026 Philipp Wolfer
 # Copyright (C) 2009 Carlin Mangar
 # Copyright (C) 2009 Nikolai Prokoschenko
 # Copyright (C) 2011-2012 Michael Wiencek
 # Copyright (C) 2012 Chad Wilson
 # Copyright (C) 2012 stephen
 # Copyright (C) 2012, 2014, 2017, 2021 Wieland Hoffmann
-# Copyright (C) 2013-2014, 2017-2024 Laurent Monin
+# Copyright (C) 2013-2014, 2017-2026 Laurent Monin
 # Copyright (C) 2014, 2017, 2021 Sophist-UK
 # Copyright (C) 2016-2017 Sambhav Kothari
 # Copyright (C) 2016-2017 Ville Skyttä
 # Copyright (C) 2017-2018 Antonio Larrosa
 # Copyright (C) 2018 Calvin Walton
 # Copyright (C) 2018 virusMac
-# Copyright (C) 2020-2023 Bob Swift
+# Copyright (C) 2020-2023, 2025 Bob Swift
 # Copyright (C) 2021 Adam James
 #
 # This program is free software; you can redistribute it and/or
@@ -32,22 +30,35 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
 from collections import namedtuple
-from collections.abc import Callable
+from collections.abc import (
+    Callable,
+    Sequence,
+)
+from dataclasses import (
+    dataclass,
+    field,
+)
+from enum import Enum
+from html import escape
 from inspect import (
     FullArgSpec,
     getfullargspec,
 )
+from typing import NamedTuple
 
 from picard.extension_points import (
     PLUGIN_MODULE_PREFIX,
     PLUGIN_MODULE_PREFIX_LEN,
 )
-from picard.i18n import gettext as _
+from picard.i18n import (
+    N_,
+    gettext as _,
+    ngettext,
+)
 from picard.plugin import ExtensionPoint
 
 
@@ -59,14 +70,202 @@ except ImportError:
     pass
 
 
-ext_point_script_functions = ExtensionPoint(label='script_functions')
-
-
 Bound = namedtuple('Bound', ['lower', 'upper'])
 
 
+class ScriptFunctionCategory(Enum):
+    """Category of a script function, as in the documentation.
+
+    ``id`` is a stable identifier, ``title`` is the translated name.
+    """
+
+    ASSIGNMENT = 'assignment', N_("Assignment")
+    TEXT = 'text', N_("Text")
+    MULTI_VALUE = 'multi-value', N_("Multi-Value")
+    MATHEMATICAL = 'mathematical', N_("Mathematical")
+    CONDITIONAL = 'conditional', N_("Conditional")
+    INFORMATION = 'information', N_("Information")
+    LOOP = 'loop', N_("Loop")
+    MISCELLANEOUS = 'miscellaneous', N_("Miscellaneous")
+
+    def __init__(self, id: str, title: str) -> None:
+        self.id = id
+        self._title = title
+
+    @property
+    def title(self) -> str:
+        return _(self._title)
+
+
+# The result of an example is shown after this marker, in the code block (text) or in its own element (HTML)
+RESULT_MARKER = '=>'
+RESULT_MARKER_HTML = '⇒'
+
+
+# Category of the functions which don't choose one, e.g. from plugins
+DEFAULT_CATEGORY = ScriptFunctionCategory.MISCELLANEOUS
+
+
+@dataclass(frozen=True, slots=True)
+class ScriptExample:
+    """Example of use of a script function, which can be verified by the tests.
+
+    ``script`` is the example as it is shown to the user. It can span several lines,
+    typically to set up variables first. The lines are joined without any separator
+    before the script is evaluated, so only the output of the last function counts.
+
+    ``result`` is the expected output of the script. If it is ``None`` the result
+    is not shown and not verified (e.g. it depends on the current time or on a file),
+    the script is only expected to run without error.
+
+    ``description`` is an optional translatable text shown before the example.
+    The script and its result are never translated.
+
+    Only ``script`` can be given as a positional argument, so fields can be added
+    later without breaking existing code.
+    """
+
+    script: str
+    result: str | None = field(default=None, kw_only=True)
+    description: str | None = field(default=None, kw_only=True)
+
+    @property
+    def source(self) -> str:
+        """The script as it is evaluated."""
+        return ''.join(self.script.splitlines())
+
+    def markdown(self) -> str:
+        """Translated example, in Markdown."""
+        parts = []
+        if self.description:
+            parts.append(_(self.description))
+        lines = self.script.splitlines()
+        if self.result is not None:
+            lines.append(f'{RESULT_MARKER} "{self.result}"')
+        parts.append('\n'.join(f'    {line}' for line in lines))
+        return '\n\n'.join(parts)
+
+    def html(self) -> str:
+        """Translated example, in HTML. The result has its own class, to style it."""
+        code = f'<code class="script">{escape(self.script, quote=False)}</code>'
+        if self.result is not None:
+            code += f'\n<code class="result">{RESULT_MARKER_HTML} "{escape(self.result, quote=False)}"</code>'
+        description = f'<div class="description">{markdown(_(self.description))}</div>\n' if self.description else ''
+        return f'<div class="example">\n{description}<pre>{code}</pre>\n</div>'
+
+
+class Since(NamedTuple):
+    """Version of Picard which introduced a script function.
+
+    ``version`` is the Picard version, e.g. "3.1", or ``None`` if only a
+    ``comment`` is relevant. ``comment`` is an optional translatable text
+    completing the version, e.g. "previously as a plugin since Picard 0.13".
+    """
+
+    version: str | None = None
+    comment: str | None = None
+
+    def markdown(self) -> str:
+        """Translated text, in Markdown, e.g. "_Since Picard 3.1_"."""
+        parts = []
+        if self.version:
+            parts.append(_("Since Picard {version}").format(version=self.version))
+        if self.comment:
+            parts.append(_(self.comment))
+        return f'_{", ".join(parts)}_' if parts else ''
+
+
+class FunctionDocumentation(NamedTuple):
+    """Translated documentation of a script function, split into its parts, and its rendering.
+
+    ``description`` is the documentation text, in Markdown. ``notes`` are shared
+    explanations, in Markdown, shown after the first paragraph of ``description``.
+    The category comes first, ``examples`` follow the description and the notes,
+    and ``since`` is shown last.
+    """
+
+    description: str
+    notes: tuple[str, ...]
+    examples: tuple[ScriptExample, ...]
+    since: Since | None
+    category: ScriptFunctionCategory
+
+    @property
+    def text(self) -> str:
+        """Description and notes, in Markdown. The notes follow the first paragraph."""
+        if not self.notes:
+            return self.description
+        first, _separator, rest = self.description.partition('\n\n')
+        return '\n\n'.join(part for part in (first, '\n\n'.join(self.notes), rest) if part)
+
+    @property
+    def category_markdown(self) -> str:
+        """Translated category, in Markdown, e.g. "_Category: Text_"."""
+        return '_' + _("Category: {category}").format(category=self.category.title) + '_'
+
+    @property
+    def examples_title(self) -> str:
+        return ngettext("Example:", "Examples:", len(self.examples))
+
+    def markdown(self) -> str:
+        """The documentation, in Markdown, without the title."""
+        parts = [self.category_markdown, self.text]
+        if self.examples:
+            parts.append('\n\n'.join((self.examples_title, *(example.markdown() for example in self.examples))))
+        if self.since:
+            parts.append(self.since.markdown())
+        return '\n\n'.join(part for part in parts if part)
+
+    def html(self) -> str:
+        """The documentation, in HTML, without the title. Requires the markdown module.
+
+        The examples are not rendered from Markdown, to let their results be styled.
+        """
+        html = f'<div class="category">\n{markdown(self.category_markdown)}\n</div>\n{markdown(self.text)}'
+        if self.examples:
+            examples = '\n'.join(example.html() for example in self.examples)
+            html += f'\n<div class="examples">\n<p>{self.examples_title}</p>\n{examples}\n</div>'
+        if self.since:
+            html += f'\n<div class="since">\n{markdown(self.since.markdown())}\n</div>'
+        return html.strip()
+
+    def fields(self) -> dict[str, object]:
+        """The documentation, as separate fields for tools which format it themselves."""
+        since = None
+        if self.since:
+            since = {'version': self.since.version, 'comment': _(self.since.comment) if self.since.comment else None}
+        examples = [
+            {
+                'script': example.script,
+                'result': example.result,
+                'description': _(example.description) if example.description else None,
+            }
+            for example in self.examples
+        ]
+        return {
+            'description': self.description,
+            'notes': list(self.notes),
+            'examples': examples,
+            'since': since,
+            'category': {'id': self.category.id, 'title': self.category.title},
+        }
+
+
 class FunctionRegistryItem:
-    def __init__(self, function, eval_args, argcount, documentation=None, name=None, module=None, signature=None):
+    def __init__(
+        self,
+        function: Callable,
+        eval_args: bool,
+        argcount: Bound | None,
+        documentation: str | Sequence[str] | None = None,
+        name: str | None = None,
+        module: str | None = None,
+        signature: str | None = None,
+        notes: tuple[str, ...] = (),
+        examples: tuple[ScriptExample, ...] = (),
+        since: str | Since | None = None,
+        category: ScriptFunctionCategory = DEFAULT_CATEGORY,
+    ) -> None:
         self.function = function
         self.eval_args = eval_args
         self.argcount = argcount
@@ -74,48 +273,114 @@ class FunctionRegistryItem:
         self.name = name
         self.module = module
         self.signature = signature
+        self.notes = notes
+        self.examples = examples
+        self.category = category
+        self.since = Since(since) if isinstance(since, str) else since
         self.plugin_id = None
         if module and module.startswith(PLUGIN_MODULE_PREFIX):
             self.plugin_id = module[PLUGIN_MODULE_PREFIX_LEN:]
 
-    def __repr__(self):
-        doc = f'"""{self.documentation}"""' if self.documentation else None
+    @property
+    def documentation_paragraphs(self) -> tuple[str, ...]:
+        """Untranslated documentation, as a tuple of translatable strings."""
+        if not self.documentation:
+            return ()
+        if isinstance(self.documentation, str):
+            return (self.documentation,)
+        return tuple(self.documentation)
+
+    def __repr__(self) -> str:
+        doc = None
+        if self.documentation:
+            doc = '"""%s"""' % '\n\n'.join(self.documentation_paragraphs)
         return (
             f'{self.__class__.__name__}({self.function}, {self.eval_args}, {self.argcount}, '
             f'{self.signature}, {doc}, {self.name}, {self.module})'
         )
 
-    def _postprocess(self, data, postprocessor):
+    def _postprocess(self, data: str, postprocessor: Callable | None) -> str:
         if postprocessor is not None:
             data = postprocessor(data, function=self)
         return data
 
-    def markdowndoc(self, postprocessor=None):
+    def markdown_title(self) -> str:
+        """Translated signature, as Markdown code, or an empty string."""
+        return f'`{_(self.signature)}`' if self.signature else ''
+
+    def documentation_parts(self) -> FunctionDocumentation:
+        """Translated documentation, split into its parts."""
+        # Each string is translated on its own, and they are joined as paragraphs
+        description = '\n\n'.join(_(text).strip() for text in self.documentation_paragraphs if text)
+        notes = tuple(_(note) for note in self.notes)
+        return FunctionDocumentation(description, notes, tuple(self.examples), self.since, self.category)
+
+    def markdown_body(self) -> str:
+        """Translated documentation, notes and examples, in Markdown."""
+        return self.documentation_parts().markdown()
+
+    def markdowndoc(self, postprocessor: Callable | None = None) -> str:
         ret = ''
         if self.signature:
-            ret = f'`{_(self.signature)}`\n\n'
-        if self.documentation:
-            ret += _(self.documentation)
+            ret = f'{self.markdown_title()}\n\n'
+        ret += self.markdown_body()
         return self._postprocess(ret.strip(), postprocessor)
 
-    def htmldoc(self, postprocessor=None):
+    def html_body(self) -> str:
+        """Same as `markdown_body()`, in HTML, or an empty string without the markdown module."""
+        return self.documentation_parts().html() if markdown is not None else ''
+
+    def htmldoc(self, postprocessor: Callable | None = None) -> str:
+        ret = ''
         if markdown is not None:
-            ret = markdown(self.markdowndoc())
-        else:
-            ret = ''
+            ret = '\n'.join(part for part in (markdown(self.markdown_title()), self.html_body()) if part)
         return self._postprocess(ret, postprocessor)
 
 
+ext_point_script_functions = ExtensionPoint[tuple[str, FunctionRegistryItem]](label='script_functions')
+
+
 def register_script_function(
-    function, name=None, eval_args=True, check_argcount=True, documentation=None, signature=None
-):
+    function: Callable,
+    name: str | None = None,
+    eval_args: bool = True,
+    check_argcount: bool = True,
+    documentation: str | Sequence[str] | None = None,
+    signature: str | None = None,
+    notes: tuple[str, ...] = (),
+    examples: tuple[ScriptExample, ...] = (),
+    since: str | Since | None = None,
+    category: ScriptFunctionCategory = DEFAULT_CATEGORY,
+) -> None:
     """Registers a script function. If ``name`` is ``None``,
     ``function.__name__`` will be used.
     If ``eval_args`` is ``False``, the arguments will not be evaluated before being
     passed to ``function``.
     If ``check_argcount`` is ``False`` the number of arguments passed to the
     function will not be verified.
-    If ``documentation`` is ``None``, ``function.__doc__`` will be used."""
+    If ``documentation`` is ``None``, ``function.__doc__`` will be used.
+    ``documentation`` can be a sequence of strings, each one is translated on its
+    own, and they are joined as paragraphs. It allows sharing a paragraph between
+    functions.
+    ``notes`` are translatable paragraphs added to the documentation, they allow
+    sharing the same explanation between functions.
+    ``examples`` are shown after the documentation and checked by the tests.
+    ``since`` is the Picard version which introduced the function, as a string or a ``Since``.
+    ``category`` is the ``ScriptFunctionCategory`` of the function, "Miscellaneous" by default."""
+
+    if not isinstance(category, ScriptFunctionCategory):
+        raise TypeError(f"Script function category must be a ScriptFunctionCategory, not {category!r}")
+    if (
+        documentation is not None
+        and not isinstance(documentation, str)
+        and not all(isinstance(text, str) for text in documentation)
+    ):
+        raise TypeError(
+            f"Script function documentation must be a string or a sequence of strings, not {documentation!r}"
+        )
+    for example in examples:
+        if not isinstance(example, ScriptExample):
+            raise TypeError(f"Script function examples must be ScriptExample instances, not {example!r}")
 
     argspec = getfullargspec(function)
 
@@ -129,13 +394,16 @@ def register_script_function(
     varargs = argspec.varargs is not None
     defaults = len(argspec.defaults) if argspec.defaults else 0
 
-    argcount = Bound(args - defaults, args if not varargs else None)
+    if check_argcount:
+        argcount = Bound(args - defaults, args if not varargs else None)
+    else:
+        argcount = None
 
     if not documentation:
         documentation = function.__doc__
 
     if name is None:
-        name = function.__name__
+        name = getattr(function, "__name__", str(function))
 
     if not signature:
         signature = generate_function_signature(name, argspec)
@@ -147,17 +415,32 @@ def register_script_function(
             FunctionRegistryItem(
                 function,
                 eval_args,
-                argcount if argcount and check_argcount else False,
+                argcount,
                 documentation=documentation,
                 name=name,
                 module=function.__module__,
                 signature=signature,
+                notes=notes,
+                examples=examples,
+                since=since,
+                category=category,
             ),
         ),
     )
 
 
-def script_function(name=None, eval_args=True, check_argcount=True, prefix='func_', documentation=None, signature=None):
+def script_function(
+    name: str | None = None,
+    eval_args: bool = True,
+    check_argcount: bool = True,
+    prefix: str = 'func_',
+    documentation: str | Sequence[str] | None = None,
+    signature: str | None = None,
+    notes: tuple[str, ...] = (),
+    examples: tuple[ScriptExample, ...] = (),
+    since: str | Since | None = None,
+    category: ScriptFunctionCategory = DEFAULT_CATEGORY,
+) -> Callable:
     """Decorator helper to register script functions
 
     It calls ``register_script_function()`` and share same arguments
@@ -184,6 +467,10 @@ def script_function(name=None, eval_args=True, check_argcount=True, prefix='func
             check_argcount=check_argcount,
             documentation=documentation,
             signature=signature,
+            notes=notes,
+            examples=examples,
+            since=since,
+            category=category,
         )
         return func
 
@@ -196,13 +483,13 @@ class ParamSpec:
 
         pass
 
-    def __init__(self):
-        self._params = []
+    def __init__(self) -> None:
+        self._params: list[tuple[str, object]] = []
 
-    def append(self, name, default=None):
+    def append(self, name: str, default: object = None) -> None:
         self._params.append((name, default))
 
-    def __str__(self):
+    def __str__(self) -> str:
         spec = ''
 
         default_depth = 0

@@ -1,16 +1,18 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
 # Copyright (C) 2006-2009, 2011 Lukáš Lalinský
-# Copyright (C) 2009-2011, 2018-2021, 2023 Philipp Wolfer
+# Copyright (C) 2009-2011, 2018-2021, 2023, 2025-2026 Philipp Wolfer
 # Copyright (C) 2011-2014 Wieland Hoffmann
 # Copyright (C) 2012-2013 Michael Wiencek
 # Copyright (C) 2013 Calvin Walton
-# Copyright (C) 2013-2015, 2018-2021, 2023-2024 Laurent Monin
+# Copyright (C) 2013-2015, 2018-2021, 2023-2026 Laurent Monin
+# Copyright (C) 2014 Sophist-UK
 # Copyright (C) 2016-2018 Sambhav Kothari
 # Copyright (C) 2017 Ville Skyttä
 # Copyright (C) 2024 Giorgio Fontanive
+# Copyright (C) 2025 Khoa Nguyen
+# Copyright (C) 2025-2026 Bob Swift
+# Copyright (C) 2026 Bryan Roessler
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -23,13 +25,15 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
+from functools import lru_cache
 from os.path import isfile
 import re
+from types import MappingProxyType
 
+from mutagen import FileType
 import mutagen.apev2
 import mutagen.monkeysaudio
 import mutagen.musepack
@@ -47,7 +51,6 @@ from picard.file import File
 from picard.i18n import N_
 from picard.metadata import Metadata
 from picard.util import (
-    encode_filename,
     sanitize_date,
 )
 from picard.util.filenaming import (
@@ -65,6 +68,10 @@ UNSUPPORTED_TAGS = {
     'gapless',
     'musicip_fingerprint',
     'podcast',
+    'podcastcategory',
+    'podcastdesc',
+    'podcastid',
+    'podcastkeywords',
     'podcasturl',
     'show',
     'showsort',
@@ -74,6 +81,7 @@ UNSUPPORTED_TAGS = {
 }
 
 
+@lru_cache(maxsize=1024)
 def is_valid_key(key):
     """
     Return true if a string is a valid APE tag key.
@@ -82,6 +90,10 @@ def is_valid_key(key):
     Not allowed are the following keys: ID3, TAG, OggS and MP+.
 
     See http://wiki.hydrogenaud.io/index.php?title=APE_key
+
+    The result is memoized: this predicate is called once per tag name for
+    every file when the metadata box rebuilds its tag diff or files are saved,
+    and the set of distinct tag names is small and bounded.
     """
     if not key:
         return False
@@ -95,50 +107,54 @@ def is_valid_key(key):
 class APEv2File(File):
     """Generic APEv2-based file."""
 
-    _File = None
+    _File: type[FileType] | None = None
     FORMAT_KEY = 'apev2'
     FORMAT_DESCRIPTION = N_("APEv2 (Monkey's Audio, WavPack)")
     DATE_SANITIZATION_TOGGLEABLE = True
 
-    __translate = {
-        'albumartist': 'Album Artist',
-        'remixer': 'MixArtist',
-        'director': 'Director',
-        'website': 'Weblink',
-        'discsubtitle': 'DiscSubtitle',
-        'bpm': 'BPM',
-        'isrc': 'ISRC',
-        'catalognumber': 'CatalogNumber',
-        'barcode': 'Barcode',
-        'encodedby': 'EncodedBy',
-        'language': 'Language',
-        'movementnumber': 'MOVEMENT',
-        'movement': 'MOVEMENTNAME',
-        'movementtotal': 'MOVEMENTTOTAL',
-        'showmovement': 'SHOWMOVEMENT',
-        'releasestatus': 'MUSICBRAINZ_ALBUMSTATUS',
-        'releasetype': 'MUSICBRAINZ_ALBUMTYPE',
-        'musicbrainz_recordingid': 'musicbrainz_trackid',
-        'musicbrainz_trackid': 'musicbrainz_releasetrackid',
-        'originalartist': 'Original Artist',
-        'replaygain_album_gain': 'REPLAYGAIN_ALBUM_GAIN',
-        'replaygain_album_peak': 'REPLAYGAIN_ALBUM_PEAK',
-        'replaygain_album_range': 'REPLAYGAIN_ALBUM_RANGE',
-        'replaygain_track_gain': 'REPLAYGAIN_TRACK_GAIN',
-        'replaygain_track_peak': 'REPLAYGAIN_TRACK_PEAK',
-        'replaygain_track_range': 'REPLAYGAIN_TRACK_RANGE',
-        'replaygain_reference_loudness': 'REPLAYGAIN_REFERENCE_LOUDNESS',
-    }
-    __rtranslate = {v.lower(): k for k, v in __translate.items()}
+    __translate = MappingProxyType(
+        {
+            'albumartist': 'Album Artist',
+            'albumartists': 'ALBUMARTISTS',
+            'remixer': 'MixArtist',
+            'director': 'Director',
+            'website': 'Weblink',
+            'discsubtitle': 'DiscSubtitle',
+            'bpm': 'BPM',
+            'isrc': 'ISRC',
+            'catalognumber': 'CatalogNumber',
+            'barcode': 'Barcode',
+            'encodedby': 'EncodedBy',
+            'language': 'Language',
+            'movementnumber': 'MOVEMENT',
+            'movement': 'MOVEMENTNAME',
+            'movementtotal': 'MOVEMENTTOTAL',
+            'showmovement': 'SHOWMOVEMENT',
+            'releasestatus': 'MUSICBRAINZ_ALBUMSTATUS',
+            'releasetype': 'MUSICBRAINZ_ALBUMTYPE',
+            'musicbrainz_recordingid': 'musicbrainz_trackid',
+            'musicbrainz_trackid': 'musicbrainz_releasetrackid',
+            'originalartist': 'Original Artist',
+            'replaygain_album_gain': 'REPLAYGAIN_ALBUM_GAIN',
+            'replaygain_album_peak': 'REPLAYGAIN_ALBUM_PEAK',
+            'replaygain_album_range': 'REPLAYGAIN_ALBUM_RANGE',
+            'replaygain_track_gain': 'REPLAYGAIN_TRACK_GAIN',
+            'replaygain_track_peak': 'REPLAYGAIN_TRACK_PEAK',
+            'replaygain_track_range': 'REPLAYGAIN_TRACK_RANGE',
+            'replaygain_reference_loudness': 'REPLAYGAIN_REFERENCE_LOUDNESS',
+        }
+    )
+    __rtranslate = MappingProxyType({v.lower(): k for k, v in __translate.items()})
 
     def __init__(self, filename):
         super().__init__(filename)
         self.__casemap = {}
 
     def _load(self, filename):
+        assert self._File, f"_File not defined for {self.__class__.__name__}"
         log.debug("Loading file %r", filename)
         self.__casemap = {}
-        file = self._File(encode_filename(filename))
+        file = self._File(filename)
         metadata = Metadata()
         if file.tags:
             for origname, values in file.tags.items():
@@ -196,18 +212,19 @@ class APEv2File(File):
         log.debug("Saving file %r", filename)
         config = get_config()
         try:
-            tags = mutagen.apev2.APEv2(encode_filename(filename))
+            tags = mutagen.apev2.APEv2(filename)
         except mutagen.apev2.APENoHeaderError:
             tags = mutagen.apev2.APEv2()
-        images_to_save = list(metadata.images.to_be_saved_to_tags())
+        images_to_save = list(metadata.images.to_be_saved_to_tags(previous_images=self.orig_metadata.images))
+        remove_images = metadata.images.should_remove_images_from_tags(previous_images=self.orig_metadata.images)
         if config.setting['clear_existing_tags']:
             preserved = []
-            if config.setting['preserve_images']:
+            if not remove_images and config.setting['preserve_images']:
                 preserved = list(self._iter_cover_art_tags(tags))
             tags.clear()
             for name, value in preserved:
                 tags[name] = value
-        elif images_to_save:
+        elif images_to_save or remove_images:
             for name, _value in self._iter_cover_art_tags(tags):
                 del tags[name]
         temp = {}
@@ -244,7 +261,7 @@ class APEv2File(File):
             # (mp3tags does this, but it's against the specs)
 
         self._remove_deleted_tags(metadata, tags)
-        tags.save(encode_filename(filename))
+        tags.save(filename)
 
     def _remove_deleted_tags(self, metadata, tags):
         """Remove the tags from the file that were deleted in the UI"""
@@ -265,9 +282,8 @@ class APEv2File(File):
                 tagstr = real_name.lower() + 'number'
                 if tagstr in metadata:
                     tags[real_name] = metadata[tagstr]
-            else:
-                if real_name in tags:
-                    del tags[real_name]
+            elif real_name in tags:
+                del tags[real_name]
 
     def _get_tag_name(self, name):
         if name in self.__casemap:
@@ -311,7 +327,7 @@ class APEv2File(File):
 class MusepackFile(APEv2File):
     """Musepack file."""
 
-    EXTENSIONS = [".mpc", ".mp+"]
+    EXTENSIONS = (".mpc", ".mp+")
     NAME = "Musepack"
     _File = mutagen.musepack.Musepack
 
@@ -323,7 +339,7 @@ class MusepackFile(APEv2File):
 class WavPackFile(APEv2File):
     """WavPack file."""
 
-    EXTENSIONS = [".wv"]
+    EXTENSIONS = (".wv",)
     NAME = "WavPack"
     _File = mutagen.wavpack.WavPack
 
@@ -346,7 +362,7 @@ class WavPackFile(APEv2File):
 class OptimFROGFile(APEv2File):
     """OptimFROG file."""
 
-    EXTENSIONS = [".ofr", ".ofs"]
+    EXTENSIONS = (".ofr", ".ofs")
     NAME = "OptimFROG"
     _File = mutagen.optimfrog.OptimFROG
 
@@ -365,7 +381,7 @@ class OptimFROGFile(APEv2File):
 class MonkeysAudioFile(APEv2File):
     """Monkey's Audio file."""
 
-    EXTENSIONS = [".ape"]
+    EXTENSIONS = (".ape",)
     NAME = "Monkey's Audio"
     _File = mutagen.monkeysaudio.MonkeysAudio
 
@@ -373,13 +389,13 @@ class MonkeysAudioFile(APEv2File):
 class TAKFile(APEv2File):
     """TAK file."""
 
-    EXTENSIONS = [".tak"]
+    EXTENSIONS = (".tak",)
     NAME = "Tom's lossless Audio Kompressor"
     _File = mutagen.tak.TAK
 
 
 class AACFile(APEv2File):
-    EXTENSIONS = [".aac"]
+    EXTENSIONS = (".aac",)
     NAME = "AAC"
     _File = aac.AACAPEv2
 
@@ -394,7 +410,7 @@ class AACFile(APEv2File):
             super()._save(filename, metadata)
         elif config.setting['remove_ape_from_aac']:
             try:
-                mutagen.apev2.delete(encode_filename(filename))
+                mutagen.apev2.delete(filename)
             except BaseException:
                 log.exception("Error removing APEv2 tags from %s", filename)
 

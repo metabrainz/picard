@@ -1,19 +1,20 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
 # Copyright (C) 2006-2008, 2012 Lukáš Lalinský
 # Copyright (C) 2008 Hendrik van Antwerpen
-# Copyright (C) 2008-2010, 2014-2015, 2018-2025 Philipp Wolfer
+# Copyright (C) 2008-2010, 2014-2015, 2018-2026 Philipp Wolfer
 # Copyright (C) 2012-2013 Michael Wiencek
 # Copyright (C) 2012-2014 Wieland Hoffmann
 # Copyright (C) 2013 Calvin Walton
-# Copyright (C) 2013-2014, 2017-2023 Laurent Monin
+# Copyright (C) 2013-2014, 2017-2023, 2025-2026 Laurent Monin
 # Copyright (C) 2016-2018 Sambhav Kothari
 # Copyright (C) 2017 Ville Skyttä
 # Copyright (C) 2022 Marcin Szalowicz
 # Copyright (C) 2023 certuna
 # Copyright (C) 2024 Giorgio Fontanive
+# Copyright (C) 2025 Bob Swift
+# Copyright (C) 2025 Khoa Nguyen
+# Copyright (C) 2026 Bryan Roessler
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -26,13 +27,15 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
 import base64
+from functools import lru_cache
 import re
+from types import MappingProxyType
 
+from mutagen import FileType
 import mutagen.flac
 import mutagen.oggflac
 import mutagen.oggopus
@@ -40,10 +43,9 @@ import mutagen.oggspeex
 import mutagen.oggtheora
 import mutagen.oggvorbis
 
-from PyQt6 import QtCore
-
 from picard import log
 from picard.config import get_config
+from picard.const import RATING_STEPS
 from picard.coverart.image import (
     CoverArtImageError,
     TagCoverArtImage,
@@ -52,10 +54,8 @@ from picard.coverart.utils import types_from_id3
 from picard.file import File
 from picard.i18n import N_
 from picard.metadata import Metadata
-from picard.util import (
-    encode_filename,
-    sanitize_date,
-)
+from picard.services import services
+from picard.util import sanitize_date
 
 
 FLAC_MAX_BLOCK_SIZE = 2**24 - 1  # FLAC block size is limited to a 24 bit integer
@@ -81,7 +81,23 @@ def is_valid_key(key):
     Valid characters for Vorbis comment field names are
     ASCII 0x20 through 0x7D, 0x3D ('=') excluded.
     """
-    return key and INVALID_CHARS.search(key) is None
+    if not key:
+        return False
+    return _is_valid_key_cached(key)
+
+
+@lru_cache(maxsize=1024)
+def _is_valid_key_cached(key):
+    """Cached validity check for a non-empty Vorbis comment key.
+
+    ``is_valid_key`` is called once per tag name for every file whenever the
+    metadata box rebuilds its tag diff or a file is saved, so the same small
+    set of tag names is validated many thousands of times during a batch
+    operation.  The set of distinct tag names is bounded, so memoizing the
+    regex search avoids a large amount of redundant work and allocation
+    (see PICARD batch-save memory profiling).
+    """
+    return INVALID_CHARS.search(key) is None
 
 
 def flac_sort_pics_after_tags(metadata_blocks):
@@ -125,25 +141,35 @@ def flac_remove_empty_seektable(file):
 class VCommentFile(File):
     """Generic VComment-based file."""
 
-    _File = None
+    _File: type[FileType] | None = None
     FORMAT_KEY = 'vorbis'
     FORMAT_DESCRIPTION = N_("Vorbis Comments (FLAC, Ogg Vorbis, Opus)")
     DATE_SANITIZATION_TOGGLEABLE = True
 
-    __translate = {
-        'movement': 'movementnumber',
-        'movementname': 'movement',
-        'musicbrainz_releasetrackid': 'musicbrainz_trackid',
-        'musicbrainz_trackid': 'musicbrainz_recordingid',
-        'waveformatextensible_channel_mask': '~waveformatextensible_channel_mask',
-    }
-    __rtranslate = {v: k for k, v in __translate.items()}
+    __translate = MappingProxyType(
+        {
+            'movement': 'movementnumber',
+            'movementname': 'movement',
+            'musicbrainz_releasetrackid': 'musicbrainz_trackid',
+            'musicbrainz_trackid': 'musicbrainz_recordingid',
+            'waveformatextensible_channel_mask': '~waveformatextensible_channel_mask',
+        }
+    )
+    __rtranslate = MappingProxyType({v: k for k, v in __translate.items()})
+
+    def _rating_user_email(self, tags):
+        config = get_config()
+        rating_user_email = sanitize_key(config.setting['rating_user_email']).lower()
+        if not config.setting['enable_ratings'] and 'rating' in tags and f'rating:{rating_user_email}' not in tags:
+            return ''
+        return rating_user_email
 
     def _load(self, filename):
+        assert self._File, f"_File not defined for {self.__class__.__name__}"
         log.debug("Loading file %r", filename)
-        config = get_config()
-        file = self._File(encode_filename(filename))
+        file = self._File(filename)
         file.tags = file.tags or {}
+        rating_user_email = self._rating_user_email(file.tags)
         metadata = Metadata()
         for origname, values in file.tags.items():
             for value in values:
@@ -153,7 +179,7 @@ class VCommentFile(File):
                     # YYYY-00-00 => YYYY
                     if self.is_date_sanitization_enabled():
                         value = sanitize_date(value)
-                elif name == 'performer' or name == 'comment':
+                elif name in {'performer', 'comment'}:
                     # transform "performer=Joe Barr (Piano)" to "performer:Piano=Joe Barr"
                     name += ':'
                     if value.endswith(')'):
@@ -173,11 +199,11 @@ class VCommentFile(File):
                         name, email = name.split(':', 1)
                     except ValueError:
                         email = ''
-                    if email != sanitize_key(config.setting['rating_user_email']):
+                    if email != rating_user_email:
                         continue
                     name = '~rating'
                     try:
-                        value = str(round(float(value) * (config.setting['rating_steps'] - 1)))
+                        value = str(round(float(value) * (RATING_STEPS - 1)))
                     except ValueError:
                         log.warning('Invalid rating value in %r: %s', filename, value)
                 elif name == 'unsyncedlyrics' or name.startswith('unsyncedlyrics:'):
@@ -260,16 +286,20 @@ class VCommentFile(File):
 
     def _save(self, filename, metadata):
         """Save metadata to the file."""
+        assert self._File, f"_File not defined for {self.__class__.__name__}"
         log.debug("Saving file %r", filename)
         config = get_config()
         is_flac = self._File == mutagen.flac.FLAC
         is_opus = self._File == mutagen.oggopus.OggOpus
-        file = self._File(encode_filename(filename))
+        file = self._File(filename)
         if file.tags is None:
             file.add_tags()
+        assert file.tags is not None
+        rating_user_email = self._rating_user_email(file.tags)
+        remove_images = metadata.images.should_remove_images_from_tags(previous_images=self.orig_metadata.images)
         if config.setting['clear_existing_tags']:
             preserve_tags = ['waveformatextensible_channel_mask']
-            if not is_flac and config.setting['preserve_images']:
+            if not is_flac and not remove_images and config.setting['preserve_images']:
                 preserve_tags.append('metadata_block_picture')
                 preserve_tags.append('coverart')
             preserved_values = {}
@@ -279,22 +309,27 @@ class VCommentFile(File):
             file.tags.clear()
             for name, value in preserved_values.items():
                 file.tags[name] = value
-        images_to_save = list(metadata.images.to_be_saved_to_tags())
+        images_to_save = list(metadata.images.to_be_saved_to_tags(previous_images=self.orig_metadata.images))
         if is_flac and (
-            images_to_save or (config.setting['clear_existing_tags'] and not config.setting['preserve_images'])
+            images_to_save
+            or remove_images
+            or (config.setting['clear_existing_tags'] and not config.setting['preserve_images'])
         ):
             file.clear_pictures()
+        elif not is_flac and not images_to_save and remove_images:
+            for name in ('metadata_block_picture', 'coverart'):
+                if name in file.tags:
+                    del file.tags[name]
         tags = {}
 
         for name, value in metadata.items():
             if name == '~rating':
                 # Save rating according to http://code.google.com/p/quodlibet/wiki/Specs_VorbisComments
-                user_email = sanitize_key(config.setting['rating_user_email'])
-                if user_email:
-                    name = 'rating:%s' % user_email
+                if rating_user_email:
+                    name = 'rating:%s' % rating_user_email
                 else:
                     name = 'rating'
-                value = str(float(value) / (config.setting['rating_steps'] - 1))
+                value = str(float(value) / (RATING_STEPS - 1))
             # don't save private tags
             elif name.startswith("~") or not self.supports_tag(name):
                 continue
@@ -352,7 +387,7 @@ class VCommentFile(File):
 
         file.tags.update(tags)
 
-        self._remove_deleted_tags(metadata, file.tags)
+        self._remove_deleted_tags(metadata, file.tags, rating_user_email)
 
         kwargs = {}
         if is_flac:
@@ -366,10 +401,10 @@ class VCommentFile(File):
         except TypeError:
             file.save()
 
-    def _remove_deleted_tags(self, metadata, tags):
+    def _remove_deleted_tags(self, metadata, tags, rating_user_email):
         """Remove the tags from the file that were deleted in the UI"""
         for tag in metadata.deleted_tags:
-            real_name = self._get_tag_name(tag)
+            real_name = self._get_tag_name(tag, rating_user_email)
             if is_valid_key(real_name) and real_name in tags:
                 if real_name in {'performer', 'comment'}:
                     parts = tag.split(':', 1)
@@ -388,11 +423,10 @@ class VCommentFile(File):
                         del tags[tag]
                     del tags[real_name]
 
-    def _get_tag_name(self, name):
+    def _get_tag_name(self, name, rating_user_email):
         if name == '~rating':
-            config = get_config()
-            if config.setting['rating_user_email']:
-                return 'rating:%s' % config.setting['rating_user_email']
+            if rating_user_email:
+                return 'rating:%s' % rating_user_email
             else:
                 return 'rating'
         elif name.startswith("~"):
@@ -429,7 +463,7 @@ class VCommentFile(File):
 class FLACFile(VCommentFile):
     """FLAC file."""
 
-    EXTENSIONS = [".flac"]
+    EXTENSIONS = (".flac",)
     NAME = "FLAC"
     _File = mutagen.flac.FLAC
 
@@ -437,7 +471,7 @@ class FLACFile(VCommentFile):
 class OggFLACFile(VCommentFile):
     """FLAC file."""
 
-    EXTENSIONS = [".oggflac"]
+    EXTENSIONS = (".oggflac",)
     NAME = "Ogg FLAC"
     _File = mutagen.oggflac.OggFLAC
 
@@ -445,7 +479,7 @@ class OggFLACFile(VCommentFile):
 class OggSpeexFile(VCommentFile):
     """Ogg Speex file."""
 
-    EXTENSIONS = [".spx"]
+    EXTENSIONS = (".spx",)
     NAME = "Speex"
     _File = mutagen.oggspeex.OggSpeex
 
@@ -453,7 +487,7 @@ class OggSpeexFile(VCommentFile):
 class OggTheoraFile(VCommentFile):
     """Ogg Theora file."""
 
-    EXTENSIONS = [".oggtheora"]
+    EXTENSIONS = (".oggtheora",)
     NAME = "Ogg Theora"
     _File = mutagen.oggtheora.OggTheora
 
@@ -465,7 +499,7 @@ class OggTheoraFile(VCommentFile):
 class OggVorbisFile(VCommentFile):
     """Ogg Vorbis file."""
 
-    EXTENSIONS: list[str] = []
+    EXTENSIONS = tuple()
     NAME = "Ogg Vorbis"
     _File = mutagen.oggvorbis.OggVorbis
 
@@ -473,7 +507,7 @@ class OggVorbisFile(VCommentFile):
 class OggOpusFile(VCommentFile):
     """Ogg Opus file."""
 
-    EXTENSIONS = [".opus"]
+    EXTENSIONS = (".opus",)
     NAME = "Ogg Opus"
     _File = mutagen.oggopus.OggOpus
 
@@ -484,45 +518,53 @@ class OggOpusFile(VCommentFile):
         return VCommentFile.supports_tag(name)
 
 
-def OggAudioFile(filename):
+class _OggFactoryFile(File):
+    """Base factory class for generic Ogg files."""
+
+    _FILE_OPTIONS: tuple[type[VCommentFile], ...] = tuple()
+
+    def __new__(cls, filename):
+        file_obj = _guess_format(filename, cls._FILE_OPTIONS)
+        return file_obj
+
+    @classmethod
+    def supports_tag(cls, name):
+        return VCommentFile.supports_tag(name)
+
+    @classmethod
+    def score(cls, filename, fileobj, header_data) -> int:
+        return max(candidate.score(filename, fileobj, header_data) for candidate in cls._FILE_OPTIONS)
+
+
+class OggAudioFile(_OggFactoryFile):
     """Generic Ogg audio file."""
-    options = [OggFLACFile, OggOpusFile, OggSpeexFile, OggVorbisFile]
-    return _guess_format(filename, options)
+
+    EXTENSIONS = (".oga",)
+    NAME = "Ogg Audio"
+    _FILE_OPTIONS = (OggFLACFile, OggOpusFile, OggSpeexFile, OggVorbisFile)
 
 
-OggAudioFile.EXTENSIONS = [".oga"]  # type: ignore[attr-defined]
-OggAudioFile.NAME = "Ogg Audio"  # type: ignore[attr-defined]
-OggAudioFile.supports_tag = VCommentFile.supports_tag  # type: ignore[attr-defined]
-
-
-def OggVideoFile(filename):
+class OggVideoFile(_OggFactoryFile):
     """Generic Ogg video file."""
-    options = [OggTheoraFile]
-    return _guess_format(filename, options)
+
+    EXTENSIONS = (".ogv",)
+    NAME = "Ogg Video"
+    _FILE_OPTIONS = (OggTheoraFile,)
 
 
-OggVideoFile.EXTENSIONS = [".ogv"]  # type: ignore[attr-defined]
-OggVideoFile.NAME = "Ogg Video"  # type: ignore[attr-defined]
-OggVideoFile.supports_tag = VCommentFile.supports_tag
-
-
-def OggContainerFile(filename):
+class OggContainerFile(_OggFactoryFile):
     """Generic Ogg file."""
-    options = [
+
+    EXTENSIONS = (".ogg", ".ogx")
+    NAME = "Ogg"
+    _FILE_OPTIONS = (
         OggFLACFile,
         OggOpusFile,
         OggSpeexFile,
         OggTheoraFile,
         OggVorbisFile,
-    ]
-    return _guess_format(filename, options)
-
-
-OggContainerFile.EXTENSIONS = [".ogg", ".ogx"]
-OggContainerFile.NAME = "Ogg"
-OggContainerFile.supports_tag = VCommentFile.supports_tag
+    )
 
 
 def _guess_format(filename, options):
-    tagger = QtCore.QCoreApplication.instance()
-    return tagger.format_registry.guess_format(filename, options)
+    return services().format_registry.guess_format(filename, options)

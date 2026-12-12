@@ -1,9 +1,7 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
 # Copyright (C) 2016 Rahul Raturi
-# Copyright (C) 2018, 2021-2024 Laurent Monin
+# Copyright (C) 2018, 2021-2026 Laurent Monin
 # Copyright (C) 2019, 2021-2022, 2024 Philipp Wolfer
 # Copyright (C) 2020 Ray Bouchard
 #
@@ -18,8 +16,7 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
 """
@@ -43,11 +40,10 @@ from picard.i18n import (
 )
 from picard.util import (
     restore_method,
-    throttle,
 )
+from picard.util.qt import throttle
 
 from picard.ui import PicardDialog
-from picard.ui.colors import interface_colors
 from picard.ui.columns import (
     ColumnAlign,
     ColumnSortType,
@@ -232,7 +228,9 @@ class TableBasedDialog(PicardDialog):
 
     def highlight_row(self, row):
         model = self.table.model()
-        highlight_color = interface_colors.get_qcolor('row_highlight')
+        palette = self.table.palette()
+        highlight_color = palette.color(QtGui.QPalette.ColorRole.Highlight)
+        highlight_color.setAlpha(64)
         highlight_brush = QtGui.QBrush(highlight_color)
         for column in range(0, model.columnCount()):
             index = model.index(row, column)

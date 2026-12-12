@@ -1,8 +1,7 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
-# Copyright (C) 2025 Philipp Wolfer
+# Copyright (C) 2025-2026 Philipp Wolfer
+# Copyright (C) 2026 Laurent Monin
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -17,8 +16,12 @@
 # You should have received a copy of the GNU General Public License
 # along with this program; if not, see <https://www.gnu.org/licenses/>.
 
+
 from collections import defaultdict
-from collections.abc import Generator
+from collections.abc import (
+    Iterable,
+    Iterator,
+)
 from pathlib import Path
 
 from PyQt6.QtCore import (
@@ -56,10 +59,10 @@ class FormatRegistry(QObject):
 
         self.formats_changed.emit()
 
-    def __iter__(self) -> Generator[File, None, None]:
+    def __iter__(self) -> Iterator[File]:
         yield from self._ext_point_formats
 
-    def supported_formats(self) -> list[tuple[list[str], str]]:
+    def supported_formats(self) -> list[tuple[tuple[str, ...], str]]:
         """Returns list of supported formats.
 
         Returns:
@@ -127,7 +130,7 @@ class FormatRegistry(QObject):
         # If extension-based opening failed, try format guessing
         return self.guess_format(path)
 
-    def guess_format(self, filename: str | Path, options: list[type[File]] | None = None) -> File | None:
+    def guess_format(self, filename: str | Path, options: Iterable[type[File]] | None = None) -> File | None:
         """Guesses the format of a file by reading its header.
 
         This method reads the first 128 bytes of the file and uses each format's

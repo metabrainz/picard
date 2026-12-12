@@ -1,14 +1,12 @@
 #!/usr/bin/env python
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
-# Copyright (C) 2013-2014, 2018, 2020 Laurent Monin
+# Copyright (C) 2013-2014, 2018, 2020, 2025 Laurent Monin
 # Copyright (C) 2014 Sophist-UK
 # Copyright (C) 2016 Rahul Raturi
 # Copyright (C) 2017 Sambhav Kothari
 # Copyright (C) 2017 Ville Skyttä
-# Copyright (C) 2021 Philipp Wolfer
+# Copyright (C) 2021, 2026 Philipp Wolfer
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -21,8 +19,7 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
 """Build a Qt resources file with all png images found under images/
@@ -30,10 +27,11 @@ It will update qrc file only if images newer than it are found
 """
 
 from distutils import log
-from distutils.dep_util import newer
 import fnmatch
 import os
 import re
+
+from setuptools.modified import newer
 
 
 def tryint(s):
@@ -63,7 +61,7 @@ def main():
     topdir = os.path.abspath(os.path.join(scriptdir, ".."))
     resourcesdir = os.path.join(topdir, "resources")
     qrcfile = os.path.join(resourcesdir, "picard.qrc")
-    images = [i for i in find_files(resourcesdir, 'images', ['*.gif', '*.png'])]
+    images = [i for i in find_files(resourcesdir, 'images', ['*.gif', '*.png', '*.jpg'])]
     newimages = 0
     for filename in images:
         filepath = os.path.join(resourcesdir, filename)

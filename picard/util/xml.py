@@ -1,12 +1,10 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
 # Copyright (C) 2007 Lukáš Lalinský
 # Copyright (C) 2009 Carlin Mangar
 # Copyright (C) 2017 Sambhav Kothari
-# Copyright (C) 2018, 2020-2021, 2024 Laurent Monin
-# Copyright (C) 2019, 2022 Philipp Wolfer
+# Copyright (C) 2018, 2020-2021, 2024-2025 Laurent Monin
+# Copyright (C) 2019, 2022, 2026 Philipp Wolfer
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -19,12 +17,13 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
+
 
 import re
 
 from PyQt6.QtCore import (
+    QByteArray,
     QIODevice,
     QXmlStreamReader,
 )
@@ -35,14 +34,14 @@ _node_name_re = re.compile('[^a-zA-Z0-9]')
 
 class XmlNode:
     def __init__(self):
-        self.text = ''
-        self.children = {}
-        self.attribs = {}
+        self.text: str = ''
+        self.children: dict[str, list[XmlNode]] = {}
+        self.attribs: dict[str, str] = {}
 
     def __repr__(self):
         return repr(self.__dict__)
 
-    def append_child(self, name, node=None):
+    def append_child(self, name: str, node: 'XmlNode | None' = None) -> 'XmlNode':
         if node is None:
             node = XmlNode()
         self.children.setdefault(name, []).append(node)
@@ -62,7 +61,7 @@ def _node_name(n):
     return _node_name_re.sub('_', n)
 
 
-def parse_xml(response: QIODevice) -> XmlNode:
+def parse_xml(response: QIODevice | QByteArray | bytes | str) -> XmlNode:
     stream = QXmlStreamReader(response)
     document = XmlNode()
     current_node = document

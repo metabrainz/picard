@@ -1,8 +1,7 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
-# Copyright (C) 2024 Philipp Wolfer
+# Copyright (C) 2024, 2026 Philipp Wolfer
+# Copyright (C) 2026 Laurent Monin
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -15,8 +14,8 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
+
 
 from functools import partial
 import logging
@@ -29,13 +28,19 @@ from unittest.mock import (
 
 from PyQt6.QtCore import QSettings
 
-from test.picardtestcase import PicardTestCase
-from test.plugins3.helpers import (
-    MockTagger,
-    load_plugin_manifest,
+from test.picardtestcase import (
+    PicardTestCase,
+    subtest_cases,
 )
+from test.plugins3.helpers import load_plugin_manifest
+from test.script.helpers import OTHER_CATEGORY
 
-from picard import log
+from picard import (
+    api_versions,
+    api_versions_tuple,
+    latest_api_version,
+    log,
+)
 from picard.config import (
     BoolOption,
     ConfigSection,
@@ -44,12 +49,20 @@ from picard.config import (
     TextOption,
     get_config,
 )
-from picard.plugin3.api import PluginApi
+from picard.extension_points import script_functions
+from picard.extension_points.script_functions import DEFAULT_CATEGORY
+from picard.plugin import ExtensionPoint
+from picard.plugin3.api import (
+    PluginApi,
+    ScriptExample,
+    Version as ApiVersion,
+)
+from picard.version import Version
 
 
 class TestPluginApiMethods(PicardTestCase):
     def _create_api(self):
-        return PluginApi(load_plugin_manifest('example'), Mock())
+        return PluginApi(load_plugin_manifest('example'), Mock(), Mock(), Path(''))
 
     def test_register_file_processors(self):
         """Test file processor registration methods."""
@@ -90,18 +103,17 @@ class TestPluginApiMethods(PicardTestCase):
     def test_register_format(self):
         """Test file format registration."""
         manifest = load_plugin_manifest('example')
-        mock_tagger = Mock()
-        api = PluginApi(manifest, mock_tagger)
+        api = PluginApi(manifest, self.tagger, Mock(), Path(''))
 
         mock_format = Mock()
+        self.tagger.format_registry = Mock()
 
         api.register_format(mock_format)
-        mock_tagger.format_registry.register.assert_called_once_with(mock_format)
+        self.tagger.format_registry.register.assert_called_once_with(mock_format)
 
     def test_manifest(self):
         manifest = load_plugin_manifest('example')
-        mock_tagger = Mock()
-        api = PluginApi(manifest, mock_tagger)
+        api = PluginApi(manifest, self.tagger, Mock(), Path(''))
 
         self.assertEqual(api.manifest, manifest)
         with self.assertRaises(AttributeError):
@@ -175,11 +187,10 @@ class TestPluginApiMethods(PicardTestCase):
     def test_get_plugin_version(self):
         """Test get_plugin_version method."""
         manifest = load_plugin_manifest('example')
-        mock_tagger = Mock()
         mock_plugin_manager = Mock()
-        mock_tagger.get_plugin_manager.return_value = mock_plugin_manager
+        self.tagger.get_plugin_manager.return_value = mock_plugin_manager
 
-        api = PluginApi(manifest, mock_tagger)
+        api = PluginApi(manifest, self.tagger, Mock(), Path(''))
 
         # Test with git metadata
         mock_metadata = Mock()
@@ -196,14 +207,96 @@ class TestPluginApiMethods(PicardTestCase):
         self.assertEqual(result, str(manifest.version))
 
         # Test no plugin manager
-        mock_tagger.get_plugin_manager.return_value = None
+        self.tagger.get_plugin_manager.return_value = None
         result = api.get_plugin_version()
         self.assertEqual(result, "Unknown")
 
 
+class TestPluginApiInterface(PicardTestCase):
+    def _create_api(self, tagger):
+        return PluginApi(load_plugin_manifest('example'), tagger, Mock(), Path(''))
+
+    def test_interface_of_the_application(self):
+        self.assertEqual(self._create_api(Mock(interface='headless')).interface, 'headless')
+        self.assertEqual(self._create_api(Mock(interface='qt-gui')).interface, 'qt-gui')
+
+    def test_interface_not_declared(self):
+        self.assertIsNone(self._create_api(Mock()).interface)
+
+
+# The registrations only useful in a GUI. Each one calls the function of the same name.
+_UI_REGISTRATIONS = [
+    'register_album_action',
+    'register_cluster_action',
+    'register_clusterlist_action',
+    'register_track_action',
+    'register_file_action',
+    'register_tools_menu_action',
+    'register_metadata_tag_action',
+    'register_options_page',
+]
+
+
+class TestPluginApiUiRegistrations(PicardTestCase):
+    def _create_api(self, interface):
+        return PluginApi(load_plugin_manifest('example'), Mock(interface=interface), Mock(), Path(''))
+
+    def _register(self, interface, method):
+        api = self._create_api(interface)
+        ui_class = Mock()
+        with patch(f'picard.plugin3.api_impl.{method}') as register:
+            result = getattr(api, method)(ui_class)
+        return result, register, ui_class
+
+    @subtest_cases("method", _UI_REGISTRATIONS)
+    def test_registered_in_gui(self, method):
+        _result, register, ui_class = self._register('qt-gui', method)
+        register.assert_called_once_with(ui_class)
+
+    @subtest_cases("method", _UI_REGISTRATIONS)
+    def test_registered_without_interface(self, method):
+        _result, register, ui_class = self._register(None, method)
+        register.assert_called_once_with(ui_class)
+
+    @subtest_cases("method", _UI_REGISTRATIONS)
+    def test_ignored_in_headless(self, method):
+        result, register, ui_class = self._register('headless', method)
+        register.assert_not_called()
+        self.assertIsNone(result)
+
+    def test_ignored_registration_does_not_touch_the_class(self):
+        api = self._create_api('headless')
+        ui_class = Mock(spec=[])
+        api.register_album_action(ui_class)
+        self.assertFalse(hasattr(ui_class, 'api'))
+
+
+class TestPluginApiQtTranslators(PicardTestCase):
+    """The application object of a non-GUI interface has no Qt translators."""
+
+    def _create_api(self):
+        tagger = Mock(spec=['interface'], interface='headless')
+        api = PluginApi(load_plugin_manifest('example'), tagger, Mock(), Path(''))
+        api._translations = {'en': {'qt.MyDialog.Submit': 'Submit'}}
+        return api
+
+    def test_install(self):
+        api = self._create_api()
+        api._install_qt_translator()
+        self.assertIsNone(api._qt_translator)
+
+    def test_remove(self):
+        self._create_api()._remove_qt_translator()
+
+    def test_reload(self):
+        api = self._create_api()
+        with patch.object(api, '_load_translations'):
+            api.reload_translations()
+
+
 class TestPluginApi(PicardTestCase):
     def _create_api(self):
-        return PluginApi(load_plugin_manifest('example'), Mock())
+        return PluginApi(load_plugin_manifest('example'), Mock(), Mock(), Path(''))
 
     def tearDown(self):
         # Clear plugin options created during tests from registry
@@ -215,11 +308,8 @@ class TestPluginApi(PicardTestCase):
     def test_init(self):
         manifest = load_plugin_manifest('example')
 
-        mock_tagger = MockTagger()
-        mock_ws = mock_tagger.webservice = Mock()
-
-        api = PluginApi(manifest, mock_tagger)
-        self.assertEqual(api.web_service, mock_ws)
+        api = PluginApi(manifest, self.tagger, Mock(), Path(''))
+        self.assertEqual(api.web_service, self.tagger.webservice)
         self.assertEqual(api.logger.name, 'main.plugin.example')
         self.assertEqual(api.global_config, get_config())
         self.assertIsInstance(api.plugin_config, ConfigSection)
@@ -228,18 +318,25 @@ class TestPluginApi(PicardTestCase):
         """Test PluginApi property accessors."""
         manifest = load_plugin_manifest('example')
 
-        mock_tagger = MockTagger()
-        mock_ws = mock_tagger.webservice = Mock()
-
-        api = PluginApi(manifest, mock_tagger)
+        api = PluginApi(manifest, self.tagger, Mock(), Path(''))
 
         # Test property accessors
-        self.assertEqual(api.web_service, mock_ws)
+        self.assertEqual(api.web_service, self.tagger.webservice)
         self.assertIsNotNone(api.mb_api)
         self.assertIsNotNone(api.logger)
         self.assertEqual(api.plugin_id, 'example')
         self.assertIsNotNone(api.global_config)
         self.assertIsNotNone(api.plugin_config)
+        self.assertEqual(api.api_version, latest_api_version)
+        self.assertEqual(api.api_version_tuple, Version.from_string(api.api_version))
+        self.assertEqual(api.api_supported_versions, api_versions)
+        self.assertEqual(api.api_supported_version_tuples, api_versions_tuple)
+        self.assertIn(api.api_version, api.api_supported_versions)
+        self.assertIn(api.api_version_tuple, api.api_supported_version_tuples)
+
+    def test_version_exported_for_plugins(self):
+        """Test that Version can be imported from the plugin API module."""
+        self.assertIs(ApiVersion, Version)
 
     def test_logger_propagates_to_main(self):
         """Test that plugin logger messages propagate to main logger."""
@@ -248,7 +345,7 @@ class TestPluginApi(PicardTestCase):
         logging.disable(logging.NOTSET)
 
         manifest = load_plugin_manifest('example')
-        api = PluginApi(manifest, MockTagger())
+        api = PluginApi(manifest, self.tagger, Mock(), Path(''))
 
         # Verify logger name is correct
         self.assertEqual(api.logger.name, 'main.plugin.example')
@@ -299,11 +396,8 @@ class TestPluginApi(PicardTestCase):
             # Create a real QSettings instance
             settings = QSettings(str(config_file), QSettings.Format.IniFormat)
 
-            # Create mock tagger with real config
-            mock_tagger = MockTagger()
-
             # Create API with the test config
-            api = PluginApi(manifest, mock_tagger)
+            api = PluginApi(manifest, self.tagger, Mock(), Path(''))
             api._api_config._ConfigSection__qt_config = settings
 
             # Set some config values
@@ -328,11 +422,38 @@ class TestPluginApi(PicardTestCase):
             self.assertEqual(settings2.value(f'plugin.{test_uuid}/test_bool'), True)
 
             # Verify raw_value can read them back
-            api2 = PluginApi(manifest, mock_tagger)
+            api2 = PluginApi(manifest, self.tagger, Mock(), Path(''))
             api2._api_config._ConfigSection__qt_config = settings2
             self.assertEqual(api2.plugin_config.raw_value('test_string'), 'hello')
             self.assertEqual(api2.plugin_config.raw_value('test_int'), 42)
             self.assertEqual(api2.plugin_config.raw_value('test_bool'), True)
+
+        finally:
+            config_file.unlink(missing_ok=True)
+
+    def test_plugin_persist(self):
+        """Test that plugin_persist provides namespaced volatile storage."""
+        manifest = load_plugin_manifest('example')
+        test_uuid = manifest.uuid
+
+        with tempfile.NamedTemporaryFile(mode='w', suffix='.ini', delete=False) as f:
+            config_file = Path(f.name)
+
+        try:
+            settings = QSettings(str(config_file), QSettings.Format.IniFormat)
+            api = PluginApi(manifest, self.tagger, Mock(), Path(''))
+            api._api_persist._ConfigSection__qt_config = settings
+
+            # Verify section name is correctly namespaced
+            self.assertEqual(api.plugin_persist.section_name, f'plugin_persist.{test_uuid}')
+
+            # Register and write
+            api.plugin_persist.register_option('window_geom', '')
+            api.plugin_persist['window_geom'] = 'geom_data'
+            settings.sync()
+
+            # Verify stored under correct key in QSettings
+            self.assertEqual(settings.value(f'plugin_persist.{test_uuid}/window_geom'), 'geom_data')
 
         finally:
             config_file.unlink(missing_ok=True)
@@ -346,8 +467,7 @@ class TestPluginApi(PicardTestCase):
 
         try:
             settings = QSettings(str(config_file), QSettings.Format.IniFormat)
-            mock_tagger = MockTagger()
-            api = PluginApi(manifest, mock_tagger)
+            api = PluginApi(manifest, self.tagger, Mock(), Path(''))
             api._api_config._ConfigSection__qt_config = settings
 
             # Test registering options
@@ -395,7 +515,7 @@ class TestPluginApi(PicardTestCase):
             # Verify persistence of complex types
             settings.sync()
             settings2 = QSettings(str(config_file), QSettings.Format.IniFormat)
-            api2 = PluginApi(manifest, mock_tagger)
+            api2 = PluginApi(manifest, self.tagger, Mock(), Path(''))
             api2._api_config._ConfigSection__qt_config = settings2
 
             self.assertEqual(api2.plugin_config['list'], [1, 2, 3])
@@ -413,8 +533,7 @@ class TestPluginApi(PicardTestCase):
 
         try:
             settings = QSettings(str(config_file), QSettings.Format.IniFormat)
-            mock_tagger = MockTagger()
-            api = PluginApi(manifest, mock_tagger)
+            api = PluginApi(manifest, self.tagger, Mock(), Path(''))
             api._api_config._ConfigSection__qt_config = settings
 
             # Register options
@@ -438,7 +557,7 @@ class TestPluginApi(PicardTestCase):
 
             # Load in new QSettings instance (same process)
             settings2 = QSettings(str(config_file), QSettings.Format.IniFormat)
-            api2 = PluginApi(manifest, mock_tagger)
+            api2 = PluginApi(manifest, self.tagger, Mock(), Path(''))
             api2._api_config._ConfigSection__qt_config = settings2
 
             # Types are preserved due to QSettings in-memory cache
@@ -471,11 +590,8 @@ class TestPluginApi(PicardTestCase):
             # Create a real QSettings instance
             settings = QSettings(str(config_file), QSettings.Format.IniFormat)
 
-            # Create mock tagger
-            mock_tagger = MockTagger()
-
             # Create API
-            api = PluginApi(manifest, mock_tagger)
+            api = PluginApi(manifest, self.tagger, Mock(), Path(''))
             api._api_config._ConfigSection__qt_config = settings
 
             # Register options for the plugin
@@ -496,7 +612,7 @@ class TestPluginApi(PicardTestCase):
             # Verify persistence
             settings.sync()
             settings2 = QSettings(str(config_file), QSettings.Format.IniFormat)
-            api2 = PluginApi(manifest, mock_tagger)
+            api2 = PluginApi(manifest, self.tagger, Mock(), Path(''))
             api2._api_config._ConfigSection__qt_config = settings2
 
             # Values should persist and be properly typed
@@ -584,7 +700,70 @@ class TestPluginApi(PicardTestCase):
             api.register_script_function(
                 dummy_func, name='test', eval_args=False, documentation="doc", signature="$test"
             )
-            mock.assert_called_once_with(dummy_func, 'test', False, True, "doc", "$test")
+            mock.assert_called_once_with(
+                dummy_func,
+                'test',
+                False,
+                True,
+                "doc",
+                "$test",
+                examples=(),
+                category=DEFAULT_CATEGORY,
+            )
+
+    def test_register_script_function_examples(self):
+        """Test that the examples of a script function are registered and documented."""
+        api = self._create_api()
+
+        def func_plugin_dash(parser, a, b):
+            return f"{a}-{b}"
+
+        example = ScriptExample("$plugin_dash(a,b)", result="a-b", description="Join two values.")
+        with patch(
+            'picard.extension_points.script_functions.ext_point_script_functions', ExtensionPoint(label='test_script')
+        ):
+            api.register_script_function(func_plugin_dash, name='plugin_dash', documentation="doc", examples=[example])
+            item = dict(script_functions.ext_point_script_functions)['plugin_dash']
+            self.assertEqual((example,), item.examples)
+            self.assertEqual(
+                f'_Category: {DEFAULT_CATEGORY.title}_\n\ndoc\n\nExample:\n\nJoin two values.\n\n    $plugin_dash(a,b)\n    => "a-b"',
+                item.markdown_body(),
+            )
+
+    def test_register_script_function_category(self):
+        """Test the optional category of a script function, and the one of functions without."""
+        api = self._create_api()
+
+        def func_plugin_dash(parser, a, b):
+            return f"{a}-{b}"
+
+        def func_plugin_other(parser):
+            return ""
+
+        with patch(
+            'picard.extension_points.script_functions.ext_point_script_functions', ExtensionPoint(label='test_script')
+        ):
+            api.register_script_function(func_plugin_dash, name='plugin_dash', category=OTHER_CATEGORY)
+            api.register_script_function(func_plugin_other, name='plugin_other')
+            functions = dict(script_functions.ext_point_script_functions)
+            self.assertEqual(OTHER_CATEGORY, functions['plugin_dash'].category)
+            self.assertEqual(DEFAULT_CATEGORY, functions['plugin_other'].category)
+            with self.assertRaises(TypeError):
+                api.register_script_function(func_plugin_dash, name='bad', category=OTHER_CATEGORY.id)
+
+    def test_register_script_function_invalid_example(self):
+        """Test that examples which are not ScriptExample are rejected at registration."""
+        api = self._create_api()
+
+        def func_plugin_dash(parser, a, b):
+            return f"{a}-{b}"
+
+        with patch(
+            'picard.extension_points.script_functions.ext_point_script_functions', ExtensionPoint(label='test_script')
+        ):
+            with self.assertRaises(TypeError):
+                api.register_script_function(func_plugin_dash, examples=[('$plugin_dash(a,b)', 'a-b')])
+            self.assertEqual([], list(script_functions.ext_point_script_functions))
 
     def test_register_actions(self):
         """Test action registration methods."""
@@ -603,3 +782,90 @@ class TestPluginApi(PicardTestCase):
         with patch('picard.plugin3.api_impl.register_file_action') as mock:
             api.register_file_action(mock_action)
             mock.assert_called_once_with(mock_action)
+
+
+class TestPluginApiExternalCommand(PicardTestCase):
+    """Tests for PluginApi.find_executable / run_command / cancel_commands."""
+
+    def _create_api(self):
+        return PluginApi(load_plugin_manifest('example'), Mock(), Mock(), Path(''))
+
+    def test_find_executable_delegates(self):
+        api = self._create_api()
+        with patch('picard.plugin3.api_impl.find_executable', return_value='/usr/bin/rsgain') as mock_find:
+            result = api.find_executable('rsgain', 'rsgain.exe')
+        self.assertEqual(result, '/usr/bin/rsgain')
+        mock_find.assert_called_once_with('rsgain', 'rsgain.exe')
+
+    def test_run_command_forwards_to_runner(self):
+        api = self._create_api()
+        on_success = Mock()
+        on_error = Mock()
+        with patch('picard.plugin3.api_impl.ExternalCommandRunner') as mock_runner_cls:
+            runner = mock_runner_cls.return_value
+            api.run_command(
+                ['tool', 'arg'],
+                on_success=on_success,
+                on_error=on_error,
+                cwd='/tmp',
+                env={'A': 'B'},
+                ok_returncodes=(3,),
+                timeout=12,
+                key='k',
+            )
+            runner.run.assert_called_once_with(
+                ['tool', 'arg'],
+                on_success,
+                on_error,
+                cwd='/tmp',
+                env={'A': 'B'},
+                ok_returncodes=(3,),
+                timeout=12,
+                key='k',
+            )
+
+    def test_runner_is_lazily_created_and_reused(self):
+        api = self._create_api()
+        with patch('picard.plugin3.api_impl.ExternalCommandRunner') as mock_runner_cls:
+            api.run_command(['a'], on_success=Mock(), on_error=Mock())
+            api.run_command(['b'], on_success=Mock(), on_error=Mock())
+            # Runner constructed exactly once and reused for both commands.
+            mock_runner_cls.assert_called_once()
+            self.assertEqual(mock_runner_cls.return_value.run.call_count, 2)
+
+    def test_cancel_commands_without_runner_is_noop(self):
+        api = self._create_api()
+        # No run_command called yet -> no runner -> cancel must not raise.
+        api.cancel_commands(lambda key: True)
+
+    def test_cancel_commands_delegates(self):
+        api = self._create_api()
+
+        def predicate(key: object) -> bool:
+            return key == 'x'
+
+        with patch('picard.plugin3.api_impl.ExternalCommandRunner') as mock_runner_cls:
+            runner = mock_runner_cls.return_value
+            api.run_command(['a'], on_success=Mock(), on_error=Mock())
+            api.cancel_commands(predicate)
+            runner.cancel.assert_called_once_with(predicate)
+
+    def test_set_max_concurrent_commands_delegates(self):
+        api = self._create_api()
+        with patch('picard.plugin3.api_impl.ExternalCommandRunner') as mock_runner_cls:
+            runner = mock_runner_cls.return_value
+            api.set_max_concurrent_commands(4)
+            runner.set_max_concurrent.assert_called_once_with(4)
+
+    def test_cancel_all_commands_without_runner_is_noop(self):
+        api = self._create_api()
+        # No command started -> no runner -> must not raise.
+        api._cancel_all_commands()
+
+    def test_cancel_all_commands_delegates(self):
+        api = self._create_api()
+        with patch('picard.plugin3.api_impl.ExternalCommandRunner') as mock_runner_cls:
+            runner = mock_runner_cls.return_value
+            api.run_command(['a'], on_success=Mock(), on_error=Mock())
+            api._cancel_all_commands()
+            runner.cancel_all.assert_called_once_with()

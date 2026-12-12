@@ -1,9 +1,7 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
-# Copyright (C) 2024 Laurent Monin
-# Copyright (C) 2024-2025 Philipp Wolfer
+# Copyright (C) 2024-2026 Laurent Monin
+# Copyright (C) 2024-2026 Philipp Wolfer
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -16,9 +14,13 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
+
+from abc import (
+    ABC,
+    abstractmethod,
+)
 from enum import Enum
 import hashlib
 import importlib.util
@@ -35,13 +37,13 @@ from picard.git.backend import (
     GitBackendError,
     GitRefType,
     GitRepository,
-    GitResetMode,
 )
 from picard.git.factory import git_backend
 from picard.git.ref_utils import find_git_ref
 from picard.i18n import sort_key
 from picard.plugin3.api import PluginApi
 from picard.plugin3.manifest import PluginManifest
+from picard.profile import profile_groups_remove_group
 from picard.version import Version
 
 
@@ -62,16 +64,16 @@ def short_commit_id(commit_id):
 
 
 def hash_string(text):
-    """Generate SHA1 hash of a string for use in filenames.
+    """Generate hash of a string for use in filenames.
 
     Args:
         text: String to hash
 
     Returns:
-        str: Full SHA1 hash (40 characters)
+        str: A 40 characters BLAKE2b hash
     """
 
-    return hashlib.sha1(text.encode()).hexdigest()
+    return hashlib.blake2b(text.encode(), digest_size=20).hexdigest()
 
 
 class PluginState(Enum):
@@ -104,11 +106,11 @@ class PluginAlreadyDisabledError(Exception):
         super().__init__(f"Plugin {plugin_id} is already disabled")
 
 
-class PluginSource:
+class PluginSource(ABC):
     """Abstract class for plugin sources"""
 
-    def sync(self, target_directory: Path):
-        raise NotImplementedError
+    @abstractmethod
+    def sync(self, target_directory: Path): ...
 
 
 class PluginSourceGit(PluginSource):
@@ -154,7 +156,7 @@ class PluginSourceGit(PluginSource):
         """
         refs = []
         for ref in repo.list_references():
-            if ref.ref_type in (GitRefType.BRANCH, GitRefType.TAG):
+            if ref.ref_type in {GitRefType.BRANCH, GitRefType.TAG}:
                 refs.append(ref.shortname)
 
         if not refs:
@@ -329,7 +331,7 @@ class PluginSourceGit(PluginSource):
                     self.resolved_ref = 'main'
                 except (KeyError, GitBackendError):
                     # Find first available branch
-                    branches = list(repo.branches.local)
+                    branches = repo.local_branches()
                     if branches:
                         branch_name = branches[0]
                         commit = repo.revparse_to_commit(branch_name)
@@ -363,7 +365,7 @@ class PluginSourceGit(PluginSource):
         # Determine ref type for the resolved ref (non-relative refs only)
         if self.resolved_ref and not self._is_relative_ref(self.ref):
             git_ref = find_git_ref(repo, self.resolved_ref)
-            if git_ref:
+            if git_ref and git_ref.ref_type:
                 self.resolved_ref_type = git_ref.ref_type.value  # 'tag' or 'branch'
             else:
                 # If not found as branch or tag, assume it's a commit
@@ -386,7 +388,7 @@ class PluginSourceGit(PluginSource):
 
         if commit is None:
             return None
-        repo.reset(commit.id, GitResetMode.HARD)
+        repo.reset_hard(commit.id)
         commit_id = commit.id
         repo.free()
         return commit_id
@@ -451,7 +453,7 @@ class PluginSourceGit(PluginSource):
                 except (KeyError, GitBackendError):
                     # Fall back to local branch
                     commit = repo.revparse_to_commit(git_ref.name)
-            elif git_ref and git_ref.ref_type in (GitRefType.TAG, GitRefType.BRANCH):
+            elif git_ref and git_ref.ref_type in {GitRefType.TAG, GitRefType.BRANCH}:
                 commit = repo.revparse_to_commit(git_ref.name)
             else:
                 # For commits or unknown refs, try as-is
@@ -460,7 +462,7 @@ class PluginSourceGit(PluginSource):
             # No specific ref, use HEAD
             commit = repo.revparse_to_commit('HEAD')
 
-        repo.reset(commit.id, GitResetMode.HARD)
+        repo.reset_hard(commit.id)
         new_commit = commit.id
         repo.free()
 
@@ -572,12 +574,12 @@ class PluginSourceLocal(PluginSource):
 
 
 class Plugin:
-    local_path: Path | None = None
+    local_path: Path
     remote_url: str | None = None
     ref: str | None = None
-    module_name: str | None = None
+    module_name: str
     manifest: PluginManifest | None = None
-    state: PluginState | None = None
+    state: PluginState
     _module: types.ModuleType | None = None
 
     def __init__(self, plugins_dir: Path, plugin_id: str, uuid: str | None = None):
@@ -624,6 +626,15 @@ class Plugin:
         # Add a shortcut
         self.uuid = self.manifest.uuid
 
+    @property
+    def interfaces(self) -> tuple[str, ...]:
+        """The interfaces the plugin supports (see MANIFEST.toml ``interfaces``), none if its manifest is not read."""
+        return self.manifest.interfaces if self.manifest is not None else ()
+
+    def supports_interface(self, interface: str) -> bool:
+        """Whether the plugin declares it supports the interface."""
+        return interface in self.interfaces
+
     def has_versioning(self, registry=None, is_tag_installation=False):
         """Check if plugin supports version-based updates.
 
@@ -663,18 +674,25 @@ class Plugin:
 
     def get_current_commit_id(self, short=False):
         """Get the current commit ID of the plugin if it's a git repository."""
-        if not self.local_path:
+        if not self.local_path or not (self.local_path / '.git').exists():
             return None
-        git_dir = self.local_path / '.git'
-        if not git_dir.exists():
-            return None
-
         try:
             backend = git_backend()
-            repo = backend.create_repository(self.local_path)
-            commit_id = repo.get_head_target()
-            repo.free()
+            with backend.create_repository(self.local_path) as repo:
+                commit_id = repo.get_head_target()
             return short_commit_id(commit_id) if short else commit_id
+        except Exception:
+            return None
+
+    def get_current_commit_date(self):
+        """Get the commit date of the current HEAD as a unix timestamp."""
+        if not self.local_path or not (self.local_path / '.git').exists():
+            return None
+        try:
+            backend = git_backend()
+            with backend.create_repository(self.local_path) as repo:
+                commit_id = repo.get_head_target()
+                return repo.get_commit_date(commit_id)
         except Exception:
             return None
 
@@ -687,6 +705,8 @@ class Plugin:
 
         module_file = self.local_path.joinpath('__init__.py')
         spec = importlib.util.spec_from_file_location(self.module_name, module_file)
+        if spec is None or spec.loader is None:
+            raise ImportError(f"Could not create import spec for plugin {self.plugin_id!r} at {module_file}")
         module = importlib.util.module_from_spec(spec)
         sys.modules[self.module_name] = module
         spec.loader.exec_module(module)
@@ -701,9 +721,8 @@ class Plugin:
             raise PluginAlreadyEnabledError(self.plugin_id)
 
         assert self.manifest is not None, "Plugin manifest must be loaded before enabling"
-        api = PluginApi(self.manifest, tagger)
-        api._plugin_module = self._module
-        api._plugin_dir = self.local_path
+        assert self._module is not None, "Plugin module must be loaded before enabling"
+        api = PluginApi(self.manifest, tagger, self._module, self.local_path)
         api._load_translations()
         api._install_qt_translator()
 
@@ -744,7 +763,9 @@ class Plugin:
         # Cleanup API instance registry - find and remove by module reference
         for name, api in list(PluginApi._instances.items()):
             if api._plugin_module is self._module:
+                api._cancel_all_commands()
                 api._remove_qt_translator()
+                profile_groups_remove_group(api._api_config.section_name)
                 del PluginApi._instances[name]
                 # Remove from cache (entries for this module and submodules)
                 for key in list(PluginApi._module_cache):
@@ -767,10 +788,11 @@ class Plugin:
     def name(self):
         """Returns translated plugin name if possible, else plugin_id"""
         try:
-            return self.manifest.name_i18n()
+            if self.manifest is not None:
+                return self.manifest.name_i18n()
         except Exception as e:
             log.error("Failed to get plugin %s's name: %s", self, e)
-            return str(self)
+        return str(self)
 
     def __str__(self):
         """Returns plugin id"""

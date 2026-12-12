@@ -1,5 +1,3 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
 # Copyright (C) 2006-2009, 2012 Lukáš Lalinský
@@ -11,7 +9,7 @@
 # Copyright (C) 2012 Chad Wilson
 # Copyright (C) 2012 stephen
 # Copyright (C) 2012, 2014, 2017 Wieland Hoffmann
-# Copyright (C) 2013-2014, 2017-2021, 2023-2024 Laurent Monin
+# Copyright (C) 2013-2014, 2017-2021, 2023-2026 Laurent Monin
 # Copyright (C) 2014, 2017 Sophist-UK
 # Copyright (C) 2016-2017 Sambhav Kothari
 # Copyright (C) 2016-2017 Ville Skyttä
@@ -19,6 +17,7 @@
 # Copyright (C) 2018 Calvin Walton
 # Copyright (C) 2018 virusMac
 # Copyright (C) 2020-2021, 2023 Bob Swift
+# Copyright (C) 2025 Khoa Nguyen
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -31,8 +30,7 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
 from picard import log
@@ -133,16 +131,19 @@ def script_function_documentation(name, fmt, functions=None, postprocessor=None)
         )
 
 
-def script_function_names(functions=None):
+def script_function_names(functions=None, category=None):
+    """Names of the script functions, sorted. Only those of `category` if it is given."""
     if functions is None:
         functions = dict(script_functions.ext_point_script_functions)
-    yield from sorted(functions)
+    for name in sorted(functions):
+        if category is None or functions[name].category == category:
+            yield name
 
 
-def script_function_documentation_all(fmt='markdown', pre='', post='', postprocessor=None):
+def script_function_documentation_all(fmt='markdown', pre='', post='', postprocessor=None, category=None):
     functions = dict(script_functions.ext_point_script_functions)
     doc_elements = []
-    for name in script_function_names(functions):
+    for name in script_function_names(functions, category):
         doc_element = script_function_documentation(name, fmt, functions=functions, postprocessor=postprocessor)
         if doc_element:
             doc_elements.append(pre + doc_element + post)
@@ -156,21 +157,27 @@ def get_file_naming_script(settings):
         settings (ConfigSection): Object containing the user settings
 
     Returns:
-        str: The text of the file naming script if available, otherwise None
+        str: The text of the selected file naming script. If none is selected,
+            or the selected one cannot be found, the first configured script,
+            or else the default one: the same fallback the GUI applies when it
+            starts, so a configuration it has never seen (e.g. a new one used
+            from the command line) names files properly rather than not at all.
     """
     # Self-import for forward reference to presets defined later in this module
     from picard.script import get_file_naming_script_presets
 
     scripts = settings['file_renaming_scripts']
-    selected_id = settings['selected_file_naming_script_id']
+    selected_id = settings['active_file_naming_script_id']
     if selected_id:
         if scripts and selected_id in scripts:
             return scripts[selected_id]['script']
         for item in get_file_naming_script_presets():
             if item['id'] == selected_id:
                 return str(item['script'])
-    log.error("Unable to retrieve the file naming script '%s'", selected_id)
-    return None
+        log.warning("File naming script '%s' not found, using a fallback", selected_id)
+    if scripts:
+        return next(iter(scripts.values()))['script']
+    return DEFAULT_FILE_NAMING_FORMAT
 
 
 def get_file_naming_script_presets():

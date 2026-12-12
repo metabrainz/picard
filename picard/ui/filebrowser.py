@@ -1,18 +1,17 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
 # Copyright (C) 2006-2008 Lukáš Lalinský
 # Copyright (C) 2008 Hendrik van Antwerpen
-# Copyright (C) 2008-2009, 2019-2022, 2024-2025 Philipp Wolfer
+# Copyright (C) 2008-2009, 2019-2022, 2024-2026 Philipp Wolfer
 # Copyright (C) 2011 Andrew Barnert
 # Copyright (C) 2012-2013 Michael Wiencek
 # Copyright (C) 2013 Wieland Hoffmann
 # Copyright (C) 2013, 2017 Sophist-UK
-# Copyright (C) 2013, 2018-2024 Laurent Monin
+# Copyright (C) 2013, 2018-2026 Laurent Monin
 # Copyright (C) 2015 Jeroen Kromwijk
 # Copyright (C) 2016-2017 Sambhav Kothari
 # Copyright (C) 2018 Vishal Choudhary
+# Copyright (C) 2025 Bob Swift
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -25,8 +24,7 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
 import os
@@ -37,6 +35,7 @@ from PyQt6 import (
     QtWidgets,
 )
 
+from picard import tagger_instance
 from picard.config import get_config
 from picard.const.sys import IS_MACOS
 from picard.i18n import gettext as _
@@ -46,11 +45,13 @@ from picard.util.macos import (
     strip_root_volume_path,
 )
 
+from picard.ui.util import context_menu_global_pos
+
 
 class FileBrowser(QtWidgets.QTreeView):
     def __init__(self, parent=None):
         super().__init__(parent=parent)
-        self.tagger = QtCore.QCoreApplication.instance()
+        self.tagger = tagger_instance()
         self.setSelectionMode(QtWidgets.QAbstractItemView.SelectionMode.ExtendedSelection)
         self.setDragEnabled(True)
         self.load_selected_files_action = QtGui.QAction(_("&Load selected files"), self)
@@ -83,7 +84,7 @@ class FileBrowser(QtWidgets.QTreeView):
         menu.addAction(self.move_files_here_action)
         menu.addAction(self.toggle_hidden_action)
         menu.addAction(self.set_as_starting_directory_action)
-        menu.exec(event.globalPos())
+        menu.exec(context_menu_global_pos(self, event))
         event.accept()
 
     def _set_model(self):

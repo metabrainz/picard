@@ -1,10 +1,8 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
 # Copyright (C) 2022-2023 Philipp Wolfer
 # Copyright (C) 2023, 2025 Bob Swift
-# Copyright (C) 2024 Laurent Monin
+# Copyright (C) 2024-2026 Laurent Monin
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -17,22 +15,29 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
 from PyQt6 import (
     QtCore,
-    QtWidgets,
+    QtGui,
 )
 
-from picard.i18n import gettext as _
+from picard.i18n import (
+    N_,
+    gettext as _,
+)
 from picard.util import get_url
 
+from picard.ui.dialogs.donotshowagainmessagebox import DoNotShowAgainMessageBox
 
-class NewUserDialog:
+
+class NewUserDialog(DoNotShowAgainMessageBox):
+    KEY = 'new_user'
+    TITLE = N_("New User Warning")
+
     def __init__(self, parent):
-        dialog_text = _(
+        text = _(
             "<p>"
             "<strong>Changes made by Picard are not reversible.</strong>"
             "</p><p>"
@@ -45,26 +50,10 @@ class NewUserDialog:
             "Picard is open source software written by volunteers. It is provided as-is and with no warranty."
             "</p>"
         ).format(documentation_url=get_url('documentation_server'))
-
-        self.show_again = True
-        show_again_text = _("Show this message again the next time you start Picard.")
-
-        self.msg = QtWidgets.QMessageBox(parent)
-        self.msg.setIcon(QtWidgets.QMessageBox.Icon.Warning)
-        self.msg.setText(dialog_text)
-        self.msg.setWindowTitle(_("New User Warning"))
-        self.msg.setWindowModality(QtCore.Qt.WindowModality.ApplicationModal)
-
-        self.cb = QtWidgets.QCheckBox(show_again_text)
-        self.cb.setChecked(self.show_again)
-        self.cb.toggled.connect(self._set_state)
-
-        self.msg.setCheckBox(self.cb)
-        self.msg.setStandardButtons(QtWidgets.QMessageBox.StandardButton.Ok)
-
-    def _set_state(self):
-        self.show_again = not self.show_again
-
-    def show(self):
-        self.msg.exec()
-        return self.show_again
+        super().__init__(parent, text=text)
+        pixmap = QtGui.QPixmap(":/images/wizard-welcome.png")
+        self.setIconPixmap(
+            pixmap.scaled(
+                128, 128, QtCore.Qt.AspectRatioMode.KeepAspectRatio, QtCore.Qt.TransformationMode.SmoothTransformation
+            )
+        )

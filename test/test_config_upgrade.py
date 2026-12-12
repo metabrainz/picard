@@ -1,11 +1,9 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
-# Copyright (C) 2019-2022, 2024 Laurent Monin
-# Copyright (C) 2019-2024 Philipp Wolfer
-# Copyright (C) 2021 Bob Swift
+# Copyright (C) 2019-2022, 2024-2026 Laurent Monin
+# Copyright (C) 2019-2026 Philipp Wolfer
 # Copyright (C) 2021 Gabriel Ferreira
+# Copyright (C) 2021, 2025 Bob Swift
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -18,15 +16,15 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
-import os
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
-import PyQt6.QtCore
-from PyQt6.QtCore import QByteArray
+
+from enum import (
+    Enum,
+    IntEnum,
+)
 
 from test.picardtestcase import PicardTestCase
-from test.test_config import TestPicardConfigCommon
 
 from picard.config import (
     BoolOption,
@@ -35,630 +33,392 @@ from picard.config import (
     Option,
     TextOption,
 )
-import picard.config_upgrade
 from picard.config_upgrade import (
-    OLD_DEFAULT_FILE_NAMING_FORMAT_v1_3,
-    OLD_DEFAULT_FILE_NAMING_FORMAT_v2_1,
-    UpgradeHooksAutodetectError,
-    autodetect_upgrade_hooks,
-    upgrade_to_v1_0_0final0,
-    upgrade_to_v1_3_0dev1,
-    upgrade_to_v1_3_0dev2,
-    upgrade_to_v1_3_0dev3,
-    upgrade_to_v1_3_0dev4,
-    upgrade_to_v1_4_0dev2,
-    upgrade_to_v1_4_0dev3,
-    upgrade_to_v1_4_0dev4,
-    upgrade_to_v1_4_0dev6,
-    upgrade_to_v1_4_0dev7,
-    upgrade_to_v2_0_0dev3,
-    upgrade_to_v2_1_0dev1,
-    upgrade_to_v2_2_0dev3,
-    upgrade_to_v2_2_0dev4,
-    upgrade_to_v2_4_0beta3,
-    upgrade_to_v2_5_0dev1,
-    upgrade_to_v2_5_0dev2,
-    upgrade_to_v2_6_0beta2,
-    upgrade_to_v2_6_0beta3,
-    upgrade_to_v2_6_0dev1,
-    upgrade_to_v2_7_0dev3,
-    upgrade_to_v2_7_0dev4,
-    upgrade_to_v2_7_0dev5,
-    upgrade_to_v2_8_0dev2,
-    upgrade_to_v3_0_0a2,
-    upgrade_to_v3_0_0a3,
-    upgrade_to_v3_0_0dev3,
-    upgrade_to_v3_0_0dev4,
-    upgrade_to_v3_0_0dev5,
-    upgrade_to_v3_0_0dev7,
-    upgrade_to_v3_0_0dev8,
-    upgrade_to_v3_0_0dev10,
+    _UPGRADES_REGISTRY,
+    _get_sorted_upgrades,
+    _UpgradeEntry,
+    _UpgradeType,
+    apply_settings_upgrades_for_import,
+    get_option_value,
+    remove_option,
+    rename_option,
+    temp_option,
+    upgrade_config,
+    upgrade_option_value,
+    upgrade_settings,
+    write_option,
 )
-from picard.const.cover_processing import ImageFormat
-from picard.const.defaults import (
-    DEFAULT_FILE_NAMING_FORMAT,
-    DEFAULT_REPLACEMENT,
-    DEFAULT_SCRIPT_NAME,
-    DEFAULT_THEME_NAME,
-)
-from picard.util import unique_numbered_title
 from picard.version import Version
 
-from picard.ui.theme import UiTheme
+
+class TestRenameOptionInSettingsPolymorphic(PicardTestCase):
+    """Tests for the new polymorphic rename_option (dict path)."""
+
+    def test_rename_existing_key(self):
+        settings = {'old_name': 'value', 'other': 42}
+        rename_option(settings, 'old_name', 'new_name')
+        self.assertEqual({'new_name': 'value', 'other': 42}, settings)
+
+    def test_rename_with_reverse(self):
+        settings = {'old_name': True}
+        rename_option(settings, 'old_name', 'new_name', reverse=True)
+        self.assertEqual({'new_name': False}, settings)
+
+    def test_rename_missing_key(self):
+        settings = {'other': 'value'}
+        rename_option(settings, 'old_name', 'new_name')
+        self.assertEqual({'other': 'value'}, settings)
+
+    def test_rename_none_value(self):
+        settings = {'old_name': None}
+        rename_option(settings, 'old_name', 'new_name')
+        self.assertEqual({'new_name': None}, settings)
+
+    def test_rename_none_value_reverse(self):
+        settings = {'old_name': None}
+        rename_option(settings, 'old_name', 'new_name', reverse=True)
+        self.assertEqual({'new_name': None}, settings)
 
 
-def _upgrade_hook_ok_1_2_3_dev_1(config):
-    pass
+class TestUpgradeOptionValueInSettingsPolymorphic(PicardTestCase):
+    """Tests for the new polymorphic upgrade_option_value (dict path)."""
 
+    def test_transform_existing_key(self):
+        settings = {'my_opt': 'HELLO', 'other': 42}
+        upgrade_option_value(settings, 'my_opt', str.lower)
+        self.assertEqual({'my_opt': 'hello', 'other': 42}, settings)
 
-def _upgrade_hook_not_ok_xxx(config):
-    pass
+    def test_transform_missing_key(self):
+        settings = {'other': 42}
+        upgrade_option_value(settings, 'my_opt', str.lower)
+        self.assertEqual({'other': 42}, settings)
 
+    def test_transform_none_value_unchanged(self):
+        settings = {'my_opt': None}
+        upgrade_option_value(settings, 'my_opt', str.lower)
+        self.assertEqual({'my_opt': None}, settings)
 
-def _upgrade_hook_tricky_1_2_3_alpha_1(config):
-    pass
-
-
-def _upgrade_hook_tricky_1_2_3_alpha1(config):
-    pass
-
-
-def _upgrade_hook_future_9999(config):
-    pass
-
-
-# WARNING: order of _upgrade_hook_sort_*() functions is important for tests
-
-
-def _upgrade_hook_sort_2(config):
-    pass
-
-
-def _upgrade_hook_sort_1(config):
-    pass
-
-
-def _upgrade_hook_sort_2_0_0dev1(config):
-    pass
-
-
-class TestPicardConfigUpgradesAutodetect(PicardTestCase):
-    def test_upgrade_hook_autodetect_ok(self):
-        hooks = autodetect_upgrade_hooks(module_name=__name__, prefix='_upgrade_hook_ok_')
-        expected_version = Version(major=1, minor=2, patch=3, identifier='dev', revision=1)
-        self.assertIn(expected_version, hooks)
-        self.assertEqual(hooks[expected_version], _upgrade_hook_ok_1_2_3_dev_1)
-        self.assertEqual(len(hooks), 1)
-
-    def test_upgrade_hook_autodetect_not_ok(self):
-        with self.assertRaisesRegex(
-            UpgradeHooksAutodetectError,
-            r'^Failed to extract version from _upgrade_hook_not_ok_xxx',
-        ):
-            autodetect_upgrade_hooks(module_name=__name__, prefix='_upgrade_hook_not_ok_')
-
-    def test_upgrade_hook_autodetect_tricky(self):
-        with self.assertRaisesRegex(
-            UpgradeHooksAutodetectError,
-            r"^Conflicting functions for version 1\.2\.3\.alpha1",
-        ):
-            autodetect_upgrade_hooks(module_name=__name__, prefix='_upgrade_hook_tricky_')
-
-    def test_upgrade_hook_autodetect_future(self):
-        with self.assertRaisesRegex(
-            UpgradeHooksAutodetectError,
-            r"^Upgrade hook _upgrade_hook_future_9999 has version 9999\.0\.0\.final0 > Picard version",
-        ):
-            autodetect_upgrade_hooks(module_name=__name__, prefix='_upgrade_hook_future_')
-
-    def test_upgrade_hook_autodetect_sort(self):
-        hooks = autodetect_upgrade_hooks(module_name=__name__, prefix='_upgrade_hook_sort_')
-        expected_keys = (
-            Version(major=1, minor=0, patch=0, identifier='final', revision=0),
-            Version(major=2, minor=0, patch=0, identifier='dev', revision=1),
-            Version(major=2, minor=0, patch=0, identifier='final', revision=0),
+    def test_transform_list(self):
+        settings = {'items': [('Whitelist', True), ('Other', False)]}
+        upgrade_option_value(
+            settings,
+            'items',
+            lambda providers: [('UrlRelationships' if n == 'Whitelist' else n, s) for n, s in providers],
         )
-        self.assertEqual(tuple(hooks), expected_keys)
+        self.assertEqual({'items': [('UrlRelationships', True), ('Other', False)]}, settings)
 
 
-class TestPicardConfigUpgrades(TestPicardConfigCommon):
-    def test_upgrade_to_v1_0_0final0_A(self):
-        TextOption('setting', 'file_naming_format', '')
+class TestUpgradeSettingsDecorator(PicardTestCase):
+    """Tests for the @upgrade_settings decorator and registry."""
 
-        self.config.setting['va_file_naming_format'] = 'abc'
-        self.config.setting['use_va_format'] = True
+    def test_decorator_registers_function(self):
+        original_len = len(_UPGRADES_REGISTRY)
 
-        self.assertIn('va_file_naming_format', self.config.setting)
-        self.assertIn('use_va_format', self.config.setting)
+        @upgrade_settings('99.0.0dev1')
+        def _test_upgrade(settings):
+            """Test upgrade."""
+            pass
 
-        upgrade_to_v1_0_0final0(self.config, interactive=False, merge=True)
-        self.assertNotIn('va_file_naming_format', self.config.setting)
-        self.assertNotIn('use_va_format', self.config.setting)
-        self.assertIn('file_naming_format', self.config.setting)
+        self.assertEqual(len(_UPGRADES_REGISTRY), original_len + 1)
+        entry = _UPGRADES_REGISTRY[-1]
+        self.assertEqual(entry.version, Version(99, 0, 0, 'dev', 1))
+        self.assertEqual(entry.upgrade_type, _UpgradeType.SETTINGS)
+        self.assertEqual(entry.func, _test_upgrade)
 
-    def test_upgrade_to_v1_0_0final0_B(self):
-        TextOption('setting', 'file_naming_format', '')
+        # Clean up
+        _UPGRADES_REGISTRY.pop()
 
-        self.config.setting['va_file_naming_format'] = 'abc'
-        self.config.setting['use_va_format'] = ""
+    def test_multiple_decorators_same_version(self):
+        original_len = len(_UPGRADES_REGISTRY)
 
-        self.assertIn('va_file_naming_format', self.config.setting)
-        self.assertIn('use_va_format', self.config.setting)
+        @upgrade_settings('99.0.0dev2')
+        def _test_upgrade_a(settings):
+            pass
 
-        upgrade_to_v1_0_0final0(self.config, interactive=False, merge=False)
-        self.assertNotIn('va_file_naming_format', self.config.setting)
-        self.assertNotIn('use_va_format', self.config.setting)
-        self.assertNotIn('file_naming_format', self.config.setting)
+        @upgrade_settings('99.0.0dev2')
+        def _test_upgrade_b(settings):
+            pass
 
-    def test_upgrade_to_v1_3_0dev1(self):
-        BoolOption('setting', 'windows_compatibility', False)
+        self.assertEqual(len(_UPGRADES_REGISTRY), original_len + 2)
 
-        self.config.setting['windows_compatible_filenames'] = True
-        upgrade_to_v1_3_0dev1(self.config)
-        self.assertNotIn('windows_compatible_filenames', self.config.setting)
-        self.assertTrue(self.config.setting['windows_compatibility'])
+        # Clean up
+        _UPGRADES_REGISTRY.pop()
+        _UPGRADES_REGISTRY.pop()
 
-    def test_upgrade_to_v1_3_0dev2(self):
-        TextOption('setting', 'preserved_tags', '')
-        self.config.setting['preserved_tags'] = "a b  c  "
-        upgrade_to_v1_3_0dev2(self.config)
-        self.assertEqual("a,b,c", self.config.setting['preserved_tags'])
 
-    def test_upgrade_to_v1_3_0dev2_skip_list(self):
-        ListOption('setting', 'preserved_tags', [])
-        self.config.setting['preserved_tags'] = ['foo']
-        upgrade_to_v1_3_0dev2(self.config)
-        self.assertEqual(['foo'], self.config.setting['preserved_tags'])
+class TestUpgradeConfigDecorator(PicardTestCase):
+    """Tests for the @upgrade_config decorator and registry."""
 
-    def test_upgrade_to_v1_3_0dev3(self):
-        ListOption("setting", "preferred_release_countries", [])
-        ListOption("setting", "preferred_release_formats", [])
-        ListOption("setting", "enabled_plugins", [])
-        ListOption("setting", "caa_image_types", [])
-        ListOption("setting", "metadata_box_sizes", [])
+    def test_decorator_registers_function(self):
+        original_len = len(_UPGRADES_REGISTRY)
 
-        self.config.setting['preferred_release_countries'] = "a  b  c"
-        self.config.setting['preferred_release_formats'] = "a  b  c"
-        self.config.setting['enabled_plugins'] = 'a b c'
-        self.config.setting['caa_image_types'] = 'a b c'
-        self.config.setting['metadata_box_sizes'] = 'a b c'
+        @upgrade_config('99.0.0dev1')
+        def _test_config_hook(config):
+            """Test config hook."""
+            pass
 
-        upgrade_to_v1_3_0dev3(self.config)
-        self.assertEqual(["a", "b", "c"], self.config.setting['preferred_release_countries'])
-        self.assertEqual(["a", "b", "c"], self.config.setting['preferred_release_formats'])
-        self.assertEqual(["a", "b", "c"], self.config.setting['enabled_plugins'])
-        self.assertEqual(["a", "b", "c"], self.config.setting['caa_image_types'])
-        self.assertEqual(["a", "b", "c"], self.config.setting['metadata_box_sizes'])
+        self.assertEqual(len(_UPGRADES_REGISTRY), original_len + 1)
+        entry = _UPGRADES_REGISTRY[-1]
+        self.assertEqual(entry.version, Version(99, 0, 0, 'dev', 1))
+        self.assertEqual(entry.upgrade_type, _UpgradeType.CONFIG)
+        self.assertEqual(entry.func, _test_config_hook)
+        self.assertFalse(entry.interactive)
 
-    def test_upgrade_to_v1_3_0dev4(self):
-        ListOption("setting", "release_type_scores", [])
+        # Clean up
+        _UPGRADES_REGISTRY.pop()
 
-        self.config.setting['release_type_scores'] = "a 0.1 b 0.2 c 1"
-        upgrade_to_v1_3_0dev4(self.config)
+    def test_decorator_marks_interactive(self):
+        original_len = len(_UPGRADES_REGISTRY)
 
-        self.assertEqual([('a', 0.1), ('b', 0.2), ('c', 1.0)], self.config.setting['release_type_scores'])
+        @upgrade_config('99.0.0dev3', interactive=True)
+        def _test_interactive_hook(config, interactive=True):
+            """Test interactive config hook."""
+            pass
 
-    def test_upgrade_to_v1_4_0dev2(self):
-        self.config.setting['username'] = 'abc'
-        self.config.setting['password'] = 'abc'  # nosec
+        try:
+            self.assertEqual(len(_UPGRADES_REGISTRY), original_len + 1)
+            self.assertTrue(_UPGRADES_REGISTRY[-1].interactive)
+        finally:
+            _UPGRADES_REGISTRY.pop()
 
-        upgrade_to_v1_4_0dev2(self.config)
-        self.assertNotIn('username', self.config.setting)
-        self.assertNotIn('password', self.config.setting)
 
-    def test_upgrade_to_v1_4_0dev3(self):
-        ListOption("setting", "ca_providers", [])
+class TestApplySettingsUpgradesForImport(PicardTestCase):
+    """Tests for apply_settings_upgrades_for_import."""
 
-        self.config.setting['ca_provider_use_amazon'] = True
-        self.config.setting['ca_provider_use_caa'] = True
-        self.config.setting['ca_provider_use_whitelist'] = False
-        self.config.setting['ca_provider_use_caa_release_group_fallback'] = True
+    def test_applies_upgrades_after_version(self):
+        # toolbar_multiselect was renamed at 3.0.0dev3
+        settings = {'toolbar_multiselect': True}
+        descriptions = apply_settings_upgrades_for_import(settings, '3.0.0dev2')
+        self.assertNotIn('toolbar_multiselect', settings)
+        self.assertTrue(settings['allow_multi_dirs_selection'])
+        self.assertTrue(len(descriptions) > 0)
 
-        upgrade_to_v1_4_0dev3(self.config)
-        self.assertIn('ca_providers', self.config.setting)
-        self.assertIn(('Amazon', True), self.config.setting['ca_providers'])
-        self.assertIn(('Cover Art Archive', True), self.config.setting['ca_providers'])
-        self.assertIn(('Whitelist', False), self.config.setting['ca_providers'])
-        self.assertIn(('CaaReleaseGroup', True), self.config.setting['ca_providers'])
-        self.assertEqual(len(self.config.setting['ca_providers']), 4)
+    def test_skips_upgrades_at_or_before_version(self):
+        # If from_version >= the upgrade version, it should not apply
+        settings = {'toolbar_multiselect': True}
+        apply_settings_upgrades_for_import(settings, '3.0.0dev3')
+        # Should NOT be renamed — upgrade is for versions < 3.0.0dev3
+        self.assertIn('toolbar_multiselect', settings)
+        self.assertNotIn('allow_multi_dirs_selection', settings)
 
-    def test_upgrade_to_v1_4_0dev4(self):
-        TextOption("setting", "file_naming_format", "")
+    def test_invalid_version_returns_empty(self):
+        settings = {'toolbar_multiselect': True}
+        descriptions = apply_settings_upgrades_for_import(settings, 'not_a_version')
+        self.assertEqual(descriptions, [])
+        # Settings unchanged
+        self.assertIn('toolbar_multiselect', settings)
 
-        self.config.setting['file_naming_format'] = 'xxx'
-        upgrade_to_v1_4_0dev4(self.config)
-        self.assertEqual('xxx', self.config.setting['file_naming_format'])
+    def test_no_matching_keys_is_noop(self):
+        settings = {'some_other_option': 'value'}
+        apply_settings_upgrades_for_import(settings, '3.0.0dev2')
+        self.assertEqual(settings, {'some_other_option': 'value'})
 
-        self.config.setting['file_naming_format'] = OLD_DEFAULT_FILE_NAMING_FORMAT_v1_3
-        upgrade_to_v1_4_0dev4(self.config)
-        self.assertEqual(DEFAULT_FILE_NAMING_FORMAT, self.config.setting['file_naming_format'])
 
-    def test_upgrade_to_v1_4_0dev6(self):
-        BoolOption('setting', 'enable_tagger_scripts', False)
-        ListOption('setting', 'list_of_scripts', [])
+class TestGetSortedUpgrades(PicardTestCase):
+    """Tests for _get_sorted_upgrades."""
 
-        self.config.setting['enable_tagger_script'] = True
-        self.config.setting['tagger_script'] = "abc"
-        upgrade_to_v1_4_0dev6(self.config)
+    def test_sorts_by_version(self):
+        v1 = Version(3, 0, 0, 'dev', 3)
+        v2 = Version(2, 0, 0, 'final', 0)
+        v3 = Version(3, 0, 0, 'dev', 1)
+        S = _UpgradeType.SETTINGS
 
-        self.assertNotIn('enable_tagger_script', self.config.setting)
-        self.assertNotIn('tagger_script', self.config.setting)
+        def f1(s):
+            pass
 
-        self.assertTrue(self.config.setting['enable_tagger_scripts'])
-        self.assertEqual(
-            [(0, unique_numbered_title(DEFAULT_SCRIPT_NAME, []), True, 'abc')],
-            self.config.setting['list_of_scripts'],
+        def f2(s):
+            pass
+
+        def f3(s):
+            pass
+
+        registry = [_UpgradeEntry(v1, S, f1), _UpgradeEntry(v2, S, f2), _UpgradeEntry(v3, S, f3)]
+        result = _get_sorted_upgrades(registry)
+        self.assertEqual(result[0], _UpgradeEntry(v2, S, f2))
+        self.assertEqual(result[1], _UpgradeEntry(v3, S, f3))
+        self.assertEqual(result[2], _UpgradeEntry(v1, S, f1))
+
+    def test_preserves_order_within_same_version(self):
+        v = Version(3, 0, 0, 'dev', 3)
+        S = _UpgradeType.SETTINGS
+        C = _UpgradeType.CONFIG
+
+        def f1(s):
+            pass
+
+        def f2(s):
+            pass
+
+        registry = [_UpgradeEntry(v, S, f1), _UpgradeEntry(v, C, f2)]
+        result = _get_sorted_upgrades(registry)
+        self.assertEqual(result[0], _UpgradeEntry(v, S, f1))
+        self.assertEqual(result[1], _UpgradeEntry(v, C, f2))
+
+
+class TestGetOption(PicardTestCase):
+    """Tests for the polymorphic get_option (dict path)."""
+
+    def test_read_existing_key(self):
+        settings = {'old_key': 'value', 'other': 42}
+        result = get_option_value(settings, 'old_key', option_type=TextOption, default='')
+        self.assertEqual(result, 'value')
+        # Key is NOT removed
+        self.assertIn('old_key', settings)
+
+    def test_read_missing_key_returns_default(self):
+        settings = {'other': 42}
+        result = get_option_value(settings, 'old_key', option_type=TextOption, default='fallback')
+        self.assertEqual(result, 'fallback')
+        self.assertEqual(settings, {'other': 42})
+
+    def test_read_bool_value(self):
+        settings = {'flag': True}
+        result = get_option_value(settings, 'flag', option_type=BoolOption, default=False)
+        self.assertTrue(result)
+        self.assertIn('flag', settings)
+
+    def test_read_none_value(self):
+        settings = {'tracked': None}
+        result = get_option_value(settings, 'tracked', option_type=Option, default=False)
+        self.assertIsNone(result)
+
+    def test_read_list_value(self):
+        settings = {'opt1': ['foo', 'bar']}
+        result = get_option_value(settings, 'opt1', option_type=ListOption, default=[])
+        self.assertEqual(result, ['foo', 'bar'])
+
+    def test_read_enum_value(self):
+        class MyEnum(Enum):
+            VALUE1 = 'value1'
+            VALUE2 = 'value2'
+
+        settings = {'enum_opt': 'value2'}
+        result = get_option_value(settings, 'enum_opt', option_type=Option, default=MyEnum.VALUE1)
+        self.assertEqual(result, MyEnum.VALUE2)
+
+    def test_read_int_enum_value(self):
+        class MyEnum(IntEnum):
+            VALUE1 = 1
+            VALUE2 = 2
+
+        settings = {'enum_opt': 2}
+        result = get_option_value(settings, 'enum_opt', option_type=IntOption, default=MyEnum.VALUE1)
+        self.assertEqual(result, MyEnum.VALUE2)
+
+
+class TestRemoveOption(PicardTestCase):
+    """Tests for the polymorphic remove_option (dict path)."""
+
+    def test_remove_existing_key(self):
+        settings = {'old_key': 'value', 'other': 42}
+        remove_option(settings, 'old_key')
+        self.assertNotIn('old_key', settings)
+        self.assertIn('other', settings)
+
+    def test_remove_missing_key_is_noop(self):
+        settings = {'other': 42}
+        remove_option(settings, 'old_key')
+        self.assertEqual(settings, {'other': 42})
+
+
+class TestWriteOption(PicardTestCase):
+    """Tests for the polymorphic write_option (dict path)."""
+
+    def test_write_string(self):
+        settings = {}
+        write_option(settings, 'key', 'value')
+        self.assertEqual(settings, {'key': 'value'})
+
+    def test_write_bool(self):
+        settings = {}
+        write_option(settings, 'flag', True)
+        self.assertEqual(settings, {'flag': True})
+
+    def test_write_int(self):
+        settings = {}
+        write_option(settings, 'count', 42)
+        self.assertEqual(settings, {'count': 42})
+
+    def test_write_enum_stores_value(self):
+        class MyEnum(Enum):
+            FOO = 'foo'
+            BAR = 'bar'
+
+        settings = {}
+        write_option(settings, 'choice', MyEnum.FOO)
+        self.assertEqual(settings, {'choice': 'foo'})
+
+    def test_write_int_enum_stores_value(self):
+        class Priority(IntEnum):
+            LOW = 1
+            HIGH = 2
+
+        settings = {}
+        write_option(settings, 'priority', Priority.HIGH)
+        self.assertEqual(settings, {'priority': 2})
+
+    def test_write_overwrites_existing(self):
+        settings = {'key': 'old'}
+        write_option(settings, 'key', 'new')
+        self.assertEqual(settings, {'key': 'new'})
+
+
+class TestTempOptionPreservesRegisteredOption(PicardTestCase):
+    """Regression tests for PICARD-3464.
+
+    ``temp_option`` (used by ``get_option_value`` on the ConfigSection path)
+    must not unregister an option that was already registered before it created
+    its temporary one.
+
+    The concrete bug: at startup ``picard/options.py`` registers
+    ``BoolOption('setting', 'standardize_instruments', True)``. During the
+    2.13.3 -> 3.0 config upgrade, the ``copy_standardize_instruments_to_vocals``
+    hook calls ``get_option_value(config.setting, 'standardize_instruments',
+    BoolOption, False)``. That uses ``temp_option`` which, on exit, calls
+    ``unregister()`` and deletes the *real* registry entry (same key). From then
+    on ``Option.get('setting', 'standardize_instruments')`` returns ``None`` and
+    ``config.setting['standardize_instruments']`` yields ``None``, which crashes
+    ``MetadataOptionsPage.load()`` (``QCheckBox.setChecked(None)`` -> TypeError)
+    and greys out the Metadata options page.
+    """
+
+    def setUp(self):
+        super().setUp()
+        # Isolate the global Option registry so this test can register a real
+        # option and assert on its presence without leaking into other tests.
+        self._saved_registry = dict(Option.registry)
+        Option.registry.clear()
+        self.addCleanup(self._restore_registry)
+
+    def _restore_registry(self):
+        Option.registry.clear()
+        Option.registry.update(self._saved_registry)
+
+    def test_temp_option_does_not_unregister_preexisting_option(self):
+        # A real option is registered (as picard/options.py does at import).
+        real = BoolOption('setting', 'standardize_instruments', True)
+        self.assertIs(Option.get('setting', 'standardize_instruments'), real)
+
+        # Using temp_option for the SAME (section, name) must not destroy it.
+        with temp_option(BoolOption, 'setting', 'standardize_instruments', False):
+            pass
+
+        self.assertTrue(
+            Option.exists('setting', 'standardize_instruments'),
+            "temp_option unregistered a pre-existing option",
         )
-
-    def test_upgrade_to_v1_4_0dev7(self):
-        BoolOption('setting', 'embed_only_one_front_image', False)
-
-        self.config.setting['save_only_front_images_to_tags'] = True
-        upgrade_to_v1_4_0dev7(self.config)
-        self.assertNotIn('save_only_front_images_to_tags', self.config.setting)
-        self.assertTrue(self.config.setting['embed_only_one_front_image'])
-
-    def test_upgrade_to_v2_0_0dev3(self):
-        IntOption("setting", "caa_image_size", 500)
-
-        self.config.setting['caa_image_size'] = 0
-        upgrade_to_v2_0_0dev3(self.config)
-        self.assertEqual(250, self.config.setting['caa_image_size'])
-
-        self.config.setting['caa_image_size'] = 501
-        upgrade_to_v2_0_0dev3(self.config)
-        self.assertEqual(501, self.config.setting['caa_image_size'])
-
-    def test_upgrade_to_v2_1_0dev1(self):
-        BoolOption("setting", "use_genres", False)
-        IntOption("setting", "max_genres", 5)
-        IntOption("setting", "min_genre_usage", 90)
-        TextOption("setting", "ignore_genres", "seen live, favorites, fixme, owned")
-        TextOption("setting", "join_genres", "")
-        BoolOption("setting", "only_my_genres", False)
-        BoolOption("setting", "artists_genres", False)
-        BoolOption("setting", "folksonomy_tags", False)
-
-        self.config.setting['folksonomy_tags'] = True
-        self.config.setting['max_tags'] = 6
-        self.config.setting['min_tag_usage'] = 85
-        self.config.setting['ignore_tags'] = "abc"
-        self.config.setting['join_tags'] = "abc"
-        self.config.setting['only_my_tags'] = True
-        self.config.setting['artists_tags'] = True
-
-        upgrade_to_v2_1_0dev1(self.config)
-        self.assertEqual(self.config.setting['use_genres'], True)
-        self.assertEqual(self.config.setting['max_genres'], 6)
-        self.assertEqual(self.config.setting['min_genre_usage'], 85)
-        self.assertEqual(self.config.setting['ignore_genres'], "abc")
-        self.assertEqual(self.config.setting['join_genres'], "abc")
-        self.assertEqual(self.config.setting['only_my_genres'], True)
-        self.assertEqual(self.config.setting['artists_genres'], True)
-
-        self.assertIn('folksonomy_tags', self.config.setting)
-
-        self.assertNotIn('max_tags', self.config.setting)
-        self.assertNotIn('min_tag_usage', self.config.setting)
-        self.assertNotIn('ignore_tags', self.config.setting)
-        self.assertNotIn('join_tags', self.config.setting)
-        self.assertNotIn('only_my_tags', self.config.setting)
-        self.assertNotIn('artists_tags', self.config.setting)
-
-    def test_upgrade_to_v2_2_0dev3(self):
-        TextOption("setting", "ignore_genres", "")
-        TextOption("setting", "genres_filter", "")
-
-        self.config.setting['ignore_genres'] = "a, b,c"
-        upgrade_to_v2_2_0dev3(self.config)
-        self.assertNotIn('ignore_genres', self.config.setting)
-        self.assertEqual(self.config.setting['genres_filter'], "-a\n-b\n-c")
-
-    def test_upgrade_to_v2_2_0dev4(self):
-        TextOption("setting", "file_naming_format", "")
-
-        self.config.setting['file_naming_format'] = 'xxx'
-        upgrade_to_v2_2_0dev4(self.config)
-        self.assertEqual('xxx', self.config.setting['file_naming_format'])
-
-        self.config.setting['file_naming_format'] = OLD_DEFAULT_FILE_NAMING_FORMAT_v2_1
-        upgrade_to_v2_2_0dev4(self.config)
-        self.assertEqual(DEFAULT_FILE_NAMING_FORMAT, self.config.setting['file_naming_format'])
-
-    def test_upgrade_to_v2_4_0beta3(self):
-        ListOption("setting", "preserved_tags", [])
-        self.config.setting['preserved_tags'] = 'foo,bar'
-        upgrade_to_v2_4_0beta3(self.config)
-        self.assertEqual(['foo', 'bar'], self.config.setting['preserved_tags'])
-
-    def test_upgrade_to_v2_4_0beta3_already_done(self):
-        ListOption("setting", "preserved_tags", [])
-        self.config.setting['preserved_tags'] = ['foo', 'bar']
-        upgrade_to_v2_4_0beta3(self.config)
-        self.assertEqual(['foo', 'bar'], self.config.setting['preserved_tags'])
-
-    def test_upgrade_to_v2_5_0dev1(self):
-        ListOption("setting", "ca_providers", [])
-
-        self.config.setting['ca_providers'] = [
-            ('Cover Art Archive', True),
-            ('Whitelist', True),
-            ('Local', False),
-        ]
-        expected = [
-            ('Cover Art Archive', True),
-            ('UrlRelationships', True),
-            ('Local', False),
-        ]
-        upgrade_to_v2_5_0dev1(self.config)
-        self.assertEqual(expected, self.config.setting['ca_providers'])
-
-    def test_upgrade_to_v2_5_0dev2(self):
-        Option("persist", "splitter_state", QByteArray())
-        Option("persist", "bottom_splitter_state", QByteArray())
-        self.config.persist["splitter_state"] = b'foo'
-        self.config.persist["bottom_splitter_state"] = b'bar'
-        upgrade_to_v2_5_0dev2(self.config)
-        self.assertEqual(b'', self.config.persist['splitter_state'])
-        self.assertEqual(b'', self.config.persist['bottom_splitter_state'])
-
-    def test_upgrade_to_v2_6_0dev1(self):
-        TextOption("setting", "acoustid_fpcalc", "")
-        self.config.setting["acoustid_fpcalc"] = "/usr/bin/fpcalc"
-        upgrade_to_v2_6_0dev1(self.config)
-        self.assertEqual("/usr/bin/fpcalc", self.config.setting["acoustid_fpcalc"])
-
-    def test_upgrade_to_v2_6_0dev1_empty(self):
-        TextOption("setting", "acoustid_fpcalc", "")
-        self.config.setting["acoustid_fpcalc"] = None
-        upgrade_to_v2_6_0dev1(self.config)
-        self.assertEqual("", self.config.setting["acoustid_fpcalc"])
-
-    def test_upgrade_to_v2_6_0dev1_snap(self):
-        TextOption("setting", "acoustid_fpcalc", "")
-        self.config.setting["acoustid_fpcalc"] = "/snap/picard/221/usr/bin/fpcalc"
-        upgrade_to_v2_6_0dev1(self.config)
-        self.assertEqual("", self.config.setting["acoustid_fpcalc"])
-
-    def test_upgrade_to_v2_6_0dev1_frozen(self):
-        TextOption("setting", "acoustid_fpcalc", "")
-        self.config.setting["acoustid_fpcalc"] = r"C:\Program Files\MusicBrainz Picard\fpcalc.exe"
-        picard.config_upgrade.IS_FROZEN = True
-        upgrade_to_v2_6_0dev1(self.config)
-        picard.config_upgrade.IS_FROZEN = False
-        self.assertEqual("", self.config.setting["acoustid_fpcalc"])
-
-    def test_upgrade_to_v2_6_0beta2(self):
-        BoolOption('setting', 'image_type_as_filename', False)
-        BoolOption('setting', 'save_only_one_front_image', False)
-
-        self.config.setting['caa_image_type_as_filename'] = True
-        self.config.setting['caa_save_single_front_image'] = True
-        upgrade_to_v2_6_0beta2(self.config)
-        self.assertNotIn('caa_image_type_as_filename', self.config.setting)
-        self.assertTrue(self.config.setting['image_type_as_filename'])
-        self.assertNotIn('caa_save_single_front_image', self.config.setting)
-        self.assertTrue(self.config.setting['save_only_one_front_image'])
-
-    def test_upgrade_to_v2_6_0beta3(self):
-        # Legacy setting
-        BoolOption('setting', 'use_system_theme', False)
-        self.config.setting['use_system_theme'] = True
-        del Option.registry['setting', 'use_system_theme']
-        # New setting
-        TextOption('setting', 'ui_theme', str(UiTheme.DEFAULT))
-        upgrade_to_v2_6_0beta3(self.config)
-        self.assertNotIn('use_system_theme', self.config.setting)
-        self.assertIn('ui_theme', self.config.setting)
-        self.assertEqual('system', self.config.setting['ui_theme'])
-
-    def test_upgrade_to_v2_7_0dev3(self):
-        # Legacy settings
-        ListOption('setting', 'file_naming_scripts', [])
-        self.config.setting['file_naming_scripts'] = [
-            '{"id": "766bb2ce-5170-45f1-900c-02e7f9bd41cb", "title": "Script 1", "script": "$noop(1)"}',
-            '{"id": "ab0abb63-797c-4a20-95a8-df1b9109f883", "title": "Script 2", "script": "$noop(2)"}',
-        ]
-        TextOption('setting', 'file_naming_format', DEFAULT_FILE_NAMING_FORMAT)
-        self.config.setting['file_naming_format'] = "%title%"
-        del Option.registry[('setting', 'file_naming_scripts')]
-        del Option.registry[('setting', 'file_naming_format')]
-        # New settings
-        Option('setting', 'file_renaming_scripts', {})
-        TextOption('setting', 'selected_file_naming_script_id', '')
-        upgrade_to_v2_7_0dev3(self.config)
-        new_scripts = self.config.setting['file_renaming_scripts']
-        selected_script_id = self.config.setting['selected_file_naming_script_id']
-        self.assertEqual(3, len(new_scripts))
-        self.assertIn(selected_script_id, new_scripts)
-        script1 = new_scripts['766bb2ce-5170-45f1-900c-02e7f9bd41cb']
-        self.assertEqual('Script 1', script1['title'])
-        self.assertEqual('$noop(1)', script1['script'])
-        script2 = new_scripts['ab0abb63-797c-4a20-95a8-df1b9109f883']
-        self.assertEqual('Script 2', script2['title'])
-        self.assertEqual('$noop(2)', script2['script'])
-        default_script = new_scripts[selected_script_id]
-        self.assertEqual('Primary file naming script', default_script['title'])
-        self.assertEqual('%title%', default_script['script'])
-
-    def test_upgrade_to_v2_7_0dev4(self):
-        # Legacy settings
-        TextOption('setting', 'artist_script_exception', '')
-        TextOption('setting', 'artist_locale', '')
-        self.config.setting['artist_script_exception'] = 'LATIN'
-        self.config.setting['artist_locale'] = 'en'
-        del Option.registry[('setting', 'artist_script_exception')]
-        del Option.registry[('setting', 'artist_locale')]
-        # New settings
-        ListOption('setting', 'artist_script_exceptions', [])
-        ListOption('setting', 'artist_locales', ['en'])
-        upgrade_to_v2_7_0dev4(self.config)
-        self.assertEqual(['LATIN'], self.config.setting['artist_script_exceptions'])
-        self.assertEqual(['en'], self.config.setting['artist_locales'])
-
-    def test_upgrade_to_v2_7_0dev5(self):
-        # Legacy settings
-        ListOption('setting', 'artist_script_exceptions', [])
-        IntOption('setting', 'artist_script_exception_weighting', 0)
-        self.config.setting['artist_script_exceptions'] = ['LATIN', 'HEBREW']
-        self.config.setting['artist_script_exception_weighting'] = 20
-        del Option.registry[('setting', 'artist_script_exceptions')]
-        del Option.registry[('setting', 'artist_script_exception_weighting')]
-        # New settings
-        ListOption('setting', 'script_exceptions', [])
-        upgrade_to_v2_7_0dev5(self.config)
-        self.assertEqual(
-            self.config.setting['script_exceptions'],
-            [
-                ('LATIN', 20),
-                ('HEBREW', 20),
-            ],
+        self.assertIs(
+            Option.get('setting', 'standardize_instruments'),
+            real,
+            "temp_option did not restore the original registered option",
         )
 
-    def test_upgrade_to_v2_8_0dev2(self):
-        ListOption('setting', 'toolbar_layout', [])
-        self.config.setting['toolbar_layout'] = [
-            'add_directory_action',
-            'extract_and_submit_acousticbrainz_features_action',
-            'save_action',
-        ]
-        expected = ['add_directory_action', 'save_action']
-        upgrade_to_v2_8_0dev2(self.config)
-        self.assertEqual(expected, self.config.setting['toolbar_layout'])
-        upgrade_to_v2_8_0dev2(self.config)
-        self.assertEqual(expected, self.config.setting['toolbar_layout'])
-
-    def test_upgrade_to_v3_0_0dev3(self):
-        BoolOption('setting', 'allow_multi_dirs_selection', False)
-
-        self.config.setting['toolbar_multiselect'] = True
-        upgrade_to_v3_0_0dev3(self.config)
-        self.assertNotIn('toolbar_multiselect', self.config.setting)
-        self.assertTrue(self.config.setting['allow_multi_dirs_selection'])
-
-    def test_upgrade_to_v3_0_0dev4(self):
-        Option('persist', 'album_view_header_state', QByteArray())
-        Option('persist', 'file_view_header_state', QByteArray())
-        BoolOption('persist', 'album_view_header_locked', False)
-        BoolOption('persist', 'file_view_header_locked', False)
-
-        self.config.persist['album_view_header_state'] = b'foo'
-        self.config.persist['file_view_header_state'] = b'bar'
-
-        # test not locked, states shouldn't be modified
-        upgrade_to_v3_0_0dev4(self.config)
-        self.assertEqual(b'foo', self.config.persist['album_view_header_state'])
-        self.assertEqual(b'bar', self.config.persist['file_view_header_state'])
-
-        # test locked, states should be removed
-        self.config.persist['album_view_header_locked'] = True
-        self.config.persist['file_view_header_locked'] = True
-        upgrade_to_v3_0_0dev4(self.config)
-        self.assertEqual(b'', self.config.persist['album_view_header_state'])
-        self.assertEqual(b'', self.config.persist['file_view_header_state'])
-
-    def test_upgrade_to_v3_0_0dev5(self):
-        TextOption('setting', 'replace_dir_separator', DEFAULT_REPLACEMENT)
-        self.config.setting['replace_dir_separator'] = os.sep
-        upgrade_to_v3_0_0dev5(self.config)
-        self.assertEqual(DEFAULT_REPLACEMENT, self.config.setting['replace_dir_separator'])
-
-        if os.altsep:
-            self.config.setting['replace_dir_separator'] = os.altsep
-            upgrade_to_v3_0_0dev5(self.config)
-            self.assertEqual(DEFAULT_REPLACEMENT, self.config.setting['replace_dir_separator'])
-
-    def test_upgrade_to_v3_0_0dev7(self):
-        TextOption('setting', 'ui_theme', DEFAULT_THEME_NAME)
-        self.config.setting['ui_theme'] = 'system'
-        upgrade_to_v3_0_0dev7(self.config)
-        self.assertEqual(DEFAULT_THEME_NAME, self.config.setting['ui_theme'])
-
-    def test_upgrade_to_v3_0_0dev8(self):
-        BoolOption('setting', 'enable_tag_saving', True)
-        self.config.setting['dont_write_tags'] = True
-        upgrade_to_v3_0_0dev8(self.config)
-        self.assertNotIn('dont_write_tags', self.config.setting)
-        self.assertFalse(self.config.setting['enable_tag_saving'])
-
-    def test_upgrade_to_v3_0_0dev9(self):
-        from PyQt6 import QtCore
-
-        from picard.config import ListOption, Option
-        from picard.config_upgrade import upgrade_to_v3_0_0dev9
-
-        # Add old plugin options that should be removed
-        Option('persist', 'plugins_list_sort_order', QtCore.Qt.SortOrder.AscendingOrder)
-        Option('persist', 'plugins_list_sort_section', 0)
-        Option('persist', 'plugins_list_state', QtCore.QByteArray())
-        ListOption('setting', 'enabled_plugins', [])
-
-        # Set some values
-        self.config.persist['plugins_list_sort_order'] = QtCore.Qt.SortOrder.DescendingOrder
-        self.config.persist['plugins_list_sort_section'] = 1
-        self.config.persist['plugins_list_state'] = QtCore.QByteArray(b'test')
-        self.config.setting['enabled_plugins'] = ['plugin1', 'plugin2']
-
-        upgrade_to_v3_0_0dev9(self.config)
-
-        # Verify options were removed
-        self.assertNotIn('plugins_list_sort_order', self.config.persist)
-        self.assertNotIn('plugins_list_sort_section', self.config.persist)
-        self.assertNotIn('plugins_list_state', self.config.persist)
-        self.assertNotIn('enabled_plugins', self.config.setting)
-
-    def test_upgrade_to_v3_0_0dev10(self):
-        Option('setting', 'cover_tags_convert_to_format', ImageFormat.JPEG)
-        Option('setting', 'cover_file_convert_to_format', ImageFormat.JPEG)
-
-        self.config.setting['cover_tags_convert_to_format'] = 'WebP'
-        self.config.setting['cover_file_convert_to_format'] = 'PNG'
-
-        upgrade_to_v3_0_0dev10(self.config)
-
-        self.assertEqual(ImageFormat.WEBP, self.config.setting['cover_tags_convert_to_format'])
-        self.assertEqual(ImageFormat.PNG, self.config.setting['cover_file_convert_to_format'])
-
-    def test_upgrade_to_v3_0_0a2(self):
-        Option('setting', 'file_renaming_scripts', {})
-        ListOption('setting', 'list_of_scripts', [])
-
-        test_script = (
-            r'$set(foo,$matchedtracks(baz)-$matchedtracks()-$matchedtracks(%album%)-$matchedtracks(foo$get(bar)))'
+    def test_temp_option_unregisters_when_no_preexisting_option(self):
+        # When no option was registered before, temp_option must still clean up.
+        self.assertFalse(Option.exists('setting', 'temporary_only'))
+        with temp_option(BoolOption, 'setting', 'temporary_only', False):
+            self.assertTrue(Option.exists('setting', 'temporary_only'))
+        self.assertFalse(
+            Option.exists('setting', 'temporary_only'),
+            "temp_option leaked a temporary option into the registry",
         )
-        expected_script = '$set(foo,$matchedtracks()-$matchedtracks()-$matchedtracks()-$matchedtracks(foo$get(bar)))'
-
-        self.config.setting['file_renaming_scripts'] = {
-            '766bb2ce-5170-45f1-900c-02e7f9bd41cb': {
-                "id": "766bb2ce-5170-45f1-900c-02e7f9bd41cb",
-                "title": "Script 1",
-                "script": test_script,
-            },
-        }
-        self.config.setting['list_of_scripts'] = [
-            (0, 'Script 1', True, test_script),
-        ]
-
-        upgrade_to_v3_0_0a2(self.config)
-
-        result_naming_script = self.config.setting['file_renaming_scripts']['766bb2ce-5170-45f1-900c-02e7f9bd41cb']
-        self.assertEqual(
-            expected_script,
-            result_naming_script['script'],
-        )
-        result_tagger_script = self.config.setting['list_of_scripts'][0]
-        self.assertEqual(
-            expected_script,
-            result_tagger_script[3],
-        )
-
-    def test_upgrade_to_v3_0_0a3(self):
-        Option('persist', 'album_view_header_state', PyQt6.QtCore.QByteArray())
-        Option('persist', 'file_view_header_state', PyQt6.QtCore.QByteArray())
-        self.config.persist['album_view_header_state'] = b'a'
-        self.config.persist['file_view_header_state'] = b'a'
-
-        upgrade_to_v3_0_0a3(self.config)
-
-        self.assertNotIn('album_view_header_state', self.config.persist)
-        self.assertNotIn('file_view_header_state', self.config.persist)

@@ -1,21 +1,20 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
 # Copyright (C) 2006-2008, 2011 Lukáš Lalinský
 # Copyright (C) 2008-2009 Nikolai Prokoschenko
-# Copyright (C) 2008-2009, 2018-2022, 2025 Philipp Wolfer
+# Copyright (C) 2008-2009, 2018-2022, 2025-2026 Philipp Wolfer
 # Copyright (C) 2011 Pavan Chander
 # Copyright (C) 2011-2012, 2019 Wieland Hoffmann
 # Copyright (C) 2011-2013 Michael Wiencek
-# Copyright (C) 2013, 2017-2024 Laurent Monin
+# Copyright (C) 2013, 2017-2026 Laurent Monin
 # Copyright (C) 2014 Sophist-UK
 # Copyright (C) 2016-2017 Sambhav Kothari
 # Copyright (C) 2017 Suhas
 # Copyright (C) 2018 Vishal Choudhary
 # Copyright (C) 2021 Gabriel Ferreira
-# Copyright (C) 2021-2023, 2025 Bob Swift
+# Copyright (C) 2021-2023, 2025-2026 Bob Swift
 # Copyright (C) 2024 Giorgio Fontanive
+# Copyright (C) 2025 Khoa Nguyen
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -28,9 +27,11 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
+
+import time
+from typing import TYPE_CHECKING
 
 from PyQt6 import (
     QtCore,
@@ -38,21 +39,27 @@ from PyQt6 import (
     QtWidgets,
 )
 
-from picard import log
+from picard import (
+    log,
+    tagger_instance,
+)
 from picard.config import (
     Option,
     OptionError,
-    SettingConfigSection,
+    ProfileConfigSection,
     get_config,
 )
+from picard.debug_opts import DebugOpt
 from picard.extension_points.options_pages import ext_point_options_pages
 from picard.i18n import (
     N_,
     gettext as _,
 )
 from picard.profile import (
+    is_plugin_profile_key,
     profile_groups_group_from_page,
     profile_groups_order,
+    setting_profile_key,
 )
 from picard.util import (
     get_url,
@@ -63,6 +70,7 @@ from picard.ui import (
     HashableTreeWidgetItem,
     PicardDialog,
     SingletonDialog,
+    modal_options,
 )
 from picard.ui.colors import interface_colors as _interface_colors
 from picard.ui.forms.ui_options import Ui_OptionsDialog
@@ -82,13 +90,16 @@ from picard.ui.options import (  # noqa: F401 # pylint: disable=unused-import
     interface,
     interface_colors,
     interface_cover_art_box,
+    interface_hints,
     interface_quick_menu,
     interface_toolbar,
     interface_top_tags,
+    lookup,
     maintenance,
     matching,
     metadata,
     network,
+    player,
     plugins,
     profiles,
     ratings,
@@ -97,12 +108,19 @@ from picard.ui.options import (  # noqa: F401 # pylint: disable=unused-import
     renaming_compat,
     scripting,
     sessions,
+    startup,
     tags,
     tags_compatibility_aac,
     tags_compatibility_ac3,
     tags_compatibility_id3,
     tags_compatibility_wave,
 )
+from picard.ui.theme import theme as _theme
+from picard.ui.util import add_accept_button
+
+
+if TYPE_CHECKING:
+    from picard.ui.options.profiles import ProfilesOptionsPage
 
 
 class ErrorOptionsPage(OptionsPage):
@@ -149,16 +167,98 @@ class ErrorOptionsPage(OptionsPage):
         self.dialog = dialog
 
 
+def _is_simple_value(value) -> bool:
+    """Return True if the value is a simple scalar that can be reliably compared."""
+    return isinstance(value, (str, int, float, bool))
+
+
+def profile_option_is_override(config, option_name, profile_value) -> bool:
+    """Return True if a profile setting actually overrides the base value.
+
+    A profile may *track* an option (the option key is present in the profile)
+    without changing its effective value.  This is the case when the profile
+    has no value set yet (``None``) or when the stored value is equal to the
+    current base (non-profile) value.  Only when the profile provides a simple
+    scalar value that differs from the base value does it truly *override* the
+    option.
+
+    Both the field highlighting (:meth:`OptionsDialog._check_and_highlight_option`)
+    and the page-level warning message (:meth:`OptionsDialog.update_profile_save_warning`)
+    rely on this single definition so that the two never disagree about what
+    counts as an override.
+    """
+    if profile_value is None:
+        # Tracked but no value set yet.
+        return False
+
+    # Determine the section and the config section object to read the base
+    # (non-profile) value from. Plugin options live in their own
+    # 'plugin.<uuid>' section; core options live in 'setting'.
+    if is_plugin_profile_key(option_name):
+        section_name, name = option_name.split('/', 1)
+        config_section = ProfileConfigSection(config, section_name)
+    else:
+        section_name, name = 'setting', option_name
+        config_section = config.setting
+
+    opt = Option.get(section_name, name)
+    # no_profile() on config.setting disables profile lookup globally, including
+    # for ProfileConfigSection instances (they read the active profiles/override
+    # from config.setting), so it yields the base value for both cases.
+    with config.setting.no_profile():
+        base_value = config_section[name]
+
+    # Convert profile value to same type for comparison
+    if opt:
+        try:
+            profile_value = opt.convert(profile_value)
+        except (ValueError, TypeError):
+            pass
+    return _is_simple_value(profile_value) and profile_value != base_value
+
+
+class _PageScrollArea(QtWidgets.QScrollArea):
+    """A scroll area for options pages that only scrolls when content truly
+    cannot fit in the available viewport.
+
+    Unlike QScrollArea with widgetResizable=True (which scrolls whenever the
+    widget's sizeHint exceeds the viewport), this uses the widget's
+    minimumSizeHint as the threshold.  The widget is resized to fill the
+    viewport when it fits, and keeps its minimum size when it doesn't,
+    allowing scrolling only when genuinely needed.
+    """
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self._relayout_widget()
+
+    def _relayout_widget(self):
+        widget = self.widget()
+        if widget is None:
+            return
+        viewport_size = self.viewport().size()
+        min_hint = widget.minimumSizeHint()
+        # Width: always fill the viewport horizontally
+        w = viewport_size.width()
+        # Height: use viewport height unless the minimum required exceeds it
+        if min_hint.height() > viewport_size.height():
+            h = min_hint.height()
+        else:
+            h = viewport_size.height()
+        widget.resize(w, h)
+
+
 class OptionsDialog(PicardDialog, SingletonDialog):
+    defaultsize = QtCore.QSize(860, 720)
     suspend_signals = False
 
     def add_pages(self, parent_pagename, default_pagename, parent_item):
-        pages = (p for p in self.pages if p.PARENT == parent_pagename)
+        page_classes = (cls for cls in self._page_classes if cls.PARENT == parent_pagename)
         items = []
-        for page in sorted(pages, key=lambda p: (p.SORT_ORDER, p.NAME)):
+        for PageCls in sorted(page_classes, key=lambda p: (p.SORT_ORDER, p.NAME)):
             # Check if this is a plugin option page and if the plugin is enabled
-            page_active = page.ACTIVE
-            api = getattr(type(page), 'api', None)
+            page_active = PageCls.ACTIVE
+            api = getattr(PageCls, 'api', None)
             if api is not None:  # This is a plugin option page
                 try:
                     plugin_uuid = api._manifest.uuid if hasattr(api, '_manifest') and api._manifest else None
@@ -173,34 +273,31 @@ class OptionsDialog(PicardDialog, SingletonDialog):
                     # Plugin manager not available, assume active
                     page_active = True
 
-            # Skip disabled plugin pages entirely
-            if api is not None and not page_active:
+            # Skip disabled pages entirely
+            if not page_active:
                 continue
 
             item = HashableTreeWidgetItem(parent_item)
-            if not page.initialized:
-                title = _("%s (error)") % page.display_title()
-            else:
-                title = page.display_title()
+            title = PageCls.display_title()
             item.setText(0, title)
             if page_active:
-                self.item_to_page[item] = page
-                self.pagename_to_item[page.NAME] = item
-                profile_groups_order(page.NAME)
+                self.item_to_page[item] = PageCls
+                self.pagename_to_item[PageCls.NAME] = item
+                profile_groups_order(PageCls.NAME)
 
                 # If this is a plugin page and it matches the saved page, select it
                 if (
                     api is not None
                     and not self.default_item
-                    and page.NAME == get_config().persist['options_last_active_page']
+                    and PageCls.NAME == get_config().persist['options_last_active_page']
                 ):
-                    log.debug("add_pages: Found saved plugin page '%s', setting as default_item", page.NAME)
+                    log.debug("add_pages: Found saved plugin page '%s', setting as default_item", PageCls.NAME)
                     self.default_item = item
             else:
                 item.setFlags(QtCore.Qt.ItemFlag.ItemIsEnabled)
-            self.add_pages(page.NAME, default_pagename, item)
-            if page.NAME == default_pagename:
-                log.debug("add_pages: Found matching page '%s', setting as default_item", page.NAME)
+            self.add_pages(PageCls.NAME, default_pagename, item)
+            if PageCls.NAME == default_pagename:
+                log.debug("add_pages: Found matching page '%s', setting as default_item", PageCls.NAME)
                 self.default_item = item
             items.append(item)
         if not self.default_item and not parent_pagename:
@@ -208,11 +305,33 @@ class OptionsDialog(PicardDialog, SingletonDialog):
 
     def __init__(self, default_page=None, parent=None):
         super().__init__(parent=parent)
-        self.setWindowModality(QtCore.Qt.WindowModality.ApplicationModal)
+        if DebugOpt.TIMINGS.enabled:
+            _init_t0 = time.perf_counter_ns()
+        if modal_options():
+            # On macOS: use WindowModal (blocks MainWindow, allows child windows
+            # like Script Editor to be shown above). Add Window flag to prevent
+            # sheet rendering.
+            self.setWindowFlags(self.windowFlags() | QtCore.Qt.WindowType.Window)
+        else:
+            # On Linux/Windows: use NonModal + disabled MainWindow (set in
+            # show_options). Use Tool type to stay above parent (MainWindow)
+            # without staying on top of other applications.
+            self.setWindowModality(QtCore.Qt.WindowModality.NonModal)
+            self.setWindowFlags(
+                QtCore.Qt.WindowType.Tool
+                | QtCore.Qt.WindowType.WindowTitleHint
+                | QtCore.Qt.WindowType.WindowSystemMenuHint
+                | QtCore.Qt.WindowType.WindowCloseButtonHint
+            )
         self.setAttribute(QtCore.Qt.WidgetAttribute.WA_DeleteOnClose)
 
         self.ui = Ui_OptionsDialog()
         self.ui.setupUi(self)
+
+        # Each page is wrapped in a QScrollArea inside the stacked widget.
+        # This ensures pages that exceed available height are scrollable,
+        # while keeping the dialog resizable and buttons always accessible.
+        self._page_scroll_areas: dict[QtWidgets.QWidget, QtWidgets.QScrollArea] = {}
 
         # Profile warning
         profile_layout = self.ui.profile_warning.layout()
@@ -241,8 +360,7 @@ class OptionsDialog(PicardDialog, SingletonDialog):
         self.ui.reset_button.setToolTip(_("Reset all settings for current option page"))
 
         # Buttons
-        ok = QtWidgets.QPushButton(_("Make It So!"))
-        self.ui.buttonbox.addButton(ok, QtWidgets.QDialogButtonBox.ButtonRole.AcceptRole)
+        add_accept_button(self.ui.buttonbox)
         self.ui.buttonbox.addButton(QtWidgets.QDialogButtonBox.StandardButton.Cancel)
         self.ui.buttonbox.addButton(QtWidgets.QDialogButtonBox.StandardButton.Help)
         self.ui.buttonbox.addButton(self.ui.reset_all_button, QtWidgets.QDialogButtonBox.ButtonRole.ActionRole)
@@ -261,27 +379,19 @@ class OptionsDialog(PicardDialog, SingletonDialog):
 
         config = get_config()
 
-        self.pages = []
-        for Page in ext_point_options_pages:
-            try:
-                page = Page()
-                page.set_dialog(self)
-                page.initialized = True
-            except Exception as e:
-                log.exception("Failed initializing options page %r", Page)
-                # create an empty page with the error message in place of the failing page
-                # this approach still allows subpages of the failing page to load
-                page = ErrorOptionsPage(from_cls=Page, errmsg=str(e), dialog=self)
-            self.ui.pages_stack.addWidget(page)
-            self.pages.append(page)
+        # Store page classes for tree building; instances are created lazily.
+        self._page_classes = list(ext_point_options_pages)
+        self._page_instances: dict[str, OptionsPage] = {}
 
         self.item_to_page = {}
         self.pagename_to_item = {}
         self.default_item = None
         if not default_page:
             default_page = config.persist['options_last_active_page']
+        self._default_page = default_page
         log.debug("OptionsDialog init: Trying to restore page '%s'", default_page)
-        self.add_pages(None, default_page, self.ui.pages_tree)
+        with DebugOpt.TIMINGS.timing("OptionsDialog: add_pages"):
+            self.add_pages(None, default_page, self.ui.pages_tree)
 
         # work-around to set optimal option pane width
         self.ui.pages_tree.expandAll()
@@ -294,23 +404,22 @@ class OptionsDialog(PicardDialog, SingletonDialog):
         self.restoreWindowState()
         self.finished.connect(self.saveWindowState)
 
-        self.load_all_pages()
-        self.first_enter = True
-        self.installEventFilter(self)
+        # Load only pages needed for init signals and the visible page.
+        # Other pages are loaded lazily on first visit in switch_page().
+        with DebugOpt.TIMINGS.timing("OptionsDialog: load initial pages"):
+            maintenance_page = self._load_page('maintenance')
+            profile_page = self._load_page('profiles')
 
-        maintenance_page = self.get_page('maintenance')
-        if maintenance_page.loaded:
+        if maintenance_page and maintenance_page.loaded:
             maintenance_page.signal_reload.connect(self.load_all_pages)
 
-        profile_page = self.get_page('profiles')
-        if profile_page.loaded:
+        if profile_page and profile_page.loaded:
             profile_page.signal_refresh.connect(self.update_from_profile_changes)
-            self.highlight_enabled_profile_options()
 
         self.ui.pages_tree.itemSelectionChanged.connect(self.switch_page)
 
         # Connect to plugin manager signals for dynamic updates
-        tagger = QtCore.QCoreApplication.instance()
+        tagger = tagger_instance()
         self.plugin_manager = tagger.get_plugin_manager()
         try:
             self.plugin_manager.plugin_ref_switched.connect(self.refresh_plugin_pages)
@@ -318,10 +427,6 @@ class OptionsDialog(PicardDialog, SingletonDialog):
             self.plugin_manager.plugin_installed.connect(self.refresh_plugin_pages)
             self.plugin_manager.plugin_state_changed.connect(self.refresh_plugin_pages)
             self.plugin_manager.plugin_uninstalled.connect(self.refresh_plugin_pages)
-
-            # Initial refresh to pick up any plugin option pages that were registered
-            # since the last time the options dialog was opened
-            self.refresh_plugin_pages()
         except AttributeError:
             # Plugin manager not available - this should not happen in normal operation
             pass
@@ -330,28 +435,114 @@ class OptionsDialog(PicardDialog, SingletonDialog):
         if self.default_item:
             self.ui.pages_tree.setCurrentItem(self.default_item)  # this will call switch_page
 
+        _theme.colors_changed.connect(self.highlight_enabled_profile_options)
+
+        if DebugOpt.TIMINGS.enabled:
+            log.debug("OptionsDialog: total __init__ in %.1f ms", (time.perf_counter_ns() - _init_t0) / 1_000_000)
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        self._constrain_to_screen()
+        # Defer profile highlighting so the dialog paints first.
+        # Highlights are cosmetic (background colors on widgets) and
+        # applying them after the first paint avoids blocking display.
+        QtCore.QTimer.singleShot(0, self._deferred_highlight_profile_options)
+
+    def _deferred_highlight_profile_options(self):
+        with DebugOpt.TIMINGS.timing("OptionsDialog: highlight_enabled_profile_options"):
+            self.highlight_enabled_profile_options()
+
+    def _constrain_to_screen(self):
+        """Ensure the dialog fits within the available screen geometry."""
+        screen = self.screen()
+        if screen is None:
+            return
+        available = screen.availableGeometry()
+        geom = self.geometry()
+        # Cap size to available screen area
+        new_size = geom.size().boundedTo(available.size())
+        if new_size != geom.size():
+            self.resize(new_size)
+        # Reposition if needed to keep within screen bounds
+        pos = self.pos()
+        x = max(available.left(), min(pos.x(), available.right() - self.width()))
+        y = max(available.top(), min(pos.y(), available.bottom() - self.height()))
+        if x != pos.x() or y != pos.y():
+            self.move(x, y)
+
+    def _add_page_to_stack(self, page):
+        """Add a page to the stacked widget."""
+        self.ui.pages_stack.addWidget(page)
+
+    def _remove_page_from_stack(self, page):
+        """Remove a page (and its scroll area wrapper if any) from the stacked widget."""
+        scroll_area = self._page_scroll_areas.pop(page, None)
+        if scroll_area is not None:
+            self.ui.pages_stack.removeWidget(scroll_area)
+            scroll_area.deleteLater()
+        else:
+            self.ui.pages_stack.removeWidget(page)
+
+    def _show_page(self, page):
+        """Switch the stacked widget to show the given page.
+
+        On first show, the page is wrapped in a QScrollArea so that content
+        taller than the viewport can be scrolled.  The scrollbar only appears
+        when the page's minimum size hint exceeds the available viewport,
+        avoiding premature scrollbars when the content still fits.
+        """
+        scroll_area = self._page_scroll_areas.get(page)
+        if scroll_area is None:
+            scroll_area = _PageScrollArea()
+            scroll_area.setFrameShape(QtWidgets.QFrame.Shape.NoFrame)
+            scroll_area.setHorizontalScrollBarPolicy(QtCore.Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+            self.ui.pages_stack.removeWidget(page)
+            scroll_area.setWidget(page)
+            self.ui.pages_stack.addWidget(scroll_area)
+            self._page_scroll_areas[page] = scroll_area
+        self.ui.pages_stack.setCurrentWidget(scroll_area)
+        scroll_area.verticalScrollBar().setValue(0)
+
+    def _current_page(self):
+        """Return the currently visible page widget."""
+        scroll_area = self.ui.pages_stack.currentWidget()
+        if isinstance(scroll_area, QtWidgets.QScrollArea):
+            return scroll_area.widget()
+        return scroll_area
+
     @property
     def initialized_pages(self):
-        yield from (page for page in self.pages if page.initialized)
+        yield from (page for page in self._page_instances.values() if page.initialized)
 
     @property
     def loaded_pages(self):
-        yield from (page for page in self.pages if page.loaded)
+        yield from (page for page in self._page_instances.values() if page.loaded)
 
     def load_all_pages(self):
-        for page in self.initialized_pages:
+        for PageCls in self._page_classes:
+            if PageCls.NAME in self.pagename_to_item:
+                self._load_page(PageCls.NAME)
+
+    def _load_page(self, pagename):
+        """Ensure a page is instantiated and loaded. Returns the page or None."""
+        try:
+            page = self.get_page(pagename)
+        except KeyError:
+            return None
+        if not page.loaded and page.initialized:
             try:
                 page.load()
                 page.loaded = True
             except Exception:
                 log.exception("Failed loading options page %r", page)
                 self.disable_page(page.NAME)
+        return page
 
     def show_attached_profiles_dialog(self):
         items = self.ui.pages_tree.selectedItems()
         if not items:
             return
-        page = self.item_to_page[items[0]]
+        page = self.get_page(self.item_to_page[items[0]].NAME)
         option_group = profile_groups_group_from_page(page)
         if option_group:
             self.display_attached_profiles(option_group)
@@ -373,19 +564,14 @@ class OptionsDialog(PicardDialog, SingletonDialog):
         message_box.setStandardButtons(QtWidgets.QMessageBox.StandardButton.Ok)
         message_box.exec()
 
-    def display_attached_profiles(self, option_group):
+    def display_attached_profiles(self, option_group: dict) -> None:
         profile_page = self.get_page('profiles')
-        override_profiles = profile_page._clean_and_get_all_profiles()
-        override_settings = profile_page.profile_settings
         profile_dialog = AttachedProfilesDialog(
             option_group,
+            profile_page,
             parent=self,
-            override_profiles=override_profiles,
-            override_settings=override_settings,
         )
-        profile_dialog.show()
-        profile_dialog.raise_()
-        profile_dialog.activateWindow()
+        profile_dialog.show_modal()
 
     def update_from_profile_changes(self):
         if not self.suspend_signals:
@@ -400,94 +586,166 @@ class OptionsDialog(PicardDialog, SingletonDialog):
         return working_profiles, working_settings
 
     def highlight_enabled_profile_options(self, load_settings=False):
-        working_profiles, working_settings = self.get_working_profile_data()
-        fg_color = _interface_colors.get_color('profile_hl_fg')
-        bg_color = _interface_colors.get_color('profile_hl_bg')
-
         for page in self.loaded_pages:
-            option_group = profile_groups_group_from_page(page)
-            if option_group:
-                if load_settings:
-                    page.load()
-                for opt in option_group['settings']:
-                    for objname in opt.highlights:
-                        try:
-                            obj = getattr(page.ui, objname)
-                        except AttributeError:
-                            continue
-                        style = "#%s { color: %s; background-color: %s; }" % (objname, fg_color, bg_color)
-                        style_reset = "#%s { }" % (objname)
-                        self._check_and_highlight_option(
-                            obj, opt.name, working_profiles, working_settings, style, style_reset
-                        )
+            self._highlight_page_options(page, load_settings=load_settings)
 
-    def _check_and_highlight_option(self, obj, option_name, working_profiles, working_settings, style, style_reset):
-        obj.setStyleSheet(style_reset)
-        obj.setToolTip(None)
-        for item in working_profiles:
-            if item['enabled']:
-                profile_id = item['id']
-                profile_title = item['title']
-                if profile_id in working_settings:
-                    profile_settings = working_settings[profile_id]
-                else:
-                    profile_settings = {}
-                if option_name in profile_settings:
-                    tooltip = _("This option will be saved to profile: %s") % profile_title
-                    try:
-                        obj.setStyleSheet(style)
-                        obj.setToolTip(tooltip)
-                    except AttributeError:
-                        pass
-                    break
+    def _highlight_page_options(self, page, load_settings=False):
+        """Apply profile highlighting to the widgets of a single loaded page.
 
-    def eventFilter(self, object, event):
-        """Process selected events."""
-        evtype = event.type()
-        if evtype == QtCore.QEvent.Type.Enter:
-            if self.first_enter:
-                self.first_enter = False
-                if self.tagger and self.tagger.window.script_editor_dialog is not None:
-                    self.get_page('filerenaming').show_script_editing_page()
-                    self.activateWindow()
-        return False
-
-    def get_page(self, pagename):
-        return self.item_to_page[self.pagename_to_item[pagename]]
-
-    def page_has_attached_profiles(self, page, enabled_profiles_only=False):
-        if not page.loaded:
-            return False
-        profile_page = self.get_page('profiles')
-        if not profile_page.loaded:
-            return False
+        This is called both for every loaded page from
+        :meth:`highlight_enabled_profile_options` and individually from
+        :meth:`switch_page` so that pages loaded lazily (on first visit) get
+        their highlights applied even though they were not loaded when the
+        dialog was first shown.
+        """
         option_group = profile_groups_group_from_page(page)
         if not option_group:
-            return False
+            return
+        if load_settings:
+            page.load()
         working_profiles, working_settings = self.get_working_profile_data()
+        bg_tracked = _interface_colors.get_color_css_rgba('profile_hl_bg', alpha=25)
+        bg_override = _interface_colors.get_color_css_rgba('profile_hl_bg', alpha=120)
+        seen_widgets = set()
         for opt in option_group['settings']:
-            for item in working_profiles:
-                if enabled_profiles_only and not item['enabled']:
+            for objname in opt.highlights:
+                try:
+                    obj = getattr(page.ui, objname)
+                except AttributeError:
+                    try:
+                        obj = getattr(page, objname)
+                    except AttributeError:
+                        log.warning(
+                            "Option '%s' references widget '%s' not found on page '%s'",
+                            opt.name,
+                            objname,
+                            page.NAME,
+                        )
+                        continue
+                if not isinstance(obj, QtWidgets.QWidget):
+                    log.warning(
+                        "Option '%s' references widget '%s', expected QWidget, found '%s' on page '%s'",
+                        opt.name,
+                        objname,
+                        obj.__class__.__name__,
+                        page.NAME,
+                    )
                     continue
-                profile_id = item['id']
-                if opt.name in working_settings[profile_id]:
-                    return True
-        return False
+                # Skip list/tree views - stylesheets break checkable item rendering
+                if isinstance(obj, QtWidgets.QAbstractItemView):
+                    continue
+                style_override = "#%s { background-color: %s; }" % (objname, bg_override)
+                style_tracked = "#%s { background-color: %s; }" % (objname, bg_tracked)
+                style_reset = "#%s { }" % (objname)
+                self._check_and_highlight_option(
+                    obj,
+                    setting_profile_key(opt.name, opt.section),
+                    working_profiles,
+                    working_settings,
+                    style_override,
+                    style_tracked,
+                    style_reset,
+                    seen_widgets,
+                )
+
+    def _check_and_highlight_option(
+        self,
+        obj,
+        option_name,
+        working_profiles,
+        working_settings,
+        style_override,
+        style_tracked,
+        style_reset,
+        seen_widgets,
+    ):
+        obj.setStyleSheet(style_reset)
+        # Save original tooltip on first encounter, restore it on each pass
+        if not hasattr(obj, '_original_tooltip'):
+            obj._original_tooltip = obj.toolTip() or ''
+        obj.setToolTip(obj._original_tooltip)
+        config = get_config()
+        for item in working_profiles:
+            if not item['enabled']:
+                continue
+            profile_id = item['id']
+            profile_title = item['title']
+            profile_settings = working_settings.get(profile_id, {})
+            if option_name not in profile_settings:
+                continue
+            profile_value = profile_settings[option_name]
+            if profile_option_is_override(config, option_name, profile_value):
+                tooltip_text = _("This option is overridden by profile: %s") % profile_title
+                obj.setStyleSheet(style_override)
+            else:
+                tooltip_text = _("This option is tracked by profile: %s") % profile_title
+                obj.setStyleSheet(style_tracked)
+            # Append to existing tooltip if not already present
+            if obj in seen_widgets:
+                break
+            seen_widgets.add(obj)
+            # Fix combobox dropdown text color
+            if isinstance(obj, QtWidgets.QComboBox):
+                pal = obj.view().palette()
+                pal.setColor(
+                    pal.ColorRole.HighlightedText,
+                    QtGui.QColor(_interface_colors.get_color('profile_hl_fg')),
+                )
+                obj.view().setPalette(pal)
+            existing = obj.toolTip() or ''
+            if existing:
+                if QtCore.Qt.mightBeRichText(existing):
+                    from html import escape
+
+                    obj.setToolTip(existing + '<br>' + escape(tooltip_text))
+                else:
+                    obj.setToolTip(existing + '\n' + tooltip_text)
+            else:
+                obj.setToolTip(tooltip_text)
+            break
+
+    def get_page(self, pagename):
+        """Get a page instance by name, instantiating lazily if needed."""
+        if pagename in self._page_instances:
+            return self._page_instances[pagename]
+        PageCls = self.item_to_page[self.pagename_to_item[pagename]]
+        return self._instantiate_page(PageCls)
+
+    def _instantiate_page(self, PageCls):
+        """Create a page instance from its class and register it."""
+        name = PageCls.NAME
+        if name in self._page_instances:
+            return self._page_instances[name]
+        try:
+            page = PageCls()
+            page.set_dialog(self)
+            page.initialized = True
+        except Exception as e:
+            log.exception("Failed initializing options page %r", PageCls)
+            page = ErrorOptionsPage(from_cls=PageCls, errmsg=str(e), dialog=self)
+        self._page_instances[name] = page
+        self._add_page_to_stack(page)
+        return page
 
     def set_profiles_button_and_highlight(self, page):
-        if self.page_has_attached_profiles(page):
-            self.ui.attached_profiles_button.setDisabled(False)
-        else:
-            self.ui.attached_profiles_button.setDisabled(True)
+        option_group = profile_groups_group_from_page(page)
+        enabled = False
+        if option_group:
+            working_profiles, _ = self.get_working_profile_data()
+            enabled = any(p['enabled'] for p in working_profiles)
+        self.ui.attached_profiles_button.setEnabled(enabled)
         self.update_profile_save_warning(page)
 
     def update_profile_save_warning(self, page):
         working_profiles, working_settings = self.get_working_profile_data()
-        profile_set = set()
+        config = get_config()
+        override_set = set()
+        tracked_set = set()
 
         option_group = profile_groups_group_from_page(page)
         if option_group:
             for opt in option_group['settings']:
+                option_name = setting_profile_key(opt.name, opt.section)
                 for idx, item in enumerate(working_profiles):
                     if not item['enabled']:
                         continue
@@ -495,28 +753,61 @@ class OptionsDialog(PicardDialog, SingletonDialog):
                     if profile_id not in working_settings:
                         continue
                     profile_settings = working_settings[profile_id]
-                    if opt.name in profile_settings:
-                        profile_set.add((idx, item['title']))
-                        break
+                    if option_name not in profile_settings:
+                        continue
+                    profile_value = profile_settings[option_name]
+                    key = (idx, item['title'])
+                    if profile_option_is_override(config, option_name, profile_value):
+                        override_set.add(key)
+                    else:
+                        tracked_set.add(key)
 
-        if not profile_set:
+        # Only profiles that actually override a value (not merely track it)
+        # drive the warning, so the message stays consistent with the field
+        # highlighting.
+        if override_set:
+            profile_set = override_set
+            overridden = True
+        elif tracked_set:
+            profile_set = tracked_set
+            overridden = False
+        else:
             self.ui.profile_warning.setVisible(False)
             return
 
-        if len(profile_set) == 1:
-            text = _('profile "%s"') % profile_set.pop()[1]
+        sorted_profiles = sorted(profile_set)
+        if len(sorted_profiles) <= 3:
+            names = ', '.join([f'"{p[1]}"' for p in sorted_profiles])
         else:
-            text = _('profiles %s') % ', '.join([f'"{p[1]}"' for p in sorted(profile_set)])
-        self.profile_warning_text.setText(_('The highlighted settings will be applied to %s') % text)
+            names = ', '.join([f'"{p[1]}"' for p in sorted_profiles[:3]]) + ', …'
+
+        has_highlights = option_group and any(opt.highlights for opt in option_group['settings'])
+        if overridden:
+            if has_highlights:
+                msg = _('The highlighted settings on this page are overridden by %s') % names
+            else:
+                msg = _('Some settings on this page are overridden by %s') % names
+        else:
+            if has_highlights:
+                msg = _('The highlighted settings on this page are tracked by %s') % names
+            else:
+                msg = _('Some settings on this page are tracked by %s') % names
+        self.profile_warning_text.setText(msg)
         self.ui.profile_warning.setVisible(True)
 
     def switch_page(self):
         items = self.ui.pages_tree.selectedItems()
         if items:
-            page = self.item_to_page[items[0]]
+            PageCls = self.item_to_page[items[0]]
+            page = self._load_page(PageCls.NAME)
             self.set_profiles_button_and_highlight(page)
             self.ui.reset_button.setDisabled(not page.loaded)
-            self.ui.pages_stack.setCurrentWidget(page)
+            self._show_page(page)
+            # Pages are loaded lazily on first visit, so a page shown after the
+            # dialog's initial highlight pass would otherwise never get its
+            # per-widget profile highlights applied. Highlight it now.
+            if page.loaded:
+                self._highlight_page_options(page)
             config = get_config()
             log.debug("switch_page: Saving page '%s' to options_last_active_page", page.NAME)
             config.persist['options_last_active_page'] = page.NAME
@@ -561,50 +852,28 @@ class OptionsDialog(PicardDialog, SingletonDialog):
             log.debug("refresh_plugin_pages: UUID to module mapping: %s", _plugin_uuid_to_module)
 
         # Remove pages from disabled plugins
-        pages_to_remove = []
-        for page in self.pages:
-            page_class = type(page)
-            # Check if this is a plugin page that's no longer active
-            # For error pages, check the original class
-            original_class = getattr(page, '_original_class', page_class)
+        classes_to_remove = []
+        for PageCls in self._page_classes:
+            original_class = PageCls
             if hasattr(original_class, 'api') and original_class not in active_page_classes:
-                pages_to_remove.append(page)
-                log.debug("refresh_plugin_pages: Marking page for removal: %s", page_class.__name__)
+                classes_to_remove.append(PageCls)
+                log.debug("refresh_plugin_pages: Marking page for removal: %s", PageCls.__name__)
 
-        # Remove disabled plugin pages from UI stack and pages list
-        for page in pages_to_remove:
-            log.debug("refresh_plugin_pages: Removing page: %s", type(page).__name__)
-            self.ui.pages_stack.removeWidget(page)
-            self.pages.remove(page)
-            page.deleteLater()  # Clean up the widget
+        # Remove disabled plugin pages from class list and destroy instances
+        for PageCls in classes_to_remove:
+            self._page_classes.remove(PageCls)
+            page = self._page_instances.pop(PageCls.NAME, None)
+            if page is not None:
+                log.debug("refresh_plugin_pages: Removing page instance: %s", type(page).__name__)
+                self._remove_page_from_stack(page)
+                page.deleteLater()
 
-        # Add new plugin pages
-        existing_page_classes = {type(page) for page in self.pages}
-        # Also track original classes for error pages to prevent duplicates
-        existing_original_classes = {getattr(page, '_original_class', type(page)) for page in self.pages}
-
+        # Add new plugin pages (just register the class; instantiation is lazy)
+        existing_classes = set(self._page_classes)
         for Page in active_page_classes:
-            if Page not in existing_page_classes and Page not in existing_original_classes:
-                log.debug("refresh_plugin_pages: Adding new page: %s", Page.__name__)
-                try:
-                    page = Page()
-                    page.set_dialog(self)
-                    page.initialized = True
-                    self.ui.pages_stack.addWidget(page)
-                    self.pages.append(page)
-                    # Load the page if needed
-                    try:
-                        page.load()
-                        page.loaded = True
-                        log.debug("refresh_plugin_pages: Successfully loaded page: %s", Page.__name__)
-                    except Exception:
-                        log.exception("Failed loading options page %r", page)
-                except Exception as e:
-                    log.exception("Failed creating options page %r", Page)
-                    # Create an error page in place of the failing page
-                    page = ErrorOptionsPage(from_cls=Page, errmsg=str(e), dialog=self)
-                    self.ui.pages_stack.addWidget(page)
-                    self.pages.append(page)
+            if Page not in existing_classes:
+                log.debug("refresh_plugin_pages: Adding new page class: %s", Page.__name__)
+                self._page_classes.append(Page)
 
         # Clear and rebuild the pages tree
         self.ui.pages_tree.clear()
@@ -613,7 +882,7 @@ class OptionsDialog(PicardDialog, SingletonDialog):
         self.default_item = None  # Clear reference to deleted tree item
 
         # Rebuild pages tree
-        default_page = current_page or config.persist['options_last_active_page']
+        default_page = current_page or self._default_page
         self.add_pages(None, default_page, self.ui.pages_tree)
 
         # Restore tree state
@@ -629,6 +898,15 @@ class OptionsDialog(PicardDialog, SingletonDialog):
 
         log.debug("refresh_plugin_pages: Refresh complete")
 
+        # Rebuild the profile settings tree to reflect plugin option changes.
+        # Use profile_selected() instead of load() to preserve unsaved
+        # in-memory profile data (new profiles, settings changes).
+        profile_page = self.get_page('profiles')
+        if profile_page and profile_page.loaded:
+            profile_page.profile_selected()
+            profile_page.update_config_overrides()
+            self.highlight_enabled_profile_options()
+
     def enable_page(self, pagename):
         """Enable a page in the options tree."""
         if pagename in self.pagename_to_item:
@@ -637,12 +915,16 @@ class OptionsDialog(PicardDialog, SingletonDialog):
 
     @property
     def help_url(self):
-        current_page = self.ui.pages_stack.currentWidget()
+        current_page = self._current_page()
         url = current_page.HELP_URL
         # If URL is empty, use the first non empty parent help URL.
-        while current_page.PARENT and not url:
-            current_page = self.get_page(current_page.PARENT)
-            url = current_page.HELP_URL
+        parent = current_page.PARENT
+        while parent and not url:
+            parent_cls = self.item_to_page.get(self.pagename_to_item.get(parent))
+            if parent_cls is None:
+                break
+            url = parent_cls.HELP_URL
+            parent = parent_cls.PARENT
         if not url:
             url = 'doc_options'  # key in PICARD_DOCS_URLS
         return url
@@ -661,11 +943,23 @@ class OptionsDialog(PicardDialog, SingletonDialog):
 
         # Force the `profiles` page to always save first to avoid an error when
         # saving settings to a new profile that has been marked as enabled.
-        pages = [
-            self.get_page('profiles'),
-        ]
-        pages.extend(x for x in sorted(self.loaded_pages, key=lambda p: (p.SORT_ORDER, p.NAME)) if x.NAME != 'profiles')
-        for page in pages:
+        profile_page = self.get_page('profiles')
+        try:
+            profile_page.save()
+        except Exception as e:
+            log.exception("Failed saving options page %r", profile_page)
+            self._show_page_error(profile_page, e)
+            return
+
+        # Clear overrides so subsequent page saves use persisted profile state
+        # rather than the dialog's working copy (which was already saved above)
+        config = get_config()
+        config.setting.set_profiles_override()
+        config.setting.set_settings_override()
+
+        for page in sorted(self.loaded_pages, key=lambda p: (p.SORT_ORDER, p.NAME)):
+            if page.NAME == 'profiles':
+                continue
             try:
                 page.save()
             except Exception as e:
@@ -707,6 +1001,7 @@ class OptionsDialog(PicardDialog, SingletonDialog):
 
     def restore_all_defaults(self):
         self.suspend_signals = True
+        self.load_all_pages()
         for page in self.loaded_pages:
             try:
                 page.restore_defaults()
@@ -716,7 +1011,7 @@ class OptionsDialog(PicardDialog, SingletonDialog):
         self.suspend_signals = False
 
     def restore_page_defaults(self):
-        current_page = self.ui.pages_stack.currentWidget()
+        current_page = self._current_page()
         if current_page.loaded:
             current_page.restore_defaults()
             self.highlight_enabled_profile_options(load_settings=False)
@@ -742,66 +1037,237 @@ class OptionsDialog(PicardDialog, SingletonDialog):
             function()
 
 
+class _NoSelectionDelegate(QtWidgets.QStyledItemDelegate):
+    """Delegate that paints items without selection highlight."""
+
+    def initStyleOption(self, option, index):
+        super().initStyleOption(option, index)
+        option.state &= ~QtWidgets.QStyle.StateFlag.State_Selected
+
+
 class AttachedProfilesDialog(PicardDialog):
     NAME = 'attachedprofiles'
     TITLE = N_("Attached Profiles")
+    MARKER_ACTIVE = "★"
+    MARKER_INACTIVE = "☆"
 
-    def __init__(self, option_group, parent=None, override_profiles=None, override_settings=None):
+    def __init__(self, option_group: dict, profile_page: 'ProfilesOptionsPage', parent=None) -> None:
         super().__init__(parent=parent)
         self.option_group = option_group
+        self.profile_page = profile_page
+        self._building_tree: bool = False
+        self._highlighted_item: QtWidgets.QTreeWidgetItem | None = None
+
         self.ui = Ui_AttachedProfilesDialog()
         self.ui.setupUi(self)
         self.ui.buttonBox.addButton(QtWidgets.QDialogButtonBox.StandardButton.Close)
         self.ui.buttonBox.rejected.connect(self.close_window)
+        self.ui.splitter.setStretchFactor(1, 1)
 
-        config = get_config()
-        if override_profiles is None or override_settings is None:
-            self.profiles = config.profiles[SettingConfigSection.PROFILES_KEY]
-            self.settings = config.profiles[SettingConfigSection.SETTINGS_KEY]
-        else:
-            self.profiles = override_profiles
-            self.settings = override_settings
+        self.setWindowTitle(_("Enabled Profiles and Options in %s Section") % self.option_group['title'])
 
-        self.populate_table()
+        # Only show enabled profiles
+        self._enabled_profiles = [p for p in self.profile_page._clean_and_get_all_profiles() if p['enabled']]
 
-        self.ui.buttonBox.setFocus()
-        self.setModal(True)
+        self._populate_profile_list()
+        self.ui.profile_list.setIndentation(0)
+        self.ui.profile_list.setItemDelegateForColumn(0, _NoSelectionDelegate(self.ui.profile_list))
+        self.ui.profile_list.itemSelectionChanged.connect(self._on_selection_changed)
+        self.ui.settings_tree.itemChanged.connect(self._on_item_changed)
+        self.ui.settings_tree.setMouseTracking(True)
+        self.ui.settings_tree.setIndentation(0)
+        self.ui.settings_tree.itemEntered.connect(self._on_item_hovered)
 
-    def populate_table(self):
-        model = QtGui.QStandardItemModel()
-        model.setColumnCount(2)
-        header_names = (_("Option"), _("Attached Profiles"))
-        model.setHorizontalHeaderLabels(header_names)
+        # Hide left pane if only one enabled profile
+        if len(self._enabled_profiles) <= 1:
+            self.ui.profile_list.setSelectionMode(QtWidgets.QAbstractItemView.SelectionMode.NoSelection)
 
-        window_title = _("Profiles Attached to Options in %s Section") % self.option_group['title']
-        self.setWindowTitle(window_title)
+        self._last_selection = []
+        if len(self._enabled_profiles) > 1 and self.ui.profile_list.topLevelItemCount() > 0:
+            self.ui.profile_list.topLevelItem(0).setSelected(True)
+        elif len(self._enabled_profiles) == 1:
+            self._populate_settings_tree()
 
+    # --- Profile list ---
+
+    def _populate_profile_list(self) -> None:
+        self.ui.profile_list.clear()
+        self.ui.profile_list.setToolTip(
+            _(
+                "Hover an option to see which profiles contain it.\n"
+                "%s = option is in this profile, %s = option is not in this profile"
+            )
+            % (self.MARKER_ACTIVE, self.MARKER_INACTIVE)
+        )
+        fm = self.ui.profile_list.fontMetrics()
+        marker_width = fm.horizontalAdvance(self.MARKER_ACTIVE) + 4
+        marker_height = fm.boundingRect(self.MARKER_ACTIVE).height()
+        marker_size = QtCore.QSize(marker_width, marker_height)
+        for profile in self._enabled_profiles:
+            item = QtWidgets.QTreeWidgetItem([self.MARKER_INACTIVE, profile['title']])
+            item.setData(0, QtCore.Qt.ItemDataRole.UserRole, profile['id'])
+            item.setSizeHint(0, marker_size)
+            self.ui.profile_list.addTopLevelItem(item)
+        self.ui.profile_list.header().setMinimumSectionSize(marker_width)
+        self.ui.profile_list.header().resizeSection(0, marker_width)
+        self.ui.profile_list.header().setSectionResizeMode(0, QtWidgets.QHeaderView.ResizeMode.Fixed)
+
+    def _selected_profile_ids(self) -> list[str]:
+        ids = [item.data(0, QtCore.Qt.ItemDataRole.UserRole) for item in self.ui.profile_list.selectedItems()]
+        if not ids:
+            # No selection (single profile mode) — use all enabled profiles
+            ids = [p['id'] for p in self._enabled_profiles]
+        return ids
+
+    def _on_selection_changed(self) -> None:
+        if not self.ui.profile_list.selectedItems():
+            # Never allow empty selection
+            with QtCore.QSignalBlocker(self.ui.profile_list):
+                if len(self._last_selection) == 1:
+                    self._last_selection[0].setSelected(True)
+                else:
+                    first = self.ui.profile_list.topLevelItem(0)
+                    first.setSelected(True)
+                    self._last_selection = [first]
+            return
+        self._last_selection = list(self.ui.profile_list.selectedItems())
+        self._populate_settings_tree()
+
+    # --- Settings tree ---
+
+    def _populate_settings_tree(self) -> None:
+        self._building_tree = True
+        self._highlighted_item = None
+        self._check_states = {}
+        self.ui.settings_tree.clear()
+        selected_ids = self._selected_profile_ids()
         for setting in self.option_group['settings']:
             try:
-                title = Option.get_title('setting', setting.name)
+                title = Option.get_title(setting.section, setting.name)
             except OptionError as e:
                 log.debug(e)
                 continue
-            option_item = QtGui.QStandardItem(_(title))
-            option_item.setEditable(False)
-            attached = []
-            for profile in self.profiles:
-                if setting.name in self.settings[profile['id']]:
-                    if profile['enabled']:
-                        display_title = _('{profile} [Enabled]').format(profile=profile['title'])
-                    else:
-                        display_title = profile['title']
-                    attached.append(display_title)
-            attached_profiles = "\n".join(attached) or _("None")
-            profile_item = QtGui.QStandardItem(attached_profiles)
-            profile_item.setEditable(False)
-            model.appendRow((option_item, profile_item))
+            if title is None:
+                title = setting.name
+            pkey = setting_profile_key(setting.name, setting.section)
+            item = QtWidgets.QTreeWidgetItem([_(title)])
+            item.setData(0, QtCore.Qt.ItemDataRole.UserRole, pkey)
+            item.setFlags(QtCore.Qt.ItemFlag.ItemIsEnabled | QtCore.Qt.ItemFlag.ItemIsUserCheckable)
+            state = self._compute_check_state(pkey, selected_ids)
+            self._check_states[pkey] = state
+            item.setCheckState(0, state)
+            item.setToolTip(0, self._build_tooltip(pkey))
+            self.ui.settings_tree.addTopLevelItem(item)
+        self._building_tree = False
 
-        self.ui.options_list.setModel(model)
-        self.ui.options_list.resizeColumnsToContents()
-        self.ui.options_list.resizeRowsToContents()
-        self.ui.options_list.horizontalHeader().setStretchLastSection(True)
+    def _compute_check_state(self, pkey: str, selected_ids: list[str]) -> QtCore.Qt.CheckState:
+        """Determine check state for an option given selected profiles."""
+        if selected_ids:
+            in_count = sum(1 for pid in selected_ids if pkey in self.profile_page.get_settings_for_profile(pid))
+            if in_count == len(selected_ids):
+                return QtCore.Qt.CheckState.Checked
+            if in_count > 0:
+                return QtCore.Qt.CheckState.PartiallyChecked
+        # Check if any other enabled profile has it
+        selected_set = set(selected_ids)
+        for profile in self._enabled_profiles:
+            if profile['id'] in selected_set:
+                continue
+            if pkey in self.profile_page.profile_settings.get(profile['id'], {}):
+                return QtCore.Qt.CheckState.PartiallyChecked
+        return QtCore.Qt.CheckState.Unchecked
 
-    def close_window(self):
-        """Close the script metadata editor window."""
+    def _build_tooltip(self, pkey: str) -> str:
+        """Build tooltip explaining current state and what clicking will do."""
+        selected_ids = self._selected_profile_ids()
+        state = self._compute_check_state(pkey, selected_ids)
+        if state == QtCore.Qt.CheckState.Checked:
+            tooltip = _("This option is in the selected profile(s).\nClick to remove it from them.")
+        elif state == QtCore.Qt.CheckState.PartiallyChecked:
+            # Find which profile(s) have it
+            profiles_with = []
+            for profile in self._enabled_profiles:
+                if pkey in self.profile_page.profile_settings.get(profile['id'], {}):
+                    profiles_with.append(profile['title'])
+            tooltip = _("This option is in: %s\nClick to add it to the selected profile(s).") % ", ".join(profiles_with)
+        else:
+            tooltip = _("This option is not in any profile.\nClick to add it to the selected profile(s).")
+        return tooltip
+
+    def _on_item_changed(self, item: QtWidgets.QTreeWidgetItem, column: int) -> None:
+        if self._building_tree:
+            return
+        # Only react to actual check state changes
+        pkey = item.data(0, QtCore.Qt.ItemDataRole.UserRole)
+        new_state = item.checkState(0)
+        if self._check_states.get(pkey) == new_state:
+            return
+        selected_ids = self._selected_profile_ids()
+        if not selected_ids:
+            return
+        # User clicked: partial or unchecked → add to selected profiles
+        # checked → remove from selected profiles
+        if new_state != QtCore.Qt.CheckState.Unchecked:
+            # Any click from partial/unchecked means "add"
+            for pid in selected_ids:
+                settings = self.profile_page.get_settings_for_profile(pid)
+                if pkey not in settings:
+                    settings[pkey] = None
+        else:
+            # Unchecked means "remove from selected profiles"
+            for pid in selected_ids:
+                settings = self.profile_page.get_settings_for_profile(pid)
+                settings.pop(pkey, None)
+        # Recompute correct state (may become partial if other profiles have it)
+        correct_state = self._compute_check_state(pkey, selected_ids)
+        self._check_states[pkey] = correct_state
+        if item.checkState(0) != correct_state:
+            with QtCore.QSignalBlocker(self.ui.settings_tree):
+                item.setCheckState(0, correct_state)
+        item.setToolTip(0, self._build_tooltip(pkey))
+        self._update_profile_markers(pkey)
+        self.profile_page.update_config_overrides()
+        self.profile_page.profile_selected(update_settings=True)
+        self.profile_page.reload_all_page_settings()
+
+    def _on_item_hovered(self, item: QtWidgets.QTreeWidgetItem, column: int) -> None:
+        """Show filled circle on profile list items that contain the hovered option."""
+        if self._highlighted_item is item:
+            return
+        # Highlight the option row
+        self._clear_option_highlight()
+        bg = QtGui.QColor(_interface_colors.get_color('profile_hl_bg'))
+        bg.setAlpha(80)
+        item.setBackground(0, QtGui.QBrush(bg))
+        self._highlighted_item = item
+        # Update markers
+        pkey = item.data(0, QtCore.Qt.ItemDataRole.UserRole)
+        self._update_profile_markers(pkey)
+
+    def _update_profile_markers(self, pkey: str) -> None:
+        for i in range(self.ui.profile_list.topLevelItemCount()):
+            list_item = self.ui.profile_list.topLevelItem(i)
+            pid = list_item.data(0, QtCore.Qt.ItemDataRole.UserRole)
+            psettings = self.profile_page.profile_settings.get(pid, {})
+            marker = self.MARKER_ACTIVE if pkey in psettings else self.MARKER_INACTIVE
+            if list_item.text(0) != marker:
+                list_item.setText(0, marker)
+
+    def _clear_profile_highlights(self) -> None:
+        for i in range(self.ui.profile_list.topLevelItemCount()):
+            list_item = self.ui.profile_list.topLevelItem(i)
+            if list_item.text(0) != self.MARKER_INACTIVE:
+                list_item.setText(0, self.MARKER_INACTIVE)
+        self._clear_option_highlight()
+
+    def _clear_option_highlight(self) -> None:
+        if self._highlighted_item:
+            self._highlighted_item.setBackground(0, QtGui.QBrush())
+            self._highlighted_item = None
+
+    def leaveEvent(self, event):
+        self._clear_profile_highlights()
+        super().leaveEvent(event)
+
+    def close_window(self) -> None:
         self.close()

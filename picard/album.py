@@ -1,5 +1,3 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
 # Copyright (C) 2004 Robert Kaye
@@ -14,7 +12,7 @@
 # Copyright (C) 2012-2013, 2016-2017 Wieland Hoffmann
 # Copyright (C) 2013, 2018 Calvin Walton
 # Copyright (C) 2013-2015, 2017 Sophist-UK
-# Copyright (C) 2013-2015, 2017-2024 Laurent Monin
+# Copyright (C) 2013-2015, 2017-2026 Laurent Monin
 # Copyright (C) 2016 Suhas
 # Copyright (C) 2016-2018 Sambhav Kothari
 # Copyright (C) 2017 Antonio Larrosa
@@ -25,6 +23,9 @@
 # Copyright (C) 2022 skelly37
 # Copyright (C) 2024 Giorgio Fontanive
 # Copyright (C) 2024 Rakim Middya
+# Copyright (C) 2025 Khoa Nguyen
+# Copyright (C) 2025-2026 Bob Swift
+# Copyright (C) 2026 pranavsource1
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -37,8 +38,7 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
 from collections import (
@@ -51,8 +51,11 @@ from collections.abc import (
     Iterable,
 )
 from enum import IntEnum
+import gzip
+import json
 import time
 import traceback
+from typing import Any
 
 from PyQt6 import QtNetwork
 
@@ -65,12 +68,18 @@ from picard.cluster import Cluster
 from picard.collection import add_release_to_user_collections
 from picard.config import get_config
 from picard.const import VARIOUS_ARTISTS_ID
+from picard.debug_opts import DebugOpt
+from picard.external_services.metabrainz import metabrainz_oauth_manager
 from picard.file import File
 from picard.i18n import (
     N_,
     gettext as _,
 )
 from picard.item import MetadataItem
+from picard.matching import (
+    find_best_match,
+    length_score,
+)
 from picard.mbjson import (
     medium_to_metadata,
     release_group_to_metadata,
@@ -82,6 +91,7 @@ from picard.metadata import (
     run_album_metadata_processors,
     run_track_metadata_processors,
 )
+from picard.notification import notifier
 from picard.plugin import PluginFunctions
 from picard.releasegroup import ReleaseGroup
 from picard.script import (
@@ -89,14 +99,20 @@ from picard.script import (
     ScriptParser,
     iter_active_tagging_scripts,
 )
+from picard.services import services
 from picard.track import Track
 from picard.util import (
-    find_best_match,
     format_time,
     mbid_validate,
+    thread,
 )
+from picard.util.datahash import DataHash
+from picard.util.isrc import normalized_isrcs
 from picard.util.textencoding import asciipunct
+from picard.view_sync import view_sync
+from picard.view_updates import view_updates
 from picard.webservice import PendingRequest
+from picard.workspace import workspace
 
 
 RECORDING_QUERY_LIMIT = 100
@@ -185,8 +201,11 @@ class TracksCache:
 
 
 class Album(MetadataItem):
-    def __init__(self, album_id, discid=None):
+    def __init__(self, album_id: str, discid=None, disc_isrcs=None):
         super().__init__(album_id)
+        # An Album always has a release MBID (str); narrow the base
+        # MetadataItem.id (typed loosely as it is shared across entity types).
+        self.id: str = album_id
         self.tracks: list[Track] = []
         self.loaded = False
         self._load_request = None
@@ -195,18 +214,53 @@ class Album(MetadataItem):
         self._pending_tasks = {}
         self._tracks_loaded = False
         self._discids = set()
+        self._disc_isrcs: dict[int, str] = disc_isrcs or {}
         self._recordings_map = {}
+        # The raw MB release node is retained only for session export. Rather
+        # than keep the large live dict tree (or even a compressed blob) in RAM
+        # for the whole session, it is stored in a temporary file via DataHash
+        # and read back on demand. Access through the _release_node_cache
+        # property. See PICARD-2172.
+        self._release_node_cache_datahash: DataHash | None = None
         if discid:
             self._discids.add(discid)
-        self._after_load_callbacks = []
+        self._after_load_callbacks: list[tuple[Callable[[], Any], bool]] = []
         self.unmatched_files = Cluster(_("Unmatched Files"), special=True, related_album=self, hide_if_empty=True)
         self.unmatched_files.metadata_images_changed.connect(self.update_metadata_images)
         self.status = AlbumStatus.NONE
         self._album_artists = []
         self.update_children_metadata_attrs = {'metadata', 'orig_metadata'}
+        self.per_medium_metadata: defaultdict[int, Metadata] = defaultdict(Metadata)
 
     def __repr__(self):
         return '<Album %s %r>' % (self.id, self.metadata['album'])
+
+    @property
+    def _release_node_cache(self) -> dict[str, Any] | None:
+        """The raw MB release node retained for session export.
+
+        Backed by a temporary file on disk (via DataHash), so it does not stay
+        resident in memory for the whole session. Deserialized on access, which
+        only happens when a session is exported. Returns None if nothing is
+        cached or the backing file is no longer available.
+        """
+        datahash = self._release_node_cache_datahash
+        if datahash is None:
+            return None
+        try:
+            raw = datahash.data()
+        except OSError:
+            # Backing temp file gone (e.g. cleaned up); treat as no cache.
+            return None
+        return json.loads(gzip.decompress(raw).decode('utf-8'))
+
+    @_release_node_cache.setter
+    def _release_node_cache(self, node: dict[str, Any] | None):
+        if node is None:
+            self._release_node_cache_datahash = None
+        else:
+            blob = gzip.compress(json.dumps(node).encode('utf-8'), compresslevel=6)
+            self._release_node_cache_datahash = DataHash(blob, prefix='picard-release-', suffix='.json.gz')
 
     def add_task(
         self,
@@ -254,13 +308,24 @@ class Album(MetadataItem):
         else:
             log.warning("Attempted to complete unknown task: %s", task_id)
 
+    def try_finalize_loading(self):
+        """Re-attempt finalization after a gating task completed.
+
+        Album loading is held back while critical tasks are pending. Completing
+        such a task (e.g. a plugin's blocking task) must re-trigger finalization,
+        which the per-task completion does not do on its own. The plugin callback
+        may run off the main thread, so dispatch there (PICARD-3513)."""
+        if self.loaded or self.has_critical_tasks():
+            return
+        thread.to_main(self._finalize_loading, False)
+
     def cancel_tasks(self):
         """Cancel all pending tasks and abort their network operations."""
         for task_id, task_info in list(self._pending_tasks.items()):
             log.debug("Canceling %s request %s: %s", task_info.type.name, task_id, task_info.description)
             if task_info.request:
                 try:
-                    self.tagger.webservice.abort_task(task_info.request)
+                    services().webservice.abort_task(task_info.request)
                 except (RuntimeError, ValueError, AttributeError):
                     # Task may already be completed or invalid
                     pass
@@ -287,10 +352,6 @@ class Album(MetadataItem):
     def has_critical_tasks(self):
         """Check if there are any critical tasks pending."""
         return any(r.type == TaskType.CRITICAL for r in self._pending_tasks.values())
-
-    def get_pending_tasks(self):
-        """Get all pending tasks for debugging."""
-        return dict(self._pending_tasks)
 
     def _warn_deprecated_requests(self, operation):
         """Emit deprecation warning for album._requests usage (once per location)."""
@@ -346,6 +407,81 @@ class Album(MetadataItem):
                     file.metadata['musicbrainz_discid'] = track_discids
                     file.update()
 
+    def _submit_disc_isrcs(self):
+        """Add disc ISRCs to track metadata and register for submission."""
+        if not self._disc_isrcs:
+            return
+        # Find tracks belonging to the medium of the read disc
+        medium_tracks = self._get_disc_medium_tracks()
+        log.debug_if(
+            DebugOpt.ISRC,
+            "Disc ISRC submit: %d disc ISRCs, %d medium tracks found",
+            len(self._disc_isrcs),
+            len(medium_tracks),
+        )
+        for position, track in enumerate(medium_tracks, 1):
+            disc_isrc = self._disc_isrcs.get(position)
+            if not disc_isrc:
+                continue
+            # Always add ISRC to track metadata if not already present
+            current_isrcs = normalized_isrcs(track.metadata.getall('isrc'))
+            if disc_isrc not in current_isrcs:
+                track.metadata.add('isrc', disc_isrc)
+                log.debug_if(
+                    DebugOpt.ISRC,
+                    "Disc ISRC: added %s to track %d metadata",
+                    disc_isrc,
+                    position,
+                )
+            # Register for submission
+            recording_id = track.metadata['musicbrainz_recordingid']
+            if not recording_id:
+                log.debug_if(
+                    DebugOpt.ISRC,
+                    "Disc ISRC: track %d has no recording ID, skipping submission",
+                    position,
+                )
+                continue
+            # Combine ISRCs from MB data and current metadata to avoid
+            # submitting ISRCs already added by other means (e.g. plugins
+            # or metadata processors running before this point).
+            known_isrcs = normalized_isrcs(track.orig_metadata.getall('isrc')) | current_isrcs
+            if disc_isrc in known_isrcs:
+                log.debug(
+                    "Disc ISRC %s for track %d already known, skipping submission",
+                    disc_isrc,
+                    position,
+                )
+                continue
+            log.debug_if(
+                DebugOpt.ISRC,
+                "Disc ISRC: registering %s for track %d (recording %s) for submission",
+                disc_isrc,
+                position,
+                recording_id,
+            )
+            services().isrc_submit_manager.add(track, recording_id, [disc_isrc], list(known_isrcs))
+
+    def _get_disc_medium_tracks(self):
+        """Get the tracks belonging to the medium of the read disc.
+
+        Uses disc ID to identify the correct medium.  Falls back to all
+        tracks if the release has only one medium or the disc ID is unknown.
+        """
+        discid = next(iter(self._discids), None)
+        if not discid:
+            return self.tracks
+        # Try to find tracks on the medium matching our disc ID
+        medium_tracks = [track for track in self.tracks if discid in track.metadata.getall('~musicbrainz_discids')]
+        if medium_tracks:
+            return medium_tracks
+        # Disc ID not known to MB — fall back to all tracks if single medium
+        disc_numbers = set(track.metadata.get('discnumber', '1') for track in self.tracks)
+        if len(disc_numbers) <= 1:
+            return self.tracks
+        # Multi-disc but unknown disc ID — can't safely determine medium
+        return []
+
     def get_next_track(self, track):
         try:
             index = self.tracks.index(track)
@@ -390,17 +526,18 @@ class Album(MetadataItem):
         if release_id == self.id:
             return False
 
-        self.tagger.mbid_redirects[self.id] = release_id
-        album = self.tagger.albums.get(release_id)
+        wks = workspace()
+        wks.mbid_redirects[self.id] = release_id
+        album = wks.albums.get(release_id)
         if album:
             log.debug("Release %r already loaded", release_id)
             album.match_files(self.unmatched_files.files)
             album.update()
-            self.tagger.remove_album(self)
+            wks.remove_album(self)
             return True
 
-        del self.tagger.albums[self.id]
-        self.tagger.albums[release_id] = self
+        del wks.albums[self.id]
+        wks.albums[release_id] = self
         self.id = release_id
         return False
 
@@ -417,7 +554,7 @@ class Album(MetadataItem):
     def _setup_release_group(self, release_node):
         """Process and setup release group data"""
         rg_node = release_node['release-group']
-        rg = self.release_group = self.tagger.get_release_group_by_id(rg_node['id'])
+        rg = self.release_group = workspace().get_release_group_by_id(rg_node['id'])
         rg.loaded_albums.add(self.id)
         rg.refcount += 1
         _copy_artist_nodes(self._release_artist_nodes, rg_node)
@@ -469,6 +606,7 @@ class Album(MetadataItem):
                 self.error_append(http.errorString())
                 # Fix for broken NAT releases
                 if error == QtNetwork.QNetworkReply.NetworkError.ContentNotFoundError:
+                    wks = workspace()
                     config = get_config()
                     nats = False
                     nat_name = config.setting['nat_name']
@@ -477,10 +615,12 @@ class Album(MetadataItem):
                         recordingid = file.metadata['musicbrainz_recordingid']
                         if mbid_validate(recordingid) and file.metadata['album'] == nat_name:
                             nats = True
-                            self.tagger.move_file_to_nat(file, recordingid)
-                            self.tagger.nats.update()
+                            wks.move_file_to_nat(file, recordingid)
+                            nat_album = wks.nats
+                            if nat_album is not None:
+                                nat_album.update()
                     if nats and not self.get_num_unmatched_files():
-                        self.tagger.remove_album(self)
+                        wks.remove_album(self)
                         error = False
             else:
                 try:
@@ -518,7 +658,7 @@ class Album(MetadataItem):
         request_id = f'recording_rels_{offset}'
 
         def create_request():
-            self._load_request = self.tagger.mb_api.browse_recordings(
+            self._load_request = services().mb_api.browse_recordings(
                 self._recordings_request_finished,
                 inc=inc,
                 release=self.id,
@@ -614,6 +754,7 @@ class Album(MetadataItem):
     def _load_tracks(self):
         artists = set()
         all_media = []
+        all_discids = []
         absolutetracknumber = 0
 
         def _load_track(node, mm, artists, extra_metadata):
@@ -624,10 +765,6 @@ class Album(MetadataItem):
 
         va = self._new_metadata['musicbrainz_albumartistid'] == VARIOUS_ARTISTS_ID
 
-        djmix_ars = {}
-        if hasattr(self._new_metadata, '_djmix_ars'):
-            djmix_ars = self._new_metadata._djmix_ars
-
         for medium_node in self._release_node['media']:
             mm = Metadata()
             mm.copy(self._new_metadata)
@@ -636,8 +773,9 @@ class Album(MetadataItem):
             if fmt:
                 all_media.append(fmt)
 
-            for dj in djmix_ars.get(mm['discnumber'], []):
-                mm.add('djmixer', dj)
+            for key, values in self.per_medium_metadata[medium_node['position']].rawitems():
+                for v in values:
+                    mm.add_unique(key, v)
 
             if va:
                 mm['compilation'] = '1'
@@ -646,6 +784,7 @@ class Album(MetadataItem):
 
             if 'discs' in medium_node:
                 discids = [disc.get('id') for disc in medium_node['discs']]
+                all_discids += discids
                 mm['~musicbrainz_discids'] = discids
                 mm['musicbrainz_discid'] = list(self._discids.intersection(discids))
 
@@ -660,16 +799,22 @@ class Album(MetadataItem):
             for track_node in medium_node.get('data-tracks', []):
                 _load_track(track_node, mm, artists, {'~datatrack': '1'})
 
+        # Update album level metadata
         totalalbumtracks = absolutetracknumber
         self._new_metadata['~totalalbumtracks'] = totalalbumtracks
         # Generate a list of unique media, but keep order of first appearance
         self._new_metadata['media'] = " / ".join(list(OrderedDict.fromkeys(all_media)))
+        self._new_metadata['~musicbrainz_discids'] = all_discids
+        if va:
+            self._new_metadata['compilation'] = '1'
 
+        # Update track level metadata with cumulated values
         multiartists = len(artists) > 1
         for track in self._new_tracks:
             track.metadata['~totalalbumtracks'] = totalalbumtracks
             if multiartists:
                 track.metadata['~multiartist'] = '1'
+
         # Preserve release JSON for session export after load finished
         self._release_node_cache = self._release_node
         del self._release_node
@@ -691,14 +836,12 @@ class Album(MetadataItem):
                         parser.eval(script.content, track.metadata)
                     except ScriptError:
                         log.exception("Failed to run tagger script %s on track", script.name)
-                    track.metadata.strip_whitespace()
                     track.scripted_metadata.update(track.metadata)
                 # Run tagger script for the album itself
                 try:
                     parser.eval(script.content, self._new_metadata)
                 except ScriptError:
                     log.exception("Failed to run tagger script %s on album", script.name)
-                self._new_metadata.strip_whitespace()
 
             unmatched_files = [file for track in self.tracks for file in track.files]
             self.metadata = self._new_metadata
@@ -710,7 +853,6 @@ class Album(MetadataItem):
             self.loaded = True
             self.status = AlbumStatus.LOADED
             self.match_files(unmatched_files + self.unmatched_files.files)
-        self.update_metadata_images()
         self.update()
 
         # Trigger re-sort after album is fully loaded to ensure accurate match quality sorting
@@ -726,7 +868,7 @@ class Album(MetadataItem):
                 if current_sort_column >= 0:
                     tree_widget.sortByColumn(current_sort_column, tree_widget.header().sortIndicatorOrder())
 
-        self.tagger.window.set_statusbar_message(
+        notifier().status_message(
             N_('Album %(id)s loaded: %(artist)s - %(album)s'),
             {
                 'id': self.id,
@@ -738,9 +880,10 @@ class Album(MetadataItem):
         for func, _run_on_error in self._after_load_callbacks:
             func()
         self._after_load_callbacks = []
-        if self.ui_item.isSelected():
-            self.tagger.window.refresh_metadatabox()
-            self.tagger.window.cover_art_box.update_metadata()
+        self._submit_disc_isrcs()
+        if self.ui_item and self.ui_item.isSelected():
+            view_sync().refresh_metadata_box()
+            view_sync().update_cover_art()
 
     def _finalize_loading(self, error):
         if self.loaded:
@@ -787,7 +930,7 @@ class Album(MetadataItem):
         if self.has_critical_tasks():
             log.info("Not reloading, some requests are still active.")
             return
-        self.tagger.window.set_statusbar_message(
+        notifier().status_message(
             N_("Loading album %(id)s …"),
             {'id': self.id},
         )
@@ -819,9 +962,10 @@ class Album(MetadataItem):
             'recordings',
             'release-groups',
         }
-        if self.tagger.webservice.oauth_manager.is_authorized():
+        if metabrainz_oauth_manager().is_authorized():
             require_authentication = True
-            inc |= {'user-collections'}
+            if config.setting['enable_user_collections']:
+                inc |= {'user-collections'}
         if config.setting['release_ars'] or config.setting['track_ars']:
             inc |= {
                 'artist-rels',
@@ -844,7 +988,7 @@ class Album(MetadataItem):
             inc |= {'user-ratings'}
 
         def create_request():
-            self._load_request = self.tagger.mb_api.get_release_by_id(
+            self._load_request = services().mb_api.get_release_by_id(
                 self.id,
                 self._release_request_finished,
                 inc=inc,
@@ -861,7 +1005,7 @@ class Album(MetadataItem):
             request_factory=create_request,
         )
 
-    def run_when_loaded(self, func, run_on_error=False):
+    def run_when_loaded(self, func: Callable[[], Any], run_on_error: bool = False):
         if self.loaded:
             func()
         else:
@@ -869,11 +1013,19 @@ class Album(MetadataItem):
 
     def stop_loading(self):
         if self._load_request:
-            self.tagger.webservice.abort_task(self._load_request)
+            services().webservice.abort_task(self._load_request)
             self._load_request = None
 
-    def update(self, update_tracks=True, update_selection=True):
-        if self.ui_item:
+    def abort_loading(self, reason: str = ""):
+        """Abort loading and transition to error state."""
+        self.stop_loading()
+        self.cancel_tasks()
+        if reason:
+            self.error_append(reason)
+        self._finalize_loading(error=True)
+
+    def update(self, signal: bool = True, update_tracks: bool = True, update_selection: bool = True):
+        if signal and self.ui_item:
             self.ui_item.update(update_tracks, update_selection=update_selection)
 
     def add_file(self, track, file, new_album=True):
@@ -909,14 +1061,14 @@ class Album(MetadataItem):
             tracknumber = metadata['tracknumber']
             discnumber = metadata['discnumber']
 
-            def mbid_candidates():
+            def mbid_candidates() -> Iterable[SimMatchAlbum]:
                 if not tracks_cache:
                     tracks_cache.build(tracks)
                 for mbid in (recordingid, trackid):
                     if mbid and mbid_validate(mbid):
                         track = tracks_cache.get_track(mbid, tracknumber, discnumber)
                         if track:
-                            similarity = track.metadata.length_score(track.metadata.length, metadata.length)
+                            similarity = length_score(track.metadata.length, metadata.length)
                             yield SimMatchAlbum(similarity=similarity, track=track)
 
             best_match = find_best_match(mbid_candidates(), no_match)
@@ -940,11 +1092,11 @@ class Album(MetadataItem):
             config = get_config()
             threshold = config.setting['track_matching_threshold']
             moves = self._match_files(files, self.tracks, self.unmatched_files, threshold=threshold)
-            with self.tagger.window.metadata_box.ignore_updates:
+            with view_updates().suspend_metadata_box():
                 for file, target in moves:
                     file.move(target)
         else:
-            with self.tagger.window.metadata_box.ignore_updates:
+            with view_updates().suspend_metadata_box():
                 for file in list(files):
                     file.move(self.unmatched_files)
 
@@ -1050,16 +1202,17 @@ class Album(MetadataItem):
             return
         for file in list(self.iterfiles(True)):
             file.move(self.unmatched_files)
-        album = self.tagger.albums.get(mbid)
+        wks = workspace()
+        album = wks.albums.get(mbid)
         if album:
             album.match_files(self.unmatched_files.files)
             album.update()
-            self.tagger.remove_album(self)
+            wks.remove_album(self)
         else:
-            del self.tagger.albums[self.id]
+            del wks.albums[self.id]
             self.release_group.loaded_albums.discard(self.id)
             self.id = mbid
-            self.tagger.albums[mbid] = self
+            wks.albums[mbid] = self
             self.load(priority=True, refresh=True)
 
     def update_metadata_images(self):
@@ -1093,13 +1246,20 @@ class NatAlbum(Album):
     def update(self, update_tracks=True, update_selection=True):
         config = get_config()
         old_album_title = self.metadata['album']
-        self.metadata['album'] = config.setting['nat_name']
-        with self.suspend_metadata_images_update:
-            for track in self.tracks:
-                if old_album_title == track.metadata['album']:
-                    track.metadata['album'] = self.metadata['album']
-                for file in track.files:
-                    track.update_file_metadata(file)
+        new_album_title = config.setting['nat_name']
+        self.metadata['album'] = new_album_title
+        # Propagating the album title to every track (and refreshing each file's
+        # metadata) is only needed when the title actually changed. Loading many
+        # standalone recordings finishes each one with a NatAlbum.update(); doing
+        # this O(N) loop on every completion made loading O(N^2) and froze the UI
+        # (PICARD-2530). On steady-state updates the title is unchanged, so skip.
+        if old_album_title != new_album_title:
+            with self.suspend_metadata_images_update:
+                for track in self.tracks:
+                    if old_album_title == track.metadata['album']:
+                        track.metadata['album'] = new_album_title
+                    for file in track.files:
+                        track.update_file_metadata(file)
         super().update(update_tracks=update_tracks, update_selection=update_selection)
 
     def _finalize_loading(self, error):
@@ -1118,8 +1278,8 @@ class NatAlbum(Album):
         return False
 
 
-album_post_removal_processors = PluginFunctions(label='album_post_removal_processors')
+album_post_removal_processors = PluginFunctions[[Album], None](label='album_post_removal_processors')
 
 
-def run_album_post_removal_processors(album_object):
+def run_album_post_removal_processors(album_object: Album):
     album_post_removal_processors.run(album_object)

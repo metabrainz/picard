@@ -14,7 +14,7 @@ For development or building from source, follow the instructions below.
 * [PyQt 6.6.1 or newer](https://riverbankcomputing.com/software/pyqt/download)
 * [Mutagen 1.45 or newer](https://mutagen.readthedocs.io/)
 * [PyYAML 5.1 or newer](https://pyyaml.org/)
-* [pygit2](https://www.pygit2.org/) - For plugin system
+* [pygit2 1.18.2 or newer](https://www.pygit2.org/) - For plugin system
 * gettext (`msgfmt`):
   * **Windows:** Download from [gettext-iconv-windows](https://github.com/mlocati/gettext-iconv-windows/releases) and add to PATH
   * **Linux:** `sudo apt install gettext` (Ubuntu/Debian) or equivalent
@@ -39,6 +39,7 @@ For development or building from source, follow the instructions below.
 * [Markdown 3.2 or newer](https://python-markdown.github.io/install/) - For enhanced internal documentation (scripting, plugins, etc.)
 * [PyJWT 2.0 or newer](https://pyjwt.readthedocs.io/) - For "add cluster as release" functionality
 * [charset-normalizer 3.3 or newer](https://pypi.org/project/charset-normalizer/) - For character encoding detection in CD ripping log files
+* [tomlkit 0.12.4 or newer](https://github.com/python-poetry/tomlkit) - For profile exports
 * [chromaprint](https://acoustid.org/chromaprint) - For audio fingerprinting (AcoustID), allows identifying files by their actual audio content
 * PyQt6 multimedia support - For embedded audio player (Linux: `python3-pyqt6.qtmultimedia libqt6multimedia6`)
 
@@ -63,6 +64,9 @@ uv pip install -e .
 # Run Picard
 picard
 ```
+
+> **Running from source** (`python tagger.py`) instead of installing? Also run
+> `python setup.py build_locales` so translations appear — see [po/README.md](po/README.md).
 
 For development workflow, testing, code quality tools, and more details, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
@@ -97,7 +101,8 @@ source .venv/bin/activate
 pip install -r requirements.txt -r requirements-build.txt -r requirements-dev.txt
 
 # Build and run
-python3 setup.py build          # Compiles translations and prepares build files
+python3 setup.py build          # Prepares build files (compiles translations into build/ for packaging)
+python3 setup.py build_locales  # Compiles translations into the source tree (needed to run from source)
 python3 setup.py build_ext -i   # Builds C extensions in-place for development
 python3 tagger.py
 ```

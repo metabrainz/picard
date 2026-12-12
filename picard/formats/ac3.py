@@ -1,9 +1,7 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
-# Copyright (C) 2019-2020 Philipp Wolfer
-# Copyright (C) 2020-2021 Laurent Monin
+# Copyright (C) 2019-2020, 2026 Philipp Wolfer
+# Copyright (C) 2020-2021, 2026 Laurent Monin
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -16,22 +14,21 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
 import mutagen
+import mutagen.apev2
 
 from picard import log
 from picard.config import get_config
 from picard.formats.apev2 import APEv2File
-from picard.util import encode_filename
 
 from .mutagenext import ac3
 
 
 class AC3File(APEv2File):
-    EXTENSIONS = [".ac3", ".eac3"]
+    EXTENSIONS = (".ac3", ".eac3")
     NAME = "AC-3"
     _File = ac3.AC3APEv2
 
@@ -53,7 +50,7 @@ class AC3File(APEv2File):
             super()._save(filename, metadata)
         elif config.setting['remove_ape_from_ac3']:
             try:
-                mutagen.apev2.delete(encode_filename(filename))
+                mutagen.apev2.delete(filename)
             except BaseException:
                 log.exception('Error removing APEv2 tags from %s', filename)
 

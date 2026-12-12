@@ -18,11 +18,16 @@
 # KenParker_CN <kenparkercn@gmail.com>, 2025.
 # Avava_Ava <2245176012haha@gmail.com>, 2025.
 # dumbbird <dumbbirdvip@gmail.com>, 2026.
+# AgenticCommonsBot <wiki-bot@agentic-commons.org>, 2026.
+# JerryBest <jerry.for.gml@gmail.com>, 2026.
+# scientists360 <scientists360@outlook.com>, 2026.
+# scientists360 <scientists360@users.noreply.translations.metabrainz.org>, 2026.
 msgid ""
 msgstr ""
 "Project-Id-Version: MusicBrainz\n"
-"PO-Revision-Date: 2026-01-15 07:11+0000\n"
-"Last-Translator: dumbbird <dumbbirdvip@gmail.com>\n"
+"PO-Revision-Date: 2026-10-06 15:13+0000\n"
+"Last-Translator: scientists360 "
+"<scientists360@users.noreply.translations.metabrainz.org>\n"
 "Language-Team: Chinese (Simplified Han script) <https://"
 "translations.metabrainz.org/projects/musicbrainz/attributes/zh_Hans/>\n"
 "Language: zh\n"
@@ -30,7 +35,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
-"X-Generator: Weblate 5.15.2\n"
+"X-Generator: Weblate 2026.10\n"
 
 #. name:Motet
 #: DB:work_type/description:9
@@ -532,6 +537,17 @@ msgid ""
 "use by the artist."
 msgstr "一个记录了活动演奏曲目的列表，通常是打印或者手写的，由艺术家使用。"
 
+#. name:Logo
+#: DB:event_art_archive.art_type/description:12
+msgctxt "event_art_type"
+msgid ""
+"A logo that is specific to a particular event and only used for it, rather "
+"than being the logo for a series (such as a festival logo reused over "
+"multiple years)."
+msgstr ""
+"专门为某次活动定制的 logo，只在这场活动里使用，不是那种系列活动（比如连用好几"
+"年的音乐节 logo）会反复用的那种。"
+
 #: DB:work_attribute_type_allowed_value/value:28
 msgctxt "work_attribute_type_allowed_value"
 msgid "A major"
@@ -605,9 +621,9 @@ msgid ""
 "href=\"https://en.wikipedia.org/wiki/Concert_performance\">concert "
 "performance</a> without staging)."
 msgstr ""
-"以舞台形式在舞台上演出一部或多部戏剧、音乐剧、歌剧、芭蕾或其他类似作品(与不演"
-"出的<a href=\"https://en.wikipedia.org/wiki/Concert_performance\">音乐会演出"
-"</a>相反)。"
+"舞台上的一部或多部戏剧、音乐剧、歌剧、芭蕾舞或其他类似作品的表演，以舞台形式"
+"呈现（而非没有舞台布景的<a href=\"https://en.wikipedia.org/wiki/"
+"Concert_performance\">音乐会演出</a>）。"
 
 #. name:Pressing plant
 #: DB:place_type/description:8
@@ -715,6 +731,17 @@ msgid ""
 msgstr ""
 "一种推广性质的发行，通常仅具有有限的流通价值，具有向厂牌，出版方以及其他艺术"
 "家展示作品的作用。"
+
+#. name:Liner
+#: DB:cover_art_archive.art_type/description:12
+msgctxt "cover_art_type"
+msgid ""
+"A protective sleeve (usually an ‘inner sleeve’) surrounding a medium "
+"(usually a vinyl record, but sometimes a CD), often printed with notes or "
+"images."
+msgstr ""
+"保护套（通常是\"内套\"），包在介质外面（一般是黑胶唱片，有时也会是 CD），上面"
+"经常会印一些说明文字或图片。"
 
 #. name:Quartet
 #: DB:work_type/description:14
@@ -847,6 +874,20 @@ msgstr "一系列专辑组。"
 msgctxt "series_type"
 msgid "A series of releases."
 msgstr "一系列专辑。"
+
+#. name:Series award
+#: DB:series_type/description:17
+msgctxt "series_type"
+msgid ""
+"A series of series (such as podcasts or festivals) honoured by the same "
+"award."
+msgstr "一系列的系列作品（例如播客和音乐节）荣获同一个奖项。"
+
+#. name:Series series
+#: DB:series_type/description:16
+msgctxt "series_type"
+msgid "A series of series."
+msgstr "一系列的活动。"
 
 #. name:Work award
 #: DB:series_type/description:46
@@ -1228,12 +1269,9 @@ msgid "Album"
 msgstr "专辑"
 
 #: DB:work_attribute_type/name:216
-#, fuzzy
-#| msgctxt "cover_art_type"
-#| msgid "Track"
 msgctxt "work_attribute_type"
 msgid "AllTrack ID"
-msgstr "音轨"
+msgstr "所有音轨ID"
 
 #. name:Manual
 #: DB:series_ordering_type/description:2
@@ -4464,7 +4502,7 @@ msgstr "洪都拉斯著作权协会AACIMH ID"
 #: DB:work_attribute_type/description:19
 msgctxt "work_attribute_type"
 msgid "ID for the Hong Kong rights society CASH"
-msgstr "香港著作权协会CASH(香港作曲家及作词家协会) ID"
+msgstr "中国香港著作权协会CASH(香港作曲家及作词家协会) ID"
 
 #. name:ARTISJUS ID
 #: DB:work_attribute_type/description:48
@@ -4656,7 +4694,7 @@ msgstr "瑞士著作权协会SUISA ID"
 #: DB:work_attribute_type/description:12
 msgctxt "work_attribute_type"
 msgid "ID for the Taiwanese rights society MÜST"
-msgstr "台湾著作权协会MÜST(社团法人中华音乐著作权协会) ID"
+msgstr "中国台湾著作权协会MÜST(社团法人中华音乐著作权协会) ID"
 
 #. name:MCT ID
 #: DB:work_attribute_type/description:72
@@ -4678,12 +4716,9 @@ msgstr "美国著作权协会ASCAP ID"
 
 #. name:AllTrack ID
 #: DB:work_attribute_type/description:216
-#, fuzzy
-#| msgctxt "work_attribute_type"
-#| msgid "ID for the US rights society ASCAP"
 msgctxt "work_attribute_type"
 msgid "ID for the US rights society AllTrack"
-msgstr "美国著作权协会ASCAP ID"
+msgstr "美国著作权协会AllTrack ID"
 
 #. name:BMI ID
 #: DB:work_attribute_type/description:7
@@ -5563,6 +5598,11 @@ msgstr "线性"
 msgctxt "release_group_secondary_type"
 msgid "Live"
 msgstr "现场的"
+
+#: DB:event_art_archive.art_type/name:12
+msgctxt "event_art_type"
+msgid "Logo"
+msgstr "徽标"
 
 #: DB:work_attribute_type_allowed_value/value:636
 msgctxt "work_attribute_type_allowed_value"
@@ -7717,6 +7757,11 @@ msgctxt "work_attribute_type_allowed_value"
 msgid "Serbest"
 msgstr "Serbest"
 
+#: DB:series_type/name:17
+msgctxt "series_type"
+msgid "Series award"
+msgstr "系列奖项"
+
 #: DB:editor_collection_type/name:14
 msgctxt "collection_type"
 msgid "Series collection"
@@ -7726,6 +7771,11 @@ msgstr "系列收藏"
 msgctxt "alias_type"
 msgid "Series name"
 msgstr "系列名称"
+
+#: DB:series_type/name:16
+msgctxt "series_type"
+msgid "Series series"
+msgstr "系列类型"
 
 #: DB:event_art_archive.art_type/name:3
 msgctxt "event_art_type"
@@ -9103,7 +9153,7 @@ msgstr "Zirefkend"
 #: DB:work_attribute_type_allowed_value/value:681
 msgctxt "work_attribute_type_allowed_value"
 msgid "ambiguous"
-msgstr "ambiguous"
+msgstr "不明确"
 
 #: DB:medium_format/name:164
 msgctxt "medium_format"

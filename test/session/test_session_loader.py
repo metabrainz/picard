@@ -1,8 +1,8 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
+# Copyright (C) 2025 Khoa Nguyen
 # Copyright (C) 2025 The MusicBrainz Team
+# Copyright (C) 2026 Philipp Wolfer
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -15,8 +15,8 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
+
 
 """Tests for session loader."""
 
@@ -28,18 +28,65 @@ from unittest.mock import (
 
 import yaml
 
+import PyQt6.QtCore
+
 import picard.config as picard_config
 from picard.metadata import Metadata
+from picard.services import set_services_provider
 from picard.session.session_loader import SessionLoader
+from picard.workspace import (
+    Workspace,
+    set_workspace_provider,
+    workspace,
+)
+from picard.workspace_events import workspace_events
 
 import pytest
+
+
+class MockQtTagger(PyQt6.QtCore.QObject):
+    def __init__(self) -> None:
+        super().__init__()
+        self.albums = {}
+        self.clear_session = Mock()
+        self.load_album = Mock()
+        self.webservice = Mock()
 
 
 @pytest.fixture
 def session_loader() -> SessionLoader:
     """Provide a SessionLoader instance."""
-    tagger_mock = Mock()
-    return SessionLoader(tagger_mock)
+    tagger_mock = MockQtTagger()
+    return SessionLoader(tagger_mock)  # type: ignore
+
+
+@pytest.fixture
+def services_provider(session_loader: SessionLoader):
+    """Install the loader's tagger mock as the services provider.
+
+    The session loader reads ``services().webservice`` to count pending web
+    requests; route it to the mock tagger's webservice so tests can set
+    ``num_pending_web_requests`` on ``session_loader.tagger.webservice``.
+    """
+    set_services_provider(session_loader.tagger)
+    try:
+        yield session_loader.tagger
+    finally:
+        set_services_provider(None)
+
+
+@pytest.fixture
+def workspace_provider():
+    """Install a fresh Workspace as the process-wide provider for the test.
+
+    The session loader reads/writes the pending-files count and the
+    restoring-session flag through ``workspace()``; drive that real object.
+    """
+    set_workspace_provider(Workspace())
+    try:
+        yield workspace()
+    finally:
+        set_workspace_provider(None)
 
 
 def test_session_loader_schedule_metadata_application(session_loader: SessionLoader, mock_single_shot) -> None:
@@ -62,29 +109,15 @@ def test_session_loader_schedule_metadata_application_empty_map(
     mock_single_shot.assert_called_once()
 
 
-def test_session_loader_unset_restoring_flag_when_idle_safe_restore_disabled(
-    session_loader: SessionLoader, cfg_options
-) -> None:
-    """Test unsetting restoring flag when safe restore is disabled."""
-    # Set the config value for this test
-    cfg = picard_config.get_config()
-    cfg.setting['session_safe_restore'] = False
-
-    session_loader._unset_restoring_flag_when_idle()
-
-    # Should not check pending files or web requests when safe restore is disabled
-    # The method should return early without checking attributes
-
-
 def test_session_loader_unset_restoring_flag_when_idle_pending_files(
-    session_loader: SessionLoader, mock_single_shot, cfg_options
+    session_loader: SessionLoader, workspace_provider, services_provider, mock_single_shot, cfg_options
 ) -> None:
     """Test unsetting restoring flag when files are still pending."""
     # Set the config value for this test
     cfg = picard_config.get_config()
     cfg.setting['session_safe_restore'] = True
 
-    session_loader.tagger._pending_files_count = 1
+    workspace_provider.add_pending_files(1)
     session_loader.tagger.webservice.num_pending_web_requests = 0
 
     with patch("PyQt6.QtCore.QTimer.singleShot", mock_single_shot):
@@ -95,14 +128,14 @@ def test_session_loader_unset_restoring_flag_when_idle_pending_files(
 
 
 def test_session_loader_unset_restoring_flag_when_idle_pending_requests(
-    session_loader: SessionLoader, mock_single_shot, cfg_options
+    session_loader: SessionLoader, workspace_provider, services_provider, mock_single_shot, cfg_options
 ) -> None:
     """Test unsetting restoring flag when web requests are still pending."""
     # Set the config value for this test
     cfg = picard_config.get_config()
     cfg.setting['session_safe_restore'] = True
 
-    session_loader.tagger._pending_files_count = 0
+    # No pending files (fresh workspace), but a web request is still in flight.
     session_loader.tagger.webservice.num_pending_web_requests = 1
 
     with patch("PyQt6.QtCore.QTimer.singleShot", mock_single_shot):
@@ -112,19 +145,22 @@ def test_session_loader_unset_restoring_flag_when_idle_pending_requests(
     mock_single_shot.assert_called_once()
 
 
-def test_session_loader_unset_restoring_flag_when_idle_all_done(session_loader: SessionLoader, cfg_options) -> None:
+def test_session_loader_unset_restoring_flag_when_idle_all_done(
+    session_loader: SessionLoader, workspace_provider, services_provider, cfg_options
+) -> None:
     """Test unsetting restoring flag when all operations are complete."""
     # Set the config value for this test
     cfg = picard_config.get_config()
     cfg.setting['session_safe_restore'] = True
 
-    session_loader.tagger._pending_files_count = 0
+    # Fresh workspace: no pending files; mark a restore in progress.
+    workspace_provider.restoring_session = True
     session_loader.tagger.webservice.num_pending_web_requests = 0
 
     session_loader._unset_restoring_flag_when_idle()
 
     # Should unset the flag
-    assert session_loader.tagger._restoring_session is False
+    assert workspace_provider.restoring_session is False
 
 
 def test_session_loader_finalize_loading(session_loader: SessionLoader, mock_single_shot) -> None:
@@ -137,8 +173,8 @@ def test_session_loader_finalize_loading(session_loader: SessionLoader, mock_sin
 
 def test_session_loader_initialization() -> None:
     """Test SessionLoader initialization."""
-    tagger_mock = Mock()
-    loader = SessionLoader(tagger_mock)
+    tagger_mock = MockQtTagger()
+    loader = SessionLoader(tagger_mock)  # type: ignore
 
     assert loader.tagger == tagger_mock
     assert loader.loaded_albums == {}
@@ -152,15 +188,61 @@ def _write_session(tmp_path: Path, data: dict) -> Path:
     return p
 
 
+def _make_cached_album_loader(tmp_path: Path, album_id: str) -> tuple[SessionLoader, Mock, Path]:
+    """Build a loader whose tagger already holds a cached album plus the
+    matching session file referencing it via ``mb_cache``.
+
+    Returns the loader, the album mock (so callers can assert on
+    ``album_mock.load``) and the session file path.
+    """
+    tagger = MockQtTagger()
+    album_mock = Mock()
+    album_mock.unmatched_files = Mock()
+    album_mock.run_when_loaded = Mock(side_effect=lambda cb: cb())
+    tagger.albums = {album_id: album_mock}
+
+    loader = SessionLoader(tagger)  # type: ignore
+
+    data = {
+        'version': 1,
+        'options': {},
+        'mb_cache': {album_id: {"id": album_id}},
+        'items': [],
+        'expanded_albums': [album_id],
+    }
+    path = _write_session(tmp_path, data)
+    return loader, album_mock, path
+
+
+def test_restoring_cached_album_announces_new_album(tmp_path, cfg_options):
+    picard_config.get_config().setting["session_safe_restore"] = False
+    picard_config.get_config().setting["session_no_mb_requests_on_load"] = True
+    tagger = MockQtTagger()
+    loader = SessionLoader(tagger)
+    path = _write_session(tmp_path, {'version': 1, 'mb_cache': {'album-123': {'id': 'album-123'}}, 'items': []})
+    announced = []
+
+    def on_album_added(album):
+        announced.append(album)
+
+    events = workspace_events()
+    events.album_added.connect(on_album_added)
+    try:
+        with patch('picard.session.session_loader.Album') as album_cls:
+            loader.load_from_path(path)
+            assert announced == [album_cls.return_value]
+            assert tagger.albums['album-123'] is announced[0]
+    finally:
+        events.album_added.disconnect(on_album_added)
+
+
 def test_session_loader_requests_allowed(tmp_path: Path, mock_single_shot, cfg_options) -> None:
     cfg = picard_config.get_config()
     cfg.setting['session_no_mb_requests_on_load'] = False
     cfg.setting['session_safe_restore'] = False
 
-    tagger = Mock()
-    tagger.albums = {}
-
-    loader = SessionLoader(tagger)
+    tagger = MockQtTagger()
+    loader = SessionLoader(tagger)  # type: ignore
 
     data = {
         'version': 1,
@@ -187,10 +269,8 @@ def test_session_loader_requests_suppressed(tmp_path: Path, mock_single_shot, cf
     cfg.setting['session_no_mb_requests_on_load'] = True
     cfg.setting['session_safe_restore'] = False
 
-    tagger = Mock()
-    tagger.albums = {}
-
-    loader = SessionLoader(tagger)
+    tagger = MockQtTagger()
+    loader = SessionLoader(tagger)  # type: ignore
 
     data = {
         'version': 1,
@@ -211,22 +291,7 @@ def test_session_loader_cached_album_refresh_allowed(tmp_path: Path, mock_single
     cfg.setting['session_no_mb_requests_on_load'] = False
     cfg.setting['session_safe_restore'] = False
 
-    tagger = Mock()
-    album_mock = Mock()
-    album_mock.unmatched_files = Mock()
-    album_mock.run_when_loaded = Mock(side_effect=lambda cb: cb())
-    tagger.albums = {"album-123": album_mock}
-
-    loader = SessionLoader(tagger)
-
-    data = {
-        'version': 1,
-        'options': {},
-        'mb_cache': {"album-123": {"id": "album-123"}},
-        'items': [],
-        'expanded_albums': ["album-123"],
-    }
-    path = _write_session(tmp_path, data)
+    loader, album_mock, path = _make_cached_album_loader(tmp_path, "album-123")
 
     loader.load_from_path(path)
 
@@ -240,22 +305,7 @@ def test_session_loader_cached_album_no_refresh_when_suppressed(tmp_path: Path, 
     cfg.setting['session_no_mb_requests_on_load'] = True
     cfg.setting['session_safe_restore'] = False
 
-    tagger = Mock()
-    album_mock = Mock()
-    album_mock.unmatched_files = Mock()
-    album_mock.run_when_loaded = Mock(side_effect=lambda cb: cb())
-    tagger.albums = {"album-123": album_mock}
-
-    loader = SessionLoader(tagger)
-
-    data = {
-        'version': 1,
-        'options': {},
-        'mb_cache': {"album-123": {"id": "album-123"}},
-        'items': [],
-        'expanded_albums': ["album-123"],
-    }
-    path = _write_session(tmp_path, data)
+    loader, album_mock, path = _make_cached_album_loader(tmp_path, "album-123")
 
     loader.load_from_path(path)
 
@@ -279,10 +329,8 @@ def test_session_loader_request_suppression_matrix_unmatched(
     cfg.setting['session_no_mb_requests_on_load'] = no_requests
     cfg.setting['session_safe_restore'] = False
 
-    tagger = Mock()
-    tagger.albums = {}
-
-    loader = SessionLoader(tagger)
+    tagger = MockQtTagger()
+    loader = SessionLoader(tagger)  # type: ignore
 
     data = {
         'version': 1,
@@ -320,22 +368,7 @@ def test_session_loader_request_suppression_matrix_cached(
     cfg.setting['session_no_mb_requests_on_load'] = no_requests
     cfg.setting['session_safe_restore'] = False
 
-    tagger = Mock()
-    album_mock = Mock()
-    album_mock.unmatched_files = Mock()
-    album_mock.run_when_loaded = Mock(side_effect=lambda cb: cb())
-    tagger.albums = {"album-xyz": album_mock}
-
-    loader = SessionLoader(tagger)
-
-    data = {
-        'version': 1,
-        'options': {},
-        'mb_cache': {"album-xyz": {"id": "album-xyz"}},
-        'items': [],
-        'expanded_albums': ["album-xyz"],
-    }
-    path = _write_session(tmp_path, data)
+    loader, album_mock, path = _make_cached_album_loader(tmp_path, "album-xyz")
 
     loader.load_from_path(path)
 

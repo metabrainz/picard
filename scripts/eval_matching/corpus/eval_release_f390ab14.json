@@ -1,0 +1,416 @@
+{
+  "artist-credit": [
+    {
+      "artist": {
+        "country": "DE",
+        "disambiguation": "German composer",
+        "id": "1f9df192-a621-4f54-8850-2c5373b7eac9",
+        "name": "Ludwig van Beethoven",
+        "sort-name": "Beethoven, Ludwig van",
+        "type": "Person",
+        "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+      },
+      "joinphrase": "; ",
+      "name": "Beethoven"
+    },
+    {
+      "artist": {
+        "country": "DE",
+        "disambiguation": "",
+        "id": "dea28aa9-1086-4ffa-8739-0ccc759de1ce",
+        "name": "Berliner Philharmoniker",
+        "sort-name": "Berliner Philharmoniker",
+        "type": "Orchestra",
+        "type-id": "a0b36c92-3eb1-3839-a4f9-4799823f54a5"
+      },
+      "joinphrase": ", ",
+      "name": "Berlin Philharmonic Orchestra"
+    },
+    {
+      "artist": {
+        "country": "AT",
+        "disambiguation": "conductor",
+        "id": "d2ced2f1-6b58-47cf-ae87-5943e2ab6d99",
+        "name": "Herbert von Karajan",
+        "sort-name": "Karajan, Herbert von",
+        "type": "Person",
+        "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+      },
+      "joinphrase": "",
+      "name": "Herbert von Karajan"
+    }
+  ],
+  "asin": null,
+  "barcode": "",
+  "country": "GB",
+  "cover-art-archive": {
+    "artwork": true,
+    "back": true,
+    "count": 2,
+    "darkened": false,
+    "front": true
+  },
+  "date": "1978",
+  "disambiguation": "",
+  "id": "f390ab14-095d-42aa-ade3-fbbafe093f9d",
+  "label-info": [
+    {
+      "catalog-number": "2542 105",
+      "label": {
+        "disambiguation": "",
+        "id": "5a584032-dcef-41bb-9f8b-19540116fb1c",
+        "label-code": 173,
+        "name": "Deutsche Grammophon",
+        "sort-name": "Deutsche Grammophon",
+        "type": "Imprint",
+        "type-id": "b6285b2a-3514-3d43-80df-fcf528824ded"
+      }
+    },
+    {
+      "catalog-number": "2542 105",
+      "label": {
+        "disambiguation": "",
+        "id": "3b7e8081-0d76-4164-b79e-b8f0f239026e",
+        "label-code": null,
+        "name": "Deutsche Grammophon Accolade",
+        "sort-name": "Deutsche Grammophon Accolade",
+        "type": "Imprint",
+        "type-id": "b6285b2a-3514-3d43-80df-fcf528824ded"
+      }
+    }
+  ],
+  "media": [
+    {
+      "format": "12\" Vinyl",
+      "format-id": "3e9080b0-5e6c-34ab-bd15-f526b6306a64",
+      "id": "a7d0790f-29cf-3d0a-8e10-62d493f041f2",
+      "position": 1,
+      "title": "",
+      "track-count": 4,
+      "track-offset": 0,
+      "tracks": [
+        {
+          "artist-credit": [
+            {
+              "artist": {
+                "country": "DE",
+                "disambiguation": "German composer",
+                "id": "1f9df192-a621-4f54-8850-2c5373b7eac9",
+                "name": "Ludwig van Beethoven",
+                "sort-name": "Beethoven, Ludwig van",
+                "type": "Person",
+                "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+              },
+              "joinphrase": "",
+              "name": "Ludwig van Beethoven"
+            }
+          ],
+          "id": "baa14410-7cd1-4fa4-8d3a-98d80b829181",
+          "length": 427000,
+          "number": "A1",
+          "position": 1,
+          "recording": {
+            "artist-credit": [
+              {
+                "artist": {
+                  "country": "DE",
+                  "disambiguation": "",
+                  "id": "dea28aa9-1086-4ffa-8739-0ccc759de1ce",
+                  "name": "Berliner Philharmoniker",
+                  "sort-name": "Berliner Philharmoniker",
+                  "type": "Orchestra",
+                  "type-id": "a0b36c92-3eb1-3839-a4f9-4799823f54a5"
+                },
+                "joinphrase": ", ",
+                "name": "Berliner Philharmoniker"
+              },
+              {
+                "artist": {
+                  "country": "AT",
+                  "disambiguation": "conductor",
+                  "id": "d2ced2f1-6b58-47cf-ae87-5943e2ab6d99",
+                  "name": "Herbert von Karajan",
+                  "sort-name": "Karajan, Herbert von",
+                  "type": "Person",
+                  "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+                },
+                "joinphrase": "",
+                "name": "Herbert von Karajan"
+              }
+            ],
+            "disambiguation": "",
+            "first-release-date": "1962",
+            "id": "ff3ad1c2-38c5-4fb3-b3ce-f24295f2ed89",
+            "isrcs": [
+              "DEF056201641"
+            ],
+            "length": 438000,
+            "title": "Symphony no. 5 in C minor, op. 67: I. Allegro con brio",
+            "video": false
+          },
+          "title": "Symphony no. 5 in C minor, op. 67: I. Allegro con brio"
+        },
+        {
+          "artist-credit": [
+            {
+              "artist": {
+                "country": "DE",
+                "disambiguation": "German composer",
+                "id": "1f9df192-a621-4f54-8850-2c5373b7eac9",
+                "name": "Ludwig van Beethoven",
+                "sort-name": "Beethoven, Ludwig van",
+                "type": "Person",
+                "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+              },
+              "joinphrase": "",
+              "name": "Ludwig van Beethoven"
+            }
+          ],
+          "id": "25a47559-bdf0-416a-aa66-af6440e99a9f",
+          "length": 592000,
+          "number": "A2",
+          "position": 2,
+          "recording": {
+            "artist-credit": [
+              {
+                "artist": {
+                  "country": "DE",
+                  "disambiguation": "",
+                  "id": "dea28aa9-1086-4ffa-8739-0ccc759de1ce",
+                  "name": "Berliner Philharmoniker",
+                  "sort-name": "Berliner Philharmoniker",
+                  "type": "Orchestra",
+                  "type-id": "a0b36c92-3eb1-3839-a4f9-4799823f54a5"
+                },
+                "joinphrase": ", ",
+                "name": "Berliner Philharmoniker"
+              },
+              {
+                "artist": {
+                  "country": "AT",
+                  "disambiguation": "conductor",
+                  "id": "d2ced2f1-6b58-47cf-ae87-5943e2ab6d99",
+                  "name": "Herbert von Karajan",
+                  "sort-name": "Karajan, Herbert von",
+                  "type": "Person",
+                  "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+                },
+                "joinphrase": "",
+                "name": "Herbert von Karajan"
+              }
+            ],
+            "disambiguation": "",
+            "first-release-date": "1962",
+            "id": "ad2d76cb-54e2-4b52-ac93-822d71e7d39e",
+            "isrcs": [
+              "DEF056201642"
+            ],
+            "length": 604000,
+            "title": "Symphony no. 5 in C minor, op. 67: II. Andante con moto",
+            "video": false
+          },
+          "title": "Symphony no. 5 in C minor, op. 67: II. Andante con moto"
+        },
+        {
+          "artist-credit": [
+            {
+              "artist": {
+                "country": "DE",
+                "disambiguation": "German composer",
+                "id": "1f9df192-a621-4f54-8850-2c5373b7eac9",
+                "name": "Ludwig van Beethoven",
+                "sort-name": "Beethoven, Ludwig van",
+                "type": "Person",
+                "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+              },
+              "joinphrase": "",
+              "name": "Ludwig van Beethoven"
+            }
+          ],
+          "id": "7040122d-37dc-4d3d-86b7-678c40f6f538",
+          "length": 282000,
+          "number": "B1",
+          "position": 3,
+          "recording": {
+            "artist-credit": [
+              {
+                "artist": {
+                  "country": "DE",
+                  "disambiguation": "",
+                  "id": "dea28aa9-1086-4ffa-8739-0ccc759de1ce",
+                  "name": "Berliner Philharmoniker",
+                  "sort-name": "Berliner Philharmoniker",
+                  "type": "Orchestra",
+                  "type-id": "a0b36c92-3eb1-3839-a4f9-4799823f54a5"
+                },
+                "joinphrase": ", ",
+                "name": "Berliner Philharmoniker"
+              },
+              {
+                "artist": {
+                  "country": "AT",
+                  "disambiguation": "conductor",
+                  "id": "d2ced2f1-6b58-47cf-ae87-5943e2ab6d99",
+                  "name": "Herbert von Karajan",
+                  "sort-name": "Karajan, Herbert von",
+                  "type": "Person",
+                  "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+                },
+                "joinphrase": "",
+                "name": "Herbert von Karajan"
+              }
+            ],
+            "disambiguation": "",
+            "first-release-date": "1962",
+            "id": "f008e4a0-8472-4afd-9bd7-a264d98d7611",
+            "isrcs": [
+              "DEF056201643"
+            ],
+            "length": 294000,
+            "title": "Symphony no. 5 in C minor, op. 67: III. Scherzo. Allegro",
+            "video": false
+          },
+          "title": "Symphony no. 5 in C minor, op. 67: III. Scherzo. Allegro"
+        },
+        {
+          "artist-credit": [
+            {
+              "artist": {
+                "country": "DE",
+                "disambiguation": "German composer",
+                "id": "1f9df192-a621-4f54-8850-2c5373b7eac9",
+                "name": "Ludwig van Beethoven",
+                "sort-name": "Beethoven, Ludwig van",
+                "type": "Person",
+                "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+              },
+              "joinphrase": "",
+              "name": "Ludwig van Beethoven"
+            }
+          ],
+          "id": "4155ac10-e01f-49df-a0b7-4349d4108626",
+          "length": 537000,
+          "number": "B2",
+          "position": 4,
+          "recording": {
+            "artist-credit": [
+              {
+                "artist": {
+                  "country": "DE",
+                  "disambiguation": "",
+                  "id": "dea28aa9-1086-4ffa-8739-0ccc759de1ce",
+                  "name": "Berliner Philharmoniker",
+                  "sort-name": "Berliner Philharmoniker",
+                  "type": "Orchestra",
+                  "type-id": "a0b36c92-3eb1-3839-a4f9-4799823f54a5"
+                },
+                "joinphrase": ", ",
+                "name": "Berliner Philharmoniker"
+              },
+              {
+                "artist": {
+                  "country": "AT",
+                  "disambiguation": "conductor",
+                  "id": "d2ced2f1-6b58-47cf-ae87-5943e2ab6d99",
+                  "name": "Herbert von Karajan",
+                  "sort-name": "Karajan, Herbert von",
+                  "type": "Person",
+                  "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+                },
+                "joinphrase": "",
+                "name": "Herbert von Karajan"
+              }
+            ],
+            "disambiguation": "",
+            "first-release-date": "1962",
+            "id": "8e67c3a2-76aa-47b8-a78a-13887156bdd5",
+            "isrcs": [
+              "DEF056201644"
+            ],
+            "length": 545400,
+            "title": "Symphony no. 5 in C minor, op. 67: IV. Allegro",
+            "video": false
+          },
+          "title": "Symphony no. 5 in C minor, op. 67: IV. Allegro"
+        }
+      ]
+    }
+  ],
+  "packaging": "Cardboard/Paper Sleeve",
+  "packaging-id": "f7101ce3-0384-39ce-9fde-fbbd0044d35f",
+  "quality": "normal",
+  "release-events": [
+    {
+      "area": {
+        "disambiguation": "",
+        "id": "8a754a16-0027-3a29-b6d7-2b40ea0481ed",
+        "iso-3166-1-codes": [
+          "GB"
+        ],
+        "name": "United Kingdom",
+        "sort-name": "United Kingdom",
+        "type": null,
+        "type-id": null
+      },
+      "date": "1978"
+    }
+  ],
+  "release-group": {
+    "artist-credit": [
+      {
+        "artist": {
+          "country": "DE",
+          "disambiguation": "German composer",
+          "id": "1f9df192-a621-4f54-8850-2c5373b7eac9",
+          "name": "Ludwig van Beethoven",
+          "sort-name": "Beethoven, Ludwig van",
+          "type": "Person",
+          "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+        },
+        "joinphrase": "; ",
+        "name": "Beethoven"
+      },
+      {
+        "artist": {
+          "country": "DE",
+          "disambiguation": "",
+          "id": "dea28aa9-1086-4ffa-8739-0ccc759de1ce",
+          "name": "Berliner Philharmoniker",
+          "sort-name": "Berliner Philharmoniker",
+          "type": "Orchestra",
+          "type-id": "a0b36c92-3eb1-3839-a4f9-4799823f54a5"
+        },
+        "joinphrase": ", ",
+        "name": "Berlin Philharmonic Orchestra"
+      },
+      {
+        "artist": {
+          "country": "AT",
+          "disambiguation": "conductor",
+          "id": "d2ced2f1-6b58-47cf-ae87-5943e2ab6d99",
+          "name": "Herbert von Karajan",
+          "sort-name": "Karajan, Herbert von",
+          "type": "Person",
+          "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df"
+        },
+        "joinphrase": "",
+        "name": "Herbert von Karajan"
+      }
+    ],
+    "disambiguation": "",
+    "first-release-date": "1978",
+    "id": "d5cb0b10-ddeb-4879-b343-5af4e01712e3",
+    "primary-type": "Album",
+    "primary-type-id": "f529b476-6e62-324f-b0aa-1f3e33d313fc",
+    "secondary-type-ids": [],
+    "secondary-types": [],
+    "title": "Symphony No 5"
+  },
+  "status": "Official",
+  "status-id": "4e304316-386d-3409-af2e-78857eec5cfe",
+  "text-representation": {
+    "language": "eng",
+    "script": "Latn"
+  },
+  "title": "Symphony no. 5"
+}

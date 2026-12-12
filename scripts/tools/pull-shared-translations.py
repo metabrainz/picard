@@ -1,9 +1,8 @@
 #!/usr/bin/env python
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
 # Copyright (C) 2023 Philipp Wolfer
+# Copyright (C) 2025-2026 Laurent Monin
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -16,8 +15,7 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
 import argparse
@@ -38,6 +36,7 @@ PROJECT_NAME = 'musicbrainz'
 PROJECT_COMPONENTS = (
     'attributes',
     'countries',
+    'languages',
 )
 MIN_TRANSLATED_PERCENT = 10
 
@@ -98,7 +97,8 @@ def main():
     parser = argparse.ArgumentParser(
         prog='pull-shared-translations',
         description=(
-            'Fetches the translations for attributes and countries from the MusicBrainz Server project on Weblate.'
+            'Fetches the translations for attributes, countries and languages '
+            'from the MusicBrainz Server project on Weblate.'
         ),
         epilog=(
             'Instead of passing the --key parameter the key can also be set in '

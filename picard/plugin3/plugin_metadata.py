@@ -1,8 +1,8 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
 # Copyright (C) 2025 Philipp Wolfer, Laurent Monin
+# Copyright (C) 2025-2026 Laurent Monin
+# Copyright (C) 2026 Philipp Wolfer
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -15,8 +15,8 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
+
 
 """Plugin metadata storage and retrieval."""
 
@@ -34,6 +34,7 @@ from picard.git.backend import (
 )
 from picard.git.factory import git_backend
 from picard.git.utils import normalize_git_url
+from picard.i18n import N_
 
 
 if TYPE_CHECKING:
@@ -55,7 +56,7 @@ class PluginMetadata:
     git_ref: GitRef | None = None  # New GitRef object (preferred over ref/ref_type)
 
     def to_dict(self):
-        """Convert to dict for config storage, excluding None values."""
+        """Convert to dict for config storage, excluding None values and defaults."""
         data = {k: v for k, v in asdict(self).items() if v is not None}
         # Serialize git_ref to tuple for storage
         if self.git_ref:
@@ -73,6 +74,11 @@ class PluginMetadata:
 
         # Filter unknown fields and create instance
         filtered_data = {k: v for k, v in data.items() if k in cls.__dataclass_fields__}
+        # url/ref/commit are required (no dataclass defaults). Persisted config
+        # may be incomplete (hand-edited or written by a different version), so
+        # default missing required fields to '' rather than crashing.
+        for required in ('url', 'ref', 'commit'):
+            filtered_data.setdefault(required, '')
         instance = cls(**filtered_data)
         instance.git_ref = git_ref
         return instance
@@ -89,18 +95,16 @@ class PluginMetadata:
                 if self.ref.startswith('refs/'):
                     # Already a full name, use as-is
                     full_name = self.ref
+                # Short name, construct full name based on ref_type
+                elif self.ref_type == 'tag':
+                    full_name = f"refs/tags/{self.ref}"
+                elif self.ref_type == 'branch':
+                    full_name = f"refs/heads/{self.ref}"
+                # Unknown type, assume it's a short name and guess
+                elif self.ref.startswith('v') or '.' in self.ref:
+                    full_name = f"refs/tags/{self.ref}"
                 else:
-                    # Short name, construct full name based on ref_type
-                    if self.ref_type == 'tag':
-                        full_name = f"refs/tags/{self.ref}"
-                    elif self.ref_type == 'branch':
-                        full_name = f"refs/heads/{self.ref}"
-                    else:
-                        # Unknown type, assume it's a short name and guess
-                        if self.ref.startswith('v') or '.' in self.ref:
-                            full_name = f"refs/tags/{self.ref}"
-                        else:
-                            full_name = f"refs/heads/{self.ref}"
+                    full_name = f"refs/heads/{self.ref}"
             else:
                 # Only commit, no ref name
                 full_name = self.commit
@@ -120,6 +124,17 @@ class PluginMetadata:
             return GitRef(name=full_name, target=self.commit, ref_type=ref_type)
 
         return GitRef(name='', target='')
+
+
+REF_TYPE_LOCAL = 'local'
+REF_TYPE_LOCAL_DEV = 'local-dev'
+LOCAL_MARKER = N_('local')
+LOCAL_DEV_MARKER = N_('local-dev')
+
+
+def is_local_plugin(metadata) -> bool:
+    """Check if metadata represents a local plugin. Safe with None."""
+    return metadata is not None and getattr(metadata, 'ref_type', None) in {REF_TYPE_LOCAL, REF_TYPE_LOCAL_DEV}
 
 
 class PluginMetadataManager:
@@ -299,33 +314,31 @@ class PluginMetadataManager:
                     git_ref = metadata.get_git_ref()
                     current_ref = git_ref.shortname if git_ref.shortname else None
                     current_commit = metadata.commit
-            else:
-                # Prefer metadata ref over detected ref for consistency
-                if metadata and metadata.ref:
-                    git_ref = metadata.get_git_ref()
-                    current_ref = git_ref.shortname if git_ref.shortname else metadata.ref
+            # Prefer metadata ref over detected ref for consistency
+            elif metadata and metadata.ref:
+                git_ref = metadata.get_git_ref()
+                current_ref = git_ref.shortname if git_ref.shortname else metadata.ref
 
             # Set ref type from metadata
             current_ref_type = metadata.ref_type if metadata else None
 
+        # Not installed - try registry ID, UUID, or URL
+        elif '://' in identifier or '/' in identifier:
+            # Looks like a URL
+            url = identifier
+            registry_id = self._registry.get_registry_id(url=url)
         else:
-            # Not installed - try registry ID, UUID, or URL
-            if '://' in identifier or '/' in identifier:
-                # Looks like a URL
-                url = identifier
-                registry_id = self._registry.get_registry_id(url=url)
-            else:
-                # Try as registry ID or UUID
-                registry_plugin = self._registry.find_plugin(plugin_id=identifier)
-                if not registry_plugin:
-                    # Try as UUID
-                    registry_plugin = self._registry.find_plugin(uuid=identifier)
+            # Try as registry ID or UUID
+            registry_plugin = self._registry.find_plugin(plugin_id=identifier)
+            if not registry_plugin:
+                # Try as UUID
+                registry_plugin = self._registry.find_plugin(uuid=identifier)
 
-                if not registry_plugin:
-                    return None
+            if not registry_plugin:
+                return None
 
-                url = registry_plugin.git_url
-                registry_id = registry_plugin.id or identifier
+            url = registry_plugin.git_url
+            registry_id = registry_plugin.id or identifier
 
         # Get registry data if available
         registry_plugin = self._registry.find_plugin(plugin_id=registry_id) if registry_id else None

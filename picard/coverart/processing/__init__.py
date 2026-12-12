@@ -1,8 +1,8 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
 # Copyright (C) 2024 Giorgio Fontanive
+# Copyright (C) 2025-2026 Laurent Monin
+# Copyright (C) 2025-2026 Philipp Wolfer
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -15,13 +15,14 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
+
 
 from collections.abc import Callable
 from functools import partial
 from queue import Queue
 import time
+from typing import Any
 
 from picard import log
 from picard.album import Album
@@ -36,11 +37,13 @@ from picard.coverart.processing import (  # noqa: F401 # pylint: disable=unused-
     filters,
     processors,
 )
+from picard.debug_opts import DebugOpt
 from picard.extension_points.cover_art_filters import (
     ext_point_cover_art_filters,
     ext_point_cover_art_metadata_filters,
 )
 from picard.extension_points.cover_art_processors import (
+    CoverArtDecodingError,
     CoverArtProcessingError,
     ImageProcessor,
     ProcessingImage,
@@ -53,21 +56,21 @@ from picard.util.imageinfo import (
 )
 
 
-def run_image_filters(data, image_info, album, coverartimage):
+def run_image_filters(data: bytes, image_info: ImageInfo, album: Album, coverartimage: CoverArtImage) -> bool:
     for f in ext_point_cover_art_filters:
         if not f(data, image_info, album, coverartimage):
             return False
     return True
 
 
-def run_image_metadata_filters(metadata):
+def run_image_metadata_filters(metadata: dict[str, Any]) -> bool:
     for f in ext_point_cover_art_metadata_filters:
         if not f(metadata):
             return False
     return True
 
 
-def handle_processing_exceptions(func):
+def handle_processing_exceptions(func: Callable) -> Callable:
     def wrapper(self, *args, **kwargs):
         try:
             func(self, *args, **kwargs)
@@ -94,7 +97,7 @@ class CoverArtImageProcessing:
         save_images_to_files: bool,
         image: ProcessingImage,
         target: ImageProcessor.Target,
-    ):
+    ) -> None:
         try:
             queue = self.queues[target]
             if queue:
@@ -122,13 +125,39 @@ class CoverArtImageProcessing:
         coverartimage: CoverArtImage,
         initial_data: bytes,
         image_info: ImageInfo,
-    ):
+    ) -> None:
         config = get_config()
         try:
             start_time = time.time()
             image = ProcessingImage(initial_data, image_info)
+            # PDFs report no dimensions and are never decoded by Qt.
+            if image.get_qimage().isNull() and image.info.width > 0 and image.info.height > 0:
+                raise CoverArtDecodingError(
+                    f"Unable to decode {image.info.width} x {image.info.height} cover art image {coverartimage}"
+                )
             save_images_to_tags = config.setting['save_images_to_tags']
             save_images_to_files = config.setting['save_images_to_files']
+
+            log.debug_if(
+                DebugOpt.COVERART,
+                "Processing %s: %d bytes, %d x %d, %s;"
+                " save_to_tags=%r, save_to_files=%r,"
+                " tags_resize=%r, file_resize=%r,"
+                " tags_convert=%r, file_convert=%r,"
+                " cover_image_quality=%r",
+                coverartimage,
+                len(initial_data),
+                image_info.width,
+                image_info.height,
+                image_info.mime,
+                save_images_to_tags,
+                save_images_to_files,
+                config.setting['cover_tags_resize'],
+                config.setting['cover_file_resize'],
+                config.setting['cover_tags_convert_images'],
+                config.setting['cover_file_convert_images'],
+                config.setting['cover_image_quality'],
+            )
 
             run_queue_common = partial(
                 self._run_processors_queue,
@@ -146,17 +175,15 @@ class CoverArtImageProcessing:
             else:
                 coverartimage.set_data(initial_data)
 
-            # Start separate threads to run tag and file only processors in parallel
-            sub_task_counter = thread.TaskCounter()
+            # Not run on the thread pool: waiting on it from a pool worker deadlocks once the pool is full.
             if save_images_to_files:
-                run_queue_files = partial(run_queue_common, image.copy(), ImageProcessor.Target.FILE)
-                thread.run_task(run_queue_files, task_counter=sub_task_counter)
+                run_queue_common(image.copy(), ImageProcessor.Target.FILE)
             if save_images_to_tags:
-                run_queue_tags = partial(run_queue_common, image.copy(), ImageProcessor.Target.TAGS)
-                thread.run_task(run_queue_tags, task_counter=sub_task_counter)
-            sub_task_counter.wait_for_tasks()
+                run_queue_common(image.copy(), ImageProcessor.Target.TAGS)
         except IdentificationError as e:
             raise CoverArtProcessingError(e) from e
+        except CoverArtDecodingError:
+            raise
         except CoverArtProcessingError:
             coverartimage.set_data(initial_data)
             if config.setting['save_images_to_files']:
@@ -169,11 +196,11 @@ class CoverArtImageProcessing:
         initial_data: bytes,
         image_info: ImageInfo,
         callback: Callable[[CoverArtImage, Exception | None], None],
-    ):
+    ) -> None:
         if coverartimage.can_be_processed:
             run_processors = partial(self._run_image_processors, coverartimage, initial_data, image_info)
 
-            def next_func(result, error=None):
+            def next_func(result=None, error=None):
                 callback(coverartimage, error)
 
             thread.run_task(run_processors, next_func=next_func, task_counter=self.task_counter)
@@ -181,7 +208,7 @@ class CoverArtImageProcessing:
             coverartimage.set_data(initial_data)
             callback(coverartimage, None)
 
-    def wait_for_processing(self):
+    def wait_for_processing(self) -> bool:
         self.task_counter.wait_for_tasks()
         has_io_error = False
         while not self.errors.empty():

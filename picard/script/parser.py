@@ -1,24 +1,22 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
 # Copyright (C) 2006-2009, 2012 Lukáš Lalinský
 # Copyright (C) 2007 Javier Kohen
-# Copyright (C) 2008-2011, 2014-2015, 2018-2021 Philipp Wolfer
+# Copyright (C) 2008-2011, 2014-2015, 2018-2021, 2025-2026 Philipp Wolfer
 # Copyright (C) 2009 Carlin Mangar
 # Copyright (C) 2009 Nikolai Prokoschenko
 # Copyright (C) 2011-2012 Michael Wiencek
 # Copyright (C) 2012 Chad Wilson
 # Copyright (C) 2012 stephen
 # Copyright (C) 2012, 2014, 2017 Wieland Hoffmann
-# Copyright (C) 2013-2014, 2017-2021, 2023-2024 Laurent Monin
+# Copyright (C) 2013-2014, 2017-2021, 2023-2026 Laurent Monin
 # Copyright (C) 2014, 2017 Sophist-UK
 # Copyright (C) 2016-2017 Sambhav Kothari
 # Copyright (C) 2016-2017 Ville Skyttä
 # Copyright (C) 2017-2018 Antonio Larrosa
 # Copyright (C) 2018 Calvin Walton
 # Copyright (C) 2018 virusMac
-# Copyright (C) 2020-2021 Bob Swift
+# Copyright (C) 2020-2021, 2025 Bob Swift
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -31,13 +29,15 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
 from collections.abc import MutableSequence
 from queue import LifoQueue
-from typing import TYPE_CHECKING
+from typing import (
+    TYPE_CHECKING,
+    ClassVar,
+)
 
 from picard.extension_points import script_functions
 from picard.metadata import (
@@ -208,7 +208,7 @@ class ScriptParser:
       argument    ::= (variable | function | argtext)*
     """
 
-    _cache: dict[int, ScriptExpression] = {}
+    _cache: ClassVar[dict[int, ScriptExpression]] = {}
 
     def __init__(self):
         self._function_stack = LifoQueue()
@@ -277,6 +277,9 @@ class ScriptParser:
             ch = self.read()
             if ch == '(':
                 name = self._text[start : self._pos - 1]
+                if name == 'noop':
+                    self.skip_noop_arguments()
+                    return ScriptText('')
                 if name not in self.functions:
                     raise ScriptUnknownFunction(StackItem(line, column, name))
                 return ScriptFunction(name, self.parse_arguments(), self, column, line)
@@ -284,6 +287,25 @@ class ScriptParser:
                 self.__raise_eof()
             elif not isidentif(ch):
                 self.__raise_char(ch)
+
+    def skip_noop_arguments(self):
+        """Skip the content of `$noop(...)` without parsing it.
+
+        The opening parenthesis has already been consumed. Nested parentheses
+        are balanced, a backslash escapes the next character (which is not
+        validated), and reading stops after the matching closing parenthesis.
+        """
+        depth = 1
+        while depth:
+            ch = self.read()
+            if ch is None:
+                self.__raise_eof()
+            elif ch == '\\':
+                self.read()  # skip the escaped character, whatever it is
+            elif ch == '(':
+                depth += 1
+            elif ch == ')':
+                depth -= 1
 
     def parse_variable(self):
         begin = self._pos
@@ -385,8 +407,9 @@ class MultiValue(MutableSequence):
         else:
             self.separator = separator
         if self.separator == MULTI_VALUED_JOINER and len(multi) == 1 and isinstance(multi[0], ScriptVariable):
-            # Convert ScriptExpression containing only a single variable into variable
-            self._multi = self.parser.context.getall(normalize_tagname(multi[0].name))
+            # Convert ScriptExpression containing only a single variable into variable.
+            # Copy the values, getall() may return the stored list and callers modify it.
+            self._multi = list(self.parser.context.getall(normalize_tagname(multi[0].name)))
         else:
             # Fall-back to converting to a string and splitting if haystack is an expression
             # or user has overridden the separator character.
@@ -417,4 +440,4 @@ class MultiValue(MutableSequence):
         return "%s(%r, %r, %r)" % (self.__class__.__name__, self.parser, self._multi, self.separator)
 
     def __str__(self):
-        return self.separator.join(x for x in self if x)
+        return self.separator.join(self)

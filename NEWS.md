@@ -1,5 +1,388 @@
 # MusicBrainz Picard Changes
 
+## Version 3.0.6 - 2026-12-01
+
+### Bugfixes
+
+- [PICARD-3566](https://tickets.metabrainz.org/browse/PICARD-3566) - Collection changes with more than 400 releases are counted several times
+- [PICARD-3570](https://tickets.metabrainz.org/browse/PICARD-3570) - Multi-value variables are different depending on whether file is attached to a track
+- [PICARD-3573](https://tickets.metabrainz.org/browse/PICARD-3573) - Windows: files on a mapped network drive are always flagged to move
+- [PICARD-3583](https://tickets.metabrainz.org/browse/PICARD-3583) - Cover art images that fail to decode can trigger a dimension comparison involving an unloaded CaaCoverArtImageRg
+- [PICARD-3585](https://tickets.metabrainz.org/browse/PICARD-3585) - U+200E character in Album name line can cause line height issues
+- [PICARD-3589](https://tickets.metabrainz.org/browse/PICARD-3589) - Cover art stops being processed until restart: thread pool deadlock in CoverArtImageProcessing
+- [PICARD-3597](https://tickets.metabrainz.org/browse/PICARD-3597) - Pasted tagger script changes lost if "Make It So!" is clicked immediately
+- [PICARD-3598](https://tickets.metabrainz.org/browse/PICARD-3598) - Selection not updated when removing file from track with multiple files
+- [PICARD-967](https://tickets.metabrainz.org/browse/PICARD-967) - Picard webservice redirect handling incorrect for 307/308 redirects
+
+### Improvements
+
+- [PICARD-3579](https://tickets.metabrainz.org/browse/PICARD-3579) - Do not evaluate (parse) content included within a `$noop()`
+- [PICARD-816](https://tickets.metabrainz.org/browse/PICARD-816) - Picard does not handle 301 redirects as it should
+
+
+## Version 3.0.5 - 2026-11-12
+
+### Bugfixes
+- [PICARD-3511](https://tickets.metabrainz.org/browse/PICARD-3511) - Saving embedded artwork fails when setting the artwork for multiple selected files
+- [PICARD-3525](https://tickets.metabrainz.org/browse/PICARD-3525) - Restore Defaults uses wrong values for plugins
+- [PICARD-3538](https://tickets.metabrainz.org/browse/PICARD-3538) - Unable to change cover art provider order
+- [PICARD-3541](https://tickets.metabrainz.org/browse/PICARD-3541) - Views stay suspended and the pending files count never reaches zero when a file is removed while it is still loading
+- [PICARD-3542](https://tickets.metabrainz.org/browse/PICARD-3542) - "Automatically cluster all new files" can skip clustering depending on which file finishes loading last
+- [PICARD-3543](https://tickets.metabrainz.org/browse/PICARD-3543) - CD lookup reads a wrong drive name when the CD lookup devices setting has spaces or empty items
+- [PICARD-3550](https://tickets.metabrainz.org/browse/PICARD-3550) - After filtering the "Unmatched Files" entry shows up for all loaded releases
+- [PICARD-3554](https://tickets.metabrainz.org/browse/PICARD-3554) - Hovering over the closing % of a variable shows an empty tooltip
+- [PICARD-3556](https://tickets.metabrainz.org/browse/PICARD-3556) - CLI: command alias "plugin uninstall" not working
+- [PICARD-3559](https://tickets.metabrainz.org/browse/PICARD-3559) - Crash on logout error if option window was closed
+
+### Improvements
+- [PICARD-3553](https://tickets.metabrainz.org/browse/PICARD-3553) - Allow setting `PICARD_FORCE_FUSION=0` to opt-out of using Qt's Fusion style
+
+
+## Version 3.0.4 - 2026-11-01
+
+### Bugfixes
+- [PICARD-3479](https://tickets.metabrainz.org/browse/PICARD-3479) - Crash on macOS every time you switch app focus
+- [PICARD-3533](https://tickets.metabrainz.org/browse/PICARD-3533) - Crash when closing options during plugin refresh
+- [PICARD-3534](https://tickets.metabrainz.org/browse/PICARD-3534) - Picard mistakenly treats .webp files as WAV
+- [PICARD-3537](https://tickets.metabrainz.org/browse/PICARD-3537) - Track match indicator shows bad match on newly ripped files
+
+
+## Version 3.0.3 - 2026-10-29
+
+### Bugfixes
+- [PICARD-3477](https://tickets.metabrainz.org/browse/PICARD-3477) - Setup Wizard: Checkbox description text not fully shown
+- [PICARD-3496](https://tickets.metabrainz.org/browse/PICARD-3496) - "Grouping" tags cannot be deleted from MP3s
+- [PICARD-3498](https://tickets.metabrainz.org/browse/PICARD-3498) - Disabling plugin purges cover art provider configuration from picard.ini
+- [PICARD-3499](https://tickets.metabrainz.org/browse/PICARD-3499) - Reinstalling local in-place plugin and switching to git fails
+- [PICARD-3509](https://tickets.metabrainz.org/browse/PICARD-3509) - Crash when switching themes
+- [PICARD-3510](https://tickets.metabrainz.org/browse/PICARD-3510) - Newly added custom column renders with solid white background on tracks while built-in columns do not
+- [PICARD-3511](https://tickets.metabrainz.org/browse/PICARD-3511) - Right-pane artwork replacement silently fails to embed in FLAC files
+- [PICARD-3513](https://tickets.metabrainz.org/browse/PICARD-3513) - Blocking album task that is completed forever blocks UI operation
+- [PICARD-3514](https://tickets.metabrainz.org/browse/PICARD-3514) - Cover Art Archive "Exclude" types list does not override the "Include" list
+- [PICARD-3515](https://tickets.metabrainz.org/browse/PICARD-3515) - If many files for a given track are found and additional fields are enabled, metadata is wrong in the Album Pane
+- [PICARD-3516](https://tickets.metabrainz.org/browse/PICARD-3516) - Article-insensitive column sort is non-deterministic (QCollatorSortKey lacks working equality)
+- [PICARD-3517](https://tickets.metabrainz.org/browse/PICARD-3517) - Built-in player prevents file write access
+- [PICARD-3518](https://tickets.metabrainz.org/browse/PICARD-3518) - Cover art saved as external files ignores CAA "front" flag when naming files
+- [PICARD-3519](https://tickets.metabrainz.org/browse/PICARD-3519) - Picard unable to save metadata for WAVE files with data size not matching actual data
+- [PICARD-3521](https://tickets.metabrainz.org/browse/PICARD-3521) - Picard crashes when loading a release from ISRC lookup for files already matched to a track
+- [PICARD-3527](https://tickets.metabrainz.org/browse/PICARD-3527) - Track match indicator is inconsistent
+- [PICARD-3528](https://tickets.metabrainz.org/browse/PICARD-3528) - Uses alias sort name even if artist credits matches artist name
+
+### Improvements
+- [PICARD-3507](https://tickets.metabrainz.org/browse/PICARD-3507) - Scripting documentation function/tag search: Enter key to proceed to next match
+- [PICARD-3508](https://tickets.metabrainz.org/browse/PICARD-3508) - Gross track-length mismatch does not prevent a false-positive recording match on Lookup
+- [PICARD-3526](https://tickets.metabrainz.org/browse/PICARD-3526) - format_isrc does not normalize lowercase or unhyphenated valid ISRCs
+
+
+## Version 3.0.2 - 2026-10-11
+
+### Bugfixes
+- [PICARD-3484](https://tickets.metabrainz.org/browse/PICARD-3484) - Hardcoded link styling in Audio Player options
+- [PICARD-3485](https://tickets.metabrainz.org/browse/PICARD-3485) - Sticky grey background in metadata pane
+- [PICARD-3490](https://tickets.metabrainz.org/browse/PICARD-3490) - Program crash after wizard if build with `--disable-autoupdate`
+- [PICARD-3491](https://tickets.metabrainz.org/browse/PICARD-3491) - Text color issues in dark mode in metadata pane and placeholder texts
+- [PICARD-3494](https://tickets.metabrainz.org/browse/PICARD-3494) - Plugin manager "View Repository" fails silently when remote is a local path
+
+
+## Version 3.0.1 - 2026-10-08
+
+### Bugfixes
+- [PICARD-2509](https://tickets.metabrainz.org/browse/PICARD-2509) - macOS: No check marks in Options menu in languages other than English
+- [PICARD-3411](https://tickets.metabrainz.org/browse/PICARD-3411) - macOS: Checkboxes not displaying properly in plugin list and profile settings
+- [PICARD-3475](https://tickets.metabrainz.org/browse/PICARD-3475) - Windows Store release blocked by "unvirtualizedResources" capability
+- [PICARD-3478](https://tickets.metabrainz.org/browse/PICARD-3478) - picard-cli crashes with ModuleNotFoundError: No module named 'picard.cli.completions' in packaged builds
+- [PICARD-3480](https://tickets.metabrainz.org/browse/PICARD-3480) - Picard won't launch after upgrade from v2 with error in config migration
+
+
+## Version 3.0 - 2026-10-04
+
+### Bugfixes
+- [PICARD-2172](https://tickets.metabrainz.org/browse/PICARD-2172) - Using "Use original values" on a large number of recordings will skyrocket memory usage
+- [PICARD-2530](https://tickets.metabrainz.org/browse/PICARD-2530) - Extremely high CPU usage and slow performance working on standalone recordings
+- [PICARD-3455](https://tickets.metabrainz.org/browse/PICARD-3455) - Headers on Preferred Releases page not translated
+- [PICARD-3456](https://tickets.metabrainz.org/browse/PICARD-3456) - "Trusted" on plugin details page not translated
+- [PICARD-3457](https://tickets.metabrainz.org/browse/PICARD-3457) - High memory use and low performance when saving many files
+- [PICARD-3458](https://tickets.metabrainz.org/browse/PICARD-3458) - Context menu key isn't always handled, and/or context menu doesn't appear where it should
+- [PICARD-3459](https://tickets.metabrainz.org/browse/PICARD-3459) - Memory for "Other versions" in the release context menu not freed
+- [PICARD-3461](https://tickets.metabrainz.org/browse/PICARD-3461) - Cover art composition when multiple albums are selected is replaced by placeholder
+- [PICARD-3463](https://tickets.metabrainz.org/browse/PICARD-3463) - Setup wizard has cropped text on macOS
+- [PICARD-3464](https://tickets.metabrainz.org/browse/PICARD-3464) - Metadata options page greys out on click after upgrading from Picard 2.13.3
+- [PICARD-3466](https://tickets.metabrainz.org/browse/PICARD-3466) - Selecting a track shows an empty metadata panel after upgrading from Picard 2 when the naming script uses a missing plugin function
+- [PICARD-3468](https://tickets.metabrainz.org/browse/PICARD-3468) - macOS dock shows different app icon when Picard is running
+- [PICARD-3473](https://tickets.metabrainz.org/browse/PICARD-3473) - Input placeholder text hard to read in light theme
+- [PICARD-3474](https://tickets.metabrainz.org/browse/PICARD-3474) - Can't unregister a hidden script variable from a plugin
+
+### Improvements
+- [PICARD-3472](https://tickets.metabrainz.org/browse/PICARD-3472) - Cluster matching picks the wrong release when the correct one has a placeholder catalog number, or when a wrong-artist release shares the album title
+
+
+## Version 3.0.0rc4 - 2026-09-22
+
+### Bugfixes
+- [PICARD-3438](https://tickets.metabrainz.org/browse/PICARD-3438) - Plugin action `MENU` setting not honored in "Plugin Tools" on main menu bar
+- [PICARD-3439](https://tickets.metabrainz.org/browse/PICARD-3439) - Unexpected font change in script editors after pasting
+- [PICARD-3442](https://tickets.metabrainz.org/browse/PICARD-3442) - Track duration tolerance (ignore_track_duration_difference_under) no longer suppresses the ~length diff in the Metadata box
+- [PICARD-3446](https://tickets.metabrainz.org/browse/PICARD-3446) - CLI does not run config upgrade hooks, leaving old config files unmigrated
+- [PICARD-3448](https://tickets.metabrainz.org/browse/PICARD-3448) - Some constants aren't properly translated, though translations are available
+- [PICARD-3450](https://tickets.metabrainz.org/browse/PICARD-3450) - Button titles on scripting options page are compressed
+- [PICARD-3453](https://tickets.metabrainz.org/browse/PICARD-3453) - Metadata box tag tooltips re-render Markdown per row, causing severe CPU load during save/selection
+
+### Improvements
+- [PICARD-3441](https://tickets.metabrainz.org/browse/PICARD-3441) - Clarify read-only non-tag values in the metadata box (length, filepath)
+- [PICARD-3444](https://tickets.metabrainz.org/browse/PICARD-3444) - Bundle sqlite3 in packaged builds
+- [PICARD-3449](https://tickets.metabrainz.org/browse/PICARD-3449) - Rework Cover Art → Processing options layout to stack Tags/Files vertically
+- [PICARD-3452](https://tickets.metabrainz.org/browse/PICARD-3452) - Sort debug options by translated name and show CLI name in tooltip
+
+
+## Version 3.0.0rc3 - 2026-09-13
+
+### Bugfixes
+- [PICARD-3428](https://tickets.metabrainz.org/browse/PICARD-3428) - Metadata options page greys out after being opened once when translation_locales contains an unknown locale code
+- [PICARD-3429](https://tickets.metabrainz.org/browse/PICARD-3429) - If Picard was built with update check disabled the update level setting must be hidden
+- [PICARD-3430](https://tickets.metabrainz.org/browse/PICARD-3430) - macOS: Text color issues in dark mode
+- [PICARD-3432](https://tickets.metabrainz.org/browse/PICARD-3432) - Frozen builds do not bundle `picard.plugin3.cli`, breaking plugins that import it
+- [PICARD-3433](https://tickets.metabrainz.org/browse/PICARD-3433) - Options page: field highlight and bottom warning disagree about profile overrides
+- [PICARD-3436](https://tickets.metabrainz.org/browse/PICARD-3436) - Profile-overridden settings are only highlighted on the first Options page shown
+- [PICARD-3437](https://tickets.metabrainz.org/browse/PICARD-3437) - Importing a shareable profile that contains tagger scripts leaves the scripts disabled
+
+### Improvements
+- [PICARD-3431](https://tickets.metabrainz.org/browse/PICARD-3431) - Plugin install/enable/disable/uninstall errors aren't clearly displayed as coming from the plugin
+- [PICARD-3434](https://tickets.metabrainz.org/browse/PICARD-3434) - Use Modern Style for Wizard across all platforms
+- [PICARD-3435](https://tickets.metabrainz.org/browse/PICARD-3435) - Setup wizard: add option to convert Unicode punctuation to ASCII
+
+
+## Version 3.0.0rc2 - 2026-09-10
+
+### Bugfixes
+- [PICARD-3412](https://tickets.metabrainz.org/browse/PICARD-3412) - Picard logs the user out after ~1 hour, requiring re-authentication on nearly every startup
+- [PICARD-3413](https://tickets.metabrainz.org/browse/PICARD-3413) - Crash in User Interface > Toolbar Actions on Add Action
+- [PICARD-3415](https://tickets.metabrainz.org/browse/PICARD-3415) - The item views for unclustered and clustered files do not use the system folder icon
+- [PICARD-3416](https://tickets.metabrainz.org/browse/PICARD-3416) - Generated Appstream appdata file has empty release list
+- [PICARD-3417](https://tickets.metabrainz.org/browse/PICARD-3417) - Item views and the metadata box do not refresh correctly when interface colors are changed and applied
+- [PICARD-3420](https://tickets.metabrainz.org/browse/PICARD-3420) - Set proper pygit2 timeouts, reduce the risk of hang
+- [PICARD-3421](https://tickets.metabrainz.org/browse/PICARD-3421) - Wrong desktop file name passed to QApplication.setDesktopFileName() breaks XDG/Wayland app-id association
+- [PICARD-3423](https://tickets.metabrainz.org/browse/PICARD-3423) - Snap package does not register the MPRIS2 audio player DBus interface
+- [PICARD-3424](https://tickets.metabrainz.org/browse/PICARD-3424) - Infinite re-authentication loop when a server rejects a valid OAuth token
+- [PICARD-3425](https://tickets.metabrainz.org/browse/PICARD-3425) - Submission server is not used for ISRC and rating submission
+- [PICARD-3426](https://tickets.metabrainz.org/browse/PICARD-3426) - "Submit data to the configured server" checkbox checkmark not visible in dark mode
+- [PICARD-3427](https://tickets.metabrainz.org/browse/PICARD-3427) - Crash when clicking on a track rating
+
+### Improvements
+- [PICARD-3137](https://tickets.metabrainz.org/browse/PICARD-3137) - Do not ask for authentication when switching to a server not supporting authentication
+- [PICARD-3407](https://tickets.metabrainz.org/browse/PICARD-3407) - Add `is_from_mb` flag to plugin `register_script_variable()` function
+- [PICARD-3408](https://tickets.metabrainz.org/browse/PICARD-3408) - Using `--debug-opt` flag alone doesn't enable debug log level
+- [PICARD-3409](https://tickets.metabrainz.org/browse/PICARD-3409) - Reduce memory usage
+- [PICARD-3410](https://tickets.metabrainz.org/browse/PICARD-3410) - Show a busy cursor to acknowledge async lookup and cluster actions
+- [PICARD-3414](https://tickets.metabrainz.org/browse/PICARD-3414) - Unify boolean environment variable parsing and add `PICARD_FORCE_FUSION`
+- [PICARD-3419](https://tickets.metabrainz.org/browse/PICARD-3419) - Add option to standardize artist name only in "artists" and "albumartists" tags
+- [PICARD-3422](https://tickets.metabrainz.org/browse/PICARD-3422) - Make the "Make It So!" accept button reusable and configurable, and extend it to the Script Editor
+
+### Tasks
+- [PICARD-3048](https://tickets.metabrainz.org/browse/PICARD-3048) - Document manual editing of tags with metadata view and tag editor
+- [PICARD-3215](https://tickets.metabrainz.org/browse/PICARD-3215) - Update documentation for restructured CD lookup menu
+
+
+## Version 3.0.0rc1 - 2026-09-01
+
+### Bugfixes
+- [PICARD-1877](https://tickets.metabrainz.org/browse/PICARD-1877) - The language field of a lyrics (USLT) tag is not preserved
+- [PICARD-3377](https://tickets.metabrainz.org/browse/PICARD-3377) - `picard-cli plugins compile-ui` fails when called on a .ui file inside a directory
+- [PICARD-3381](https://tickets.metabrainz.org/browse/PICARD-3381) - Alternative Qt6 rcc path missing for RHEL
+- [PICARD-3383](https://tickets.metabrainz.org/browse/PICARD-3383) - `picard-cli plugins install .` gives an error about the plugin not being in the registry
+- [PICARD-3393](https://tickets.metabrainz.org/browse/PICARD-3393) - A single failing metadata processor prevents all subsequent processors from running
+- [PICARD-3398](https://tickets.metabrainz.org/browse/PICARD-3398) - Pending request stuck if authentication gets cancelled
+- [PICARD-3400](https://tickets.metabrainz.org/browse/PICARD-3400) - OAuth: browser-integration login exchanges code with wrong (unprefixed) scopes, breaking collections
+- [PICARD-3402](https://tickets.metabrainz.org/browse/PICARD-3402) - ListenBrainz batch submission retries forever on permanent errors (e.g. 401)
+- [PICARD-3403](https://tickets.metabrainz.org/browse/PICARD-3403) - Plugin git authentication crashes with AttributeError on pygit2 1.20+ (removed `GIT_CREDENTIAL_*` constants)
+- [PICARD-3404](https://tickets.metabrainz.org/browse/PICARD-3404) - A rating of 0 is discarded when loading ASF/WMA/WMV files
+- [PICARD-3405](https://tickets.metabrainz.org/browse/PICARD-3405) - `ImageList.get_types_dict()` keeps the smallest image per type instead of the biggest, defeating "Never replace cover images with smaller ones"
+- [PICARD-3406](https://tickets.metabrainz.org/browse/PICARD-3406) - AttributeError: 'Pygit2Repository' object has no attribute 'branches'
+
+### New Features
+- [PICARD-700](https://tickets.metabrainz.org/browse/PICARD-700) - Add a new tag "albumartists"
+- [PICARD-3378](https://tickets.metabrainz.org/browse/PICARD-3378) - Add tagger script functions `$get_new()` and `$get_original()` to allow direct access to new or original file tags
+- [PICARD-3379](https://tickets.metabrainz.org/browse/PICARD-3379) - Add a regex testing playground to the Advanced options screen
+- [PICARD-3380](https://tickets.metabrainz.org/browse/PICARD-3380) - Option to remove all cover images from tags
+
+### Improvements
+- [PICARD-2109](https://tickets.metabrainz.org/browse/PICARD-2109) - Set cover art default to CAA Release Group
+- [PICARD-2442](https://tickets.metabrainz.org/browse/PICARD-2442) - Allow runtime theme changes
+- [PICARD-2844](https://tickets.metabrainz.org/browse/PICARD-2844) - Make language required for both comment and lyrics tags
+- [PICARD-3117](https://tickets.metabrainz.org/browse/PICARD-3117) - Write "Performer [instruments]" without specific instrument as `performer:instruments`
+- [PICARD-3374](https://tickets.metabrainz.org/browse/PICARD-3374) - Disc log readers registered by plugins should have access to the PluginApi
+- [PICARD-3382](https://tickets.metabrainz.org/browse/PICARD-3382) - `debug_if()` and `DebugOpt` should be exposed through Plugin V3 API
+- [PICARD-3387](https://tickets.metabrainz.org/browse/PICARD-3387) - Use tags added with `api.register_script_variable` for auto-completion
+- [PICARD-3394](https://tickets.metabrainz.org/browse/PICARD-3394) - ListenQueue: Avoid unnecessary file writes and clean up queue file after successful submission
+- [PICARD-3396](https://tickets.metabrainz.org/browse/PICARD-3396) - Offer "Use track relationships" as an opt-in in the first-run setup wizard
+- [PICARD-3399](https://tickets.metabrainz.org/browse/PICARD-3399) - Improve browser integration auth response pages
+
+
+## Version 3.0.0b9 - 2026-08-11
+
+### Bugfixes
+- [PICARD-3349](https://tickets.metabrainz.org/browse/PICARD-3349) - Copying the "new" column of a deleted tag in the metadata box copies the old value instead of empty
+- [PICARD-3351](https://tickets.metabrainz.org/browse/PICARD-3351) - Options dialog is sometimes too big in height, impossible to access Make It So button
+- [PICARD-3352](https://tickets.metabrainz.org/browse/PICARD-3352) - "Embed only a single front image" option can prevent images to be loaded
+- [PICARD-3357](https://tickets.metabrainz.org/browse/PICARD-3357) - Some Cyanrip log files fail to be parsed
+- [PICARD-3365](https://tickets.metabrainz.org/browse/PICARD-3365) - Debug options tooltips not shown
+- [PICARD-3368](https://tickets.metabrainz.org/browse/PICARD-3368) - Removing multiple tags from multiple tracks is slow
+- [PICARD-3372](https://tickets.metabrainz.org/browse/PICARD-3372) - Infinite OAuth retry loop when refresh token is revoked
+
+### New Features
+- [PICARD-163](https://tickets.metabrainz.org/browse/PICARD-163) - ISRC support for lookup and submission
+- [PICARD-2482](https://tickets.metabrainz.org/browse/PICARD-2482) - Submit ISRCs from CD
+- [PICARD-3355](https://tickets.metabrainz.org/browse/PICARD-3355) - Allow plugins to unregister script variables and allow double registering
+- [PICARD-3356](https://tickets.metabrainz.org/browse/PICARD-3356) - Expose `plugin_persist` storage in plugin v3 API
+- [PICARD-3358](https://tickets.metabrainz.org/browse/PICARD-3358) - Add metadata tag context menu extension point and script variable title for plugins
+- [PICARD-3363](https://tickets.metabrainz.org/browse/PICARD-3363) - Add option to allow complete albums to be auto removed after save
+- [PICARD-3367](https://tickets.metabrainz.org/browse/PICARD-3367) - Add shell completion generation for picard-cli
+- [PICARD-3369](https://tickets.metabrainz.org/browse/PICARD-3369) - Add a test playground for checking file names in local cover art options
+
+### Improvements
+- [PICARD-1164](https://tickets.metabrainz.org/browse/PICARD-1164) - Word diff for tags
+- [PICARD-1444](https://tickets.metabrainz.org/browse/PICARD-1444) - Redesign release preferences UI
+- [PICARD-1638](https://tickets.metabrainz.org/browse/PICARD-1638) - Show authorization required dialog only once
+- [PICARD-2772](https://tickets.metabrainz.org/browse/PICARD-2772) - Support MetaBrainz OAuth2
+- [PICARD-3366](https://tickets.metabrainz.org/browse/PICARD-3366) - Updated match icons, clearer indication of bad match and near-perfect matches
+- [PICARD-3370](https://tickets.metabrainz.org/browse/PICARD-3370) - Refresh About dialog styling and layout
+- [PICARD-3371](https://tickets.metabrainz.org/browse/PICARD-3371) - Speedup opening Options dialog
+- [PICARD-3373](https://tickets.metabrainz.org/browse/PICARD-3373) - Re-organize Option dialog pages
+
+
+## Version 3.0.0b7 - 2026-07-16
+
+### Bugfixes
+- [PICARD-3330](https://tickets.metabrainz.org/browse/PICARD-3330) - Config upgrade hooks do not update profile overrides for value transforms
+- [PICARD-3331](https://tickets.metabrainz.org/browse/PICARD-3331) - Encoding error when saving file metadata
+- [PICARD-3332](https://tickets.metabrainz.org/browse/PICARD-3332) - Enums are not stored as values in option profiles
+- [PICARD-3333](https://tickets.metabrainz.org/browse/PICARD-3333) - Cover art provider plugin option pages cannot have profile highlights
+- [PICARD-3334](https://tickets.metabrainz.org/browse/PICARD-3334) - Enabling track title translation always uses the recording title
+- [PICARD-3336](https://tickets.metabrainz.org/browse/PICARD-3336) - Can not go back to main app window after viewing Picard > About Picard
+- [PICARD-3338](https://tickets.metabrainz.org/browse/PICARD-3338) - `PICARD_PLUGIN_REGISTRY_URL` env var ignored when official registry cache exists
+- [PICARD-3339](https://tickets.metabrainz.org/browse/PICARD-3339) - Plugin boolean options show up in quick settings, but are not usable as such
+- [PICARD-3342](https://tickets.metabrainz.org/browse/PICARD-3342) - Profile highlights broken if same option name is used by different plugins
+- [PICARD-3344](https://tickets.metabrainz.org/browse/PICARD-3344) - Crash when refreshing collections list
+- [PICARD-3345](https://tickets.metabrainz.org/browse/PICARD-3345) - Exception when reading `SYLT` tag with newline
+
+### New Features
+- [PICARD-30](https://tickets.metabrainz.org/browse/PICARD-30) - Add `_artistcomment` and `_albumartistcomment` variables
+- [PICARD-3328](https://tickets.metabrainz.org/browse/PICARD-3328) - Support TOML-based exportable/importable profiles
+- [PICARD-3346](https://tickets.metabrainz.org/browse/PICARD-3346) - Cyanrip log support
+
+### Improvements
+- [PICARD-2673](https://tickets.metabrainz.org/browse/PICARD-2673) - Standardize artist name variations by default
+- [PICARD-2845](https://tickets.metabrainz.org/browse/PICARD-2845) - Add wizard illustration to first run information dialog and setup wizard
+- [PICARD-2999](https://tickets.metabrainz.org/browse/PICARD-2999) - Automatic update check should be opt-in
+- [PICARD-3335](https://tickets.metabrainz.org/browse/PICARD-3335) - Replace `picard-plugins` with `picard-cli` subcommand architecture
+- [PICARD-3337](https://tickets.metabrainz.org/browse/PICARD-3337) - Add a `picard-cli plugins compile-ui` command
+- [PICARD-3343](https://tickets.metabrainz.org/browse/PICARD-3343) - Allow starting the setup wizard again from the help menu
+- [PICARD-3347](https://tickets.metabrainz.org/browse/PICARD-3347) - Add a plugin v3 extension point to register a custom CD ripping log parser
+
+
+## Version 3.0.0b5 - 2026-06-30
+
+### Bugfixes
+- [PICARD-507](https://tickets.metabrainz.org/browse/PICARD-507) - Wrong matching to already loaded release
+- [PICARD-1696](https://tickets.metabrainz.org/browse/PICARD-1696) - No stable sort order for cover art saved to ID3
+- [PICARD-3308](https://tickets.metabrainz.org/browse/PICARD-3308) - macOS: System locale detection fails
+- [PICARD-3326](https://tickets.metabrainz.org/browse/PICARD-3326) - The releases on PyPI lack the source distribution
+- [PICARD-3327](https://tickets.metabrainz.org/browse/PICARD-3327) - MBID auto-loading and auto-analyze do not work after loading session with "No auto-matching on load" enabled
+
+### Improvements
+- [PICARD-3080](https://tickets.metabrainz.org/browse/PICARD-3080) - Consider track no. when matching files to AcoustID results
+- [PICARD-3092](https://tickets.metabrainz.org/browse/PICARD-3092) - Support reading duration from 3GP files (.m4a)
+- [PICARD-3138](https://tickets.metabrainz.org/browse/PICARD-3138) - Make user-collections retrieval optional, similar to genres and ratings
+- [PICARD-3270](https://tickets.metabrainz.org/browse/PICARD-3270) - Add ISRC and ISWC to pre-defined columns
+- [PICARD-3302](https://tickets.metabrainz.org/browse/PICARD-3302) - Allow focusing Log View dialog while Options dialog is open
+- [PICARD-3306](https://tickets.metabrainz.org/browse/PICARD-3306) - File naming script UI is overly complex and duplicated
+- [PICARD-3309](https://tickets.metabrainz.org/browse/PICARD-3309) - Unify Options menu toggle actions into configurable Quick settings
+- [PICARD-3313](https://tickets.metabrainz.org/browse/PICARD-3313) - Support executing local non-git plugins
+- [PICARD-3314](https://tickets.metabrainz.org/browse/PICARD-3314) - Add docstrings to `PluginApi` methods
+- [PICARD-3315](https://tickets.metabrainz.org/browse/PICARD-3315) - Add support for profiles for plugin options and pages
+- [PICARD-3318](https://tickets.metabrainz.org/browse/PICARD-3318) - Attached Profiles dialog should provide a way to configure profiles for this page
+- [PICARD-3329](https://tickets.metabrainz.org/browse/PICARD-3329) - Allow changing the string collator with the `PICARD_COLLATOR` environment variable
+
+
+## Version 3.0.0b4 - 2026-05-31
+
+### Bugfixes
+- [PICARD-3300](https://tickets.metabrainz.org/browse/PICARD-3300) - Fails to launch on macOS: "Expected an instance of Tagger"
+- [PICARD-3301](https://tickets.metabrainz.org/browse/PICARD-3301) - Visual glitch in log viewer for multi line output
+- [PICARD-3304](https://tickets.metabrainz.org/browse/PICARD-3304) - picard-plugins fails to launch with "Expected an instance of Tagger"
+
+### Improvements
+- [PICARD-3303](https://tickets.metabrainz.org/browse/PICARD-3303) - Add syntax highlighting to Log Detail dialog
+
+
+## Version 3.0.0b3 - 2026-05-29
+
+### Bugfixes
+- [PICARD-2376](https://tickets.metabrainz.org/browse/PICARD-2376) - Log view becomes unresponsive on long list
+- [PICARD-3194](https://tickets.metabrainz.org/browse/PICARD-3194) - Custom column `%_musicbrainz_discids%` or `%compilation%` only displays value on track level
+- [PICARD-3256](https://tickets.metabrainz.org/browse/PICARD-3256) - Preferred Releases always saved in alphabetic order
+- [PICARD-3258](https://tickets.metabrainz.org/browse/PICARD-3258) - `tagger.remove_album` crashes inside `register_album_metadata_processor` handler
+- [PICARD-3265](https://tickets.metabrainz.org/browse/PICARD-3265) - Translation locale selection does not sort locales by UI language
+- [PICARD-3267](https://tickets.metabrainz.org/browse/PICARD-3267) - macOS app claims to support macOS 11.0, but minimum supported version for Qt 6.11 is macOS 13.0
+- [PICARD-3272](https://tickets.metabrainz.org/browse/PICARD-3272) - "Never replace selected cover image types" ignored
+- [PICARD-3274](https://tickets.metabrainz.org/browse/PICARD-3274) - Crash after removing last item in standalone recordings
+- [PICARD-3275](https://tickets.metabrainz.org/browse/PICARD-3275) - Default optical drive always used regardless of which drive is selected in Lookup CD drop down
+- [PICARD-3277](https://tickets.metabrainz.org/browse/PICARD-3277) - Cover art to be saved as external files has no types and comments set
+- [PICARD-3278](https://tickets.metabrainz.org/browse/PICARD-3278) - Non-front CAA cover art images replace front cover
+- [PICARD-3279](https://tickets.metabrainz.org/browse/PICARD-3279) - Cover art column does not update for tracks
+- [PICARD-3281](https://tickets.metabrainz.org/browse/PICARD-3281) - Improve UI responsiveness during scan of many files
+- [PICARD-3287](https://tickets.metabrainz.org/browse/PICARD-3287) - Context menu is missing "Expand all", "Collapse all" and "Select all" entries
+- [PICARD-3290](https://tickets.metabrainz.org/browse/PICARD-3290) - Built-in player prevents file write access
+- [PICARD-3294](https://tickets.metabrainz.org/browse/PICARD-3294) - "Never replace cover image" options only run on image loading
+- [PICARD-3295](https://tickets.metabrainz.org/browse/PICARD-3295) - Track loses original cover art when file gets removed
+- [PICARD-3297](https://tickets.metabrainz.org/browse/PICARD-3297) - Cover art "Show more details" failing after clustering
+
+### New Features
+- [PICARD-2197](https://tickets.metabrainz.org/browse/PICARD-2197) - Use artist aliases to find a more appropriate artist sort name for the artist credit
+
+### Improvements
+- [PICARD-2867](https://tickets.metabrainz.org/browse/PICARD-2867) - Improve matching and lookup by utilizing barcode
+- [PICARD-3163](https://tickets.metabrainz.org/browse/PICARD-3163) - Make using artist sortname for translation optional, disabled by default
+- [PICARD-3261](https://tickets.metabrainz.org/browse/PICARD-3261) - Simplify Unicode characters when saving tags with non-Unicode character set
+- [PICARD-3262](https://tickets.metabrainz.org/browse/PICARD-3262) - New `picard-plugins --init` command to initialize a new plugin directory
+- [PICARD-3264](https://tickets.metabrainz.org/browse/PICARD-3264) - Improved alias selection for artist, album and track translations
+- [PICARD-3269](https://tickets.metabrainz.org/browse/PICARD-3269) - Make ISWCs available as `%_iswc%` variable
+- [PICARD-3283](https://tickets.metabrainz.org/browse/PICARD-3283) - Add stop button for pending network requests
+- [PICARD-3284](https://tickets.metabrainz.org/browse/PICARD-3284) - Improve release matching with tiered scoring and identifier support
+- [PICARD-3285](https://tickets.metabrainz.org/browse/PICARD-3285) - Add a button to clear the network cache
+- [PICARD-3286](https://tickets.metabrainz.org/browse/PICARD-3286) - Log View dialog: performance issues, limited filtering, and UX improvements
+- [PICARD-3289](https://tickets.metabrainz.org/browse/PICARD-3289) - Allow user to set the default log level used when Picard is started
+- [PICARD-3291](https://tickets.metabrainz.org/browse/PICARD-3291) - Utilize barcode/catno/date from file tags for better release matching
+- [PICARD-3296](https://tickets.metabrainz.org/browse/PICARD-3296) - Adjust Haiku platform detection to changes in Haiku's latest Python versions
+- [PICARD-3298](https://tickets.metabrainz.org/browse/PICARD-3298) - Plugin options UI improvements
+- [PICARD-3299](https://tickets.metabrainz.org/browse/PICARD-3299) - New debug options "plugin_development" and "coverart"
+
+
+## Version 3.0.0b1 - 2026-04-23
+
+### Bugfixes
+- [PICARD-3236](https://tickets.metabrainz.org/browse/PICARD-3236) - PyJWT~=2.12 requirement too strict and impacts distro packaging
+- [PICARD-3237](https://tickets.metabrainz.org/browse/PICARD-3237) - AppStream metadata validation fails due to changed FAQ URL
+- [PICARD-3238](https://tickets.metabrainz.org/browse/PICARD-3238) - No longer able to paste text value into multiple tracks
+- [PICARD-3239](https://tickets.metabrainz.org/browse/PICARD-3239) - Picard can not remove plugin data on Windows
+- [PICARD-3246](https://tickets.metabrainz.org/browse/PICARD-3246) - Genre tag changes on every reload when multiple genres have equal vote counts
+- [PICARD-3249](https://tickets.metabrainz.org/browse/PICARD-3249) - Tags not suggested in Edit Tag dialog
+
+### New Features
+- [PICARD-2982](https://tickets.metabrainz.org/browse/PICARD-2982) - Submit Listens to ListenBrainz using Picard
+- [PICARD-3250](https://tickets.metabrainz.org/browse/PICARD-3250) - Support Simplified Chinese to Traditional Chinese plugin in official builds
+
+### Improvements
+- [PICARD-292](https://tickets.metabrainz.org/browse/PICARD-292) - Wizard/configuration tutorial on first run
+- [PICARD-3199](https://tickets.metabrainz.org/browse/PICARD-3199) - Detect FLAC `unsyncedlyrics` tag
+- [PICARD-3240](https://tickets.metabrainz.org/browse/PICARD-3240) - Map `syncedlyrics` to `WM/Lyrics_Synchronised` for ASF
+- [PICARD-3244](https://tickets.metabrainz.org/browse/PICARD-3244) - Fix word-wrap issue regarding the network cache size option setting
+- [PICARD-3254](https://tickets.metabrainz.org/browse/PICARD-3254) - Plugins v3 MANIFEST: add support for `report_bugs_to` field
+
+### Tasks
+- [PICARD-3243](https://tickets.metabrainz.org/browse/PICARD-3243) - Documentation: Add note about unnecessary spaces in script functions
+- [PICARD-3247](https://tickets.metabrainz.org/browse/PICARD-3247) - Update snap build for Picard 3 with Qt6
+
+
 ## Version 3.0.0a4 - 2026-03-20
 
 ### Bugfixes
@@ -168,7 +551,6 @@
 ### Improvements
 - [PICARD-237](https://tickets.metabrainz.org/browse/PICARD-237) - Allow embedding cover art with lower resolution
 - [PICARD-271](https://tickets.metabrainz.org/browse/PICARD-271) - Avoid overwriting additional files when moving into folders that already have same file
-- [PICARD-442](https://tickets.metabrainz.org/browse/PICARD-442) - Allow sorting by whether release is complete
 - [PICARD-489](https://tickets.metabrainz.org/browse/PICARD-489) - Add extra field for ALL folksonomy tags in Picard
 - [PICARD-1092](https://tickets.metabrainz.org/browse/PICARD-1092) - Add support for preserving the SYLT tag, for synchronised lyrics
 - [PICARD-1241](https://tickets.metabrainz.org/browse/PICARD-1241) - Resize cover art to the new size configured in a new option
@@ -1283,7 +1665,7 @@
 - [PICARD-1054](https://tickets.metabrainz.org/browse/PICARD-1054) - Picard swallows values of Qt command line arguments
 - [PICARD-1218](https://tickets.metabrainz.org/browse/PICARD-1218) - Script names aren't truncated properly
 - [PICARD-1312](https://tickets.metabrainz.org/browse/PICARD-1312) - Hotkeys for buttons do not work on macOS
-- [PICARD-1565](https://tickets.metabrainz.org/browse/PICARD-1565) - Picard ignores results in Acoust ID web service response
+- [PICARD-1565](https://tickets.metabrainz.org/browse/PICARD-1565) - Picard ignores results in AcoustID web service response
 - [PICARD-1592](https://tickets.metabrainz.org/browse/PICARD-1592) - APEv2: Read tags case insensitive
 - [PICARD-1625](https://tickets.metabrainz.org/browse/PICARD-1625) - UI unresponsive while matching files to release
 - [PICARD-1626](https://tickets.metabrainz.org/browse/PICARD-1626) - Locales in Options > Metadata are not translated and not sorted
@@ -1504,7 +1886,7 @@
 - [PICARD-729](https://tickets.metabrainz.org/browse/PICARD-729) - Tracks get stuck at "\[loading track information\]" on Bad Gateway errors
 - [PICARD-938](https://tickets.metabrainz.org/browse/PICARD-938) - Need two left-arrow key presses to go from track with file to album
 - [PICARD-1178](https://tickets.metabrainz.org/browse/PICARD-1178) - Images tagged with extra types that the user has chosen to ignore should not be shown as 'modified'
-- [PICARD-1288](https://tickets.metabrainz.org/browse/PICARD-1288) - Folskonomy tags / genre fallback on album artists tags not working
+- [PICARD-1288](https://tickets.metabrainz.org/browse/PICARD-1288) - Folksonomy tags / genre fallback on album artists tags not working
 - [PICARD-1422](https://tickets.metabrainz.org/browse/PICARD-1422) - Windows: Uninstall 32 bit Picard before upgrade
 - [PICARD-1447](https://tickets.metabrainz.org/browse/PICARD-1447) - When releasing a new version, appdata should also be updated
 - [PICARD-1460](https://tickets.metabrainz.org/browse/PICARD-1460) - Windows installer does not detect running instance
@@ -1625,7 +2007,7 @@
 - [PICARD-1440](https://tickets.metabrainz.org/browse/PICARD-1440) - Support loading and renaming Standard MIDI Files (SMF)
 
 ### Tasks
-- [PICARD-1333](https://tickets.metabrainz.org/browse/PICARD-1333) - Run CI tests agaist oldest supported mutagen
+- [PICARD-1333](https://tickets.metabrainz.org/browse/PICARD-1333) - Run CI tests against oldest supported mutagen
 - [PICARD-1347](https://tickets.metabrainz.org/browse/PICARD-1347) - Refactor script.py to avoid code duplication
 - [PICARD-1365](https://tickets.metabrainz.org/browse/PICARD-1365) - Allow building with PyQt 5.11 or later
 - [PICARD-1442](https://tickets.metabrainz.org/browse/PICARD-1442) - Support new Audio Play secondary type
@@ -1681,7 +2063,7 @@
 
 ## Version 2.0.3 - 2018-08-10
 ### Bugfixes
-- [PICARD-1122](https://tickets.metabrainz.org/browse/PICARD-1122) - Preffered release type settings are exclusive and should be inclusive
+- [PICARD-1122](https://tickets.metabrainz.org/browse/PICARD-1122) - Preferred release type settings are exclusive and should be inclusive
 - [PICARD-1207](https://tickets.metabrainz.org/browse/PICARD-1207) - Move additional files feature fails when source directory contains non-ascii characters
 - [PICARD-1247](https://tickets.metabrainz.org/browse/PICARD-1247) - Not all "preserved" tags are preserved
 - [PICARD-1305](https://tickets.metabrainz.org/browse/PICARD-1305) - Search dialog crashes picard when record doesn't have an album
@@ -1827,11 +2209,11 @@
 - [PICARD-996](https://tickets.metabrainz.org/browse/PICARD-996) - Disabling the cover art box and enabling it again doesn't bring it back
 - [PICARD-998](https://tickets.metabrainz.org/browse/PICARD-998) - Disabling the action toolbar sometimes doesn't work
 - [PICARD-1005](https://tickets.metabrainz.org/browse/PICARD-1005) - If a cluster is moved to the album side of the main window it gets moved to unmatched files
-- [PICARD-1006](https://tickets.metabrainz.org/browse/PICARD-1006) - Drag and drop for cover arts doesnt work on OSX
+- [PICARD-1006](https://tickets.metabrainz.org/browse/PICARD-1006) - Drag and drop for cover arts doesn't work on OSX
 - [PICARD-1010](https://tickets.metabrainz.org/browse/PICARD-1010) - Unsetting View/Cover Art doesn't work permanently
 - [PICARD-1011](https://tickets.metabrainz.org/browse/PICARD-1011) - Toolbar tab order incorrect after PICARD-908
 - [PICARD-1014](https://tickets.metabrainz.org/browse/PICARD-1014) - Number of images in release info is calculated incorrectly
-- [PICARD-1015](https://tickets.metabrainz.org/browse/PICARD-1015) - Artwork tab of the Track Info DIalog doesn't show changes anymore
+- [PICARD-1015](https://tickets.metabrainz.org/browse/PICARD-1015) - Artwork tab of the Track Info Dialog doesn't show changes anymore
 - [PICARD-1018](https://tickets.metabrainz.org/browse/PICARD-1018) - CoverArtBox doesn't show new/removed images after unmatched files are added/removed to the album
 - [PICARD-1023](https://tickets.metabrainz.org/browse/PICARD-1023) - Directory persistence for Add Directory needs tweaking
 - [PICARD-1029](https://tickets.metabrainz.org/browse/PICARD-1029) - Fix ~artists_sort metadata variable
@@ -1872,7 +2254,7 @@
 - [PICARD-592](https://tickets.metabrainz.org/browse/PICARD-592) - Can't open Options
 - [PICARD-688](https://tickets.metabrainz.org/browse/PICARD-688) - "Tags from filenames" action stays enabled even if it is unavailable.
 - [PICARD-701](https://tickets.metabrainz.org/browse/PICARD-701) - Using the first image type as filename changes the name of front images
-- [PICARD-706](https://tickets.metabrainz.org/browse/PICARD-706) - Fingerprint Submission Failes if AcoustID tags are present and/or invalid
+- [PICARD-706](https://tickets.metabrainz.org/browse/PICARD-706) - Fingerprint Submission fails if AcoustID tags are present and/or invalid
 - [PICARD-726](https://tickets.metabrainz.org/browse/PICARD-726) - Picard moves into the selected folder
 - [PICARD-730](https://tickets.metabrainz.org/browse/PICARD-730) - Picard does not support (recording) relationship credits
 - [PICARD-748](https://tickets.metabrainz.org/browse/PICARD-748) - Picard repeats/duplicates field data
@@ -1905,7 +2287,7 @@
 - [PICARD-857](https://tickets.metabrainz.org/browse/PICARD-857) - Improper detection of Gnome as a desktop environment and no support for gnome 3
 - [PICARD-858](https://tickets.metabrainz.org/browse/PICARD-858) - Apparent non-functional tagger button
 - [PICARD-859](https://tickets.metabrainz.org/browse/PICARD-859) - Picard does not read Ogg/Opus files with an ".ogg" file exension
-- [PICARD-865](https://tickets.metabrainz.org/browse/PICARD-865) - Setting a large value in in `$num` function as length causes picard to become unresponsive
+- [PICARD-865](https://tickets.metabrainz.org/browse/PICARD-865) - Setting a large value in `$num` function as length causes picard to become unresponsive
 - [PICARD-867](https://tickets.metabrainz.org/browse/PICARD-867) - id3 deletion needs to be improved
 - [PICARD-868](https://tickets.metabrainz.org/browse/PICARD-868) - id3v2.3 does not properly handle TMOO ( mood tag)
 - [PICARD-870](https://tickets.metabrainz.org/browse/PICARD-870) - Coverart providers duplicates on reset
@@ -1929,7 +2311,7 @@
 - [PICARD-937](https://tickets.metabrainz.org/browse/PICARD-937) - Status bar not cleared when selection changed
 - [PICARD-942](https://tickets.metabrainz.org/browse/PICARD-942) - Open containing folder not working for shared files over network
 - [PICARD-945](https://tickets.metabrainz.org/browse/PICARD-945) - Warning: Plugin directory '…/python2.7/site-packages/contrib/plugins' doesn't exist
-- [PICARD-946](https://tickets.metabrainz.org/browse/PICARD-946) - Additionnal files aren't moved anymore
+- [PICARD-946](https://tickets.metabrainz.org/browse/PICARD-946) - Additional files aren't moved anymore
 - [PICARD-947](https://tickets.metabrainz.org/browse/PICARD-947) - Search window error message does not appear translated
 - [PICARD-950](https://tickets.metabrainz.org/browse/PICARD-950) - Open Containing Folder duplicates
 - [PICARD-958](https://tickets.metabrainz.org/browse/PICARD-958) - Errors when directory / file names contain unicode characters
@@ -2316,7 +2698,7 @@
 - Fixed copy and paste (#5428, Philipp Wolfer)
 - Fixed loading of files with corrupted PUIDs (#5331, Carlin Mangar)
 - Fixed redirection handling (Lukáš Lalinský)
-- Fixed writng of iTunNORM tags in ID3 (Carlin Mangar)
+- Fixed writing of iTunNORM tags in ID3 (Carlin Mangar)
 - Always restore window position so that the window is visible (Carlin Mangar)
 - Updated translations.
 

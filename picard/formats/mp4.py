@@ -1,20 +1,21 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
 # Copyright (C) 2006-2008, 2011 Lukáš Lalinský
-# Copyright (C) 2009-2011, 2015, 2018-2023 Philipp Wolfer
+# Copyright (C) 2009-2011, 2015, 2018-2023, 2026 Philipp Wolfer
 # Copyright (C) 2011 Johannes Weißl
 # Copyright (C) 2011-2014 Wieland Hoffmann
 # Copyright (C) 2012-2013 Michael Wiencek
 # Copyright (C) 2013 Calvin Walton
 # Copyright (C) 2013 Frederik “Freso” S. Olesen
-# Copyright (C) 2013-2014, 2018-2024 Laurent Monin
+# Copyright (C) 2013-2014, 2018-2026 Laurent Monin
 # Copyright (C) 2014-2015 Sophist-UK
 # Copyright (C) 2016-2018 Sambhav Kothari
 # Copyright (C) 2019 Reinaldo Antonio Camargo Rauch
 # Copyright (C) 2023 certuna
 # Copyright (C) 2024 Giorgio Fontanive
+# Copyright (C) 2025 João Sousa
+# Copyright (C) 2026 Bryan Roessler
+# Copyright (C) 2026 Deepak Tiwari
 # Copyright (C) 2026 metaisfacil
 #
 # This program is free software; you can redistribute it and/or
@@ -28,11 +29,12 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
+from functools import lru_cache
 import re
+from types import MappingProxyType
 
 from mutagen.mp4 import (
     MP4,
@@ -48,7 +50,6 @@ from picard.coverart.image import (
 from picard.file import File
 from picard.formats.mutagenext import delall_ci
 from picard.metadata import Metadata
-from picard.util import encode_filename
 
 
 def _add_text_values_to_metadata(metadata, name, values):
@@ -60,118 +61,138 @@ _VALID_KEY_CHARS = re.compile('^[\x00-\xff]+$')
 UNSUPPORTED_TAGS = {'syncedlyrics', 'r128_album_gain', 'r128_track_gain'}
 
 
+@lru_cache(maxsize=1024)
 def _is_valid_key(key):
     """
     Return true if a string is a valid name for a custom tag.
+
+    Memoized: called once per tag name for every file when the metadata box
+    rebuilds its tag diff or files are saved; the set of distinct tag names is
+    small and bounded.
     """
     return bool(_VALID_KEY_CHARS.match(key))
 
 
 class MP4File(File):
-    EXTENSIONS = [".m4a", ".m4b", ".m4p", ".m4v", ".m4r", ".mp4"]
+    EXTENSIONS = (".m4a", ".m4b", ".m4p", ".m4v", ".m4r", ".mp4")
     NAME = "MPEG-4 Audio"
     _File = MP4
 
-    __text_tags = {
-        '\xa9ART': 'artist',
-        '\xa9nam': 'title',
-        '\xa9alb': 'album',
-        '\xa9wrt': 'composer',
-        'aART': 'albumartist',
-        '\xa9grp': 'grouping',
-        '\xa9day': 'date',
-        '\xa9gen': 'genre',
-        '\xa9lyr': 'lyrics',
-        '\xa9cmt': 'comment',
-        '\xa9too': 'encodedby',
-        '\xa9dir': 'director',
-        'cprt': 'copyright',
-        'soal': 'albumsort',
-        'soaa': 'albumartistsort',
-        'soar': 'artistsort',
-        'sonm': 'titlesort',
-        'soco': 'composersort',
-        'sosn': 'showsort',
-        'tvsh': 'show',
-        'purl': 'podcasturl',
-        '\xa9mvn': 'movement',
-        '\xa9wrk': 'work',
-    }
-    __r_text_tags = {v: k for k, v in __text_tags.items()}
+    __text_tags = MappingProxyType(
+        {
+            '\xa9ART': 'artist',
+            '\xa9nam': 'title',
+            '\xa9alb': 'album',
+            '\xa9wrt': 'composer',
+            'aART': 'albumartist',
+            '\xa9grp': 'grouping',
+            '\xa9day': 'date',
+            '\xa9gen': 'genre',
+            '\xa9lyr': 'lyrics',
+            '\xa9cmt': 'comment',
+            '\xa9too': 'encodedby',
+            '\xa9dir': 'director',
+            'cprt': 'copyright',
+            'soal': 'albumsort',
+            'soaa': 'albumartistsort',
+            'soar': 'artistsort',
+            'sonm': 'titlesort',
+            'soco': 'composersort',
+            'sosn': 'showsort',
+            'tvsh': 'show',
+            'purl': 'podcasturl',
+            'catg': 'podcastcategory',
+            'ldes': 'podcastdesc',
+            'egid': 'podcastid',
+            'keyw': 'podcastkeywords',
+            '\xa9mvn': 'movement',
+            '\xa9wrk': 'work',
+        }
+    )
+    __r_text_tags = MappingProxyType({v: k for k, v in __text_tags.items()})
 
-    __bool_tags = {
-        'pcst': 'podcast',
-        'cpil': 'compilation',
-        'pgap': 'gapless',
-    }
-    __r_bool_tags = {v: k for k, v in __bool_tags.items()}
+    __bool_tags = MappingProxyType(
+        {
+            'pcst': 'podcast',
+            'cpil': 'compilation',
+            'pgap': 'gapless',
+        }
+    )
+    __r_bool_tags = MappingProxyType({v: k for k, v in __bool_tags.items()})
 
-    __int_tags = {
-        'tmpo': 'bpm',
-        '\xa9mvi': 'movementnumber',
-        '\xa9mvc': 'movementtotal',
-        'shwm': 'showmovement',
-    }
-    __r_int_tags = {v: k for k, v in __int_tags.items()}
+    __int_tags = MappingProxyType(
+        {
+            'tmpo': 'bpm',
+            '\xa9mvi': 'movementnumber',
+            '\xa9mvc': 'movementtotal',
+            'shwm': 'showmovement',
+        }
+    )
+    __r_int_tags = MappingProxyType({v: k for k, v in __int_tags.items()})
 
-    __freeform_tags = {
-        '----:com.apple.iTunes:MusicBrainz Track Id': 'musicbrainz_recordingid',
-        '----:com.apple.iTunes:MusicBrainz Artist Id': 'musicbrainz_artistid',
-        '----:com.apple.iTunes:MusicBrainz Album Id': 'musicbrainz_albumid',
-        '----:com.apple.iTunes:MusicBrainz Album Artist Id': 'musicbrainz_albumartistid',
-        '----:com.apple.iTunes:MusicIP PUID': 'musicip_puid',
-        '----:com.apple.iTunes:MusicBrainz Album Status': 'releasestatus',
-        '----:com.apple.iTunes:MusicBrainz Album Release Country': 'releasecountry',
-        '----:com.apple.iTunes:MusicBrainz Album Type': 'releasetype',
-        '----:com.apple.iTunes:MusicBrainz Disc Id': 'musicbrainz_discid',
-        '----:com.apple.iTunes:MusicBrainz TRM Id': 'musicbrainz_trmid',
-        '----:com.apple.iTunes:MusicBrainz Work Id': 'musicbrainz_workid',
-        '----:com.apple.iTunes:MusicBrainz Composer Id': 'musicbrainz_composerid',
-        '----:com.apple.iTunes:MusicBrainz Release Group Id': 'musicbrainz_releasegroupid',
-        '----:com.apple.iTunes:MusicBrainz Release Track Id': 'musicbrainz_trackid',
-        '----:com.apple.iTunes:MusicBrainz Original Album Id': 'musicbrainz_originalalbumid',
-        '----:com.apple.iTunes:MusicBrainz Original Artist Id': 'musicbrainz_originalartistid',
-        '----:com.apple.iTunes:Acoustid Fingerprint': 'acoustid_fingerprint',
-        '----:com.apple.iTunes:Acoustid Id': 'acoustid_id',
-        '----:com.apple.iTunes:ASIN': 'asin',
-        '----:com.apple.iTunes:BARCODE': 'barcode',
-        '----:com.apple.iTunes:PRODUCER': 'producer',
-        '----:com.apple.iTunes:LYRICIST': 'lyricist',
-        '----:com.apple.iTunes:CONDUCTOR': 'conductor',
-        '----:com.apple.iTunes:ENGINEER': 'engineer',
-        '----:com.apple.iTunes:MIXER': 'mixer',
-        '----:com.apple.iTunes:DJMIXER': 'djmixer',
-        '----:com.apple.iTunes:REMIXER': 'remixer',
-        '----:com.apple.iTunes:ISRC': 'isrc',
-        '----:com.apple.iTunes:MEDIA': 'media',
-        '----:com.apple.iTunes:LABEL': 'label',
-        '----:com.apple.iTunes:LICENSE': 'license',
-        '----:com.apple.iTunes:CATALOGNUMBER': 'catalognumber',
-        '----:com.apple.iTunes:SUBTITLE': 'subtitle',
-        '----:com.apple.iTunes:DISCSUBTITLE': 'discsubtitle',
-        '----:com.apple.iTunes:MOOD': 'mood',
-        '----:com.apple.iTunes:SCRIPT': 'script',
-        '----:com.apple.iTunes:LANGUAGE': 'language',
-        '----:com.apple.iTunes:ARTISTS': 'artists',
-        '----:com.apple.iTunes:WORK': 'work',
-        '----:com.apple.iTunes:initialkey': 'key',
-        '----:com.apple.iTunes:iTunes_CDDB_1': 'itunes_cddb_1',
-    }
-    __r_freeform_tags = {v: k for k, v in __freeform_tags.items()}
+    __freeform_tags = MappingProxyType(
+        {
+            '----:com.apple.iTunes:MusicBrainz Track Id': 'musicbrainz_recordingid',
+            '----:com.apple.iTunes:MusicBrainz Artist Id': 'musicbrainz_artistid',
+            '----:com.apple.iTunes:MusicBrainz Album Id': 'musicbrainz_albumid',
+            '----:com.apple.iTunes:MusicBrainz Album Artist Id': 'musicbrainz_albumartistid',
+            '----:com.apple.iTunes:MusicIP PUID': 'musicip_puid',
+            '----:com.apple.iTunes:MusicBrainz Album Status': 'releasestatus',
+            '----:com.apple.iTunes:MusicBrainz Album Release Country': 'releasecountry',
+            '----:com.apple.iTunes:MusicBrainz Album Type': 'releasetype',
+            '----:com.apple.iTunes:MusicBrainz Disc Id': 'musicbrainz_discid',
+            '----:com.apple.iTunes:MusicBrainz TRM Id': 'musicbrainz_trmid',
+            '----:com.apple.iTunes:MusicBrainz Work Id': 'musicbrainz_workid',
+            '----:com.apple.iTunes:MusicBrainz Composer Id': 'musicbrainz_composerid',
+            '----:com.apple.iTunes:MusicBrainz Release Group Id': 'musicbrainz_releasegroupid',
+            '----:com.apple.iTunes:MusicBrainz Release Track Id': 'musicbrainz_trackid',
+            '----:com.apple.iTunes:MusicBrainz Original Album Id': 'musicbrainz_originalalbumid',
+            '----:com.apple.iTunes:MusicBrainz Original Artist Id': 'musicbrainz_originalartistid',
+            '----:com.apple.iTunes:Acoustid Fingerprint': 'acoustid_fingerprint',
+            '----:com.apple.iTunes:Acoustid Id': 'acoustid_id',
+            '----:com.apple.iTunes:ASIN': 'asin',
+            '----:com.apple.iTunes:BARCODE': 'barcode',
+            '----:com.apple.iTunes:PRODUCER': 'producer',
+            '----:com.apple.iTunes:LYRICIST': 'lyricist',
+            '----:com.apple.iTunes:CONDUCTOR': 'conductor',
+            '----:com.apple.iTunes:ENGINEER': 'engineer',
+            '----:com.apple.iTunes:MIXER': 'mixer',
+            '----:com.apple.iTunes:DJMIXER': 'djmixer',
+            '----:com.apple.iTunes:REMIXER': 'remixer',
+            '----:com.apple.iTunes:ISRC': 'isrc',
+            '----:com.apple.iTunes:MEDIA': 'media',
+            '----:com.apple.iTunes:LABEL': 'label',
+            '----:com.apple.iTunes:LICENSE': 'license',
+            '----:com.apple.iTunes:CATALOGNUMBER': 'catalognumber',
+            '----:com.apple.iTunes:SUBTITLE': 'subtitle',
+            '----:com.apple.iTunes:DISCSUBTITLE': 'discsubtitle',
+            '----:com.apple.iTunes:MOOD': 'mood',
+            '----:com.apple.iTunes:SCRIPT': 'script',
+            '----:com.apple.iTunes:LANGUAGE': 'language',
+            '----:com.apple.iTunes:ARTISTS': 'artists',
+            '----:com.apple.iTunes:ALBUMARTISTS': 'albumartists',
+            '----:com.apple.iTunes:WORK': 'work',
+            '----:com.apple.iTunes:initialkey': 'key',
+            '----:com.apple.iTunes:iTunes_CDDB_1': 'itunes_cddb_1',
+        }
+    )
+    __r_freeform_tags = MappingProxyType({v: k for k, v in __freeform_tags.items()})
 
     # Tags to load case insensitive. Case is preserved, but the specified case
     # is written if it is unset.
-    __r_freeform_tags_ci = {
-        'replaygain_album_gain': '----:com.apple.iTunes:REPLAYGAIN_ALBUM_GAIN',
-        'replaygain_album_peak': '----:com.apple.iTunes:REPLAYGAIN_ALBUM_PEAK',
-        'replaygain_album_range': '----:com.apple.iTunes:REPLAYGAIN_ALBUM_RANGE',
-        'replaygain_track_gain': '----:com.apple.iTunes:REPLAYGAIN_TRACK_GAIN',
-        'replaygain_track_peak': '----:com.apple.iTunes:REPLAYGAIN_TRACK_PEAK',
-        'replaygain_track_range': '----:com.apple.iTunes:REPLAYGAIN_TRACK_RANGE',
-        'replaygain_reference_loudness': '----:com.apple.iTunes:REPLAYGAIN_REFERENCE_LOUDNESS',
-        'releasedate': '----:com.apple.iTunes:RELEASEDATE',
-    }
-    __freeform_tags_ci = {b.lower(): a for a, b in __r_freeform_tags_ci.items()}
+    __r_freeform_tags_ci = MappingProxyType(
+        {
+            'replaygain_album_gain': '----:com.apple.iTunes:REPLAYGAIN_ALBUM_GAIN',
+            'replaygain_album_peak': '----:com.apple.iTunes:REPLAYGAIN_ALBUM_PEAK',
+            'replaygain_album_range': '----:com.apple.iTunes:REPLAYGAIN_ALBUM_RANGE',
+            'replaygain_track_gain': '----:com.apple.iTunes:REPLAYGAIN_TRACK_GAIN',
+            'replaygain_track_peak': '----:com.apple.iTunes:REPLAYGAIN_TRACK_PEAK',
+            'replaygain_track_range': '----:com.apple.iTunes:REPLAYGAIN_TRACK_RANGE',
+            'replaygain_reference_loudness': '----:com.apple.iTunes:REPLAYGAIN_REFERENCE_LOUDNESS',
+            'releasedate': '----:com.apple.iTunes:RELEASEDATE',
+        }
+    )
+    __freeform_tags_ci = MappingProxyType({b.lower(): a for a, b in __r_freeform_tags_ci.items()})
 
     __other_supported_tags = ('discnumber', 'tracknumber', 'totaldiscs', 'totaltracks')
 
@@ -182,7 +203,7 @@ class MP4File(File):
     def _load(self, filename):
         log.debug("Loading file %r", filename)
         self.__casemap = {}
-        file = MP4(encode_filename(filename))
+        file = MP4(filename)
         tags = file.tags or {}
         metadata = Metadata()
         for name, values in tags.items():
@@ -257,10 +278,11 @@ class MP4File(File):
     def _save(self, filename, metadata):
         log.debug("Saving file %r", filename)
         config = get_config()
-        file = MP4(encode_filename(self.filename))
+        file = MP4(self.filename)
         if file.tags is None:
             file.add_tags()
         tags = file.tags
+        assert tags is not None
 
         if config.setting['clear_existing_tags']:
             cover = tags.get('covr') if config.setting['preserve_images'] else None
@@ -335,13 +357,17 @@ class MP4File(File):
                 tags['disk'] = [(discnumber, totaldiscs)]
 
         covr = []
-        for image in metadata.images.to_be_saved_to_tags():
+        for image in metadata.images.to_be_saved_to_tags(previous_images=self.orig_metadata.images):
             if image.mimetype == 'image/jpeg':
                 covr.append(MP4Cover(image.data, MP4Cover.FORMAT_JPEG))
             elif image.mimetype == 'image/png':
                 covr.append(MP4Cover(image.data, MP4Cover.FORMAT_PNG))
         if covr:
             tags['covr'] = covr
+        elif 'covr' in tags and metadata.images.should_remove_images_from_tags(
+            previous_images=self.orig_metadata.images
+        ):
+            del tags['covr']
 
         self._remove_deleted_tags(metadata, tags)
 

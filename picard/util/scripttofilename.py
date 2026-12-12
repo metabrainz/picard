@@ -1,11 +1,9 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
 # Copyright (C) 2004 Robert Kaye
 # Copyright (C) 2006 Lukáš Lalinský
-# Copyright (C) 2018-2020, 2022 Philipp Wolfer
-# Copyright (C) 2019-2021, 2023-2024 Laurent Monin
+# Copyright (C) 2018-2020, 2022, 2026 Philipp Wolfer
+# Copyright (C) 2019-2021, 2023-2025 Laurent Monin
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -18,13 +16,16 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
 import re
+from typing import TYPE_CHECKING
 
-from picard.config import get_config
+from picard.config import (
+    SettingConfigSection,
+    get_config,
+)
 from picard.const.sys import IS_WIN
 from picard.metadata import Metadata
 from picard.script import ScriptParser
@@ -35,10 +36,15 @@ from picard.util import (
 from picard.util.textencoding import replace_non_ascii
 
 
+if TYPE_CHECKING:
+    from picard.file import File
+
 _re_replace_underscores = re.compile(r'[\s_]+')
 
 
-def script_to_filename_with_metadata(naming_format, metadata, file=None, settings=None):
+def script_to_filename_with_metadata(
+    naming_format: str, metadata: Metadata, file: 'File | None' = None, settings: SettingConfigSection | None = None
+) -> tuple[str, Metadata]:
     """Creates a valid filename from a script with the given metadata.
 
     Args:
@@ -77,7 +83,9 @@ def script_to_filename_with_metadata(naming_format, metadata, file=None, setting
     return (filename, new_metadata)
 
 
-def script_to_filename(naming_format, metadata, file=None, settings=None):
+def script_to_filename(
+    naming_format: str, metadata: Metadata, file: 'File | None' = None, settings: SettingConfigSection | None = None
+) -> str:
     """Creates a valid filename from a script with the given metadata.
 
     Args:

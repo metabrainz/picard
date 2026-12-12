@@ -1,11 +1,8 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
-# Copyright (C) 2024 Philipp Wolfer
-# Copyright (C) 2024 Laurent Monin
-# Copyright (C) 2025 Laurent Monin
-# Copyright (C) 2025 Philipp Wolfer
+# Copyright (C) 2024-2025 Philipp Wolfer
+# Copyright (C) 2024-2026 Laurent Monin
+# Copyright (C) 2026 Sanskar Mittal
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -18,8 +15,8 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
+
 
 """Git URL and path utility functions."""
 
@@ -31,7 +28,7 @@ from picard.const.sys import IS_WIN
 
 
 @lru_cache(maxsize=256)
-def normalize_git_url(url):
+def normalize_git_url(url: str) -> str:
     """Normalize git URL for comparison (expand local paths to absolute).
 
     Args:
@@ -55,7 +52,7 @@ def normalize_git_url(url):
     return url
 
 
-def is_local_path(url):
+def is_local_path(url: str) -> bool:
     """Check if URL is a local path (not a remote git URL).
 
     Args:
@@ -107,7 +104,7 @@ def is_local_path(url):
     return True
 
 
-def get_local_path(url):
+def get_local_path(url: str) -> Path | None:
     """Get normalized local path if URL is local, None otherwise.
 
     Args:
@@ -126,7 +123,7 @@ def get_local_path(url):
     return Path(os.path.abspath(expanded))
 
 
-def get_local_repository_path(url):
+def get_local_repository_path(url: str) -> Path | None:
     """Get local repository path if URL is local git directory, None otherwise.
 
     Args:
@@ -141,7 +138,7 @@ def get_local_repository_path(url):
     return None
 
 
-def check_local_repo_dirty(url):
+def check_local_repo_dirty(url: str) -> bool:
     """Check if URL points to local git repo with uncommitted changes.
 
     Args:

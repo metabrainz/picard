@@ -1,8 +1,6 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
-# Copyright (C) 2021 Laurent Monin
+# Copyright (C) 2021, 2025-2026 Laurent Monin
 # Copyright (C) 2021, 2026 Philipp Wolfer
 #
 # This program is free software; you can redistribute it and/or
@@ -16,8 +14,8 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
+
 
 from unittest.mock import (
     Mock,
@@ -32,6 +30,59 @@ from picard.cluster import (
     tokenize,
 )
 from picard.file import File
+
+
+class RankReleaseCandidatesTest(PicardTestCase):
+    def setUp(self):
+        super().setUp()
+        self.patch_tagger_instance('picard.item')
+        self.set_config_values(
+            setting={
+                'preferred_release_countries': [],
+                'preferred_release_formats': [],
+                'preferred_release_types': [],
+                'discouraged_release_types': [],
+                'standardize_artists': False,
+            }
+        )
+        self.cluster = Cluster('Greatest Hits', 'The Artist')
+
+    @staticmethod
+    def _release(mbid, title, artist='The Artist', score=100):
+        # A minimal MB release search node sufficient for compare_to_release.
+        return {
+            'id': mbid,
+            'title': title,
+            'score': score,
+            'artist-credit': [{'artist': {'name': artist, 'sort-name': artist}, 'name': artist}],
+        }
+
+    def test_returns_full_ranked_list_sorted_desc(self):
+        releases = [
+            self._release('mbid-far', 'Something Totally Different'),
+            self._release('mbid-exact', 'Greatest Hits'),
+            self._release('mbid-close', 'Greatest Hit'),
+        ]
+        ranked, best = self.cluster.rank_release_candidates(releases, min_similarity=0, min_margin=0)
+        # All candidates kept (not just the winner).
+        self.assertEqual(3, len(ranked))
+        # Sorted by descending similarity.
+        sims = [m.similarity for m in ranked]
+        self.assertEqual(sims, sorted(sims, reverse=True))
+        # The exact title ranks first.
+        self.assertEqual('mbid-exact', ranked[0].release['id'])
+        self.assertIs(best.result, ranked[0])
+
+    def test_below_floor_reason_and_sentinel(self):
+        releases = [self._release('mbid-far', 'Nothing Alike At All')]
+        _ranked, best = self.cluster.rank_release_candidates(releases, min_similarity=0.99, min_margin=0)
+        self.assertEqual('below_floor', best.reason)
+        self.assertIsNone(best.result.release)
+
+    def test_empty_releases(self):
+        ranked, best = self.cluster.rank_release_candidates([], min_similarity=0, min_margin=0)
+        self.assertEqual([], ranked)
+        self.assertIsNone(best.result.release)
 
 
 class TokenizeTest(PicardTestCase):
@@ -49,6 +100,7 @@ class TokenizeTest(PicardTestCase):
 class ClusterTest(PicardTestCase):
     def setUp(self):
         super().setUp()
+        self.patch_tagger_instance('picard.item')
         self.cluster = Cluster("Test")
 
     def test_cluster_is_truthy(self):
@@ -138,6 +190,7 @@ class ClusterTest(PicardTestCase):
 class ClusteringTest(PicardTestCase):
     def setUp(self):
         super().setUp()
+        self.patch_tagger_instance('picard.item')
         self.set_config_values(
             {
                 'windows_compatibility': False,
@@ -230,6 +283,10 @@ class ClusteringTest(PicardTestCase):
 
 
 class FileClusterTest(PicardTestCase):
+    def setUp(self):
+        super().setUp()
+        self.patch_tagger_instance('picard.item')
+
     def test_single(self):
         file = File('foo')
         fc = FileCluster()
@@ -255,3 +312,107 @@ class FileClusterTest(PicardTestCase):
         self.assertEqual('Album 1', fc.title)
         self.assertEqual('Artist 1', fc.artist)
         self.assertEqual(files, list(fc.files))
+
+
+class ComputeAggregateTagsTest(PicardTestCase):
+    def setUp(self):
+        super().setUp()
+        self.patch_tagger_instance('picard.item')
+        self.cluster = Cluster("Test")
+
+    def _add_files(self, tag, values):
+        for v in values:
+            f = File('test.flac')
+            if v:
+                f.metadata[tag] = v
+            self.cluster.files.append(f)
+
+    def test_all_agree(self):
+        self._add_files('barcode', ['123', '123', '123'])
+        result = self.cluster._compute_aggregate_tags()
+        self.assertEqual(result['barcode'], '123')
+
+    def test_majority_agree(self):
+        self._add_files('barcode', ['123', '123', '123', '', ''])
+        result = self.cluster._compute_aggregate_tags()
+        self.assertEqual(result['barcode'], '123')
+
+    def test_below_majority(self):
+        self._add_files('barcode', ['123', '', '', '', ''])
+        result = self.cluster._compute_aggregate_tags()
+        self.assertNotIn('barcode', result)
+
+    def test_disagreement(self):
+        self._add_files('barcode', ['123', '456', '123', '456', '123'])
+        result = self.cluster._compute_aggregate_tags()
+        self.assertNotIn('barcode', result)
+
+    def test_no_files(self):
+        result = self.cluster._compute_aggregate_tags()
+        self.assertEqual(result, {})
+
+    def test_multi_valued_identical(self):
+        rhino_warner = ['Rhino', 'Warner']
+        self._add_files('label', [rhino_warner, rhino_warner, rhino_warner])
+        result = self.cluster._compute_aggregate_tags()
+        self.assertEqual(result['label'], ['Rhino', 'Warner'])
+
+    def test_multi_valued_intersection(self):
+        rhino_warner = ['Rhino', 'Warner']
+        self._add_files('label', [rhino_warner, rhino_warner, ['Rhino']])
+        result = self.cluster._compute_aggregate_tags()
+        self.assertEqual(result['label'], ['Rhino'])
+
+    def test_multi_valued_no_common(self):
+        self._add_files('label', ['Rhino', 'Rhino', 'Warner'])
+        result = self.cluster._compute_aggregate_tags()
+        self.assertNotIn('label', result)
+
+    def test_multi_valued_different_order(self):
+        rhino_warner = ['Rhino', 'Warner']
+        warner_rhino = ['Warner', 'Rhino']
+        self._add_files('label', [rhino_warner, warner_rhino, rhino_warner])
+        result = self.cluster._compute_aggregate_tags()
+        # All have same components, intersection is {Rhino, Warner}
+        self.assertEqual(result['label'], ['Rhino', 'Warner'])
+
+    def test_date_all_agree(self):
+        self._add_files('date', ['2007-03-30', '2007-03-30', '2007-03-30'])
+        result = self.cluster._compute_aggregate_tags()
+        self.assertEqual(result['date'], '2007-03-30')
+
+    def test_date_disagree(self):
+        self._add_files('date', ['2007-03-30', '2007-03-30', '2007'])
+        result = self.cluster._compute_aggregate_tags()
+        self.assertNotIn('date', result)
+
+    def test_catno_intersection(self):
+        abc_def = ['ABC-123', 'DEF-456']
+        self._add_files('catalognumber', [abc_def, abc_def, ['ABC-123']])
+        result = self.cluster._compute_aggregate_tags()
+        self.assertEqual(result['catalognumber'], ['ABC-123'])
+
+    def test_most_frequent_values_single(self):
+        self._add_files('label', ['Rhino', 'Rhino', 'Rhino'])
+        result = self.cluster._most_frequent_values(('label',))
+        self.assertEqual(result, {'label': 'Rhino'})
+
+    def test_most_frequent_values_multi(self):
+        rhino_warner = ['Rhino', 'Warner']
+        self._add_files('label', [rhino_warner, rhino_warner, ['Rhino']])
+        result = self.cluster._most_frequent_values(('label',))
+        self.assertEqual(result, {'label': 'Rhino'})
+
+    def test_most_frequent_values_below_quorum(self):
+        self._add_files('label', ['Rhino', 'Warner', 'Atlantic'])
+        result = self.cluster._most_frequent_values(('label',))
+        self.assertEqual(result, {})
+
+    def test_most_frequent_values_multiple_tags(self):
+        for _ in range(3):
+            f = File('test.flac')
+            f.metadata['label'] = 'Rhino'
+            f.metadata['catalognumber'] = 'ABC'
+            self.cluster.files.append(f)
+        result = self.cluster._most_frequent_values(('label', 'catalognumber'))
+        self.assertEqual(result, {'label': 'Rhino', 'catalognumber': 'ABC'})

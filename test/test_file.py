@@ -1,11 +1,10 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
 # Copyright (C) 2018-2026 Philipp Wolfer
-# Copyright (C) 2019-2022, 2024 Laurent Monin
-# Copyright (C) 2021 Bob Swift
+# Copyright (C) 2019-2022, 2024-2026 Laurent Monin
 # Copyright (C) 2021 Sophist-UK
+# Copyright (C) 2021, 2025 Bob Swift
+# Copyright (C) 2026 Bryan Roessler
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -18,8 +17,8 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
+
 
 import os
 import re
@@ -28,28 +27,38 @@ import unittest
 from unittest.mock import (
     MagicMock,
     Mock,
+    patch,
 )
 
-from test.picardtestcase import PicardTestCase
-from test.test_coverart_image import create_image
+from test.picardtestcase import (
+    PicardTestCase,
+    create_image,
+)
 
 from picard import config
 from picard.const.sys import (
     IS_MACOS,
     IS_WIN,
 )
-from picard.file import File
+from picard.file import (
+    File,
+    FileIdentity,
+    FileIdentityError,
+)
 from picard.metadata import Metadata
 from picard.tags import (
     calculated_tag_names,
     file_info_tag_names,
 )
+from picard.util.imagelist import ImageList
+from picard.workspace import workspace
 
 
 class FileTest(PicardTestCase):
     def setUp(self):
         super().setUp()
-        self.tagger.acoustidmanager = MagicMock()
+        self.patch_tagger_instance('picard.item')
+        self.tagger.acoustid_manager = MagicMock()
         self.file = File('somepath/somefile.mp3')
         self.set_config_values(
             {
@@ -89,11 +98,11 @@ class FileTest(PicardTestCase):
         self.file.set_acoustid_fingerprint(fingerprint, length)
         self.assertEqual(fingerprint, self.file.acoustid_fingerprint)
         self.assertEqual(length, self.file.acoustid_length)
-        self.tagger.acoustidmanager.add.assert_called_with(self.file, None)
-        self.tagger.acoustidmanager.add.reset_mock()
+        self.tagger.acoustid_manager.add.assert_called_with(self.file, None)
+        self.tagger.acoustid_manager.add.reset_mock()
         self.file.set_acoustid_fingerprint(fingerprint, length)
-        self.tagger.acoustidmanager.add.assert_not_called()
-        self.tagger.acoustidmanager.remove.assert_not_called()
+        self.tagger.acoustid_manager.add.assert_not_called()
+        self.tagger.acoustid_manager.remove.assert_not_called()
         self.assertEqual(fingerprint, self.file.metadata['acoustid_fingerprint'])
 
     def test_set_acoustid_fingerprint_no_length(self):
@@ -107,8 +116,8 @@ class FileTest(PicardTestCase):
     def test_set_acoustid_fingerprint_unset(self):
         self.file.acoustid_fingerprint = 'foo'
         self.file.set_acoustid_fingerprint(None, 42)
-        self.tagger.acoustidmanager.add.assert_not_called()
-        self.tagger.acoustidmanager.remove.assert_called_with(self.file)
+        self.tagger.acoustid_manager.add.assert_not_called()
+        self.tagger.acoustid_manager.remove.assert_called_with(self.file)
         self.assertEqual(None, self.file.acoustid_fingerprint)
         self.assertEqual(0, self.file.acoustid_length)
         self.assertEqual('', self.file.metadata['acoustid_fingerprint'])
@@ -173,10 +182,82 @@ class FileTest(PicardTestCase):
         self.assertEqual(self.file.column('covercount'), '1')
         self.assertEqual(self.file.column('coverdimensions'), '100x100')
 
+    def test_info(self):
+        class MockInfo:
+            length = 4.2
+            bitrate = 2000
+            sample_rate = 44100
+            channels = 2
+            bits_per_sample = 160
+
+        metadata = Metadata(length=100)
+        mock_file_type = Mock()
+        mock_file_type.info = MockInfo()
+        self.file._info(metadata, mock_file_type)
+        self.assertEqual(4200, metadata.length)
+        self.assertEqual('2.0', metadata['~bitrate'])
+        self.assertEqual('44100', metadata['~sample_rate'])
+        self.assertEqual('2', metadata['~channels'])
+        self.assertEqual('160', metadata['~bits_per_sample'])
+        self.assertEqual('', metadata['~format'])
+        self.assertEqual('somepath/somefile.mp3', metadata['~filepath'])
+        self.assertEqual('somepath', metadata['~dirname'])
+        self.assertEqual('somefile', metadata['~filename'])
+        self.assertEqual('mp3', metadata['~extension'])
+
+    def test_info_name(self):
+        class MockInfo:
+            pass
+
+        metadata = Metadata()
+        mock_file_type = Mock()
+        mock_file_type.info = MockInfo()
+        self.file.NAME = 'Foo'
+        self.file._info(metadata, mock_file_type)
+        self.assertEqual('Foo', metadata['~format'])
+
+    def test_info_name_from_class(self):
+        class FooFile(File):
+            pass
+
+        class MockInfo:
+            pass
+
+        metadata = Metadata()
+        mock_file_type = Mock()
+        mock_file_type.info = MockInfo()
+        file_ = FooFile('')
+        file_._info(metadata, mock_file_type)
+        self.assertEqual('Foo', metadata['~format'])
+
+    def test_info_no_length(self):
+        class MockInfo:
+            pass
+
+        metadata = Metadata(length=100)
+        mock_file_type = Mock()
+        mock_file_type.info = MockInfo()
+        self.file._info(metadata, mock_file_type)
+        self.assertEqual(100, metadata.length)
+        mock_file_type.info.length = None
+        self.file._info(metadata, mock_file_type)
+        self.assertEqual(100, metadata.length)
+
+    def test_info_zero_length(self):
+        class MockInfo:
+            length = 0
+
+        metadata = Metadata(length=100)
+        mock_file_type = Mock()
+        mock_file_type.info = MockInfo()
+        self.file._info(metadata, mock_file_type)
+        self.assertEqual(0, metadata.length)
+
 
 class TestPreserveTimes(PicardTestCase):
     def setUp(self):
         super().setUp()
+        self.patch_tagger_instance('picard.item')
         self.tmp_directory = self.mktmpdir()
         filepath = os.path.join(self.tmp_directory, 'a.mp3')
         self.file = File(filepath)
@@ -250,12 +331,13 @@ class TestPreserveTimes(PicardTestCase):
 
 
 class FakeMp3File(File):
-    EXTENSIONS = ['.mp3']
+    EXTENSIONS = ('.mp3',)
 
 
 class FileNamingTest(PicardTestCase):
     def setUp(self):
         super().setUp()
+        self.patch_tagger_instance('picard.item')
         self.file = File('/somepath/somefile.mp3')
         self.set_config_values(
             {
@@ -271,7 +353,7 @@ class FileNamingTest(PicardTestCase):
                 'replace_spaces_with_underscores': False,
                 'replace_dir_separator': '_',
                 'file_renaming_scripts': {'test_id': {'script': '%album%/%title%'}},
-                'selected_file_naming_script_id': 'test_id',
+                'active_file_naming_script_id': 'test_id',
             }
         )
         self.metadata = Metadata(
@@ -306,6 +388,25 @@ class FileNamingTest(PicardTestCase):
         config.setting['move_files_to'] = 'subdir'
         filename = self.file.make_filename(self.file.filename, self.metadata)
         self.assertEqual(os.path.normpath('/somepath/subdir/somealbum/somefile.mp3'), filename)
+
+    def test_make_filename_without_any_configured_script_uses_the_default(self):
+        # A configuration the GUI never saw has no scripts and no active one
+        # (e.g. a new one used from the command line): files must still get
+        # the default layout instead of a flat name.
+        config.setting['move_files'] = True
+        config.setting['rename_files'] = True
+        config.setting['file_renaming_scripts'] = {}
+        config.setting['active_file_naming_script_id'] = ''
+        metadata = Metadata(
+            {
+                'albumartist': 'Some Artist',
+                'album': 'Some Album',
+                'tracknumber': '1',
+                'title': 'Some Title',
+            }
+        )
+        filename = self.file.make_filename(self.file.filename, metadata)
+        self.assertEqual(os.path.normpath('/media/music/Some Artist/Some Album/01 Some Title.mp3'), filename)
 
     def test_make_filename_empty_script(self):
         config.setting['rename_files'] = True
@@ -382,6 +483,7 @@ class FileNamingTest(PicardTestCase):
 class FileGuessTracknumberAndTitleTest(PicardTestCase):
     def setUp(self):
         super().setUp()
+        self.patch_tagger_instance('picard.item')
         self.set_config_values(
             {
                 'guess_tracknumber_and_title': True,
@@ -487,6 +589,7 @@ class FileAdditionalFilesPatternsTest(PicardTestCase):
 class FileUpdateTest(PicardTestCase):
     def setUp(self):
         super().setUp()
+        self.patch_tagger_instance('picard.item')
         self.file = File('/somepath/somefile.mp3')
         self.INVALIDSIMVAL = 666
         self.file.similarity = self.INVALIDSIMVAL  # to check if changed or not
@@ -499,10 +602,84 @@ class FileUpdateTest(PicardTestCase):
             }
         )
 
+    def _set_unchanged_tags_with_lengths(self, file_length, track_length):
+        for m in (self.file.orig_metadata, self.file.metadata):
+            m['title'] = 'Song'
+            m['tracknumber'] = '3'
+        self.file.orig_metadata.length = file_length
+        self.file.metadata.length = track_length
+        self.file.state = File.State.NORMAL
+
+    def test_unchanged_tags_length_mismatch_lowers_similarity(self):
+        # PICARD-3603: swapped audio with unchanged tags must not show as a
+        # perfect match. Nothing will be written, so the state stays NORMAL.
+        self._set_unchanged_tags_with_lengths(312000, 225000)
+        self.file.update(signal=False)
+        self.assertLess(self.file.similarity, 1.0)
+        self.assertTrue(self.file.length_mismatch)
+        self.assertEqual(self.file.state, File.State.NORMAL)
+
+    def test_changed_tags_length_mismatch_lowers_similarity(self):
+        self._set_unchanged_tags_with_lengths(225000, 225000)
+        self.file.metadata['title'] = 'Other song'
+        self.file.update(signal=False)
+        without_mismatch = self.file.similarity
+        self.file.metadata.length = 312000
+        self.file.update(signal=False)
+        self.assertLess(self.file.similarity, without_mismatch)
+
+    def test_length_mismatch_never_raises_similarity(self):
+        # The score must never rise when the length difference grows, also
+        # when tags changed (a weighted length part would dilute them).
+        self.set_config_values({'ignore_track_duration_difference_under': 2})
+        for new_title in ('Song', 'Sonk', 'Other song'):
+            self._set_unchanged_tags_with_lengths(200000, 200000)
+            self.file.metadata['title'] = new_title
+            scores = []
+            for diff in range(0, 60000, 500):
+                self.file.metadata.length = 200000 + diff
+                self.file.update(signal=False)
+                scores.append(self.file.similarity)
+            self.assertEqual(scores, sorted(scores, reverse=True), msg=new_title)
+
+    def test_changed_tags_length_mismatch_sets_flag(self):
+        self._set_unchanged_tags_with_lengths(312000, 225000)
+        self.file.metadata['title'] = 'Other song'
+        self.file.update(signal=False)
+        self.assertTrue(self.file.length_mismatch)
+        self.assertEqual(self.file.state, File.State.CHANGED)
+
+    def test_unchanged_tags_length_mismatch_is_saved(self):
+        # A lower similarity alone must not count as unsaved: saving would
+        # write nothing (album "unsaved" count, quit confirmation).
+        self._set_unchanged_tags_with_lengths(312000, 225000)
+        self.file.update(signal=False)
+        self.assertTrue(self.file.is_saved())
+
+    def test_changed_tags_is_not_saved(self):
+        self._set_unchanged_tags_with_lengths(225000, 225000)
+        self.file.metadata['title'] = 'Other song'
+        self.file.update(signal=False)
+        self.assertFalse(self.file.is_saved())
+
+    def test_unchanged_tags_length_within_tolerance(self):
+        self.set_config_values({'ignore_track_duration_difference_under': 2})
+        self._set_unchanged_tags_with_lengths(225000, 226500)
+        self.file.update(signal=False)
+        self.assertEqual(self.file.similarity, 1.0)
+        self.assertFalse(self.file.length_mismatch)
+
+    def test_unchanged_tags_length_mismatch_ignored(self):
+        self.set_config_values({'compare_ignore_tags': ['~length']})
+        self._set_unchanged_tags_with_lengths(312000, 225000)
+        self.file.update(signal=False)
+        self.assertEqual(self.file.similarity, 1.0)
+        self.assertFalse(self.file.length_mismatch)
+
     def test_same_image(self):
         image = create_image(b'a')
-        self.file.metadata.images = [image]
-        self.file.orig_metadata.images = [image]
+        self.file.metadata.images = ImageList([image])
+        self.file.orig_metadata.images = ImageList([image])
         self.file.state = File.State.NORMAL
 
         self.file.update(signal=False)
@@ -520,8 +697,8 @@ class FileUpdateTest(PicardTestCase):
 
     def test_same_image_changed_state(self):
         image = create_image(b'a')
-        self.file.metadata.images = [image]
-        self.file.orig_metadata.images = [image]
+        self.file.metadata.images = ImageList([image])
+        self.file.orig_metadata.images = ImageList([image])
         self.file.state = File.State.CHANGED
 
         self.file.update(signal=False)
@@ -531,8 +708,8 @@ class FileUpdateTest(PicardTestCase):
     def test_changed_image(self):
         old_image = create_image(b'a')
         new_image = create_image(b'b')
-        self.file.metadata.images = [new_image]
-        self.file.orig_metadata.images = [old_image]
+        self.file.metadata.images = ImageList([new_image])
+        self.file.orig_metadata.images = ImageList([old_image])
         self.file.state = File.State.NORMAL
 
         self.file.update(signal=False)
@@ -706,9 +883,216 @@ class FileUpdateTest(PicardTestCase):
         self.assertNotIn('a', metadata)
 
 
+class FileSavingFinishedImagesTest(PicardTestCase):
+    """Regression tests for PICARD-3380: orig_metadata.images must reflect
+    what actually ended up embedded in tags after a save, not just whatever
+    self.metadata.images happened to contain (see ImageList)."""
+
+    def setUp(self):
+        super().setUp()
+        self.patch_tagger_instance('picard.item')
+        self.file = FakeMp3File('somepath/somefile.mp3')
+        workspace().files[self.file.filename] = self.file
+        self.set_config_values(
+            {
+                'clear_existing_tags': False,
+                'preserve_images': False,
+                'embed_only_one_front_image': False,
+                'enabled_plugins': [],
+            }
+        )
+
+    def _finish_saving(self):
+        self.file._saving_finished(result=self.file.filename)
+
+    def test_removed_from_tags_with_no_replacement(self):
+        """No new image was fetched, only the previously tagged image kept
+        for external export: tags end up empty, orig_metadata must match."""
+        image = create_image(b'a', types=['front'], support_types=True)
+        self.file.orig_metadata.images = ImageList([image])
+        self.file.metadata.copy(self.file.orig_metadata)
+        self.set_config_values(
+            {
+                'save_images_to_tags': False,
+                'save_images_to_files': True,
+                'remove_images_from_tags': True,
+            }
+        )
+
+        self._finish_saving()
+
+        self.assertEqual(0, len(self.file.orig_metadata.images))
+
+    def test_not_removed_when_remove_disabled(self):
+        """Without remove_images_from_tags, an untouched embedded image must
+        remain reflected in orig_metadata after saving."""
+        image = create_image(b'a', types=['front'], support_types=True)
+        self.file.orig_metadata.images = ImageList([image])
+        self.file.metadata.copy(self.file.orig_metadata)
+        self.set_config_values(
+            {
+                'save_images_to_tags': False,
+                'save_images_to_files': True,
+                'remove_images_from_tags': False,
+            }
+        )
+
+        self._finish_saving()
+
+        self.assertEqual([image], list(self.file.orig_metadata.images))
+
+    def test_replaced_image_reflected_after_save(self):
+        """A new embedded image replaces the old one in orig_metadata."""
+        old_image = create_image(b'a', types=['front'], support_types=True)
+        new_image = create_image(b'b', types=['front'], support_types=True)
+        self.file.orig_metadata.images = ImageList([old_image])
+        self.file.metadata.images = ImageList([new_image])
+        self.set_config_values(
+            {
+                'save_images_to_tags': True,
+                'save_images_to_files': False,
+                'remove_images_from_tags': False,
+            }
+        )
+
+        self._finish_saving()
+
+        self.assertEqual([new_image], list(self.file.orig_metadata.images))
+
+    def test_metadata_images_changed_emitted_on_removal(self):
+        """The removal must be signalled even though self.metadata.images
+        never differed from self.orig_metadata.images before saving."""
+        image = create_image(b'a', types=['front'], support_types=True)
+        self.file.orig_metadata.images = ImageList([image])
+        self.file.metadata.copy(self.file.orig_metadata)
+        self.set_config_values(
+            {
+                'save_images_to_tags': False,
+                'save_images_to_files': True,
+                'remove_images_from_tags': True,
+            }
+        )
+        received = []
+        self.file.metadata_images_changed.connect(lambda: received.append(True))
+
+        self._finish_saving()
+
+        self.assertEqual([True], received)
+
+
+class FileBatchSaveCoalesceTest(PicardTestCase):
+    """During a batch save the expensive selection/metadata-box refresh must be
+    coalesced: only the last file to finish saving triggers a selection-wide
+    update, while every file still updates its own tree item."""
+
+    def setUp(self):
+        super().setUp()
+        self.patch_tagger_instance('picard.item')
+        self.set_config_values(
+            {
+                'clear_existing_tags': False,
+                'preserve_images': False,
+                'embed_only_one_front_image': False,
+                'enabled_plugins': [],
+                'enable_tag_saving': False,
+                'rename_files': False,
+                'move_files': False,
+                'save_images_to_files': False,
+                'delete_empty_dirs': False,
+                'preserve_timestamps': False,
+            }
+        )
+
+    def _make_file(self, path):
+        f = FakeMp3File(path)
+        workspace().files[f.filename] = f
+        # Observe update_item calls without touching a real UI item.
+        f.update_item = MagicMock()
+        return f
+
+    def test_only_last_finished_save_refreshes_selection(self):
+        f1 = self._make_file('a.mp3')
+        f2 = self._make_file('b.mp3')
+        # Simulate two saves dispatched (as File.save() would).
+        workspace()._saving_files_count = 2
+
+        f1._saving_finished(result=f1.filename)
+        # First file finishing must NOT trigger a selection refresh.
+        f1.update_item.assert_called_once_with(update_selection=False)
+        self.assertEqual(1, workspace()._saving_files_count)
+
+        f2._saving_finished(result=f2.filename)
+        # Last file finishing DOES trigger the selection refresh.
+        f2.update_item.assert_called_once_with(update_selection=True)
+        self.assertEqual(0, workspace()._saving_files_count)
+
+    def test_single_save_refreshes_selection(self):
+        f = self._make_file('a.mp3')
+        workspace()._saving_files_count = 1
+
+        f._saving_finished(result=f.filename)
+
+        f.update_item.assert_called_once_with(update_selection=True)
+        self.assertEqual(0, workspace()._saving_files_count)
+
+    def test_save_that_cannot_queue_its_task_leaves_the_count_balanced(self):
+        f = self._make_file('a.mp3')
+        self.tagger.save_thread_pool = MagicMock()
+        with patch('picard.file.thread.run_task', side_effect=RuntimeError('no pool')):
+            with self.assertRaises(RuntimeError):
+                f.save()
+        # begin_save() was undone: no task will ever call _saving_finished.
+        self.assertEqual(0, workspace()._saving_files_count)
+
+    def _make_image_changing_file(self, path):
+        """A file whose embedded image changes on save (so _saving_finished
+        detects images_changed)."""
+        f = self._make_file(path)
+        old_image = create_image(b'a', types=['front'], support_types=True)
+        new_image = create_image(b'b', types=['front'], support_types=True)
+        f.orig_metadata.images = ImageList([old_image])
+        f.metadata.images = ImageList([new_image])
+        return f
+
+    def test_batch_save_defers_image_aggregation_to_end(self):
+        self.set_config_values(
+            {
+                'save_images_to_tags': True,
+                'remove_images_from_tags': False,
+            }
+        )
+        parent = MagicMock()
+        f1 = self._make_image_changing_file('a.mp3')
+        f2 = self._make_image_changing_file('b.mp3')
+        # Both files share a parent container (e.g. a cluster/album).
+        f1.parent_item = parent
+        f2.parent_item = parent
+        # parent_item.album -> None so the chain ends at the parent.
+        parent.album = None
+        f1_emitted = []
+        f2_emitted = []
+        f1.metadata_images_changed.connect(lambda: f1_emitted.append(True))
+        f2.metadata_images_changed.connect(lambda: f2_emitted.append(True))
+
+        workspace()._saving_files_count = 2
+
+        f1._saving_finished(result=f1.filename)
+        # Intermediate save: no per-file image emit, parent marked dirty,
+        # parent NOT yet rebuilt.
+        self.assertEqual([], f1_emitted)
+        self.assertIn(parent, workspace()._saving_dirty_image_parents)
+        parent.update_metadata_images.assert_not_called()
+
+        f2._saving_finished(result=f2.filename)
+        # Last save flushes: parent rebuilt exactly once, dirty set cleared.
+        parent.update_metadata_images.assert_called_once_with()
+        self.assertEqual(set(), workspace()._saving_dirty_image_parents)
+
+
 class FileCopyMetadataTest(PicardTestCase):
     def setUp(self):
         super().setUp()
+        self.patch_tagger_instance('picard.item')
         metadata = Metadata(
             {
                 'album': 'somealbum',
@@ -830,14 +1214,264 @@ class FileCopyMetadataTest(PicardTestCase):
         mock_mutagen_file = Mock()
         mock_mutagen_file.score.return_value = 3
 
-        class MyFormat(File):
-            EXTENSIONS = ['.mp3']
-
-        score = MyFormat.score('/somepath/somefile.mp3', Mock(), b"abc")
+        score = FakeMp3File.score('/somepath/somefile.mp3', Mock(), b"abc")
         self.assertEqual(score, 1)
 
-        score = MyFormat.score('/somepath/somefile.MP3', Mock(), b"abc")
+        score = FakeMp3File.score('/somepath/somefile.MP3', Mock(), b"abc")
         self.assertEqual(score, 1)
 
-        score = MyFormat.score('/somepath/somefile.ogg', Mock(), b"abc")
+        score = FakeMp3File.score('/somepath/somefile.ogg', Mock(), b"abc")
         self.assertEqual(score, 0)
+
+
+class RetryOnPermissionErrorTest(PicardTestCase):
+    def setUp(self):
+        super().setUp()
+        self.patch_tagger_instance('picard.item')
+        self.file = File('somepath/somefile.mp3')
+
+    @patch('picard.file.IS_WIN', False)
+    def test_no_retry_on_non_windows(self):
+        """On non-Windows, PermissionError propagates immediately."""
+        func = Mock(side_effect=PermissionError("locked"))
+        with self.assertRaises(PermissionError):
+            self.file._retry_on_permission_error(func)
+        func.assert_called_once()
+
+    @patch('picard.file.IS_WIN', True)
+    @patch('picard.file.time.sleep')
+    def test_succeeds_first_try(self, mock_sleep):
+        func = Mock(return_value='result')
+        result = self.file._retry_on_permission_error(func)
+        self.assertEqual('result', result)
+        func.assert_called_once()
+        mock_sleep.assert_not_called()
+
+    @patch('picard.file.IS_WIN', True)
+    @patch('picard.file.time.sleep')
+    def test_succeeds_after_retry(self, mock_sleep):
+        """Succeeds on second attempt after one PermissionError."""
+        func = Mock(side_effect=[PermissionError("locked"), 'result'])
+        result = self.file._retry_on_permission_error(func)
+        self.assertEqual('result', result)
+        self.assertEqual(2, func.call_count)
+        mock_sleep.assert_called_once_with(self.file._PERMISSION_ERROR_RETRY_DELAY)
+
+    @patch('picard.file.IS_WIN', True)
+    @patch('picard.file.time.sleep')
+    def test_raises_after_max_retries(self, mock_sleep):
+        """Raises PermissionError after exhausting all retries."""
+        func = Mock(side_effect=PermissionError("locked"))
+        with self.assertRaises(PermissionError):
+            self.file._retry_on_permission_error(func)
+        self.assertEqual(self.file._PERMISSION_ERROR_RETRIES, func.call_count)
+        self.assertEqual(self.file._PERMISSION_ERROR_RETRIES - 1, mock_sleep.call_count)
+
+    @patch('picard.file.IS_WIN', True)
+    @patch('picard.file.time.sleep')
+    def test_non_permission_error_not_retried(self, mock_sleep):
+        """Other exceptions propagate immediately without retry."""
+        func = Mock(side_effect=OSError("other error"))
+        with self.assertRaises(OSError):
+            self.file._retry_on_permission_error(func)
+        func.assert_called_once()
+        mock_sleep.assert_not_called()
+
+    @patch('picard.file.IS_WIN', True)
+    @patch('picard.file.time.sleep')
+    @patch('picard.file.move_ensure_casing')
+    def test_move_with_retry_cleans_partial_copy(self, mock_move, mock_sleep):
+        """On failed cross-drive move, partial copy at destination is removed before retry."""
+        # First call: simulate cross-drive failure (copy exists at dest, source still there)
+        # Second call: succeeds
+        mock_move.side_effect = [PermissionError("locked"), None]
+        with (
+            patch('os.path.exists', return_value=True),
+            patch('picard.file.samefile', return_value=False),
+            patch('os.remove') as mock_remove,
+        ):
+            self.file._move_with_retry('/src/file.mp3', '/dst/file.mp3')
+        mock_remove.assert_called_once_with('/dst/file.mp3')
+        self.assertEqual(2, mock_move.call_count)
+
+    @patch('picard.file.IS_WIN', True)
+    @patch('picard.file.time.sleep')
+    @patch('picard.file.move_ensure_casing')
+    def test_move_with_retry_no_cleanup_if_no_partial_copy(self, mock_move, mock_sleep):
+        """No cleanup if destination doesn't exist (same-drive move failure)."""
+        mock_move.side_effect = [PermissionError("locked"), None]
+        with patch('os.path.exists', return_value=False), patch('os.remove') as mock_remove:
+            self.file._move_with_retry('/src/file.mp3', '/dst/file.mp3')
+        mock_remove.assert_not_called()
+
+    @patch('picard.file.IS_WIN', True)
+    @patch('picard.file.time.sleep')
+    @patch('picard.file.move_ensure_casing')
+    def test_move_with_retry_no_cleanup_if_samefile(self, mock_move, mock_sleep):
+        """No cleanup if source and destination resolve to the same file."""
+        mock_move.side_effect = [PermissionError("locked"), None]
+        with (
+            patch('os.path.exists', return_value=True),
+            patch('picard.file.samefile', return_value=True),
+            patch('os.remove') as mock_remove,
+        ):
+            self.file._move_with_retry('/src/file.mp3', '/dst/file.mp3')
+        mock_remove.assert_not_called()
+
+
+class FileIdentityLifecycleTest(PicardTestCase):
+    """Regression tests ensuring File._file_identity is always set and that a
+    failing identity comparison never aborts a save.
+
+    Motivated by the fix moving the _file_identity assignment out of the
+    success-only branches of load and save (so it is set even on error) and
+    initializing it in __init__ so the save-time comparison never raises
+    AttributeError.
+    """
+
+    def setUp(self):
+        super().setUp()
+        self.patch_tagger_instance('picard.item')
+        self.tagger.acoustid_manager = MagicMock()
+        self.file = FakeMp3File('somepath/somefile.mp3')
+        workspace().files[self.file.filename] = self.file
+        self.set_config_values(
+            {
+                'ignore_existing_acoustid_fingerprints': True,
+                'guess_tracknumber_and_title': False,
+                'enable_tag_saving': True,
+                'preserve_timestamps': False,
+                'rename_files': False,
+                'move_files': False,
+                'delete_empty_dirs': False,
+                'save_images_to_files': False,
+                'enabled_plugins': [],
+            }
+        )
+
+    def test_file_identity_none_on_construction(self):
+        """A freshly constructed File has _file_identity set to None."""
+        self.assertIsNone(self.file._file_identity)
+
+    @patch('picard.file.run_file_post_load_processors')
+    def test_file_identity_set_after_failed_load(self, mock_post_load):
+        """After a failed load, _file_identity must be set (not None) so a
+        later save does not raise AttributeError."""
+        # Prevent the format-guessing retry path from doing anything.
+        self.tagger.format_registry = MagicMock()
+        self.tagger.format_registry.guess_format.return_value = None
+        self.tagger.format_registry.supported_extensions.return_value = ('.mp3',)
+        callback = Mock()
+
+        self.file._loading_finished(callback, error=OSError("boom"))
+
+        self.assertEqual(File.State.ERROR, self.file.state)
+        self.assertIsNotNone(self.file._file_identity)
+        self.assertIsInstance(self.file._file_identity, FileIdentity)
+
+    @patch('picard.file.run_file_post_save_processors')
+    def test_file_identity_set_after_failed_save(self, mock_post_save):
+        """After a failed save, _file_identity must still be updated."""
+        self.file._file_identity = None
+        self.file.update = Mock()
+
+        self.file._saving_finished(error=OSError("boom"))
+
+        self.assertEqual(File.State.ERROR, self.file.state)
+        self.assertIsNotNone(self.file._file_identity)
+        self.assertIsInstance(self.file._file_identity, FileIdentity)
+
+    @patch('picard.file.log')
+    @patch('picard.file.FileIdentity')
+    def test_save_does_not_raise_when_identity_comparison_fails(self, mock_identity_cls, mock_log):
+        """A FileIdentityError raised while comparing identities is a
+        diagnostic-only failure and must never abort the save."""
+        # Make the freshly built "current" identity truthy but raise on compare.
+        current = MagicMock()
+        current.__bool__.return_value = True
+        current.__eq__.side_effect = FileIdentityError("unreadable")
+        current.__ne__.side_effect = FileIdentityError("unreadable")
+        mock_identity_cls.return_value = current
+
+        # Neutralize the actual save/rename/move side effects.
+        self.file._save = Mock()
+        self.file._rename = Mock(return_value=self.file.filename)
+        self.file._move_additional_files = Mock()
+        self.file._retry_on_permission_error = Mock(side_effect=lambda func: func())
+
+        # Must not raise.
+        result = self.file._save_and_rename(self.file.filename, self.file.metadata)
+
+        self.assertEqual(self.file.filename, result)
+        self.file._save.assert_called_once()
+        # The diagnostic warning was logged instead of propagating the error.
+        self.assertTrue(mock_log.warning.called)
+
+
+class FileRemovedWhileLoadingTest(PicardTestCase):
+    """A file removed while it loads still reports back to the caller of load().
+
+    The caller counts the file as pending until its callback runs, so not
+    calling it left that count above zero for good.
+    """
+
+    def setUp(self):
+        super().setUp()
+        self.patch_tagger_instance('picard.item')
+        self.file = FakeMp3File('somepath/somefile.mp3')
+        self.set_config_values({'enabled_plugins': []})
+
+    def test_callback_is_called_when_removed_before_the_load_finished(self):
+        self.file.state = File.State.REMOVED
+        callback = Mock()
+        self.file._loading_finished(callback, result=None)
+        callback.assert_called_once_with(self.file)
+
+    def test_callback_is_not_called_for_a_file_neither_pending_nor_removed(self):
+        self.file.state = File.State.NORMAL
+        callback = Mock()
+        self.file._loading_finished(callback, result=None)
+        callback.assert_not_called()
+
+
+class FileRenameSameFileTest(PicardTestCase):
+    """Regression tests for PICARD-3573: different paths to the same file."""
+
+    def setUp(self):
+        super().setUp()
+        self.patch_tagger_instance('picard.item')
+        self.file = File('somepath/somefile.mp3')
+
+    @patch('picard.file.move_ensure_casing')
+    @patch('picard.util.filenaming.samefile', return_value=True)
+    def test_alias_path_is_not_moved(self, mock_samefile, mock_move):
+        self.file.make_filename = Mock(return_value='/mnt/mapped/Music/song.mp3')
+        result = self.file._rename('/mnt/share/Music/song.mp3', Metadata(), {})
+        self.assertEqual('/mnt/share/Music/song.mp3', result)
+        mock_move.assert_not_called()
+
+    @patch('picard.file.os.makedirs')
+    @patch('picard.file.get_available_filename', side_effect=lambda new, old: new)
+    @patch('picard.file.move_ensure_casing')
+    @patch('picard.util.filenaming.samefile', return_value=True)
+    def test_case_only_rename_is_still_moved(self, mock_samefile, mock_move, mock_avail, mock_makedirs):
+        self.file.make_filename = Mock(return_value='/music/Song.mp3')
+        settings = {'move_overwrite_existing_files': False}
+        result = self.file._rename('/music/song.mp3', Metadata(), settings)
+        self.assertEqual('/music/Song.mp3', result)
+        mock_move.assert_called_once_with('/music/song.mp3', '/music/Song.mp3')
+
+    @patch('picard.file.samefile', return_value=True)
+    def test_additional_files_not_moved_for_alias_directory(self, mock_samefile):
+        self.file._get_additional_files_moves = Mock()
+        self.file._apply_additional_files_moves = Mock()
+        config = Mock()
+        config.setting = {
+            'move_files': True,
+            'move_additional_files': True,
+            'move_additional_files_pattern': '*.jpg',
+            'move_overwrite_existing_files': True,
+        }
+        self.file._move_additional_files('/mnt/share/Music/old.mp3', '/mnt/mapped/Music/new.mp3', config)
+        self.file._get_additional_files_moves.assert_not_called()
+        self.file._apply_additional_files_moves.assert_not_called()

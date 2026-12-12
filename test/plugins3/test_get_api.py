@@ -1,7 +1,26 @@
-# -*- coding: utf-8 -*-
+# Picard, the next-generation MusicBrainz tagger
+#
+# Copyright (C) 2026 Laurent Monin
+# Copyright (C) 2026 Philipp Wolfer
+#
+# This program is free software; you can redistribute it and/or
+# modify it under the terms of the GNU General Public License
+# as published by the Free Software Foundation; either version 2
+# of the License, or (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
+
+from pathlib import Path
 import sys
 import types
+from unittest.mock import Mock
 
 from test.picardtestcase import PicardTestCase
 
@@ -32,20 +51,23 @@ class TestPluginApiGetApi(PicardTestCase):
         """Helper to create and register a fake API instance."""
 
         class FakeManifest:
-            pass
+            def __init__(self, module_name):
+                self.uuid = f'{module_name}-uuid'
+                self.module_name = module_name
+                self.source_locale = 'en'
+                self._name = module_name
 
-        manifest = FakeManifest()
-        manifest.uuid = f'{module_name}-uuid'
-        manifest.module_name = module_name
-        manifest.source_locale = 'en'
+            def name(self, locale='en'):
+                return self._name
 
-        api = PluginApi(manifest, None)
+        manifest = FakeManifest(module_name)
 
         # Create fake module
         module = types.ModuleType(module_name)
         sys.modules[module_name] = module
 
-        api._plugin_module = module
+        api = PluginApi(manifest, Mock(), module, Path(""))
+
         PluginApi._instances[module_name] = api
 
         return api, module

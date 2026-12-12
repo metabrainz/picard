@@ -1,9 +1,8 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
-# Copyright (C) 2019, 2023-2024 Philipp Wolfer
-# Copyright (C) 2023-2024 Laurent Monin
+# Copyright (C) 2019, 2023-2026 Philipp Wolfer
+# Copyright (C) 2023-2026 Laurent Monin
+# Copyright (C) 2025 Bob Swift
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -16,10 +15,10 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
+import importlib
 import os
 import shutil
 import tempfile
@@ -33,24 +32,33 @@ from test.picardtestcase import PicardTestCase
 
 from picard.i18n import (
     N_,
-    _try_encodings,
-    _try_locales,
+    get_default_localedir,
+    get_locale_bcp47,
     gettext as _,
     gettext_constants,
     gettext_countries,
+    gettext_languages,
+    has_translation,
     ngettext,
     pgettext_attributes,
-    setup_gettext,
+    setup_i18n,
     sort_key,
+)
+from picard.i18n.gettext import (
+    _bcp47_to_locale,
+    _locale_to_bcp47,
+    _try_encodings,
+    _try_locales,
 )
 
 
-localedir = os.path.join(os.path.dirname(__file__), '..', 'locale')
+# setup.py build_locales writes catalogs to picard/locale/<lang>/LC_MESSAGES/.
+localedir = os.path.join(os.path.dirname(__file__), '..', 'picard', 'locale')
 
 
 class TestI18n(PicardTestCase):
     def tearDown(self):
-        setup_gettext(None, 'C')
+        setup_i18n(None, 'C')
 
     def test_missing_locales(self):
         tmplocaledir = tempfile.mkdtemp()
@@ -61,7 +69,7 @@ class TestI18n(PicardTestCase):
         self.addCleanup(cleanup_tmplocale)
         locale_de = os.path.join(tmplocaledir, 'de', 'LC_MESSAGES', 'picard.mo')
         self.assertFalse(os.path.exists(locale_de), 'unexpected file %s' % locale_de)
-        setup_gettext(tmplocaledir, 'de')
+        setup_i18n(tmplocaledir, 'de')
         self.assertEqual('foo', _('foo'))
         self.assertEqual('Country', _('Country'))
         self.assertEqual('Country', N_('Country'))
@@ -70,16 +78,27 @@ class TestI18n(PicardTestCase):
         self.assertEqual('Cassette', pgettext_attributes('medium_format', 'Cassette'))
         self.assertEqual('French', gettext_constants('French'))
         self.assertEqual('France', gettext_countries('France'))
+        self.assertEqual('English', gettext_languages('English'))
 
     @unittest.skipUnless(
         os.path.exists(os.path.join(localedir, 'de')),
         'Test requires locales to be built with "python setup.py build_locales"',
     )
     def test_existing_locales(self):
-        locale_de = os.path.join(localedir, 'de', 'LC_MESSAGES', 'picard.mo')
-        self.assertTrue(os.path.exists(locale_de), 'expected file %s' % locale_de)
+        mo_files = (
+            'picard.mo',
+            'picard-attributes.mo',
+            'picard-constants.mo',
+            'picard-countries.mo',
+            'picard-languages.mo',
+        )
+        missing = [f for f in mo_files if not os.path.exists(os.path.join(localedir, 'de', 'LC_MESSAGES', f))]
+        self.assertFalse(
+            missing,
+            'Locales are outdated, missing %s. Run "python setup.py build_locales".' % ', '.join(missing),
+        )
 
-        setup_gettext(localedir, 'de')
+        setup_i18n(localedir, 'de')
 
         self.assertEqual('foo', _('foo'))
         self.assertEqual('Land', _('Country'))
@@ -89,13 +108,14 @@ class TestI18n(PicardTestCase):
         self.assertEqual('Kassette', pgettext_attributes('medium_format', 'Cassette'))
         # self.assertEqual('Französisch', gettext_constants('French'))
         self.assertEqual('Frankreich', gettext_countries('France'))
+        self.assertEqual('Englisch', gettext_languages('English'))
 
     def test_gettext_handles_empty_string(self):
-        setup_gettext(localedir, 'fr')
+        setup_i18n(localedir, 'fr')
         self.assertEqual('', _(''))
 
     def test_sort_key(self):
-        setup_gettext(localedir, 'de')
+        setup_i18n(localedir, 'de')
         self.assertLess(sort_key('äb'), sort_key('ac'))
         self.assertLess(sort_key('foo002'), sort_key('foo1'))
         self.assertLess(sort_key('002 foo'), sort_key('1 foo'))
@@ -110,7 +130,7 @@ class TestI18n(PicardTestCase):
         self.assertLess(sort_key('99', numeric=True), sort_key('100', numeric=True))
 
     def test_sort_key_numbers_different_scripts(self):
-        setup_gettext(localedir, 'en')
+        setup_i18n(localedir, 'en')
         for four in ('4', '𝟜', '٤', '๔'):
             self.assertLess(
                 sort_key('3', numeric=True),
@@ -129,7 +149,7 @@ class TestTryEncodingsLocales(PicardTestCase):
     def test_try_encodings_iso(self, locale_getpreferredencoding_mock):
         locale_getpreferredencoding_mock.return_value = 'ISO-8859-1'
         result = tuple(_try_encodings())
-        expected = ('ISO-8859-1', 'UTF-8', None)
+        expected = ('UTF-8', 'ISO-8859-1', None)
         self.assertEqual(expected, result)
         locale_getpreferredencoding_mock.assert_called_once()
 
@@ -152,12 +172,97 @@ class TestTryEncodingsLocales(PicardTestCase):
         locale_nomalize_mock.assert_has_calls(calls)
 
     @patch('locale.normalize', autospec=True)
+    def test_try_locales_with_existing_encoding(self, locale_nomalize_mock, locale_getpreferredencoding_mock):
+        locale_getpreferredencoding_mock.return_value = 'ISO-8859-1'
+        locale_nomalize_mock.return_value = 'en_US.ISO-8859-1'
+        result = tuple(_try_locales('en_US.UTF-8'))
+        expected = ('en_US.UTF-8', 'en_US.ISO-8859-1', 'en_US')
+        self.assertEqual(expected, result)
+
+    @patch('locale.normalize', autospec=True)
     def test_try_locales_iso_en(self, locale_nomalize_mock, locale_getpreferredencoding_mock):
         locale_getpreferredencoding_mock.return_value = 'ISO-8859-1'
         locale_nomalize_mock.side_effect = lambda x: x.lower()
         result = tuple(_try_locales('EN'))
-        expected = ('en.iso-8859-1', 'en.utf-8', 'EN')
+        expected = ('en.utf-8', 'en.iso-8859-1', 'EN')
         self.assertEqual(expected, result)
         locale_getpreferredencoding_mock.assert_called_once()
-        calls = [call('EN.ISO-8859-1'), call('EN.UTF-8')]
+        calls = [call('EN.UTF-8'), call('EN.ISO-8859-1')]
         locale_nomalize_mock.assert_has_calls(calls)
+
+
+class TestBcp47ToLocale(PicardTestCase):
+    def test_language_with_region(self):
+        self.assertEqual('en_US', _bcp47_to_locale('en-US'))
+        self.assertEqual('en_GB', _bcp47_to_locale('en-GB'))
+        self.assertEqual('pt_BR', _bcp47_to_locale('pt-BR'))
+
+    def test_language_with_script_and_region(self):
+        self.assertEqual('zh_CN', _bcp47_to_locale('zh-Hans-CN'))
+        self.assertEqual('zh_TW', _bcp47_to_locale('zh-Hant-TW'))
+
+    @patch('locale.normalize', autospec=True)
+    def test_bare_language_normalizes(self, locale_normalize_mock):
+        locale_normalize_mock.return_value = 'en_US.ISO8859-1'
+        self.assertEqual('en_US', _bcp47_to_locale('en'))
+        locale_normalize_mock.assert_called_once_with('en')
+
+    @patch('locale.normalize', autospec=True)
+    def test_bare_language_no_mapping(self, locale_normalize_mock):
+        # locale.normalize returns input unchanged if no mapping exists
+        locale_normalize_mock.return_value = 'xx'
+        self.assertEqual('xx', _bcp47_to_locale('xx'))
+        locale_normalize_mock.assert_called_once_with('xx')
+
+    def test_numeric_region(self):
+        # UN M.49 numeric region codes (3 digits)
+        self.assertEqual('es_419', _bcp47_to_locale('es-419'))
+
+
+class GetLocaleBcp47Test(PicardTestCase):
+    def test_language_and_region(self):
+        self.assertEqual('fr-FR', _locale_to_bcp47('fr_FR'))
+        self.assertEqual('pt-BR', _locale_to_bcp47('pt_BR'))
+
+    def test_language_only(self):
+        self.assertEqual('de', _locale_to_bcp47('de'))
+
+    def test_c_locale_is_empty(self):
+        self.assertEqual('', _locale_to_bcp47('C'))
+
+    def test_posix_locale_is_empty(self):
+        self.assertEqual('', _locale_to_bcp47('POSIX'))
+
+    def test_none_or_empty_is_empty(self):
+        self.assertEqual('', _locale_to_bcp47(None))
+        self.assertEqual('', _locale_to_bcp47(''))
+
+    @patch('locale.getlocale', autospec=True)
+    def test_reads_current_locale(self, getlocale_mock):
+        getlocale_mock.return_value = ('fr_FR', 'UTF-8')
+        self.assertEqual('fr-FR', get_locale_bcp47())
+
+
+class TranslationFilesTest(PicardTestCase):
+    def test_default_localedir(self):
+        self.assertEqual(os.path.realpath(localedir), os.path.realpath(get_default_localedir()))
+
+    def test_default_localedir_when_frozen(self):
+        # picard.i18n.gettext is the function in the namespace of picard.i18n, get the module
+        gettext_module = importlib.import_module('picard.i18n.gettext')
+        with (
+            patch.object(gettext_module, 'IS_FROZEN', True),
+            patch.object(gettext_module, 'FROZEN_TEMP_PATH', os.path.join('some', 'bundle')),
+        ):
+            self.assertEqual(os.path.join('some', 'bundle', 'locale'), get_default_localedir())
+
+    def test_has_translation(self):
+        tmpdir = self.mktmpdir()
+        catalog_dir = os.path.join(tmpdir, 'fr', 'LC_MESSAGES')
+        os.makedirs(catalog_dir)
+        open(os.path.join(catalog_dir, 'picard.mo'), 'wb').close()
+        self.assertTrue(has_translation(tmpdir, 'fr'))
+        # a regional variant falls back to the language
+        self.assertTrue(has_translation(tmpdir, 'fr_CA'))
+        self.assertFalse(has_translation(tmpdir, 'de'))
+        self.assertFalse(has_translation(tmpdir, 'xx'))

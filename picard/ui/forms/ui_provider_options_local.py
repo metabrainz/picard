@@ -1,6 +1,6 @@
 # Form implementation generated from reading ui file 'ui/provider_options_local.ui'
 #
-# Created by: PyQt6 UI code generator 6.9.1
+# Created by: PyQt6 UI code generator 6.11.0
 #
 # Automatically generated - do not edit.
 # Use `python setup.py build_ui` to update it.
@@ -17,7 +17,7 @@ from picard.i18n import gettext as _
 class Ui_LocalOptions(object):
     def setupUi(self, LocalOptions):
         LocalOptions.setObjectName("LocalOptions")
-        LocalOptions.resize(472, 215)
+        LocalOptions.resize(472, 277)
         self.verticalLayout = QtWidgets.QVBoxLayout(LocalOptions)
         self.verticalLayout.setObjectName("verticalLayout")
         self.local_cover_regex_label = QtWidgets.QLabel(parent=LocalOptions)
@@ -26,13 +26,6 @@ class Ui_LocalOptions(object):
         self.local_cover_regex_edit = QtWidgets.QLineEdit(parent=LocalOptions)
         self.local_cover_regex_edit.setObjectName("local_cover_regex_edit")
         self.verticalLayout.addWidget(self.local_cover_regex_edit)
-        self.horizontalLayout_2 = QtWidgets.QHBoxLayout()
-        self.horizontalLayout_2.setObjectName("horizontalLayout_2")
-        self.local_cover_regex_error = QtWidgets.QLabel(parent=LocalOptions)
-        self.local_cover_regex_error.setText("")
-        self.local_cover_regex_error.setObjectName("local_cover_regex_error")
-        self.horizontalLayout_2.addWidget(self.local_cover_regex_error)
-        self.verticalLayout.addLayout(self.horizontalLayout_2)
         self.note = QtWidgets.QLabel(parent=LocalOptions)
         font = QtGui.QFont()
         font.setItalic(True)

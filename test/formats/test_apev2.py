@@ -1,11 +1,10 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
-# Copyright (C) 2019, 2021-2022, 2024 Philipp Wolfer
-# Copyright (C) 2020-2022 Laurent Monin
-# Copyright (C) 2021 Bob Swift
+# Copyright (C) 2019, 2021-2022, 2024-2026 Philipp Wolfer
+# Copyright (C) 2020-2022, 2025-2026 Laurent Monin
+# Copyright (C) 2021, 2025 Bob Swift
 # Copyright (C) 2024 Suryansh Shakya
+# Copyright (C) 2026 Deepak Tiwari
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -18,11 +17,11 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
 import os
+from types import MappingProxyType
 
 from mutagen.apev2 import (
     BINARY,
@@ -84,9 +83,11 @@ class CommonApeTests:
         def test_supports_tags(self):
             supports_tag = self.format.supports_tag
             for key in VALID_KEYS | SUPPORTED_TAGS:
-                self.assertTrue(supports_tag(key), '%r should be supported' % key)
+                with self.subTest(key=key):
+                    self.assertTrue(supports_tag(key), '%r should be supported' % key)
             for key in INVALID_KEYS | apev2.UNSUPPORTED_TAGS:
-                self.assertFalse(supports_tag(key), '%r should be unsupported' % key)
+                with self.subTest(key=key):
+                    self.assertFalse(supports_tag(key), '%r should be unsupported' % key)
 
         @skipUnlessTestfile
         def test_invalid_coverart(self):
@@ -162,26 +163,30 @@ class CommonApeTests:
 class MonkeysAudioTest(CommonApeTests.ApeTestCase):
     testfile = 'test.ape'
     supports_ratings = False
-    expected_info = {
-        'length': 82,
-        '~channels': '2',
-        '~sample_rate': '44100',
-        '~bits_per_sample': '16',
-        '~filesize': '2432',
-    }
-    unexpected_info = ['~video']
+    expected_info = MappingProxyType(
+        {
+            'length': 82,
+            '~channels': '2',
+            '~sample_rate': '44100',
+            '~bits_per_sample': '16',
+            '~filesize': '2432',
+        }
+    )
+    unexpected_info = ('~video',)
 
 
 class WavPackTest(CommonApeTests.ApeTestCase):
     testfile = 'test.wv'
     supports_ratings = False
-    expected_info = {
-        'length': 82,
-        '~channels': '2',
-        '~sample_rate': '44100',
-        '~filesize': '2478',
-    }
-    unexpected_info = ['~video']
+    expected_info = MappingProxyType(
+        {
+            'length': 82,
+            '~channels': '2',
+            '~sample_rate': '44100',
+            '~filesize': '2478',
+        }
+    )
+    unexpected_info = ('~video',)
 
     def setUp(self):
         super().setUp()
@@ -195,7 +200,7 @@ class WavPackTest(CommonApeTests.ApeTestCase):
         config.setting['delete_empty_dirs'] = False
         config.setting['save_images_to_files'] = False
         config.setting['file_renaming_scripts'] = {'test_id': {'script': '%title%'}}
-        config.setting['selected_file_naming_script_id'] = 'test_id'
+        config.setting['active_file_naming_script_id'] = 'test_id'
 
     def _save_with_wavpack_correction_file(self, source_file_wvc):
         # Create dummy WavPack correction file
@@ -252,31 +257,35 @@ class WavPackTest(CommonApeTests.ApeTestCase):
 class MusepackSV7Test(CommonApeTests.ApeTestCase):
     testfile = 'test-sv7.mpc'
     supports_ratings = False
-    expected_info = {
-        'length': 91,
-        '~channels': '2',
-        '~sample_rate': '44100',
-        '~filesize': '1605',
-    }
-    unexpected_info = ['~video']
+    expected_info = MappingProxyType(
+        {
+            'length': 91,
+            '~channels': '2',
+            '~sample_rate': '44100',
+            '~filesize': '1605',
+        }
+    )
+    unexpected_info = ('~video',)
 
 
 class MusepackSV8Test(CommonApeTests.ApeTestCase):
     testfile = 'test-sv8.mpc'
     supports_ratings = False
-    expected_info = {
-        'length': 82,
-        '~channels': '2',
-        '~sample_rate': '44100',
-        '~filesize': '1569',
-    }
-    unexpected_info = ['~video']
+    expected_info = MappingProxyType(
+        {
+            'length': 82,
+            '~channels': '2',
+            '~sample_rate': '44100',
+            '~filesize': '1569',
+        }
+    )
+    unexpected_info = ('~video',)
 
 
 class TAKTest(CommonApeTests.ApeTestCase):
     testfile = 'test.tak'
     supports_ratings = False
-    unexpected_info = ['~video']
+    unexpected_info = ('~video',)
 
     def setUp(self):
         super().setUp()
@@ -292,13 +301,15 @@ class TAKTest(CommonApeTests.ApeTestCase):
 class OptimFROGLosslessTest(CommonApeTests.ApeTestCase):
     testfile = 'test.ofr'
     supports_ratings = False
-    expected_info = {
-        'length': 0,
-        '~channels': '2',
-        '~sample_rate': '48000',
-        '~filesize': '117',
-    }
-    unexpected_info = ['~video']
+    expected_info = MappingProxyType(
+        {
+            'length': 0,
+            '~channels': '2',
+            '~sample_rate': '48000',
+            '~filesize': '117',
+        }
+    )
+    unexpected_info = ('~video',)
 
     def test_format(self):
         metadata = load_metadata(self.format_registry, self.filename)
@@ -308,13 +319,15 @@ class OptimFROGLosslessTest(CommonApeTests.ApeTestCase):
 class OptimFROGDUalStreamTest(CommonApeTests.ApeTestCase):
     testfile = 'test.ofs'
     supports_ratings = False
-    expected_info = {
-        'length': 0,
-        '~channels': '2',
-        '~sample_rate': '48000',
-        '~filesize': '117',
-    }
-    unexpected_info = ['~video']
+    expected_info = MappingProxyType(
+        {
+            'length': 0,
+            '~channels': '2',
+            '~sample_rate': '48000',
+            '~filesize': '117',
+        }
+    )
+    unexpected_info = ('~video',)
 
     def test_format(self):
         metadata = load_metadata(self.format_registry, self.filename)
@@ -329,6 +342,8 @@ class ApeCoverArtTest(CommonCoverArtTests.CoverArtTestCase):
 class Apev2UtilTest(PicardTestCase):
     def test_is_valid_key(self):
         for key in VALID_KEYS:
-            self.assertTrue(apev2.is_valid_key(key), '%r is valid' % key)
+            with self.subTest(key=key):
+                self.assertTrue(apev2.is_valid_key(key), '%r is valid' % key)
         for key in INVALID_KEYS:
-            self.assertFalse(apev2.is_valid_key(key), '%r is invalid' % key)
+            with self.subTest(key=key):
+                self.assertFalse(apev2.is_valid_key(key), '%r is invalid' % key)

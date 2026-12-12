@@ -1,10 +1,9 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
-# Copyright (C) 2019-2025 Philipp Wolfer
-# Copyright (C) 2020 Laurent Monin
+# Copyright (C) 2019-2026 Philipp Wolfer
+# Copyright (C) 2020, 2025-2026 Laurent Monin
 # Copyright (C) 2024 Suryansh Shakya
+# Copyright (C) 2025 Bob Swift
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -17,12 +16,13 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
 import base64
+from functools import partial
 import os
+from types import MappingProxyType
 from unittest.mock import patch
 
 from mutagen.flac import (
@@ -36,6 +36,7 @@ from mutagen.flac import (
 from test.picardtestcase import (
     PicardTestCase,
     create_fake_png,
+    subtest_cases,
 )
 
 from picard import config
@@ -83,12 +84,86 @@ class CommonVorbisTests:
             metadata = load_metadata(self.format_registry, filename)
             self.assertEqual(metadata["~rating"], "THERATING")
 
+        @skipUnlessTestfile
+        @subtest_cases('email', ['', 'users@musicbrainz.org'])
+        def test_preserve_bare_rating_when_ratings_disabled(self, email):
+            filename = self.copy_of_original_testfile()
+            self.set_config_values(
+                {
+                    'enable_ratings': False,
+                    'rating_user_email': email,
+                    'clear_existing_tags': True,
+                    'preserved_tags': ['~rating'],
+                }
+            )
+            save_raw(filename, {'rating': '1', 'artist': 'Old artist'})
+            file = self.format_registry.open(filename)
+            assert file is not None
+            file._copy_loaded_metadata(file._load(filename))
+            self.assertEqual('5', file.metadata['~rating'])
+            file.copy_metadata(Metadata({'title': 'Matched title'}))
+            file._save(filename, file.metadata)
+
+            tags = load_raw(filename)
+            self.assertEqual([1.0], [float(value) for value in tags['rating']])
+            self.assertEqual(['Matched title'], tags['title'])
+            self.assertNotIn('artist', tags)
+
+        @skipUnlessTestfile
+        @subtest_cases(
+            'enabled,email,selected,other,expected',
+            [
+                (False, 'user@example.com', 'rating:user@example.com', 'rating', '3'),
+                (True, 'user@example.com', 'rating:user@example.com', 'rating', '3'),
+                (False, 'User@Example.com', 'rating:user@example.com', 'rating', '3'),
+                (True, 'User@Example.com', 'rating:user@example.com', 'rating', '3'),
+                (False, 'other@example.com', 'rating', 'rating:user@example.com', '5'),
+            ],
+        )
+        def test_rating_selection_when_bare_and_qualified(self, enabled, email, selected, other, expected):
+            filename = self.copy_of_original_testfile()
+            self.set_config_values(
+                {
+                    'enable_ratings': enabled,
+                    'rating_user_email': email,
+                    'clear_existing_tags': True,
+                }
+            )
+            save_raw(filename, {'rating': '1', 'RaTiNg:User@Example.com': '0.6'})
+            metadata = load_metadata(self.format_registry, filename)
+            self.assertEqual(expected, metadata['~rating'])
+            save_metadata(self.format_registry, filename, metadata)
+            tags = load_raw(filename)
+            self.assertEqual([float(expected) / 5], [float(value) for value in tags[selected]])
+            self.assertNotIn(other, tags)
+
+        @skipUnlessTestfile
+        @subtest_cases(
+            'email,selected,other',
+            [
+                ('user@example.com', 'rating:user@example.com', 'rating'),
+                ('other@example.com', 'rating', 'rating:user@example.com'),
+            ],
+        )
+        def test_delete_selected_rating_when_ratings_disabled(self, email, selected, other):
+            filename = self.copy_of_original_testfile()
+            self.set_config_values({'enable_ratings': False, 'rating_user_email': email})
+            save_raw(filename, {'rating': '1', 'rating:user@example.com': '0.6'})
+            metadata = Metadata()
+            del metadata['~rating']
+            save_metadata(self.format_registry, filename, metadata)
+            tags = load_raw(filename)
+            self.assertNotIn(selected, tags)
+            self.assertIn(other, tags)
+
         def test_supports_tags(self):
             supports_tag = self.format.supports_tag
             for key in VALID_KEYS + list(TAGS.keys()):
-                self.assertTrue(supports_tag(key), '%r should be supported' % key)
+                with self.subTest(key=key):
+                    self.assertTrue(supports_tag(key), '%r should be supported' % key)
             for key in INVALID_KEYS:
-                self.assertFalse(supports_tag(key), '%r should be unsupported' % key)
+                with self.subTest(key=key):
+                    self.assertFalse(supports_tag(key), '%r should be unsupported' % key)
 
         @skipUnlessTestfile
         def test_r128_replaygain_tags(self):
@@ -98,6 +173,12 @@ class CommonVorbisTests:
                 'r128_track_gain': '-2857',
             }
             self._test_unsupported_tags(tags)
+
+        @skipUnlessTestfile
+        def test_albumartists(self):
+            metadata = Metadata({'albumartists': ['Artist1', 'Artist2']})
+            loaded_metadata = save_and_load_metadata(self.format_registry, self.filename, metadata)
+            self.assertEqual(loaded_metadata.getall('albumartists'), ['Artist1', 'Artist2'])
 
         @skipUnlessTestfile
         def test_invalid_metadata_block_picture_nobase64(self):
@@ -244,14 +325,16 @@ class CommonVorbisTests:
 class FLACTest(CommonVorbisTests.VorbisTestCase):
     testfile = 'test.flac'
     supports_ratings = True
-    expected_info = {
-        'length': 82,
-        '~channels': '2',
-        '~sample_rate': '44100',
-        '~format': 'FLAC',
-        '~filesize': '6546',
-    }
-    unexpected_info = ['~video']
+    expected_info = MappingProxyType(
+        {
+            'length': 82,
+            '~channels': '2',
+            '~sample_rate': '44100',
+            '~format': 'FLAC',
+            '~filesize': '6546',
+        }
+    )
+    unexpected_info = ('~video',)
 
     @skipUnlessTestfile
     def test_preserve_waveformatextensible_channel_mask(self):
@@ -340,35 +423,41 @@ class FLACTest(CommonVorbisTests.VorbisTestCase):
 class OggVorbisTest(CommonVorbisTests.VorbisTestCase):
     testfile = 'test.ogg'
     supports_ratings = True
-    expected_info = {
-        'length': 82,
-        '~channels': '2',
-        '~sample_rate': '44100',
-        '~filesize': '5221',
-    }
+    expected_info = MappingProxyType(
+        {
+            'length': 82,
+            '~channels': '2',
+            '~sample_rate': '44100',
+            '~filesize': '5221',
+        }
+    )
 
 
 class OggSpxTest(CommonVorbisTests.VorbisTestCase):
     testfile = 'test.spx'
     supports_ratings = True
-    expected_info = {
-        'length': 89,
-        '~channels': '2',
-        '~bitrate': '29.6',
-        '~filesize': '608',
-    }
-    unexpected_info = ['~video']
+    expected_info = MappingProxyType(
+        {
+            'length': 89,
+            '~channels': '2',
+            '~bitrate': '29.6',
+            '~filesize': '608',
+        }
+    )
+    unexpected_info = ('~video',)
 
 
 class OggOpusTest(CommonVorbisTests.VorbisTestCase):
     testfile = 'test.opus'
     supports_ratings = True
-    expected_info = {
-        'length': 82,
-        '~channels': '2',
-        '~filesize': '1637',
-    }
-    unexpected_info = ['~video']
+    expected_info = MappingProxyType(
+        {
+            'length': 82,
+            '~channels': '2',
+            '~filesize': '1637',
+        }
+    )
+    unexpected_info = ('~video',)
 
     @skipUnlessTestfile
     def test_r128_replaygain_tags(self):
@@ -392,23 +481,27 @@ class OggOpusTest(CommonVorbisTests.VorbisTestCase):
 class OggTheoraTest(CommonVorbisTests.VorbisTestCase):
     testfile = 'test.ogv'
     supports_ratings = True
-    expected_info = {
-        'length': 520,
-        '~bitrate': '200.0',
-        '~video': '1',
-        '~filesize': '5298',
-    }
+    expected_info = MappingProxyType(
+        {
+            'length': 520,
+            '~bitrate': '200.0',
+            '~video': '1',
+            '~filesize': '5298',
+        }
+    )
 
 
 class OggFlacTest(CommonVorbisTests.VorbisTestCase):
     testfile = 'test-oggflac.oga'
     supports_ratings = True
-    expected_info = {
-        'length': 82,
-        '~channels': '2',
-        '~filesize': '2573',
-    }
-    unexpected_info = ['~video']
+    expected_info = MappingProxyType(
+        {
+            'length': 82,
+            '~channels': '2',
+            '~filesize': '2573',
+        }
+    )
+    unexpected_info = ('~video',)
 
 
 class VorbisUtilTest(PicardTestCase):
@@ -418,9 +511,11 @@ class VorbisUtilTest(PicardTestCase):
 
     def test_is_valid_key(self):
         for key in VALID_KEYS:
-            self.assertTrue(vorbis.is_valid_key(key), '%r is valid' % key)
+            with self.subTest(key=key):
+                self.assertTrue(vorbis.is_valid_key(key), '%r is valid' % key)
         for key in INVALID_KEYS:
-            self.assertFalse(vorbis.is_valid_key(key), '%r is invalid' % key)
+            with self.subTest(key=key):
+                self.assertFalse(vorbis.is_valid_key(key), '%r is invalid' % key)
 
     def test_flac_sort_pics_after_tags(self):
         pic1 = Picture()
@@ -453,19 +548,22 @@ class VorbisUtilTest(PicardTestCase):
 class FlacCoverArtTest(CommonCoverArtTests.CoverArtTestCase):
     testfile = 'test.flac'
 
-    def test_set_picture_dimensions(self):
-        tests = [
-            CoverArtImage(data=self.jpegdata),
-            CoverArtImage(data=self.pngdata),
-        ]
-        for test in tests:
-            file_save_image(self.format_registry, self.filename, test)
-            raw_metadata = load_raw(self.filename)
-            pic = raw_metadata.pictures[0]
-            self.assertNotEqual(pic.width, 0)
-            self.assertEqual(pic.width, test.width)
-            self.assertNotEqual(pic.height, 0)
-            self.assertEqual(pic.height, test.height)
+    @subtest_cases(
+        "image_data_attr",
+        [
+            'jpegdata',
+            'pngdata',
+        ],
+    )
+    def test_set_picture_dimensions(self, image_data_attr):
+        test = CoverArtImage(data=getattr(self, image_data_attr))
+        file_save_image(self.format_registry, self.filename, test)
+        raw_metadata = load_raw(self.filename)
+        pic = raw_metadata.pictures[0]
+        self.assertNotEqual(pic.width, 0)
+        self.assertEqual(pic.width, test.width)
+        self.assertNotEqual(pic.height, 0)
+        self.assertEqual(pic.height, test.height)
 
     def test_save_large_pics(self):
         # 16 MB image
@@ -480,6 +578,7 @@ class FlacCoverArtTest(CommonCoverArtTests.CoverArtTestCase):
 class OggAudioVideoFileTest(PicardTestCase):
     def setUp(self):
         super().setUp()
+        self.patch_tagger_instance('picard.item')
         self.setup_test_format_registry()
 
     def test_ogg_audio(self):
@@ -523,9 +622,42 @@ class OggAudioVideoFileTest(PicardTestCase):
             vorbis.OggTheoraFile,
         )
 
+    def test_guess_format_with_factory_classes(self):
+        options = (
+            vorbis.OggAudioFile,
+            vorbis.OggVideoFile,
+            vorbis.OggContainerFile,
+        )
+
+        guess_format = partial(self.format_registry.guess_format, options=options)
+
+        self._test_file_is_type(
+            guess_format,
+            self._copy_file_tmp('test.ogv', '.unknown'),
+            vorbis.OggTheoraFile,
+        )
+        self._test_file_is_type(
+            guess_format,
+            self._copy_file_tmp('test.ogg', '.unknown'),
+            vorbis.OggVorbisFile,
+        )
+        self._test_file_is_type(
+            guess_format,
+            self._copy_file_tmp('test.spx', '.oga'),
+            vorbis.OggSpeexFile,
+        )
+        self._test_file_is_type(
+            guess_format,
+            self._copy_file_tmp('test.mp3', '.ogg'),
+            None,
+        )
+
     def _test_file_is_type(self, factory, filename, expected_type):
         f = factory(filename)
-        self.assertIsInstance(f, expected_type)
+        if expected_type is None:
+            self.assertIsNone(f)
+        else:
+            self.assertIsInstance(f, expected_type)
 
     def _copy_file_tmp(self, filename, ext):
         path = os.path.join('test', 'data', filename)

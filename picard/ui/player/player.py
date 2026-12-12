@@ -1,10 +1,8 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
 # Copyright (C) 2019 Timur Enikeev
 # Copyright (C) 2019-2023, 2026 Philipp Wolfer
-# Copyright (C) 2019-2025 Laurent Monin
+# Copyright (C) 2019-2026 Laurent Monin
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -19,28 +17,36 @@
 # You should have received a copy of the GNU General Public License
 # along with this program; if not, see <https://www.gnu.org/licenses/>.
 
+
 from collections import deque
 from collections.abc import Iterable
 from enum import Enum
 
 from PyQt6 import QtCore
 from PyQt6.QtCore import QObject
-from PyQt6.QtMultimedia import (
-    QAudioOutput,
-    QMediaPlayer,
-)
 
 from picard import log
 from picard.config import get_config
 from picard.file import File
 from picard.i18n import gettext as _
-from picard.item import Item
-from picard.util import iter_files_from_objects
-
-from .util import (
-    get_linear_volume,
-    get_logarithmic_volume,
+from picard.util import (
+    IterableFiles,
+    iter_files_from_objects,
 )
+
+
+try:
+    from PyQt6.QtMultimedia import (
+        QAudioOutput,
+        QMediaPlayer,
+    )
+
+    from .util import (
+        get_linear_volume,
+        get_logarithmic_volume,
+    )
+except ImportError:
+    log.warning("Failed to import QtMultimedia", exc_info=True)
 
 
 MIN_PLAYBACK_RATE = 0.5
@@ -178,8 +184,8 @@ class Player(QtCore.QObject):
     def current_file(self) -> File | None:
         return self._current_file
 
-    def set_objects(self, objects: Iterable[Item]):
-        self._selected_objects = objects
+    def set_objects(self, objects: Iterable[IterableFiles]):
+        self._selected_objects = list(objects)
         can_play = bool(any(iter_files_from_objects(self._selected_objects)))
         if self._can_play != can_play:
             self._can_play = can_play
@@ -218,7 +224,27 @@ class Player(QtCore.QObject):
         # hard stop, not just end of track
         self._playback_state = Player.PlaybackState.STOPPED
         self._player.stop()
+        # Clear the media source synchronously so the underlying QMediaPlayer
+        # releases the file handle right away. On Windows a save/move is queued
+        # immediately after stop() (see File.save -> _release_file_from_player,
+        # PICARD-3290/PICARD-3517); relying on the asynchronous
+        # playbackStateChanged handler to clear it later leaves the file locked
+        # when the background move runs. The end-of-track path still clears the
+        # source in _on_playback_state_changed; clearing an already-empty source
+        # here is a harmless no-op.
+        self._player.setSource(QtCore.QUrl())
         self.playback_state_changed.emit(self._playback_state)
+
+    @QtCore.pyqtSlot(str)
+    def release_file(self, filename: str):
+        """Release the file handle if the player is currently holding the given file.
+
+        This stops playback and clears the media source so the file can be
+        written to or moved.  Must be called from the main thread.
+        """
+        if self._current_file and self._current_file.filename == filename:
+            log.debug("Internal player: releasing file %r for save/move", filename)
+            self.stop()
 
     def play_next(self):
         if self.is_playing:
@@ -240,16 +266,24 @@ class Player(QtCore.QObject):
             self._can_play = False
             self._playback_state = Player.PlaybackState.STOPPED
             self._player.stop()
+            # Drop the last file explicitly: the queue is now empty (the last
+            # track finished), so the QMediaPlayer is already in StoppedState
+            # and the stop() above may emit no further state change. Without
+            # clearing the source here the file handle would stay open, which
+            # on Windows blocks a subsequent save/move (PICARD-3517).
+            self._player.setSource(QtCore.QUrl())
             self.media_changed.emit(None)
             self.playback_available.emit(self._can_play)
 
-    def _on_playback_state_changed(self, state: QMediaPlayer.PlaybackState):
+    def _on_playback_state_changed(self, state: 'QMediaPlayer.PlaybackState'):
         # if the track stopped while playing and we have more in the queue,
         # continue with next track.
         if state == QMediaPlayer.PlaybackState.StoppedState and self.is_playing:
             self._play_next()
         else:
+            new_state = None
             if state == QMediaPlayer.PlaybackState.StoppedState:
+                self._player.setSource(QtCore.QUrl())
                 new_state = Player.PlaybackState.STOPPED
             elif state == QMediaPlayer.PlaybackState.PlayingState:
                 new_state = Player.PlaybackState.PLAYING
@@ -263,7 +297,7 @@ class Player(QtCore.QObject):
     def _on_volume_changed(self, volume: float):
         self.volume_changed.emit(get_logarithmic_volume(volume))
 
-    def _on_error(self, error: QMediaPlayer.Error):
+    def _on_error(self, error: 'QMediaPlayer.Error'):
         if error == QMediaPlayer.Error.FormatError:
             msg = _("Internal player: The format of a media resource isn't (fully) supported")
         elif error == QMediaPlayer.Error.AccessDeniedError:

@@ -1,11 +1,10 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
-# Copyright (C) 2025 João Sousa
-# Copyright (C) 2025 Francisco Lisboa
 # Copyright (C) 2025 Bob Swift
-# Copyright (C) 2026 Philipp Wolfer
+# Copyright (C) 2025 Francisco Lisboa
+# Copyright (C) 2025 João Sousa
+# Copyright (C) 2025-2026 Laurent Monin
+# Copyright (C) 2025-2026 Philipp Wolfer
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -18,15 +17,20 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
+
+
+from dataclasses import dataclass
+from typing import ClassVar
 
 from PyQt6 import (
     QtCore,
     QtWidgets,
 )
 
-from picard import log
+from picard import (
+    log,
+)
 from picard.config import get_config
 from picard.i18n import (
     N_,
@@ -37,6 +41,7 @@ from picard.tags import (
     filterable_tag_names,
 )
 from picard.tags.docs import display_tag_tooltip
+from picard.workspace_events import workspace_events
 
 from picard.ui import PicardDialog
 from picard.ui.util import (
@@ -45,15 +50,57 @@ from picard.ui.util import (
 )
 
 
+@dataclass
+class StatusFilters:
+    modified: bool = True
+    unmodified: bool = True
+    complete: bool = True
+    incomplete: bool = True
+
+    def all_active(self) -> bool:
+        """
+        Return true if all the filters are true
+        """
+        return self.modified and self.unmodified and self.complete and self.incomplete
+
+    def to_dict(self) -> dict[str, bool]:
+        """Return a plain dict suitable for storage in the config (QSettings)."""
+        return {
+            'modified': self.modified,
+            'unmodified': self.unmodified,
+            'complete': self.complete,
+            'incomplete': self.incomplete,
+        }
+
+    @classmethod
+    def from_dict(cls, data) -> 'StatusFilters':
+        """Build a StatusFilters from a stored dict.
+
+        Unknown or non-dict values (e.g. a missing or legacy config entry) and
+        missing keys fall back to the all-active default, so a filter is only
+        disabled when it was explicitly stored as such.
+        """
+        if not isinstance(data, dict):
+            return cls()
+        return cls(
+            modified=bool(data.get('modified', True)),
+            unmodified=bool(data.get('unmodified', True)),
+            complete=bool(data.get('complete', True)),
+            incomplete=bool(data.get('incomplete', True)),
+        )
+
+
 class Filter(QtWidgets.QWidget):
-    filterChanged = QtCore.pyqtSignal(str, set)
-    filterable_tags: set[str] = set()
-    instances: set = set()
+    filterChanged = QtCore.pyqtSignal(str, set, StatusFilters)
+    filterable_tags: ClassVar[set[str]] = set()
+    instances: ClassVar[set] = set()
     suspended = False
+    _file_loaded_connected: ClassVar[bool] = False
 
     def __init__(self, parent=None):
         super().__init__(parent)
         Filter.instances.add(self)
+        self._connect_file_loaded()
         self.saved_filters_key = f"filters_{type(parent).__name__}"
         self.initializing = True
         layout = QtWidgets.QHBoxLayout(self)
@@ -107,6 +154,24 @@ class Filter(QtWidgets.QWidget):
             self._query_changed(self.filter_query_box.text())
 
     @classmethod
+    def _connect_file_loaded(cls):
+        """Connect the tagger's file_loaded signal to re-apply filters.
+
+        Connected once for the whole class (filters are applied globally
+        across all instances), the first time a Filter is created. This keeps
+        the "a file finished loading" event flowing from core (picard.file)
+        to the UI via a Tagger signal, instead of core calling into the UI.
+        """
+        if cls._file_loaded_connected:
+            return
+        workspace_events().file_loaded.connect(cls._on_file_loaded)
+        cls._file_loaded_connected = True
+
+    @classmethod
+    def _on_file_loaded(cls, file):
+        cls.apply_filters()
+
+    @classmethod
     def apply_filters(cls):
         if cls.suspended:
             return
@@ -146,7 +211,7 @@ class Filter(QtWidgets.QWidget):
             return None
 
         if len(selected_filters) == 1:
-            return _(ALL_TAGS.display_name(list(selected_filters)[0]))
+            return ALL_TAGS.display_name(list(selected_filters)[0])
 
         return _("{num} filters").format(num=len(selected_filters))
 
@@ -156,7 +221,8 @@ class Filter(QtWidgets.QWidget):
         self.filter_button.setText(label)
 
     def _query_changed(self, text):
-        self.filterChanged.emit(text, self.selected_filters)
+        # The base Filter has no status filtering; emit the all-active default.
+        self.filterChanged.emit(text, self.selected_filters, StatusFilters())
 
     def clear(self):
         self.filter_query_box.clear()
@@ -191,7 +257,6 @@ class FilterDialog(PicardDialog):
         header_layout.addItem(spacer)
 
         self.check_all_box = QtWidgets.QCheckBox(_('Select / clear all filters'))
-        self.check_all_box.setChecked(Filter.filterable_tags == self._selected_filters)
         self.check_all_box.clicked.connect(self._check_all_box_clicked)
         header_layout.addWidget(self.check_all_box)
         layout.addLayout(header_layout)
@@ -208,10 +273,12 @@ class FilterDialog(PicardDialog):
         for tag in sorted(Filter.filterable_tags, key=lambda t: ALL_TAGS.display_name(t).lower()):
             checkbox = QtWidgets.QCheckBox(ALL_TAGS.display_name(str(tag)), scroll_content)
             checkbox.setChecked(str(tag) in self._selected_filters)
+            checkbox.clicked.connect(self._update_check_all_box)
             checkbox.setToolTip(display_tag_tooltip(tag))
             scroll_layout.addWidget(checkbox)
             self.checkboxes[str(tag)] = checkbox
 
+        self._update_check_all_box()
         scroll_content.setLayout(scroll_layout)
         scroll.setWidget(scroll_content)
         layout.addWidget(scroll)
@@ -226,7 +293,17 @@ class FilterDialog(PicardDialog):
         button_box.helpRequested.connect(self.show_help)
         layout.addWidget(button_box)
 
+    def _update_check_all_box(self):
+        selected = len(self.get_selected_tags())
+        partial = 0 < selected < len(self.checkboxes)
+        self.check_all_box.setTristate(partial)
+        if partial:
+            self.check_all_box.setCheckState(QtCore.Qt.CheckState.PartiallyChecked)
+        else:
+            self.check_all_box.setChecked(bool(selected))
+
     def _check_all_box_clicked(self):
         state = self.check_all_box.checkState() == QtCore.Qt.CheckState.Checked
         for checkbox in self.checkboxes.values():
             checkbox.setChecked(state)
+        self._update_check_all_box()

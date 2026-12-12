@@ -1,10 +1,8 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
 # Copyright (C) 2006 Lukáš Lalinský
 # Copyright (C) 2019, 2021-2022 Philipp Wolfer
-# Copyright (C) 2020-2021, 2023-2024 Laurent Monin
+# Copyright (C) 2020-2021, 2023-2024, 2026 Laurent Monin
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -17,8 +15,7 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
 import os
@@ -46,7 +43,7 @@ class SkipRemoveDir(Exception):
     pass
 
 
-def is_empty_dir(path, ignored_files=None):
+def is_empty_dir(path: str, ignored_files: set[str] | None = None) -> bool:
     """
     Checks if a directory is considered empty.
 
@@ -67,7 +64,7 @@ def is_empty_dir(path, ignored_files=None):
     return not set(os.listdir(path)) - set(ignored_files)
 
 
-def rm_empty_dir(path):
+def rm_empty_dir(path: str) -> None:
     """
     Delete a directory if it is considered empty by is_empty_dir and if it
     is not considered a special directory (e.g. the users home dir or ~/Desktop).

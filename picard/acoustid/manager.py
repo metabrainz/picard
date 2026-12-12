@@ -1,13 +1,12 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
 # Copyright (C) 2011 Lukáš Lalinský
 # Copyright (C) 2017 Sambhav Kothari
 # Copyright (C) 2018 Vishal Choudhary
-# Copyright (C) 2018, 2020-2021, 2023-2024 Laurent Monin
-# Copyright (C) 2020, 2022-2023 Philipp Wolfer
+# Copyright (C) 2018, 2020-2021, 2023-2025 Laurent Monin
+# Copyright (C) 2020, 2022-2023, 2025-2026 Philipp Wolfer
 # Copyright (C) 2022 cybersphinx
+# Copyright (C) 2025 Bob Swift
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -20,19 +19,16 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
 from functools import partial
 
-from PyQt6 import QtCore
-
 from picard import log
+from picard.const.actions import MainAction
 from picard.i18n import N_
+from picard.notification import notifier
 from picard.util import load_json
-
-from picard.ui.enums import MainAction
 
 
 # Maximum difference between file duration and MB recording length.
@@ -113,7 +109,6 @@ class AcoustIDManager:
     BATCH_SIZE_REDUCTION_FACTOR = 0.7
 
     def __init__(self, acoustid_api):
-        self.tagger = QtCore.QCoreApplication.instance()
         self._submissions = {}
         self._acoustid_api = acoustid_api
 
@@ -157,7 +152,7 @@ class AcoustIDManager:
 
     def _check_unsubmitted(self):
         enabled = next(self._unsubmitted(), None) is not None
-        self.tagger.window.enable_action(MainAction.SUBMIT_ACOUSTID, enabled)
+        notifier().enable_action(MainAction.SUBMIT_ACOUSTID, enabled)
 
     def submit(self):
         self.max_batch_size = self.MAX_PAYLOAD
@@ -193,7 +188,7 @@ class AcoustIDManager:
             else:
                 log_msg = N_("AcoustID submission finished successfully")
             log.debug(log_msg)
-            self.tagger.window.set_statusbar_message(
+            notifier().status_message(
                 log_msg,
                 echo=None,
                 timeout=3000,
@@ -209,7 +204,7 @@ class AcoustIDManager:
             else:
                 log_msg = N_("AcoustID submission failed permanently, probably too many retries")
             log.error(log_msg)
-            self.tagger.window.set_statusbar_message(
+            notifier().status_message(
                 log_msg,
                 echo=None,
                 timeout=3000,
@@ -218,7 +213,7 @@ class AcoustIDManager:
             return
 
         log.debug("AcoustID: submitting batch of %d fingerprints (%d remaining)…", len(batch), len(submissions))
-        self.tagger.window.set_statusbar_message(
+        notifier().status_message(
             N_("Submitting AcoustIDs …"),
             echo=None,
         )
@@ -251,7 +246,7 @@ class AcoustIDManager:
                 previous_errors.append(mparms)
                 log_msg = N_('AcoustID submission failed with error "%(error)s": %(message)s')
                 log.error(log_msg, mparms)
-                self.tagger.window.set_statusbar_message(
+                notifier().status_message(
                     log_msg,
                     mparms,
                     echo=None,

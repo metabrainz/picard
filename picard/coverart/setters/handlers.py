@@ -1,8 +1,8 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
 # Copyright (C) 2025 The MusicBrainz Team
+# Copyright (C) 2026 Laurent Monin
+# Copyright (C) 2026 Philipp Wolfer
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -15,24 +15,31 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
+from collections.abc import Iterator
 from contextlib import ExitStack
 from functools import singledispatch
 
 from picard import log
 from picard.album import Album
-from picard.cluster import Cluster
+from picard.cluster import (
+    Cluster,
+    TempItemList,
+)
 from picard.file import File
-from picard.item import FileListItem
+from picard.item import (
+    FileListItem,
+    Item,
+    MetadataItem,
+)
 from picard.track import Track
 
 
 # Single dispatch function - this is the heart of the pattern
 @singledispatch
-def _set_coverart_dispatch(source_obj, setter):
+def _set_coverart_dispatch(source_obj: MetadataItem, setter) -> bool:
     """
     Handle unknown types in the single dispatch pattern.
 
@@ -53,7 +60,7 @@ def _set_coverart_dispatch(source_obj, setter):
 
 
 @_set_coverart_dispatch.register
-def _handle_album(album: Album, setter):
+def _handle_album(album: Album, setter) -> bool:
     """
     Handle Album objects in the single dispatch pattern.
 
@@ -82,15 +89,15 @@ def _handle_album(album: Album, setter):
             setter._set_image(track)
 
         for file in album.iterfiles():
-            setter._set_image(file)
-            file.update(signal=False)
+            if setter._set_image(file):
+                file.update(signal=False)
 
-    album.update(update_tracks=False)
+    album.update(update_tracks=True)
     return True
 
 
 @_set_coverart_dispatch.register
-def _handle_filelist(filelist: FileListItem, setter):
+def _handle_filelist(filelist: FileListItem, setter) -> bool:
     """
     Handle FileListItem objects in the single dispatch pattern.
 
@@ -116,12 +123,12 @@ def _handle_filelist(filelist: FileListItem, setter):
         setter._set_image(filelist)
 
         for file in filelist.iterfiles():
-            for parent in _iter_file_parents(file):
+            for parent in _iter_item_parents(file):
                 stack.enter_context(parent.suspend_metadata_images_update)
                 parents.add(parent)
 
-            setter._set_image(file)
-            file.update(signal=False)
+            if setter._set_image(file):
+                file.update(signal=False)
 
         for parent in parents:
             if isinstance(parent, Album):
@@ -134,7 +141,71 @@ def _handle_filelist(filelist: FileListItem, setter):
 
 
 @_set_coverart_dispatch.register
-def _handle_file(file: File, setter):
+def _handle_tempitemlist(itemlist: TempItemList, setter) -> bool:
+    """
+    Handle TempItemList (multi-object selection aggregate) objects in the single dispatch pattern.
+
+    Set cover art on all items in the temporary item list.
+
+    Parameters
+    ----------
+    itemlist : TempItemList
+        The file list item to set cover art on
+    setter
+        The CoverArtSetter instance
+
+    Returns
+    -------
+    bool
+        True if cover art was set successfully
+    """
+    log.debug("set_coverart_tempitemlist %r", itemlist)
+
+    items = set(itemlist.items)
+    # Resolve the underlying files up front. Updating a selected item below
+    # refreshes the selection in the UI, which replaces the cover art box's
+    # aggregate and calls clear() on this one, emptying `itemlist.items`.
+    # Looking the files up afterwards would then find none (PICARD-3511).
+    files = list(itemlist.iterfiles())
+    parents = set()
+    with ExitStack() as stack:
+        stack.enter_context(itemlist.suspend_metadata_images_update)
+        setter._set_image(itemlist)
+
+        for item in items:
+            for parent in _iter_item_parents(item):
+                if parent not in items:
+                    stack.enter_context(parent.suspend_metadata_images_update)
+                    parents.add(parent)
+
+            # Set the image on the selected item itself so a file-less selection
+            # (e.g. an album that still carries cover art but has no linked
+            # files) keeps contributing its image to the aggregate (PICARD-3461).
+            if setter._set_image(item):
+                item.update()
+
+        # Also set the image on every underlying file, in a single deduplicated
+        # pass (iterfiles() yields unique files across all selected items, so a
+        # file shared by several selected items is not appended twice). Only the
+        # files' metadata is written on save, so without this a multi-item
+        # right-pane selection would show the new art but silently fail to embed
+        # it (PICARD-3511). file.update(signal=False) keeps the already-set
+        # aggregate on the selected items from being rebuilt and wiped.
+        for file in files:
+            if setter._set_image(file):
+                file.update(signal=False)
+
+        for parent in parents:
+            if isinstance(parent, Album):
+                parent.update(update_tracks=False)
+            else:
+                parent.update()
+
+    return True
+
+
+@_set_coverart_dispatch.register
+def _handle_file(file: File, setter) -> bool:
     """
     Handle File objects in the single dispatch pattern.
 
@@ -154,12 +225,12 @@ def _handle_file(file: File, setter):
     """
     log.debug("set_coverart_file %r", file)
 
-    setter._set_image(file)
-    file.update()
+    if setter._set_image(file):
+        file.update()
     return True
 
 
-def _iter_file_parents(file: File):
+def _iter_item_parents(item: Item) -> Iterator[MetadataItem]:
     """
     Iterate over the parent objects of a file.
 
@@ -173,8 +244,12 @@ def _iter_file_parents(file: File):
     object
         Parent objects of the file
     """
-    parent = file.parent_item
+    parent = None
+    if isinstance(item, File):
+        parent = item.parent_item
+    if isinstance(item, (Track, Cluster)) or isinstance(item, Cluster):
+        parent = item.album
     if parent:
-        yield parent
-        if (isinstance(parent, Track) or isinstance(parent, Cluster)) and parent.album:
-            yield parent.album
+        if parent.can_show_coverart:
+            yield parent
+        yield from _iter_item_parents(parent)

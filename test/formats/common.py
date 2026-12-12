@@ -1,11 +1,11 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
 # Copyright (C) 2019 Zenara Daley
-# Copyright (C) 2019-2024 Philipp Wolfer
-# Copyright (C) 2020-2022, 2024 Laurent Monin
+# Copyright (C) 2019-2026 Philipp Wolfer
+# Copyright (C) 2020-2022, 2024-2026 Laurent Monin
 # Copyright (C) 2022 Marcin Szalowicz
+# Copyright (C) 2025 Bob Swift
+# Copyright (C) 2025 Khoa Nguyen
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -18,11 +18,11 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
 import os.path
+from types import MappingProxyType
 import unittest
 
 import mutagen
@@ -44,7 +44,6 @@ settings = {
     'enabled_plugins': '',
     'id3v23_join_with': '/',
     'id3v2_encoding': 'utf-8',
-    'rating_steps': 6,
     'rating_user_email': 'users@musicbrainz.org',
     'remove_ape_from_mp3': False,
     'remove_id3_from_flac': False,
@@ -111,9 +110,9 @@ TAGS = {
     'barcode': 'Foo',
     'bpm': '80',
     'catalognumber': 'Foo',
-    'comment': 'Foo',
-    'comment:foo': 'Foo',
-    'comment:deu:foo': 'Foo',
+    'comment': 'Foo Comment',
+    'comment:foo': 'Foo Comment (foo)',
+    'comment:deu:foo': 'Foo Comment (deu)',
     'compilation': '1',
     'composer': 'Foo',
     'composersort': 'Foo',
@@ -159,7 +158,11 @@ TAGS = {
     'performer': 'Foo',
     'performer:guest vocal': 'Foo',
     'podcast': '1',
-    'podcasturl': 'Foo',
+    'podcastcategory': 'Foo',
+    'podcastdesc': 'Foo',
+    'podcastid': 'Foo',
+    'podcastkeywords': 'Foo',
+    'podcasturl': 'http://example.com/feed.xml',
     'producer': 'Foo',
     'releasedate': '2022-05-22',
     'releasecountry': 'XW',
@@ -208,6 +211,7 @@ class CommonTests:
 
         def setUp(self):
             super().setUp()
+            self.patch_tagger_instance('picard.item')
             self.set_config_values(settings)
             self.setup_test_format_registry()
             if self.testfile:
@@ -221,8 +225,8 @@ class CommonTests:
             return self.copy_file_tmp(self.testfile_path, self.testfile_ext)
 
     class SimpleFormatsTestCase(BaseFileTestCase):
-        expected_info = {}
-        unexpected_info = []
+        expected_info = MappingProxyType({})
+        unexpected_info = tuple()
 
         @skipUnlessTestfile
         def test_can_open_and_save(self):
@@ -235,23 +239,27 @@ class CommonTests:
                 raise unittest.SkipTest("Ratings not supported for %s" % self.format.NAME)
             metadata = load_metadata(self.format_registry, self.filename)
             for key, expected_value in self.expected_info.items():
-                value = metadata.length if key == 'length' else metadata[key]
-                self.assertEqual(expected_value, value, '%s: %r != %r' % (key, expected_value, value))
+                with self.subTest(info=key):
+                    value = metadata.length if key == 'length' else metadata[key]
+                    self.assertEqual(expected_value, value, '%s: %r != %r' % (key, expected_value, value))
             for key in self.unexpected_info:
-                self.assertNotIn(key, metadata)
+                with self.subTest(unexpected_info=key):
+                    self.assertNotIn(key, metadata)
 
         def _test_supported_tags(self, tags):
             metadata = Metadata(tags)
             loaded_metadata = save_and_load_metadata(self.format_registry, self.filename, metadata)
             for key, value in tags.items():
-                self.assertEqual(loaded_metadata[key], value, '%s: %r != %r' % (key, loaded_metadata[key], value))
+                with self.subTest(tag=key):
+                    self.assertEqual(loaded_metadata[key], value, '%s: %r != %r' % (key, loaded_metadata[key], value))
 
         def _test_unsupported_tags(self, tags):
             metadata = Metadata(tags)
             loaded_metadata = save_and_load_metadata(self.format_registry, self.filename, metadata)
             for tag in tags:
-                self.assertFalse(self.format.supports_tag(tag))
-                self.assertNotIn(tag, loaded_metadata, '%s: %r != None' % (tag, loaded_metadata[tag]))
+                with self.subTest(tag=tag):
+                    self.assertFalse(self.format.supports_tag(tag))
+                    self.assertNotIn(tag, loaded_metadata, '%s: %r != None' % (tag, loaded_metadata[tag]))
 
     class TagFormatsTestCase(SimpleFormatsTestCase):
         def setUp(self):
@@ -298,7 +306,8 @@ class CommonTests:
             save_raw(self.filename, tags)
             loaded_metadata = load_metadata(self.format_registry, self.filename)
             for key, value in self.replaygain_tags.items():
-                self.assertEqual(loaded_metadata[key], value, '%s: %r != %r' % (key, loaded_metadata[key], value))
+                with self.subTest(tag=key):
+                    self.assertEqual(loaded_metadata[key], value, '%s: %r != %r' % (key, loaded_metadata[key], value))
 
         @skipUnlessTestfile
         def test_save_does_not_modify_metadata(self):
@@ -308,7 +317,8 @@ class CommonTests:
             metadata = Metadata(tags)
             save_metadata(self.format_registry, self.filename, metadata)
             for key, value in tags.items():
-                self.assertEqual(metadata[key], value, '%s: %r != %r' % (key, metadata[key], value))
+                with self.subTest(tag=key):
+                    self.assertEqual(metadata[key], value, '%s: %r != %r' % (key, metadata[key], value))
 
         @skipUnlessTestfile
         def test_unsupported_tags(self):
@@ -317,7 +327,8 @@ class CommonTests:
         @skipUnlessTestfile
         def test_unsupported_tags_info_tags(self):
             for tag in file_info_tag_names():
-                self.assertFalse(self.format.supports_tag(tag), 'Tag "%s" must not be supported' % tag)
+                with self.subTest(tag=tag):
+                    self.assertFalse(self.format.supports_tag(tag), 'Tag "%s" must not be supported' % tag)
 
         @skipUnlessTestfile
         def test_preserve_unchanged_tags(self):
@@ -325,7 +336,8 @@ class CommonTests:
             save_metadata(self.format_registry, self.filename, metadata)
             loaded_metadata = save_and_load_metadata(self.format_registry, self.filename, Metadata())
             for key, value in self.tags.items():
-                self.assertEqual(loaded_metadata[key], value, '%s: %r != %r' % (key, loaded_metadata[key], value))
+                with self.subTest(tag=key):
+                    self.assertEqual(loaded_metadata[key], value, '%s: %r != %r' % (key, loaded_metadata[key], value))
 
         @skipUnlessTestfile
         def test_delete_simple_tags(self):
@@ -351,13 +363,14 @@ class CommonTests:
             for name in ('lyrics', 'lyrics:', 'comment', 'comment:', 'performer', 'performer:'):
                 if not self.format.supports_tag(name):
                     continue
-                metadata = Metadata()
-                metadata[name] = 'bar'
-                original_metadata = save_and_load_metadata(self.format_registry, self.filename, metadata)
-                self.assertIn(name, original_metadata)
-                del metadata[name]
-                new_metadata = save_and_load_metadata(self.format_registry, self.filename, metadata)
-                self.assertNotIn(name, new_metadata)
+                with self.subTest(tag=name):
+                    metadata = Metadata()
+                    metadata[name] = 'bar'
+                    original_metadata = save_and_load_metadata(self.format_registry, self.filename, metadata)
+                    self.assertIn(name, original_metadata)
+                    del metadata[name]
+                    new_metadata = save_and_load_metadata(self.format_registry, self.filename, metadata)
+                    self.assertNotIn(name, new_metadata)
 
         @skipUnlessTestfile
         def test_delete_tags_with_empty_description_keep_other(self):
@@ -365,44 +378,46 @@ class CommonTests:
                 name_with_description = name.rstrip(':') + ':foo'
                 if not self.format.supports_tag(name):
                     continue
-                metadata = Metadata()
-                metadata[name] = 'bar'
-                metadata[name_with_description] = 'other'
-                original_metadata = save_and_load_metadata(self.format_registry, self.filename, metadata)
-                self.assertIn(name, original_metadata)
-                del metadata[name]
-                new_metadata = save_and_load_metadata(self.format_registry, self.filename, metadata)
-                self.assertNotIn(name, new_metadata)
-                # Ensure the names with description did not get deleted
-                if name_with_description in original_metadata:
-                    self.assertIn(name_with_description, new_metadata)
+                with self.subTest(tag=name):
+                    metadata = Metadata()
+                    metadata[name] = 'bar'
+                    metadata[name_with_description] = 'other'
+                    original_metadata = save_and_load_metadata(self.format_registry, self.filename, metadata)
+                    self.assertIn(name, original_metadata)
+                    del metadata[name]
+                    new_metadata = save_and_load_metadata(self.format_registry, self.filename, metadata)
+                    self.assertNotIn(name, new_metadata)
+                    # Ensure the names with description did not get deleted
+                    if name_with_description in original_metadata:
+                        self.assertIn(name_with_description, new_metadata)
 
         @skipUnlessTestfile
         def test_delete_tags_with_description(self):
             for key in (
-                'comment:foo',
-                'comment:de:foo',
+                'comment::foo',
+                'comment:deu:foo',
                 'performer:foo',
-                'lyrics:foo',
-                'comment:a*',
-                'comment:a[',
+                'lyrics::foo',
+                'comment::a*',
+                'comment::a[',
                 'performer:(x)',
                 'performer: Ä é ',
             ):
                 if not self.format.supports_tag(key):
                     continue
-                prefix = key.split(':')[0]
-                metadata = Metadata()
-                metadata[key] = 'bar'
-                original_metadata = save_and_load_metadata(self.format_registry, self.filename, metadata)
-                if key not in original_metadata and prefix in original_metadata:
-                    continue  # Skip if the type did not support saving this kind of tag
-                self.assertEqual('bar', original_metadata[key], original_metadata)
-                metadata[prefix] = '(foo) bar'
-                del metadata[key]
-                new_metadata = save_and_load_metadata(self.format_registry, self.filename, metadata)
-                self.assertNotIn(key, new_metadata)
-                self.assertEqual('(foo) bar', new_metadata[prefix])
+                with self.subTest(tag=key):
+                    prefix = key.split(':')[0]
+                    metadata = Metadata()
+                    metadata[key] = 'bar'
+                    original_metadata = save_and_load_metadata(self.format_registry, self.filename, metadata)
+                    if key not in original_metadata and prefix in original_metadata:
+                        continue  # Skip if the type did not support saving this kind of tag
+                    self.assertEqual('bar', original_metadata[key], original_metadata)
+                    metadata[prefix] = '(foo) bar'
+                    del metadata[key]
+                    new_metadata = save_and_load_metadata(self.format_registry, self.filename, metadata)
+                    self.assertNotIn(key, new_metadata)
+                    self.assertEqual('(foo) bar', new_metadata[prefix])
 
         @skipUnlessTestfile
         def test_delete_nonexistant_tags(self):
@@ -417,11 +432,12 @@ class CommonTests:
             ):
                 if not self.format.supports_tag(key):
                     continue
-                metadata = Metadata()
-                save_metadata(self.format_registry, self.filename, metadata)
-                del metadata[key]
-                new_metadata = save_and_load_metadata(self.format_registry, self.filename, metadata)
-                self.assertNotIn(key, new_metadata)
+                with self.subTest(tag=key):
+                    metadata = Metadata()
+                    save_metadata(self.format_registry, self.filename, metadata)
+                    del metadata[key]
+                    new_metadata = save_and_load_metadata(self.format_registry, self.filename, metadata)
+                    self.assertNotIn(key, new_metadata)
 
         @skipUnlessTestfile
         def test_delete_totaldiscs(self):
@@ -497,13 +513,15 @@ class CommonTests:
             if not self.supports_ratings:
                 raise unittest.SkipTest("Ratings not supported")
             for rating in range(6):
-                rating = 1
-                metadata = Metadata()
-                metadata['~rating'] = rating
-                loaded_metadata = save_and_load_metadata(self.format_registry, self.filename, metadata)
-                self.assertEqual(
-                    int(loaded_metadata['~rating']), rating, '~rating: %r != %r' % (loaded_metadata['~rating'], rating)
-                )
+                with self.subTest(rating=rating):
+                    metadata = Metadata()
+                    metadata['~rating'] = rating
+                    loaded_metadata = save_and_load_metadata(self.format_registry, self.filename, metadata)
+                    self.assertEqual(
+                        int(loaded_metadata['~rating']),
+                        rating,
+                        '~rating: %r != %r' % (loaded_metadata['~rating'], rating),
+                    )
 
         @skipUnlessTestfile
         def test_invalid_rating_email(self):
@@ -553,17 +571,17 @@ class CommonTests:
 
         @skipUnlessTestfile
         def test_lyrics_with_description(self):
-            metadata = Metadata({'lyrics:foó': 'bar'})
+            metadata = Metadata({'lyrics::foó': 'bar'})
             loaded_metadata = save_and_load_metadata(self.format_registry, self.filename, metadata)
-            self.assertEqual(metadata['lyrics:foó'], loaded_metadata['lyrics'])
+            self.assertEqual(metadata['lyrics::foó'], loaded_metadata['lyrics'])
 
         @skipUnlessTestfile
         def test_comments_with_description(self):
-            if not self.format.supports_tag('comment:foó'):
+            if not self.format.supports_tag('comment::foó'):
                 return
-            metadata = Metadata({'comment:foó': 'bar'})
+            metadata = Metadata({'comment::foó': 'bar'})
             loaded_metadata = save_and_load_metadata(self.format_registry, self.filename, metadata)
-            self.assertEqual(metadata['comment:foó'], loaded_metadata['comment:foó'])
+            self.assertEqual(metadata['comment::foó'], loaded_metadata['comment::foó'])
 
         @skipUnlessTestfile
         def test_invalid_track_and_discnumber(self):

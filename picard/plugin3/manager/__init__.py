@@ -1,8 +1,8 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
-# Copyright (C) 2024-2025 Philipp Wolfer
+# Copyright (C) 2024-2026 Philipp Wolfer
+# Copyright (C) 2025-2026 Laurent Monin
+# Copyright (C) 2026 Bob Swift
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -15,8 +15,8 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
+
 
 import gc
 import os
@@ -32,46 +32,27 @@ from PyQt6.QtCore import (
 )
 
 from picard import log
+from picard.debug_opts import DebugOpt
 
 
 if TYPE_CHECKING:
+    from picard.cli.headless import HeadlessTagger
     from picard.tagger import Tagger
 
+from picard.config import get_config
 from picard.const.appdirs import cache_folder
 from picard.git.backend import GitRefType
 from picard.git.factory import git_backend
 from picard.git.ops import GitOperations
+from picard.git.utils import is_local_path
+from picard.plugin3.interfaces import get_interface
 from picard.plugin3.manager.clean import PluginCleanupManager
-from picard.plugin3.manager.find import PluginFinder
-from picard.plugin3.manager.install import PluginInstaller
-from picard.plugin3.manager.lifecycle import PluginLifecycleManager
-from picard.plugin3.manager.registry import PluginRegistryManager
-from picard.plugin3.manager.update import PluginUpdater
-from picard.plugin3.manager.validation import PluginValidationManager
-from picard.plugin3.plugin import (
-    Plugin,
-    short_commit_id,
-)
-from picard.plugin3.plugin_metadata import (
-    PluginMetadata,
-    PluginMetadataManager,
-)
-from picard.plugin3.ref_item import RefItem
-from picard.plugin3.registry import PluginRegistry
-from picard.plugin3.validation import PluginValidation
-
-
-try:
-    from markdown import markdown as render_markdown  # type: ignore[unresolved-import]
-except ImportError:
-    render_markdown = None
-
-
 from picard.plugin3.manager.errors import (  # noqa: F401
     PluginAlreadyInstalledError,
     PluginBlacklistedError,
     PluginCommitPinnedError,
     PluginDirtyError,
+    PluginInterfaceIncompatibleError,
     PluginManagerError,
     PluginManifestError,
     PluginManifestInvalidError,
@@ -83,6 +64,27 @@ from picard.plugin3.manager.errors import (  # noqa: F401
     PluginRefSwitchError,
     PluginUUIDConflictError,
 )
+from picard.plugin3.manager.find import PluginFinder
+from picard.plugin3.manager.install import PluginInstaller
+from picard.plugin3.manager.lifecycle import PluginLifecycleManager
+from picard.plugin3.manager.registry import PluginRegistryManager
+from picard.plugin3.manager.update import PluginUpdater
+from picard.plugin3.manager.validation import PluginValidationManager
+from picard.plugin3.plugin import (
+    Plugin,
+    short_commit_id,
+)
+from picard.plugin3.plugin_metadata import (
+    REF_TYPE_LOCAL,
+    REF_TYPE_LOCAL_DEV,
+    PluginMetadata,
+    PluginMetadataManager,
+    is_local_plugin,
+)
+from picard.plugin3.ref_item import RefItem
+from picard.plugin3.registry import PluginRegistry
+from picard.plugin3.validation import PluginValidation
+from picard.plugin3.validator import Interface
 
 
 class PluginManager(QObject):
@@ -98,11 +100,11 @@ class PluginManager(QObject):
     refresh_updates_available = pyqtSignal()
     plugin_update_checks_complete = pyqtSignal(dict)
 
-    def __init__(self, tagger: 'Tagger | None' = None) -> None:
+    def __init__(self, tagger: 'Tagger | HeadlessTagger | None' = None) -> None:
         # Tests pass in a mock object and not an actual Tagger instance,
         # hence check type before passing it to QObject.
         super().__init__(parent=tagger if isinstance(tagger, QObject) else None)
-        self._tagger: Tagger | None = tagger
+        self._tagger: Tagger | HeadlessTagger | None = tagger
         self._plugins: list[Plugin] = []  # Instance variable, not class variable
         self._enabled_plugins: set[str] = set()
         self._failed_plugins: list[tuple[Path, str, str]] = []  # List of (path, name, error_message) tuples
@@ -147,6 +149,20 @@ class PluginManager(QObject):
     @property
     def plugins(self):
         return self._plugins
+
+    @property
+    def interface(self) -> Interface | None:
+        """The interface Picard is running as, None if there is no running interface.
+
+        There is none without an application object (e.g. ``picard-cli plugins``,
+        which manages plugins but never loads them).
+        """
+        return get_interface(self._tagger)
+
+    def is_plugin_compatible(self, plugin: Plugin) -> bool:
+        """Whether the plugin supports the running interface (always True without one)."""
+        interface = self.interface
+        return interface is None or plugin.supports_interface(interface)
 
     @property
     def registry(self):
@@ -213,54 +229,6 @@ class PluginManager(QObject):
             pass
         return None, None
 
-    def format_refs_for_display(self, refs, current_ref=None):
-        """Format refs for display with commit IDs and current markers.
-
-        Args:
-            refs: Dict with 'tags' and 'branches' lists
-            current_ref: Current ref name to mark as (current)
-
-        Returns:
-            dict: Formatted refs with display_name for each ref
-        """
-        formatted_refs = {'tags': [], 'branches': []}
-
-        # Format tags
-        for ref in refs.get('tags', []):
-            # Create RefItem object for formatting
-            ref_item = RefItem(
-                shortname=ref['name'],
-                ref_type=RefItem.Type.TAG,
-                commit=ref.get('commit', ''),
-            )
-            is_current = current_ref and ref['name'] == current_ref
-            formatted_refs['tags'].append(
-                {
-                    'name': ref['name'],
-                    'commit': ref.get('commit'),
-                    'display_name': ref_item.format(is_current=is_current),
-                }
-            )
-
-        # Format branches
-        for ref in refs.get('branches', []):
-            # Create RefItem object for formatting
-            ref_item = RefItem(
-                shortname=ref['name'],
-                ref_type=RefItem.Type.BRANCH,
-                commit=ref.get('commit', ''),
-            )
-            is_current = current_ref and ref['name'] == current_ref
-            formatted_refs['branches'].append(
-                {
-                    'name': ref['name'],
-                    'commit': ref.get('commit'),
-                    'display_name': ref_item.format(is_current=is_current),
-                }
-            )
-
-        return formatted_refs
-
     def fetch_all_git_refs(self, url):
         """Fetch all branches and tags from a git repository.
 
@@ -281,6 +249,21 @@ class PluginManager(QObject):
                 if metadata and metadata.url == url and plugin.local_path:
                     repo_path = plugin.local_path
                     break
+
+        # When reusing an installed plugin's repository whose source is a local
+        # filesystem path, refresh it from its origin before listing refs.
+        # Plugins are installed as single-branch clones, so on its own the
+        # installed copy only knows about the originally installed branch;
+        # branches or tags added to the source repository afterwards would not
+        # appear in the ref selector until the next restart. A fetch from a
+        # local origin is a cheap on-disk operation (no network), so it is safe
+        # to do synchronously here. Remote origins are intentionally skipped:
+        # they are refreshed asynchronously via refresh_all_plugin_refs(), and a
+        # synchronous network fetch on dialog open would be undesirable. Fetch
+        # failures (missing origin, etc.) are non-fatal: we then list whatever
+        # refs the existing clone already has.
+        if repo_path and is_local_path(url):
+            self._refresh_repo_from_origin(repo_path)
 
         remote_refs = GitOperations.fetch_remote_refs(url, use_callbacks=True, repo_path=repo_path)
         if not remote_refs:
@@ -325,6 +308,25 @@ class PluginManager(QObject):
         }
 
         return result
+
+    def _refresh_repo_from_origin(self, repo_path):
+        """Fetch all refs (branches and tags) from a repository's origin.
+
+        Best-effort: any failure (no origin remote, unreachable source, etc.)
+        is logged and swallowed so callers can fall back to the refs already
+        present in the repository.
+        """
+
+        def fetch_refs(repo):
+            backend = git_backend()
+            callbacks = backend.create_remote_callbacks()
+            for remote in repo.get_remotes():
+                repo.fetch_remote_with_tags(remote, None, callbacks._callbacks)
+
+        try:
+            self._with_plugin_repo(repo_path, fetch_refs)
+        except Exception as e:
+            log.debug("Failed to refresh refs from origin for %s: %s", repo_path, e)
 
     def get_plugin_refs_info(self, identifier):
         """Get plugin refs information from identifier.
@@ -502,12 +504,50 @@ class PluginManager(QObject):
             if entry.is_dir() and not entry.name.startswith('.'):
                 plugin = self._load_plugin(plugin_dir, entry.name)
                 if plugin:
-                    log.debug('Found plugin %s in %s', plugin.plugin_id, plugin.local_path)
+                    log.debug_if(
+                        DebugOpt.PLUGIN_DEVELOPMENT, 'Found plugin %s in %s', plugin.plugin_id, plugin.local_path
+                    )
                     self._plugins.append(plugin)
 
         self._plugin_dirs.append(plugin_dir)
         if primary:
             self._primary_plugin_dir = plugin_dir
+            self._load_local_plugins()
+
+    def _load_local_plugins(self):
+        """Load non-git local plugins from metadata and auto-remove stale entries."""
+        config = get_config()
+        if config is None:
+            return
+        metadata_dict = config.setting['plugins3_metadata']
+        if not metadata_dict:
+            return
+        to_remove = []
+        loaded_uuids = {p.uuid for p in self._plugins if p.uuid}
+
+        for uuid, entry in list(metadata_dict.items()):
+            if entry.get('ref_type') not in {REF_TYPE_LOCAL, REF_TYPE_LOCAL_DEV}:
+                continue
+            # Skip if already loaded (e.g. symlink in plugin dir)
+            if uuid in loaded_uuids:
+                continue
+            path = Path(entry.get('url', ''))
+            if not path.is_dir():
+                log.warning('Local plugin path no longer exists, removing: %s', path)
+                to_remove.append(uuid)
+                continue
+            plugin = self._load_plugin(path.parent, path.name)
+            if plugin:
+                log.debug('Loaded local plugin %s from %s', plugin.plugin_id, path)
+                self._plugins.append(plugin)
+
+        # Auto-cleanup stale entries
+        if to_remove:
+            for uuid in to_remove:
+                metadata_dict.pop(uuid, None)
+                self._enabled_plugins.discard(uuid)
+            config.setting['plugins3_metadata'] = metadata_dict
+            self._save_config()
 
     def _preserve_original_ref_if_needed(self, url_or_path, ref, reinstall):
         """Preserve original ref if reinstalling and no ref specified.
@@ -540,6 +580,14 @@ class PluginManager(QObject):
                         and existing_metadata.url
                         and str(existing_metadata.url).rstrip('/') == str(url_or_path).rstrip('/')
                     ):
+                        # Don't preserve the local sentinel ref ('local'/'local-dev').
+                        # When a local in-place plugin is reinstalled in git-managed
+                        # mode, that sentinel is not a real git ref and would fail to
+                        # resolve. Fall through to None so git uses the default branch
+                        # (PICARD-3499).
+                        if is_local_plugin(existing_metadata):
+                            log.debug('Not preserving local sentinel ref for plugin switching to git')
+                            return None
                         if existing_metadata.ref:
                             log.debug('Preserving original ref "%s" for plugin reinstall', existing_metadata.ref)
                             return existing_metadata.ref
@@ -562,7 +610,7 @@ class PluginManager(QObject):
         try:
 
             def rollback_operation(repo):
-                repo.reset_to_commit(commit_id, hard=True)
+                repo.reset_hard(commit_id)
 
             self._with_plugin_repo(plugin.local_path, rollback_operation)
             log.debug('Git rollback completed for plugin %s', plugin.plugin_id)
@@ -629,7 +677,14 @@ class PluginManager(QObject):
         return self._validation_manager._validate_manifest_or_rollback(plugin, old_commit)
 
     def install_plugin(
-        self, url, ref=None, reinstall=False, force_blacklisted=False, discard_changes=False, enable_after_install=False
+        self,
+        url,
+        ref=None,
+        reinstall=False,
+        force_blacklisted=False,
+        discard_changes=False,
+        enable_after_install=False,
+        no_git=False,
     ):
         """Install a plugin from a git URL or local directory.
 
@@ -640,12 +695,13 @@ class PluginManager(QObject):
             force_blacklisted: If True, bypass blacklist check (dangerous!)
             discard_changes: If True, discard uncommitted changes on reinstall
             enable_after_install: If True, enable the plugin after successful installation
+            no_git: If True, treat a git directory as a local non-git plugin
 
         Raises:
             PluginDirtyError: If reinstalling and plugin has uncommitted changes
         """
         return self._installer.install_plugin(
-            url, ref, reinstall, force_blacklisted, discard_changes, enable_after_install
+            url, ref, reinstall, force_blacklisted, discard_changes, enable_after_install, no_git=no_git
         )
 
     def _find_newer_version_tag(self, url, current_tag, versioning_scheme):
@@ -662,7 +718,7 @@ class PluginManager(QObject):
 
     def _create_ref_item_from_source(self, source, commit):
         """Create RefItem from PluginSourceGit with accurate ref type information."""
-        return self._updater._create_ref_item(source.ref, commit, getattr(source, 'resolved_ref_type', None))
+        return self._updater._create_ref_item(source.ref, commit, source.resolved_ref_type)
 
     def update_all_plugins(self):
         """Update all installed plugins."""
@@ -672,6 +728,11 @@ class PluginManager(QObject):
         """Check if plugin is pinned to a commit (not updatable)."""
         # Use ref_type to reliably determine if plugin was installed as a commit
         return metadata.ref_type == 'commit'
+
+    def is_local_plugin(self, plugin):
+        """Check if a plugin is a local non-git plugin."""
+        metadata = self._metadata.get_plugin_metadata(plugin.uuid)
+        return is_local_plugin(metadata)
 
     def _get_current_ref_for_updates(self, repo, metadata):
         """Get the current ref to use for update checking.
@@ -695,6 +756,8 @@ class PluginManager(QObject):
     def _should_fetch_plugin_refs(self, plugin, metadata):
         """Check if a plugin should have its refs fetched."""
         if not plugin.uuid or not metadata or not metadata.url:
+            return False
+        if is_local_plugin(metadata):
             return False
 
         # Only fetch refs for plugins with remote URLs or local git repos
@@ -734,35 +797,11 @@ class PluginManager(QObject):
 
         try:
             metadata = self._metadata.get_plugin_metadata(plugin.uuid)
-            if metadata and hasattr(metadata, 'url'):
+            if metadata:
                 return metadata.url
         except Exception:
             pass
         return None
-
-    def get_plugin_version_display(self, plugin):
-        """Get version display text for plugin."""
-        version_text = ""
-
-        try:
-            # Try to get version from git metadata first (prioritize git ref)
-            if plugin.uuid:
-                metadata = self._metadata.get_plugin_metadata(plugin.uuid)
-                if metadata:
-                    git_info = self.get_plugin_git_info(metadata)
-                    if git_info:
-                        version_text = git_info
-        except Exception:
-            pass
-
-        # Fallback to manifest version if no git metadata
-        if not version_text:
-            if plugin.manifest and hasattr(plugin.manifest, '_data'):
-                version = plugin.manifest._data.get('version')
-                if version:
-                    version_text = version
-
-        return version_text or "Unknown"
 
     def get_plugin_git_info(self, metadata):
         """Format git information for display."""
@@ -774,25 +813,6 @@ class PluginManager(QObject):
         ref_item = RefItem.from_git_ref(git_ref)
         return ref_item.format()
 
-    def get_plugin_homepage(self, plugin):
-        """Get plugin homepage URL from manifest."""
-        if not plugin.manifest or not hasattr(plugin.manifest, '_data'):
-            return None
-        return plugin.manifest._data.get('homepage')
-
-    def long_description_as_html(self, plugin):
-        """Get plugin long description converted from markdown to HTML."""
-        if not plugin.manifest:
-            return None
-
-        try:
-            description = plugin.manifest.long_description_i18n()
-            if description and render_markdown is not None:
-                return render_markdown(description, output_format='html')
-            return description
-        except (AttributeError, Exception):
-            return None
-
     def get_plugin_versioning_scheme(self, plugin):
         """Get versioning scheme for plugin from registry."""
         if not plugin.uuid:
@@ -800,7 +820,7 @@ class PluginManager(QObject):
 
         try:
             metadata = self._metadata.get_plugin_metadata(plugin.uuid)
-            if metadata and hasattr(metadata, 'url'):
+            if metadata:
                 registry_plugin = self._registry.find_plugin(uuid=plugin.uuid)
                 if registry_plugin:
                     return registry_plugin.versioning_scheme or ''

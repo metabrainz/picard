@@ -1,8 +1,7 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
-# Copyright (C) 2024 Philipp Wolfer
+# Copyright (C) 2024, 2026 Philipp Wolfer
+# Copyright (C) 2026 Laurent Monin
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -15,8 +14,8 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
+
 
 import json
 from pathlib import Path
@@ -27,10 +26,10 @@ from PyQt6 import QtCore
 
 from test.picardtestcase import PicardTestCase
 
+from picard.i18n.qt import Translators
 from picard.plugin3.api import PluginApi
 from picard.plugin3.i18n import PluginTranslator
 from picard.plugin3.manifest import PluginManifest
-from picard.tagger import Translators
 
 
 class TestPluginTranslator(PicardTestCase):
@@ -86,7 +85,7 @@ class TestPluginApiQtTranslator(PicardTestCase):
     def _create_mock_tagger(self):
         """Create a mock tagger with proper Qt signal."""
 
-        class MockTagger(QtCore.QObject):
+        class MockPluginTagger(QtCore.QObject):
             _qt_translators_updated = QtCore.pyqtSignal()
 
             def __init__(self):
@@ -94,7 +93,7 @@ class TestPluginApiQtTranslator(PicardTestCase):
                 self.installTranslator = Mock(return_value=True)
                 self.removeTranslator = Mock()
 
-        return MockTagger()
+        return MockPluginTagger()
 
     def _setup_plugin_api(self, tmpdir, translations=None):
         """Setup PluginApi with optional translations."""
@@ -113,9 +112,8 @@ class TestPluginApiQtTranslator(PicardTestCase):
             tagger = self._create_mock_tagger()
             tagger._qt_translators = Translators(tagger)
 
-            api = PluginApi(manifest, tagger)
+            api = PluginApi(manifest, tagger, Mock(), plugin_dir)
             if translations:
-                api._plugin_dir = plugin_dir
                 api.get_locale = Mock(return_value='en')
 
             return api, tagger

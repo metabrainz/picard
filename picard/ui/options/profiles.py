@@ -1,10 +1,8 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
-# Copyright (C) 2021, 2025 Bob Swift
-# Copyright (C) 2022-2023 Philipp Wolfer
-# Copyright (C) 2022-2024 Laurent Monin
+# Copyright (C) 2021, 2025-2026 Bob Swift
+# Copyright (C) 2022-2023, 2026 Philipp Wolfer
+# Copyright (C) 2022-2026 Laurent Monin
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -17,11 +15,20 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
+
 
 from copy import deepcopy
+import os
+import re
+import sys
 import uuid
+
+
+if sys.version_info < (3, 11):
+    import tomli as tomllib
+else:
+    import tomllib
 
 from PyQt6 import (
     QtCore,
@@ -45,8 +52,22 @@ from picard.i18n import (
     N_,
     gettext as _,
     gettext_constants,
+    ngettext,
 )
-from picard.profile import profile_groups_values
+from picard.profile import (
+    is_plugin_profile_key,
+    profile_groups_values,
+    profile_setting_names_lost_on_removal,
+    setting_profile_key,
+)
+from picard.profiles.exporter import (
+    export_available,
+    export_profile,
+)
+from picard.profiles.importer import (
+    ProfileImportError,
+    import_profile,
+)
 from picard.script import (
     get_file_naming_script_presets,
     iter_tagging_scripts_from_tuples,
@@ -56,15 +77,29 @@ from picard.util import get_base_title
 from picard.ui.forms.ui_options_profiles import Ui_ProfileEditorDialog
 from picard.ui.moveable_list_view import MoveableListView
 from picard.ui.options import OptionsPage
-from picard.ui.util import qlistwidget_items
+from picard.ui.profile_tagger_scripts_dialog import ProfileTaggerScriptsDialog
+from picard.ui.util import (
+    FileDialog,
+    get_file_dialog_directory,
+    qlistwidget_items,
+)
 from picard.ui.widgets.profilelistwidget import ProfileListWidgetItem
+
+
+def _slugify(text: str) -> str:
+    """Convert a profile title to a filesystem-friendly slug."""
+    slug = text.lower().strip()
+    slug = re.sub(r'[^\w\s-]', '', slug)
+    slug = re.sub(r'[\s_]+', '-', slug)
+    slug = re.sub(r'-+', '-', slug)
+    return slug.strip('-')
 
 
 class ProfilesOptionsPage(OptionsPage):
     NAME = 'profiles'
     TITLE = N_("Option Profiles")
     PARENT = None
-    SORT_ORDER = 10
+    SORT_ORDER = 95
     ACTIVE = True
     HELP_URL = "/config/options_profiles.html"
 
@@ -84,6 +119,10 @@ class ProfilesOptionsPage(OptionsPage):
         self.ui.profile_list.itemChanged.connect(self.profile_item_changed)
         self.ui.profile_list.currentItemChanged.connect(self.current_item_changed)
         self.ui.profile_list.itemChanged.connect(self.reload_all_page_settings)
+        self.ui.profile_list.export_requested.connect(self.export_profile_item)
+        self.ui.profile_list.import_replace_requested.connect(self.import_and_replace_profile)
+        self.ui.profile_list.copy_to_clipboard_requested.connect(self.copy_profile_to_clipboard)
+        self.ui.profile_list.import_from_clipboard_requested.connect(self.import_profile_from_clipboard)
         self.ui.settings_tree.itemChanged.connect(self.set_profile_settings_changed)
         self.ui.settings_tree.itemExpanded.connect(self.update_current_expanded_items_list)
         self.ui.settings_tree.itemCollapsed.connect(self.update_current_expanded_items_list)
@@ -122,11 +161,31 @@ class ProfilesOptionsPage(OptionsPage):
             self.copy_profile_button, QtWidgets.QDialogButtonBox.ButtonRole.ActionRole
         )
 
-        self.delete_profile_button = QtWidgets.QPushButton(_("Delete"))
-        self.delete_profile_button.setToolTip(_("Delete the profile"))
+        self.delete_profile_button = QtWidgets.QPushButton(_("Remove"))
+        self.delete_profile_button.setToolTip(_("Remove the profile"))
         self.delete_profile_button.clicked.connect(self.delete_profile)
         self.ui.profile_list_buttonbox.addButton(
             self.delete_profile_button, QtWidgets.QDialogButtonBox.ButtonRole.ActionRole
+        )
+
+        self.export_profile_button = QtWidgets.QPushButton(_("Export"))
+        self.export_profile_button.setToolTip(_("Export the profile to a file"))
+        self.export_profile_button.clicked.connect(self.export_profile)
+        if not export_available:
+            self.export_profile_button.setEnabled(False)
+            self.export_profile_button.setToolTip(_("Export unavailable, tomlkit is not installed"))
+        self.ui.profile_list_buttonbox.addButton(
+            self.export_profile_button, QtWidgets.QDialogButtonBox.ButtonRole.ActionRole
+        )
+
+        self.import_profile_button = QtWidgets.QPushButton(_("Import"))
+        self.import_profile_button.setToolTip(_("Import a profile from a file or clipboard"))
+        import_menu = QtWidgets.QMenu(self.import_profile_button)
+        import_menu.addAction(_("From file…"), self.import_profile)
+        import_menu.addAction(_("From clipboard"), self.import_profile_from_clipboard)
+        self.import_profile_button.setMenu(import_menu)
+        self.ui.profile_list_buttonbox.addButton(
+            self.import_profile_button, QtWidgets.QDialogButtonBox.ButtonRole.ActionRole
         )
 
     def restore_defaults(self):
@@ -229,14 +288,18 @@ class ProfilesOptionsPage(OptionsPage):
             widget_item.setCheckState(self.TREEWIDGETITEM_COLUMN, QtCore.Qt.CheckState.Unchecked)
             for setting in group_settings:
                 try:
-                    opt_title = Option.get_title('setting', setting.name)
+                    opt_title = Option.get_title(setting.section, setting.name)
                 except OptionError as e:
                     log.debug(e)
                     continue
                 if opt_title is None:
                     opt_title = setting.name
                     log.debug("Missing title for option: %s", setting.name)
-                widget_item.addChild(self._make_child_item(settings, setting.name, opt_title))
+                pkey = setting_profile_key(setting.name, setting.section)
+                widget_item.addChild(self._make_child_item(settings, pkey, opt_title))
+            # Skip groups that have settings defined but none are visible
+            if group_settings and widget_item.childCount() == 0:
+                continue
             added = False
             if parent:
                 # Find parent item
@@ -252,6 +315,11 @@ class ProfilesOptionsPage(OptionsPage):
                 self.ui.settings_tree.addTopLevelItem(widget_item)
             if title in self.expanded_sections:
                 widget_item.setExpanded(True)
+        # Remove top-level items that are empty parent containers
+        for i in range(self.ui.settings_tree.topLevelItemCount() - 1, -1, -1):
+            tl_item = self.ui.settings_tree.topLevelItem(i)
+            if tl_item.childCount() == 0:
+                self.ui.settings_tree.takeTopLevelItem(i)
         self.building_tree = False
 
     def _make_child_item(self, settings, name, title):
@@ -290,29 +358,31 @@ class ProfilesOptionsPage(OptionsPage):
             return _("No mode selected")
         for mode in COVER_RESIZE_MODES:
             if mode.mode == value:
-                return _(mode.title)
+                return gettext_constants(mode.title)
         return _("Invalid mode selected")
 
     def _get_ca_convert_format(self, value):
         if value is None:
             return _("No format selected")
+        if isinstance(value, str):
+            return value
         if value not in ImageFormat:
             return _("Invalid format selected")
-        return value.title
+        return value.value
 
     def make_setting_value_text(self, key, value):
         config = get_config()
         if value is None:
             return _("None")
-        if key == 'selected_file_naming_script_id':
+        if key == 'active_file_naming_script_id':
             return self._get_naming_script(config, value)
         if key == 'list_of_scripts':
             return self._get_scripts_list(config.setting[key])
         if key == 'ca_providers':
             return self._get_ca_providers_list(config.setting[key])
-        if key in ('cover_tags_resize_mode', 'cover_file_resize_mode'):
+        if key in {'cover_tags_resize_mode', 'cover_file_resize_mode'}:
             return self._get_ca_resize_mode(config.setting[key])
-        if key in ('cover_tags_convert_to_format', 'cover_file_convert_to_format'):
+        if key in {'cover_tags_convert_to_format', 'cover_file_convert_to_format'}:
             return self._get_ca_convert_format(config.setting[key])
         if isinstance(value, str):
             return '"%s"' % value
@@ -338,10 +408,7 @@ class ProfilesOptionsPage(OptionsPage):
         Returns:
             ProfileListWidgetItem: Currently selected item
         """
-        items = self.ui.profile_list.selectedItems()
-        if items:
-            return items[0]
-        return None
+        return self.ui.profile_list.currentItem()
 
     def profile_selected(self, update_settings=True):
         """Update working profile information for the selected item in the profiles list.
@@ -382,7 +449,70 @@ class ProfilesOptionsPage(OptionsPage):
 
         # Remove unchecked items from settings
         for item in settings.difference(checked_items):
+            if not self._confirm_remove_profile_setting(item):
+                # Keep the value and restore the check mark (PICARD-3469).
+                self._set_tree_item_checked(item)
+                continue
             del self.profile_settings[self.current_profile_id][item]
+
+    def _confirm_remove_profile_setting(self, key) -> bool:
+        """Ask before dropping a profile setting whose value would be lost."""
+        names = profile_setting_names_lost_on_removal(
+            key,
+            self.profile_settings[self.current_profile_id].get(key),
+            self._get_global_setting(key),
+        )
+        if not names:
+            return True
+        answer = QtWidgets.QMessageBox.question(
+            self,
+            _("Remove Tagger Scripts"),
+            _(
+                "Removing \"Tagger scripts\" from this profile will delete the following scripts:\n\n"
+                "%s\n\nDo you want to continue?"
+            )
+            % self._format_script_names(names),
+            QtWidgets.QMessageBox.StandardButton.Yes | QtWidgets.QMessageBox.StandardButton.No,
+            QtWidgets.QMessageBox.StandardButton.No,
+        )
+        return answer == QtWidgets.QMessageBox.StandardButton.Yes
+
+    MAX_LISTED_SCRIPTS = 10
+
+    def _format_script_names(self, names):
+        """Format script names as a bullet list, truncated to keep the dialog small."""
+        lines = ["• %s" % name for name in names[: self.MAX_LISTED_SCRIPTS]]
+        hidden = len(names) - self.MAX_LISTED_SCRIPTS
+        if hidden > 0:
+            lines.append(ngettext("… and %d more script", "… and %d more scripts", hidden) % hidden)
+        return "\n".join(lines)
+
+    def _get_global_setting(self, key):
+        """Return the value of ``key`` as stored outside of any profile."""
+        config = get_config()
+        with config.setting.no_profile():
+            return config.setting[key]
+
+    def _find_tree_item(self, key):
+        """Return the settings tree item whose setting key is ``key``, or None."""
+        tree = self.ui.settings_tree
+        stack = [tree.topLevelItem(i) for i in range(tree.topLevelItemCount())]
+        while stack:
+            item = stack.pop()
+            if item is None:
+                continue
+            if item.data(self.TREEWIDGETITEM_COLUMN, QtCore.Qt.ItemDataRole.UserRole) == key:
+                return item
+            stack.extend(item.child(j) for j in range(item.childCount()))
+        return None
+
+    def _set_tree_item_checked(self, key):
+        """Re-check the settings tree item for ``key`` without triggering a change."""
+        item = self._find_tree_item(key)
+        if item is None:
+            return
+        with QtCore.QSignalBlocker(self.ui.settings_tree):
+            item.setCheckState(self.TREEWIDGETITEM_COLUMN, QtCore.Qt.CheckState.Checked)
 
     def profile_item_changed(self, item):
         """Check title is not blank and remove leading and trailing spaces.
@@ -414,12 +544,6 @@ class ProfilesOptionsPage(OptionsPage):
             new_item (ProfileListWidgetItem): Newly selected item
             old_item (ProfileListWidgetItem): Previously selected item
         """
-        if self.loading:
-            return
-        # Set self.loading to avoid looping through the `.currentItemChanged` event.
-        self.loading = True
-        self.ui.profile_list.setCurrentItem(new_item)
-        self.loading = False
         self.profile_selected()
 
     def _get_settings_from_children(self, parent_item, settings=None):
@@ -481,9 +605,329 @@ class ProfilesOptionsPage(OptionsPage):
         self.reload_all_page_settings()
 
     def delete_profile(self):
-        """Delete the current profile."""
+        """Delete the currently selected profile."""
         self.ui.profile_list.remove_selected_profile()
         self.profile_selected()
+        self.update_config_overrides()
+        self.reload_all_page_settings()
+
+    def copy_profile_to_clipboard(self, item):
+        """Copy a profile to the clipboard as TOML text (share mode)."""
+        config = get_config()
+        toml_string = export_profile(
+            config,
+            profile_id=item.profile_id,
+            title=item.name,
+            mode='share',
+        )
+        QtWidgets.QApplication.clipboard().setText(toml_string)
+        QtWidgets.QMessageBox.information(
+            self,
+            _("Copy to Clipboard"),
+            _("Profile '%s' copied to clipboard.") % item.name,
+        )
+
+    def export_profile(self):
+        """Export the currently selected profile to a TOML file."""
+        item = self.get_current_selected_item()
+        self.export_profile_item(item)
+
+    def export_profile_item(self, item):
+        """Export the the given profile item to a TOML file."""
+        if not item:
+            return
+
+        config = get_config()
+        profile_id = item.profile_id
+        title = item.name
+
+        # Ask user for export mode
+        mode_items = [_("Share (exclude sensitive data)"), _("Backup (include everything)")]
+        mode_choice, ok = QtWidgets.QInputDialog.getItem(
+            self,
+            _("Export Profile"),
+            _("Export mode:"),
+            mode_items,
+            0,
+            False,
+        )
+        if not ok:
+            return
+        mode = 'backup' if mode_choice == mode_items[1] else 'share'
+
+        # File save dialog
+        default_filename = "picard-profile-%s.toml" % _slugify(title)
+        filepath, _filter = FileDialog.getSaveFileName(
+            parent=self,
+            caption=_("Export Profile"),
+            directory=os.path.join(get_file_dialog_directory('profile_file'), default_filename),
+            filter=_("TOML files") + " (*.toml)",
+            history_key='profile_file',
+        )
+        if not filepath:
+            return
+
+        toml_string = export_profile(
+            config,
+            profile_id=profile_id,
+            title=title,
+            mode=mode,
+        )
+
+        try:
+            with open(filepath, 'w', encoding='utf-8') as f:
+                f.write(toml_string)
+        except OSError as e:
+            QtWidgets.QMessageBox.critical(self, _("Export Error"), _("Failed to write file: %s") % e)
+            return
+
+        QtWidgets.QMessageBox.information(self, _("Export Complete"), _("Profile exported to: %s") % filepath)
+
+    def import_profile_from_clipboard(self):
+        """Import a profile from clipboard text."""
+        toml_string = QtWidgets.QApplication.clipboard().text()
+        if not toml_string or not toml_string.strip():
+            QtWidgets.QMessageBox.warning(
+                self,
+                _("Import from Clipboard"),
+                _("The clipboard is empty."),
+            )
+            return
+
+        # Quick validation: check for [profile] section
+        try:
+            data = tomllib.loads(toml_string)
+            if 'profile' not in data:
+                raise ValueError("missing [profile]")
+        except (tomllib.TOMLDecodeError, ValueError):
+            QtWidgets.QMessageBox.warning(
+                self,
+                _("Import from Clipboard"),
+                _("The clipboard does not contain a valid Picard profile."),
+            )
+            return
+
+        # Ask whether to enable the profile
+        reply = QtWidgets.QMessageBox.question(
+            self,
+            _("Import from Clipboard"),
+            _("Enable this profile after import?"),
+            QtWidgets.QMessageBox.StandardButton.Yes | QtWidgets.QMessageBox.StandardButton.No,
+            QtWidgets.QMessageBox.StandardButton.No,
+        )
+        enabled = reply == QtWidgets.QMessageBox.StandardButton.Yes
+
+        result = self._do_import(toml_string, enabled=enabled)
+        if not result:
+            return
+
+        # Add new profile to the list widget
+        self.ui.profile_list.add_profile(name=result.title, profile_id=result.profile_id)
+        if not enabled:
+            item = self.ui.profile_list.item(0)
+            if item:
+                item.setCheckState(QtCore.Qt.CheckState.Unchecked)
+
+        self.update_config_overrides()
+        self.reload_all_page_settings()
+
+    def import_profile(self):
+        """Import a profile from a TOML file."""
+        # File open dialog
+        filepath, _filter = FileDialog.getOpenFileName(
+            parent=self,
+            caption=_("Import Profile"),
+            filter=_("TOML files") + " (*.toml)",
+            history_key='profile_file',
+        )
+        if not filepath:
+            return
+
+        try:
+            with open(filepath, 'r', encoding='utf-8') as f:
+                toml_string = f.read()
+        except OSError as e:
+            QtWidgets.QMessageBox.critical(self, _("Import Error"), _("Failed to read file: %s") % e)
+            return
+
+        # Check if the file contains a profile UUID that already exists in the dialog
+        replace_id = None
+        try:
+            data = tomllib.loads(toml_string)
+            file_profile_id = data.get('profile', {}).get('id')
+            if file_profile_id:
+                existing = [
+                    item for item in qlistwidget_items(self.ui.profile_list) if item.profile_id == file_profile_id
+                ]
+                if existing:
+                    file_title = data.get('profile', {}).get('title', _('Unknown'))
+                    existing_name = existing[0].name
+                    msgbox = QtWidgets.QMessageBox(self)
+                    msgbox.setWindowTitle(_("Profile Exists"))
+                    if existing_name == file_title:
+                        msgbox.setText(_("A profile '%s' with the same ID already exists.") % existing_name)
+                    else:
+                        msgbox.setText(
+                            _("The existing profile '%s' has the same ID as the imported profile '%s'.")
+                            % (existing_name, file_title)
+                        )
+                    msgbox.setInformativeText(
+                        _(
+                            "Replacing will completely overwrite the existing profile's"
+                            " settings and scripts with the imported ones."
+                            " Any data in the existing profile that is not in the"
+                            " imported file will be lost."
+                        )
+                    )
+                    update_button = msgbox.addButton(
+                        _("Replace '%s'") % existing_name,
+                        QtWidgets.QMessageBox.ButtonRole.YesRole,
+                    )
+                    msgbox.addButton(_("Create new copy"), QtWidgets.QMessageBox.ButtonRole.NoRole)
+                    msgbox.exec()
+                    if msgbox.clickedButton() == update_button:
+                        replace_id = file_profile_id
+        except tomllib.TOMLDecodeError:
+            pass  # Will be caught by import_profile below
+
+        # Ask whether to enable the profile (only for new profiles)
+        enabled = False
+        if not replace_id:
+            reply = QtWidgets.QMessageBox.question(
+                self,
+                _("Import Profile"),
+                _("Enable this profile after import?"),
+                QtWidgets.QMessageBox.StandardButton.Yes | QtWidgets.QMessageBox.StandardButton.No,
+                QtWidgets.QMessageBox.StandardButton.No,
+            )
+            enabled = reply == QtWidgets.QMessageBox.StandardButton.Yes
+
+        result = self._do_import(toml_string, enabled=enabled, replace_id=replace_id)
+        if not result:
+            return
+
+        if replace_id:
+            # Update existing item in the list
+            for item in qlistwidget_items(self.ui.profile_list):
+                if item.profile_id == replace_id:
+                    item.name = result.title
+                    break
+        else:
+            # Add new profile to the list widget
+            self.ui.profile_list.add_profile(name=result.title, profile_id=result.profile_id)
+            if not enabled:
+                # add_profile sets Checked by default, uncheck if disabled
+                item = self.ui.profile_list.item(0)
+                if item:
+                    item.setCheckState(QtCore.Qt.CheckState.Unchecked)
+
+        self.update_config_overrides()
+        self.reload_all_page_settings()
+
+    def _do_import(self, toml_string, enabled=False, replace_id=None):
+        """Run the import and update dialog state.
+
+        Returns the ProfileImportResult on success, or None on failure
+        (error is shown to the user).
+        """
+        config = get_config()
+
+        try:
+            result = import_profile(config, toml_string, enabled=enabled, replace_id=replace_id)
+        except ProfileImportError as e:
+            QtWidgets.QMessageBox.critical(self, _("Import Error"), str(e))
+            return None
+
+        # Show warnings if any
+        if result.warnings:
+            QtWidgets.QMessageBox.warning(
+                self,
+                _("Import Warnings"),
+                "\n".join(result.warnings),
+            )
+
+        # A shared profile carrying enabled tagger scripts does not turn on
+        # tagger scripting silently: ask the user and apply their per-script
+        # choice. A backup import (explicit toggle in the file) is not pending.
+        if result.tagger_scripts_enable_pending:
+            self._resolve_pending_tagger_scripts(config, result)
+
+        # Update the dialog's working state
+        all_settings = config.profiles['user_profile_settings']
+        self.profile_settings[result.profile_id] = all_settings.get(result.profile_id, {})
+
+        return result
+
+    def _resolve_pending_tagger_scripts(self, config, result):
+        """Prompt whether to enable tagger scripting for a just-imported profile.
+
+        Enables ``enable_tagger_scripts`` for the profile only if the user
+        accepts with at least one script checked, and applies the per-script
+        selection back into the profile's ``list_of_scripts``.
+        """
+        dialog = ProfileTaggerScriptsDialog(result.title, result.pending_tagger_scripts, parent=self)
+        accepted = dialog.exec() == QtWidgets.QDialog.DialogCode.Accepted
+        selected = dialog.selected_positions() if accepted else set()
+
+        all_settings = config.profiles['user_profile_settings']
+        settings = all_settings.get(result.profile_id, {})
+
+        if accepted and selected:
+            # Apply per-script choices and enable tagger scripting.
+            scripts = settings.get('list_of_scripts', [])
+            settings['list_of_scripts'] = [
+                (pos, name, pos in selected, content) for pos, name, _enabled, content in scripts
+            ]
+            settings['enable_tagger_scripts'] = True
+        else:
+            # Import the scripts but leave tagger scripting disabled.
+            settings['enable_tagger_scripts'] = False
+
+        all_settings[result.profile_id] = settings
+        config.profiles['user_profile_settings'] = all_settings
+
+    def import_and_replace_profile(self, item):
+        """Import a profile from a TOML file and replace the given profile."""
+        # File open dialog
+        filepath, _filter = FileDialog.getOpenFileName(
+            parent=self,
+            caption=_("Import and Replace Profile"),
+            filter=_("TOML files") + " (*.toml)",
+            history_key='profile_file',
+        )
+        if not filepath:
+            return
+
+        try:
+            with open(filepath, 'r', encoding='utf-8') as f:
+                toml_string = f.read()
+        except OSError as e:
+            QtWidgets.QMessageBox.critical(self, _("Import Error"), _("Failed to read file: %s") % e)
+            return
+
+        # Confirm full replacement
+        reply = QtWidgets.QMessageBox.warning(
+            self,
+            _("Replace Profile"),
+            _(
+                "This will completely replace profile '%s'."
+                " All existing settings and scripts in this profile will be overwritten."
+                "\n\nContinue?"
+            )
+            % item.name,
+            QtWidgets.QMessageBox.StandardButton.Yes | QtWidgets.QMessageBox.StandardButton.No,
+            QtWidgets.QMessageBox.StandardButton.No,
+        )
+        if reply != QtWidgets.QMessageBox.StandardButton.Yes:
+            return
+
+        result = self._do_import(toml_string, enabled=item.enabled, replace_id=item.profile_id)
+        if not result:
+            return
+
+        # Update existing item in the list
+        item.name = result.title
+
         self.update_config_overrides()
         self.reload_all_page_settings()
 
@@ -511,15 +955,37 @@ class ProfilesOptionsPage(OptionsPage):
         """
         config = get_config()
         config.profiles[SettingConfigSection.PROFILES_KEY] = self._clean_and_get_all_profiles()
-        config.profiles[SettingConfigSection.SETTINGS_KEY] = self.profile_settings
+        config.profiles[SettingConfigSection.SETTINGS_KEY] = self._clean_profile_settings()
         config.persist['last_selected_profile_pos'] = self.ui.profile_list.currentRow()
         config.persist['profile_settings_tree_expanded_list'] = sorted(self.expanded_sections)
+
+    def _clean_profile_settings(self):
+        """Remove stale keys from profile settings that are no longer in_profile.
+
+        Plugin keys are preserved even if the plugin is disabled, since the
+        option won't be in the registry.
+        """
+        cleaned = {}
+        for profile_id, settings in self.profile_settings.items():
+            cleaned[profile_id] = {}
+            for key, value in settings.items():
+                if is_plugin_profile_key(key):
+                    # Plugin key — always preserve (plugin may be disabled)
+                    cleaned[profile_id][key] = value
+                else:
+                    opt = Option.get('setting', key)
+                    if opt and opt.in_profile:
+                        cleaned[profile_id][key] = value
+                    else:
+                        log.debug("Removing stale profile setting: %s", key)
+        return cleaned
 
     def set_button_states(self):
         """Set the enabled / disabled states of the buttons."""
         state = self.current_profile_id is not None
         self.copy_profile_button.setEnabled(state)
         self.delete_profile_button.setEnabled(state)
+        self.export_profile_button.setEnabled(state and export_available)
 
 
 register_options_page(ProfilesOptionsPage)

@@ -1,9 +1,7 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
 # Copyright (C) 2019-2023 Philipp Wolfer
-# Copyright (C) 2020-2024 Laurent Monin
+# Copyright (C) 2020-2025 Laurent Monin
 # Copyright (C) 2021 Bob Swift
 #
 # This program is free software; you can redistribute it and/or
@@ -17,8 +15,7 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
 from functools import partial
@@ -39,6 +36,11 @@ from picard.script import TaggingScriptSetting
 from picard.util import unique_numbered_title
 
 from picard.ui import HashableListWidgetItem
+from picard.ui.util import (
+    context_menu_global_pos,
+    context_menu_item,
+    keep_cursor_after_removal,
+)
 
 
 class ScriptListWidget(QtWidgets.QListWidget):
@@ -52,7 +54,7 @@ class ScriptListWidget(QtWidgets.QListWidget):
         self.bad_row = -1
 
     def contextMenuEvent(self, event):
-        item = self.itemAt(event.x(), event.y())
+        item = context_menu_item(self, event)
         if item:
             menu = QtWidgets.QMenu(self)
             rename_action = QtGui.QAction(_("Rename script"), self)
@@ -61,7 +63,7 @@ class ScriptListWidget(QtWidgets.QListWidget):
             remove_action = QtGui.QAction(_("Remove script"), self)
             remove_action.triggered.connect(partial(self.remove_script, item))
             menu.addAction(remove_action)
-            menu.exec(event.globalPos())
+            menu.exec(context_menu_global_pos(self, event))
 
     def keyPressEvent(self, event):
         if event.matches(QtGui.QKeySequence.StandardKey.Delete):
@@ -101,7 +103,8 @@ class ScriptListWidget(QtWidgets.QListWidget):
             QtWidgets.QMessageBox.StandardButton.No,
         )
         if item and reply == QtWidgets.QMessageBox.StandardButton.Yes:
-            item = self.takeItem(row)
+            with keep_cursor_after_removal(self):
+                item = self.takeItem(row)
             del item
 
     def item_changed(self, item):

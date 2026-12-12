@@ -8,6 +8,7 @@
 # wileyfoxyx <wileyfoxyx@users.noreply.translations.metabrainz.org>, 2024.
 # Weblate <noreply-mt-weblate@weblate.org>, 2025.
 # Philipp Wolfer <ph.wolfer@gmail.com>, 2026.
+# Wonordel <megorka2014@gmail.com>, 2026.
 #
 # Translators:
 #
@@ -15,9 +16,9 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-04-12 10:31+0200\n"
-"PO-Revision-Date: 2026-01-27 07:37+0000\n"
-"Last-Translator: Philipp Wolfer <ph.wolfer@gmail.com>\n"
+"POT-Creation-Date: 2026-09-20 14:26+0200\n"
+"PO-Revision-Date: 2026-05-01 11:11+0000\n"
+"Last-Translator: Wonordel <megorka2014@gmail.com>\n"
 "Language-Team: Russian <https://translations.metabrainz.org/projects/picard/"
 "3/appstream/ru/>\n"
 "Language: ru\n"
@@ -27,9 +28,9 @@ msgstr ""
 "Plural-Forms: nplurals=4; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
 "n%10<=4 && (n%100<12 || n%100>14) ? 1 : n%10==0 || (n%10>=5 && n%10<=9) || "
 "(n%100>=11 && n%100<=14)? 2 : 3);\n"
-"X-Generator: Weblate 5.15.2\n"
+"X-Generator: Weblate 5.17.1\n"
 
-#: org.musicbrainz.Picard.appdata.xml.in:6 org.musicbrainz.Picard.desktop.in:3
+#: org.musicbrainz.Picard.appdata.xml.in:6 org.musicbrainz.Picard.desktop.in:2
 msgid "MusicBrainz Picard"
 msgstr "MusicBrainz Picard"
 
@@ -38,7 +39,7 @@ msgid ""
 "Picard is a cross-platform music tagger powered by the MusicBrainz database"
 msgstr ""
 "Picard — это кроссплатформенный редактор музыкальных тегов, использующий "
-"базу данных MusicBrainz."
+"базу данных MusicBrainz"
 
 #: org.musicbrainz.Picard.appdata.xml.in:12
 msgid ""
@@ -138,16 +139,16 @@ msgstr ""
 "License 2.0 or later и размещен на GitHub, где он активно разрабатывается "
 "некоторыми замечательными разработчиками."
 
-#: org.musicbrainz.Picard.appdata.xml.in:111
+#: org.musicbrainz.Picard.appdata.xml.in:112
 msgid "MetaBrainz Foundation"
 msgstr "Фонд MetaBrainz"
 
-#: org.musicbrainz.Picard.desktop.in:4
+#: org.musicbrainz.Picard.desktop.in:3
 msgid "Tag your music with the next generation MusicBrainz tagger"
 msgstr ""
 "Размечайте свою музыку с редактором тегов нового поколения от MusicBrainz"
 
-#: org.musicbrainz.Picard.desktop.in:16
+#: org.musicbrainz.Picard.desktop.in:15
 msgid "New Window"
 msgstr "Новое окно"
 

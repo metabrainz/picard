@@ -1,14 +1,12 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
 # Copyright (C) 2006-2007, 2011 Lukáš Lalinský
 # Copyright (C) 2009 Carlin Mangar
-# Copyright (C) 2009, 2018-2024 Philipp Wolfer
+# Copyright (C) 2009, 2018-2024, 2026 Philipp Wolfer
 # Copyright (C) 2011-2013 Michael Wiencek
 # Copyright (C) 2012 Chad Wilson
 # Copyright (C) 2012-2014 Wieland Hoffmann
-# Copyright (C) 2013-2014, 2017-2024 Laurent Monin
+# Copyright (C) 2013-2014, 2017-2026 Laurent Monin
 # Copyright (C) 2014 Francois Ferrand
 # Copyright (C) 2015 Sophist-UK
 # Copyright (C) 2016 Ville Skyttä
@@ -19,6 +17,7 @@
 # Copyright (C) 2021 Louis Sautier
 # Copyright (C) 2024 Giorgio Fontanive
 # Copyright (C) 2024 ShubhamBhut
+# Copyright (C) 2026 Bryan Roessler
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -31,8 +30,7 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
 from PyQt6 import (
@@ -40,12 +38,16 @@ from PyQt6 import (
     QtGui,
 )
 
-from picard import log
+from picard import (
+    log,
+    tagger_instance,
+)
 from picard.const import MAX_COVERS_TO_STACK
 from picard.coverart.image import CoverArtImageIOError
 from picard.i18n import gettext as _
 
 from picard.ui.colors import interface_colors
+from picard.ui.util import apply_removal_overlay
 from picard.ui.widgets import ActiveLabel
 
 
@@ -61,7 +63,7 @@ class CoverArtThumbnail(ActiveLabel):
         self.data = None
         self.has_common_images = None
         self.release = None
-        self.tagger = QtCore.QCoreApplication.instance()
+        self.tagger = tagger_instance()
         window_handle = self.window().windowHandle()
         if window_handle:
             self.pixel_ratio = window_handle.screen().devicePixelRatio()
@@ -79,6 +81,7 @@ class CoverArtThumbnail(ActiveLabel):
         self.clicked.connect(self.open_release_page)
         self.related_images = []
         self.current_pixmap_key = None
+        self.marked_for_removal = False
 
     def screen_changed(self, screen):
         pixel_ratio = screen.devicePixelRatio()
@@ -166,6 +169,15 @@ class CoverArtThumbnail(ActiveLabel):
     def show(self):
         self.set_data(self.data, True)
 
+    def set_marked_for_removal(self, marked_for_removal):
+        """Toggle the removal overlay and refresh the displayed pixmap."""
+        marked_for_removal = bool(marked_for_removal)
+        if marked_for_removal == self.marked_for_removal:
+            return
+        self.marked_for_removal = marked_for_removal
+        if self.data:
+            self.set_data(self.data, force=True, has_common_images=self.has_common_images)
+
     def set_data(self, data, force=False, has_common_images=True):
         if not force and self.data == data and self.has_common_images == has_common_images:
             return
@@ -185,8 +197,11 @@ class CoverArtThumbnail(ActiveLabel):
             has_common_images = True
 
         key = hash(tuple(sorted(self.data, key=lambda x: x.types_as_string())) + (has_common_images, self.pixel_ratio))
+        # The overlay only affects rendering, not image identity: `key` stays
+        # comparable between thumbnails regardless of removal marking.
+        cache_key = (key, self.marked_for_removal)
         try:
-            pixmap = self._pixmap_cache[key]
+            pixmap = self._pixmap_cache[cache_key]
         except KeyError:
             if len(self.data) == 1:
                 pixmap = QtGui.QPixmap()
@@ -199,7 +214,9 @@ class CoverArtThumbnail(ActiveLabel):
                     pixmap = self.file_missing_pixmap
             else:
                 pixmap = self.render_cover_stack(self.data, has_common_images)
-            self._pixmap_cache[key] = pixmap
+            if self.marked_for_removal:
+                pixmap = apply_removal_overlay(pixmap)
+            self._pixmap_cache[cache_key] = pixmap
 
         self.setPixmap(pixmap)
         self.current_pixmap_key = key

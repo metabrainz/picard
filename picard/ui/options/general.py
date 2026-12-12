@@ -1,17 +1,15 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
 # Copyright (C) 2006-2007, 2014 Lukáš Lalinský
-# Copyright (C) 2008, 2018-2025 Philipp Wolfer
+# Copyright (C) 2008, 2018-2026 Philipp Wolfer
 # Copyright (C) 2011, 2013 Michael Wiencek
 # Copyright (C) 2011, 2019 Wieland Hoffmann
 # Copyright (C) 2013-2014 Sophist-UK
-# Copyright (C) 2013-2014, 2018, 2020-2021, 2023-2024 Laurent Monin
+# Copyright (C) 2013-2014, 2018, 2020-2021, 2023-2026 Laurent Monin
 # Copyright (C) 2016-2017 Sambhav Kothari
 # Copyright (C) 2017 Frederik “Freso” S. Olesen
 # Copyright (C) 2018 virusMac
-# Copyright (C) 2018, 2023 Bob Swift
+# Copyright (C) 2018, 2023, 2025-2026 Bob Swift
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -24,31 +22,31 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
-from PyQt6 import (
-    QtCore,
-    QtWidgets,
-)
+from typing import ClassVar
 
+from PyQt6 import QtWidgets
+
+from picard import log
+from picard.collection import load_user_collections
 from picard.config import get_config
-from picard.const import (
-    MUSICBRAINZ_SERVERS,
-    PROGRAM_UPDATE_LEVELS,
-)
-from picard.const.defaults import DEFAULT_PROGRAM_UPDATE_LEVEL
+from picard.const import MUSICBRAINZ_SERVERS
 from picard.extension_points.options_pages import register_options_page
+from picard.external_services.metabrainz import metabrainz_oauth_manager
 from picard.i18n import (
     N_,
     gettext as _,
-    gettext_constants,
 )
 from picard.util.mbserver import is_official_server
 
+from picard.ui.colors import stylesheet_validation_error
 from picard.ui.forms.ui_options_general import Ui_GeneralOptionsPage
-from picard.ui.options import OptionsPage
+from picard.ui.options import (
+    OptionsPage,
+    PageOptionConfigs,
+)
 
 
 class GeneralOptionsPage(OptionsPage):
@@ -59,32 +57,26 @@ class GeneralOptionsPage(OptionsPage):
     ACTIVE = True
     HELP_URL = "/config/options_general.html"
 
-    OPTIONS = (
-        ('server_host', ['server_host']),
-        ('server_port', ['server_port']),
-        ('analyze_new_files', ['analyze_new_files']),
-        ('cluster_new_files', ['cluster_new_files']),
-        ('ignore_file_mbids', ['ignore_file_mbids']),
-        ('check_rtd_updates', ['check_rtd_updates']),
-        ('check_for_plugin_updates', ['check_plugin_updates']),
-        ('check_for_updates', ['check_for_updates']),
-        ('update_check_days', ['update_check_days']),
-        ('update_level', ['update_level']),
-        ('use_server_for_submission', ['use_server_for_submission']),
-    )
+    OPTIONS: ClassVar[PageOptionConfigs] = {
+        'server_host': {'widgets': ['server_host']},
+        'server_port': {'widgets': ['server_port']},
+        'use_server_for_submission': {'widgets': ['use_server_for_submission']},
+        'enable_user_collections': {'widgets': ['enable_user_collections']},
+        'remove_complete_albums_after_save': {'widgets': ['remove_complete_albums_after_save']},
+    }
 
     def __init__(self, parent=None):
         super().__init__(parent=parent)
         self.ui = Ui_GeneralOptionsPage()
         self.ui.setupUi(self)
+        self.apply_option_bounds(self.ui.server_port, 'server_port')
         self.ui.server_host.addItems(MUSICBRAINZ_SERVERS)
         self.ui.server_host.currentTextChanged.connect(self.update_server_host)
         self.ui.login.clicked.connect(self.login)
         self.ui.logout.clicked.connect(self.logout)
-        self.ui.analyze_new_files.toggled.connect(self._update_cluster_new_files)
-        self.ui.cluster_new_files.toggled.connect(self._update_analyze_new_files)
-        self.ui.login_error.setStyleSheet(self.STYLESHEET_ERROR)
+        self.ui.login_error.setStyleSheet(stylesheet_validation_error())
         self.ui.login_error.hide()
+        self.tagger.webservice.authorization_state_changed.connect(self.update_login_logout)
         self.update_login_logout()
 
     def load(self):
@@ -93,43 +85,22 @@ class GeneralOptionsPage(OptionsPage):
         self.ui.server_port.setValue(config.setting['server_port'])
         self.ui.use_server_for_submission.setChecked(config.setting['use_server_for_submission'])
         self.update_server_host()
-        self.ui.analyze_new_files.setChecked(config.setting['analyze_new_files'])
-        self.ui.cluster_new_files.setChecked(config.setting['cluster_new_files'])
-        self.ui.ignore_file_mbids.setChecked(config.setting['ignore_file_mbids'])
-        self.ui.check_rtd_updates.setChecked(config.setting['check_rtd_updates'])
-        self.ui.check_plugin_updates.setChecked(config.setting['check_for_plugin_updates'])
-        self.ui.check_for_updates.setChecked(config.setting['check_for_updates'])
-        self.set_update_level(config.setting['update_level'])
-        self.ui.update_check_days.setValue(config.setting['update_check_days'])
-        if not self.tagger.autoupdate_enabled:
-            self.ui.program_update_check_group.hide()
-
-    def set_update_level(self, value):
-        if value not in PROGRAM_UPDATE_LEVELS:
-            value = DEFAULT_PROGRAM_UPDATE_LEVEL
-        self.ui.update_level.clear()
-        for level, description in PROGRAM_UPDATE_LEVELS.items():
-            # TODO: Remove temporary workaround once https://github.com/python-babel/babel/issues/415 has been resolved.
-            babel_415_workaround = description['title']
-            self.ui.update_level.addItem(gettext_constants(babel_415_workaround), level)
-        idx = self.ui.update_level.findData(value)
-        if idx == -1:
-            idx = self.ui.update_level.findData(DEFAULT_PROGRAM_UPDATE_LEVEL)
-        self.ui.update_level.setCurrentIndex(idx)
+        self.ui.enable_user_collections.setChecked(config.setting['enable_user_collections'])
+        self.ui.remove_complete_albums_after_save.setChecked(config.setting['remove_complete_albums_after_save'])
 
     def save(self):
         config = get_config()
         config.setting['server_host'] = self.ui.server_host.currentText().strip()
         config.setting['server_port'] = self.ui.server_port.value()
         config.setting['use_server_for_submission'] = self.ui.use_server_for_submission.isChecked()
-        config.setting['analyze_new_files'] = self.ui.analyze_new_files.isChecked()
-        config.setting['cluster_new_files'] = self.ui.cluster_new_files.isChecked()
-        config.setting['ignore_file_mbids'] = self.ui.ignore_file_mbids.isChecked()
-        config.setting['check_rtd_updates'] = self.ui.check_rtd_updates.isChecked()
-        config.setting['check_for_plugin_updates'] = self.ui.check_plugin_updates.isChecked()
-        config.setting['check_for_updates'] = self.ui.check_for_updates.isChecked()
-        config.setting['update_level'] = self.ui.update_level.currentData(QtCore.Qt.ItemDataRole.UserRole)
-        config.setting['update_check_days'] = self.ui.update_check_days.value()
+        config.setting['remove_complete_albums_after_save'] = self.ui.remove_complete_albums_after_save.isChecked()
+        self._update_user_collections(config, self.ui.enable_user_collections.isChecked())
+
+    def _update_user_collections(self, config, new_enable_user_collections):
+        old_enable_user_collections = config.setting['enable_user_collections']
+        config.setting['enable_user_collections'] = new_enable_user_collections
+        if old_enable_user_collections != new_enable_user_collections and new_enable_user_collections:
+            load_user_collections()
 
     def update_server_host(self):
         host = self.ui.server_host.currentText().strip()
@@ -141,9 +112,16 @@ class GeneralOptionsPage(OptionsPage):
     def update_login_logout(self, error_msg=None):
         if self.deleted:
             return
-        if self.tagger.webservice.oauth_manager.is_logged_in():
-            config = get_config()
-            self.ui.logged_in.setText(_("Logged in as <b>%s</b>.") % config.persist['oauth_username'])
+        oauth_manager = metabrainz_oauth_manager()
+        log.debug(
+            "update_login_logout: is_logged_in=%s, is_authorized=%s, username=%r, error_msg=%r",
+            oauth_manager.is_logged_in(),
+            oauth_manager.is_authorized(),
+            oauth_manager.username,
+            error_msg,
+        )
+        if oauth_manager.is_logged_in():
+            self.ui.logged_in.setText(_("Logged in as <b>%s</b>.") % oauth_manager.username)
             self.ui.logged_in.show()
             self.ui.login_error.hide()
             self.ui.login.hide()
@@ -170,6 +148,8 @@ class GeneralOptionsPage(OptionsPage):
         self.tagger.mb_logout(self.on_logout_finished)
 
     def on_logout_finished(self, successful, error_msg=None):
+        if self.deleted:
+            return
         if not successful:
             msg = QtWidgets.QMessageBox(self)
             msg.setIcon(QtWidgets.QMessageBox.Icon.Warning)
@@ -189,7 +169,7 @@ class GeneralOptionsPage(OptionsPage):
             )
             result = msg.exec()
             if result == QtWidgets.QMessageBox.StandardButton.Yes:
-                oauth_manager = self.tagger.webservice.oauth_manager
+                oauth_manager = metabrainz_oauth_manager()
                 oauth_manager.forget_access_token()
                 oauth_manager.forget_refresh_token()
             elif result == QtWidgets.QMessageBox.StandardButton.Retry:
@@ -199,14 +179,6 @@ class GeneralOptionsPage(OptionsPage):
     def restore_defaults(self):
         super().restore_defaults()
         self.logout()
-
-    def _update_analyze_new_files(self, cluster_new_files):
-        if cluster_new_files:
-            self.ui.analyze_new_files.setChecked(False)
-
-    def _update_cluster_new_files(self, analyze_new_files):
-        if analyze_new_files:
-            self.ui.cluster_new_files.setChecked(False)
 
 
 register_options_page(GeneralOptionsPage)

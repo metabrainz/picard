@@ -1,16 +1,16 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
 # Copyright (C) 2006-2008, 2011 Lukáš Lalinský
-# Copyright (C) 2008-2009, 2018-2025 Philipp Wolfer
+# Copyright (C) 2008-2009, 2018-2026 Philipp Wolfer
 # Copyright (C) 2011 Johannes Weißl
 # Copyright (C) 2011-2013 Michael Wiencek
-# Copyright (C) 2013, 2018, 2020-2024 Laurent Monin
+# Copyright (C) 2013, 2018, 2020-2026 Laurent Monin
 # Copyright (C) 2014 Wieland Hoffmann
 # Copyright (C) 2017 Sambhav Kothari
 # Copyright (C) 2021 Vladislav Karbovskii
-# Copyright (C) 2021-2023 Bob Swift
+# Copyright (C) 2021-2023, 2025 Bob Swift
+# Copyright (C) 2025 David Kellner
+# Copyright (C) 2025 Khoa Nguyen
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -23,15 +23,17 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
+
+from typing import ClassVar
 
 from PyQt6 import (
     QtCore,
     QtWidgets,
 )
 
+from picard import log
 from picard.config import (
     Option,
     get_config,
@@ -47,16 +49,19 @@ from picard.i18n import (
     gettext as _,
     gettext_constants,
 )
+from picard.options import StandardizeArtistNames
 
 from picard.ui import PicardDialog
-from picard.ui.forms.ui_exception_script_selector import (
-    Ui_ExceptionScriptSelector,
-)
+from picard.ui.forms.ui_exception_script_selector import Ui_ExceptionScriptSelector
 from picard.ui.forms.ui_multi_locale_selector import Ui_MultiLocaleSelector
 from picard.ui.forms.ui_options_metadata import Ui_MetadataOptionsPage
 from picard.ui.moveable_list_view import MoveableListView
-from picard.ui.options import OptionsPage
+from picard.ui.options import (
+    OptionsPage,
+    PageOptionConfigs,
+)
 from picard.ui.util import (
+    keep_cursor_after_removal,
     qlistwidget_items,
     set_widget_fixed_width_for_text,
 )
@@ -66,7 +71,7 @@ def iter_sorted_locales(locales):
     generic_names = []
     grouped_locales = {}
     for locale, name in locales.items():
-        name = _(name)
+        name = gettext_constants(name)
         generic_locale = locale.split('_', 1)[0]
         if generic_locale == locale:
             generic_names.append((name, generic_locale))
@@ -87,23 +92,26 @@ class MetadataOptionsPage(OptionsPage):
     ACTIVE = True
     HELP_URL = "/config/options_metadata.html"
 
-    OPTIONS = (
-        ('translate_artist_names', ['translate_artist_names']),
-        ('translate_album_titles', ['translate_album_titles']),
-        ('translate_track_titles', ['translate_track_titles']),
-        ('artist_locales', ['selected_locales']),
-        ('translate_artist_names_script_exception', ['translate_artist_names_script_exception']),
-        ('script_exceptions', ['selected_scripts']),
-        ('standardize_artists', ['standardize_artists']),
-        ('standardize_instruments', ['standardize_instruments']),
-        ('standardize_vocals', ['standardize_vocals']),
-        ('convert_punctuation', ['convert_punctuation']),
-        ('release_ars', ['release_ars']),
-        ('track_ars', ['track_ars']),
-        ('guess_tracknumber_and_title', ['guess_tracknumber_and_title']),
-        ('va_name', ['va_name']),
-        ('nat_name', ['nat_name']),
-    )
+    OPTIONS: ClassVar[PageOptionConfigs] = {
+        'translate_artist_names': {'widgets': ['translate_artist_names']},
+        'translate_album_titles': {'widgets': ['translate_album_titles']},
+        'translate_track_titles': {'widgets': ['translate_track_titles']},
+        'translation_locales': {'widgets': ['selected_locales']},
+        'translate_artist_names_script_exception': {'widgets': ['translate_artist_names_script_exception']},
+        'translate_from_sortname': {'widgets': ['translate_from_sortname']},
+        'script_exceptions': {'widgets': ['selected_scripts']},
+        'standardize_artist_names': {'widgets': ['standardize_artist_names']},
+        'always_standardize_multivalue_artist': {'widgets': ['always_standardize_multivalue_artist']},
+        'standardize_instruments': {'widgets': ['standardize_instruments']},
+        'standardize_vocals': {'widgets': ['standardize_vocals']},
+        'prefer_latin_sortnames': {'widgets': ['prefer_latin_sortnames']},
+        'convert_punctuation': {'widgets': ['convert_punctuation']},
+        'release_ars': {'widgets': ['release_ars']},
+        'track_ars': {'widgets': ['track_ars']},
+        'guess_tracknumber_and_title': {'widgets': ['guess_tracknumber_and_title']},
+        'va_name': {'widgets': ['va_name']},
+        'nat_name': {'widgets': ['nat_name']},
+    }
 
     def __init__(self, parent=None):
         super().__init__(parent=parent)
@@ -118,35 +126,72 @@ class MetadataOptionsPage(OptionsPage):
         self.ui.translate_track_titles.stateChanged.connect(self.set_enabled_states)
         self.ui.translate_artist_names_script_exception.stateChanged.connect(self.set_enabled_states)
 
+        self.ui.standardize_artist_names.addItem(_("Do not standardize artist names"), StandardizeArtistNames.NONE)
+        self.ui.standardize_artist_names.addItem(
+            _("Standardize artist name variations only"), StandardizeArtistNames.VARIATIONS
+        )
+        self.ui.standardize_artist_names.addItem(
+            _("Standardize artist name variations and name changes"), StandardizeArtistNames.ALL
+        )
+
     def load(self):
         config = get_config()
         self.ui.translate_artist_names.setChecked(config.setting['translate_artist_names'])
         self.ui.translate_album_titles.setChecked(config.setting['translate_album_titles'])
         self.ui.translate_track_titles.setChecked(config.setting['translate_track_titles'])
-        self.current_locales = config.setting['artist_locales']
+        self.current_locales = self._sanitized_locales(config.setting['translation_locales'])
         self.make_locales_text()
         self.current_scripts = config.setting['script_exceptions']
         self.make_scripts_text()
         self.ui.translate_artist_names_script_exception.setChecked(
             config.setting['translate_artist_names_script_exception']
         )
-
+        self.ui.prefer_latin_sortnames.setChecked(config.setting['prefer_latin_sortnames'])
         self.ui.convert_punctuation.setChecked(config.setting['convert_punctuation'])
         self.ui.release_ars.setChecked(config.setting['release_ars'])
         self.ui.track_ars.setChecked(config.setting['track_ars'])
         self.ui.va_name.setText(config.setting['va_name'])
         self.ui.nat_name.setText(config.setting['nat_name'])
-        self.ui.standardize_artists.setChecked(config.setting['standardize_artists'])
+        self.ui.translate_from_sortname.setChecked(config.setting['translate_from_sortname'])
+        self.ui.standardize_artist_names.setCurrentIndex(
+            self.ui.standardize_artist_names.findData(config.setting['standardize_artist_names'])
+        )
+        self.ui.always_standardize_multivalue_artist.setChecked(config.setting['always_standardize_multivalue_artist'])
         self.ui.standardize_instruments.setChecked(config.setting['standardize_instruments'])
         self.ui.standardize_vocals.setChecked(config.setting['standardize_vocals'])
         self.ui.guess_tracknumber_and_title.setChecked(config.setting['guess_tracknumber_and_title'])
 
         self.set_enabled_states()
 
+    @staticmethod
+    def _sanitized_locales(locales):
+        """Filter out locale codes not present in ALIAS_LOCALES.
+
+        A configuration carried over from an older Picard (or a different CLDR
+        version), or a corrupted value, may reference a locale that no longer
+        exists. Such entries are dropped so they cannot crash the page or be
+        re-persisted. If nothing valid remains, fall back to the option default
+        so the user is never left with an empty locale list.
+        """
+        valid = []
+        for locale in locales:
+            if locale in ALIAS_LOCALES:
+                valid.append(locale)
+            else:
+                log.warning("Ignoring unknown translation locale %r", locale)
+        if not valid:
+            return list(Option.get_default('setting', 'translation_locales'))
+        return valid
+
     def make_locales_text(self):
         def translated_locales():
             for locale in self.current_locales:
-                yield gettext_constants(ALIAS_LOCALES[locale])
+                # current_locales is sanitized in load(), but guard here too so
+                # this method is safe to call with arbitrary input.
+                name = ALIAS_LOCALES.get(locale)
+                if name is None:
+                    continue
+                yield gettext_constants(name)
 
         self.ui.selected_locales.setText('; '.join(translated_locales()))
 
@@ -162,11 +207,12 @@ class MetadataOptionsPage(OptionsPage):
         config.setting['translate_artist_names'] = self.ui.translate_artist_names.isChecked()
         config.setting['translate_album_titles'] = self.ui.translate_album_titles.isChecked()
         config.setting['translate_track_titles'] = self.ui.translate_track_titles.isChecked()
-        config.setting['artist_locales'] = self.current_locales
+        config.setting['translation_locales'] = self.current_locales
         config.setting['translate_artist_names_script_exception'] = (
             self.ui.translate_artist_names_script_exception.isChecked()
         )
         config.setting['script_exceptions'] = self.current_scripts
+        config.setting['prefer_latin_sortnames'] = self.ui.prefer_latin_sortnames.isChecked()
         config.setting['convert_punctuation'] = self.ui.convert_punctuation.isChecked()
         config.setting['release_ars'] = self.ui.release_ars.isChecked()
         config.setting['track_ars'] = self.ui.track_ars.isChecked()
@@ -176,7 +222,11 @@ class MetadataOptionsPage(OptionsPage):
             config.setting['nat_name'] = nat_name
             if self.tagger.nats is not None:
                 self.tagger.nats.update()
-        config.setting['standardize_artists'] = self.ui.standardize_artists.isChecked()
+        config.setting['translate_from_sortname'] = self.ui.translate_from_sortname.isChecked()
+        config.setting['standardize_artist_names'] = self.ui.standardize_artist_names.currentData()
+        config.setting['always_standardize_multivalue_artist'] = (
+            self.ui.always_standardize_multivalue_artist.isChecked()
+        )
         config.setting['standardize_instruments'] = self.ui.standardize_instruments.isChecked()
         config.setting['standardize_vocals'] = self.ui.standardize_vocals.isChecked()
         config.setting['guess_tracknumber_and_title'] = self.ui.guess_tracknumber_and_title.isChecked()
@@ -202,6 +252,7 @@ class MetadataOptionsPage(OptionsPage):
         self.ui.select_locales.setEnabled(translate_checked)
         self.ui.selected_locales.setEnabled(translate_checked)
         self.ui.translate_artist_names_script_exception.setEnabled(translate_checked)
+        self.ui.translate_from_sortname.setEnabled(translate_checked)
         # Enable script selector if any translation is enabled and exceptions are checked
         select_scripts_enabled = translate_checked and translate_exception_checked
         self.ui.selected_scripts.setEnabled(select_scripts_enabled)
@@ -231,10 +282,15 @@ class MultiLocaleSelector(PicardDialog):
 
     def load(self):
         for locale in self.parent().current_locales:
+            # current_locales is sanitized by MetadataOptionsPage.load(), but
+            # guard defensively so an unknown code can never crash the dialog.
+            name = ALIAS_LOCALES.get(locale)
+            if name is None:
+                continue
             # Note that items in the selected locales list are not indented because
             # the root locale may not be in the list, or may not immediately precede
             # the specific locale.
-            label = gettext_constants(ALIAS_LOCALES[locale])
+            label = gettext_constants(name)
             item = QtWidgets.QListWidgetItem(label)
             item.setData(QtCore.Qt.ItemDataRole.UserRole, locale)
             self.ui.selected_locales.addItem(item)
@@ -274,7 +330,8 @@ class MultiLocaleSelector(PicardDialog):
 
     def remove_locale(self):
         row = self.ui.selected_locales.currentRow()
-        self.ui.selected_locales.takeItem(row)
+        with keep_cursor_after_removal(self.ui.selected_locales):
+            self.ui.selected_locales.takeItem(row)
 
     def set_button_state(self):
         enabled = self.ui.selected_locales.count() > 1
@@ -356,7 +413,8 @@ class ScriptExceptionSelector(PicardDialog):
 
     def remove_script(self):
         row = self.ui.selected_scripts.currentRow()
-        self.ui.selected_scripts.takeItem(row)
+        with keep_cursor_after_removal(self.ui.selected_scripts):
+            self.ui.selected_scripts.takeItem(row)
 
     def selected_script_changed(self):
         self.set_weighting_selector()

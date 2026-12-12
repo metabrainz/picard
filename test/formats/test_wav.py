@@ -1,10 +1,9 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
-# Copyright (C) 2018-2020, 2022 Philipp Wolfer
-# Copyright (C) 2020-2022 Laurent Monin
+# Copyright (C) 2018-2020, 2022, 2025-2026 Philipp Wolfer
+# Copyright (C) 2020-2022, 2025 Laurent Monin
 # Copyright (C) 2024 Suryansh Shakya
+# Copyright (C) 2025 Bob Swift
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -17,14 +16,24 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
+
+import io
+import os
+import struct
 
 from mutagen import version as mutagen_version
+import mutagen.wave
+
+from test.picardtestcase import PicardTestCase
 
 from picard import config
-from picard.formats.wav import RiffListInfo
+from picard.formats.wav import (
+    RiffListInfo,
+    WAVFile,
+    repair_wav_chunk_sizes,
+)
 from picard.metadata import Metadata
 
 from .common import (
@@ -66,7 +75,7 @@ riff_info_tags = {
 class WAVTest(CommonId3Tests.Id3TestCase):
     testfile = 'test.wav'
     expected_info = expected_info
-    unexpected_info = ['~video']
+    unexpected_info = ('~video',)
     supports_ratings = True
 
     def setUp(self):
@@ -123,16 +132,16 @@ class WAVTest(CommonId3Tests.Id3TestCase):
     @skipUnlessTestfile
     def test_riff_info_encoding_windows_1252(self):
         info = RiffListInfo()
-        info['INAM'] = 'fooßü‰€œžŸ文字'
+        info['INAM'] = 'fooßü‰€œžŸŌš文字…'
         info.save(self.filename)
         loaded_info = RiffListInfo()
         loaded_info.load(self.filename)
-        self.assertEqual('fooßü‰€œžŸ??', loaded_info['INAM'])
+        self.assertEqual('fooßü‰€œžŸOš??…', loaded_info['INAM'])
 
     @skipUnlessTestfile
     def test_riff_info_encoding_utf_8(self):
         info = RiffListInfo(encoding="utf-8")
-        info['INAM'] = 'fooßü‰€œžŸ文字'
+        info['INAM'] = 'fooßü‰€œžŸŌš文字…'
         info.save(self.filename)
         loaded_info = RiffListInfo()
         loaded_info.load(self.filename)
@@ -143,3 +152,89 @@ class WAVTest(CommonId3Tests.Id3TestCase):
         for key, value in riff_info_tags.items():
             info[key] = value
         info.save(self.filename)
+
+    @skipUnlessTestfile
+    def test_save_with_invalid_chunk_sizes(self):
+        # Regression test for PICARD-3519: WAV files with bogus (oversized)
+        # RIFF root and data chunk sizes must still be saveable. Without the
+        # repair, saving raised struct.error because mutagen could not pack the
+        # overflowing root size into the 32-bit size field.
+        filename = self.copy_file_tmp(os.path.join('test', 'data', 'test-invalid-chunk-sizes.wav'), '.wav')
+        metadata = Metadata({'title': 'The Title', 'artist': 'The Artist'})
+        save_metadata(self.format_registry, filename, metadata)
+        loaded_metadata = load_metadata(self.format_registry, filename)
+        self.assertEqual(loaded_metadata['title'], 'The Title')
+        self.assertEqual(loaded_metadata['artist'], 'The Artist')
+        # The repaired file reports a sane (non-inflated) length again.
+        self.assertLess(loaded_metadata.length, 10 * 60 * 1000)
+
+    def test_length_with_invalid_chunk_sizes(self):
+        # PICARD-3519: the displayed length must be correct on load, before the
+        # file is repaired on save, and without modifying the file.
+        filename = self.copy_file_tmp(os.path.join('test', 'data', 'test-invalid-chunk-sizes.wav'), '.wav')
+        with open(filename, 'rb') as fileobj:
+            original = fileobj.read()
+        metadata = load_metadata(self.format_registry, filename)
+        self.assertEqual(metadata.length, self.expected_info['length'])
+        # Loading must not have modified the file.
+        with open(filename, 'rb') as fileobj:
+            self.assertEqual(original, fileobj.read())
+
+
+class RepairWavChunkSizesTest(PicardTestCase):
+    def _copy_testfile(self, name):
+        return self.copy_file_tmp(os.path.join('test', 'data', name), '.wav')
+
+    def test_repairs_bogus_sizes(self):
+        filename = self._copy_testfile('test-invalid-chunk-sizes.wav')
+
+        repair_wav_chunk_sizes(filename)
+
+        # Root size now fits the file and the length is no longer inflated.
+        file_size = os.path.getsize(filename)
+        with open(filename, 'rb') as fileobj:
+            self.assertEqual(struct.unpack('<I', fileobj.read(12)[4:8])[0], file_size - 8)
+        info = mutagen.wave.WAVE(filename).info
+        assert info is not None
+        self.assertLess(info.length, 10 * 60)
+
+    def test_leaves_valid_file_untouched(self):
+        filename = self._copy_testfile('test.wav')
+        with open(filename, 'rb') as fileobj:
+            original = fileobj.read()
+
+        repair_wav_chunk_sizes(filename)
+
+        with open(filename, 'rb') as fileobj:
+            self.assertEqual(original, fileobj.read())
+
+    def test_non_riff_file_is_ignored(self):
+        tmpdir = self.mktmpdir()
+        filename = os.path.join(tmpdir, 'notawav.bin')
+        with open(filename, 'wb') as fileobj:
+            fileobj.write(b'NOTARIFFFILECONTENTS' * 4)
+        repair_wav_chunk_sizes(filename)  # Must not raise.
+
+
+class WAVScoreTest(PicardTestCase):
+    @staticmethod
+    def _score(filename, header):
+        return WAVFile.score(filename, io.BytesIO(header), header)
+
+    def test_score_wav_header(self):
+        # A real RIFF/WAVE header must score positively.
+        header = b'RIFF' + struct.pack('<I', 0x1234) + b'WAVEfmt '
+        self.assertGreater(self._score('test.wav', header), 0)
+
+    def test_score_webp_not_detected_as_wav(self):
+        # Regression test for PICARD-3534: a WebP file is a RIFF container
+        # (starts with b'RIFF') but its form type is b'WEBP', not b'WAVE'.
+        # Picard must not detect it as a WAV file, otherwise cover art appears
+        # as damaged files and exceptions are logged.
+        header = b'RIFF' + struct.pack('<I', 0x1234) + b'WEBPVP8L' + b'\x00' * 32
+        self.assertEqual(self._score('cover.webp', header), 0)
+
+    def test_score_other_riff_not_detected_as_wav(self):
+        # Any non-WAVE RIFF container (e.g. AVI) must not score as WAV either.
+        header = b'RIFF' + struct.pack('<I', 0x1234) + b'AVI LIST'
+        self.assertEqual(self._score('movie.avi', header), 0)

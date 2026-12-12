@@ -1,11 +1,10 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
 # Copyright (C) 2006-2007 Lukáš Lalinský
-# Copyright (C) 2013-2015, 2018, 2020-2021, 2023-2024 Laurent Monin
-# Copyright (C) 2014, 2019-2022, 2025 Philipp Wolfer
+# Copyright (C) 2013-2015, 2018, 2020-2021, 2023-2026 Laurent Monin
+# Copyright (C) 2014, 2019-2022, 2025-2026 Philipp Wolfer
 # Copyright (C) 2016-2017 Sambhav Kothari
+# Copyright (C) 2026 Bob Swift
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -18,16 +17,25 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
+
+import re
+from typing import ClassVar
 
 from picard.config import get_config
 from picard.extension_points.options_pages import register_options_page
-from picard.i18n import N_
+from picard.i18n import (
+    N_,
+    gettext as _,
+)
 
 from picard.ui.forms.ui_options_advanced import Ui_AdvancedOptionsPage
-from picard.ui.options import OptionsPage
+from picard.ui.options import (
+    OptionsPage,
+    PageOptionConfigs,
+)
+from picard.ui.playground import Playground
 
 
 class AdvancedOptionsPage(OptionsPage):
@@ -38,64 +46,57 @@ class AdvancedOptionsPage(OptionsPage):
     ACTIVE = True
     HELP_URL = "/config/options_advanced.html"
 
-    OPTIONS = (
-        ('ignore_regex', ['ignore_regex']),
-        ('ignore_hidden_files', ['ignore_hidden_files']),
-        ('recursively_add_files', ['recursively_add_files']),
-        (
-            'ignore_track_duration_difference_under',
-            ['ignore_track_duration_difference_under', 'label_track_duration_diff'],
-        ),
-        ('query_limit', ['query_limit', 'label_query_limit']),
-        ('completeness_ignore_videos', ['completeness_ignore_videos']),
-        ('completeness_ignore_pregap', ['completeness_ignore_pregap']),
-        ('completeness_ignore_data', ['completeness_ignore_data']),
-        ('completeness_ignore_silence', ['completeness_ignore_silence']),
-        ('compare_ignore_tags', ['groupBox_ignore_tags']),
-    )
+    OPTIONS: ClassVar[PageOptionConfigs] = {
+        'ignore_regex': {'widgets': ['ignore_regex']},
+        'ignore_hidden_files': {'widgets': ['ignore_hidden_files']},
+        'recursively_add_files': {'widgets': ['recursively_add_files']},
+    }
 
     def __init__(self, parent=None):
         super().__init__(parent=parent)
         self.ui = Ui_AdvancedOptionsPage()
         self.ui.setupUi(self)
-        self.init_regex_checker(self.ui.ignore_regex, self.ui.regex_error)
+
+        self.playground = Playground(_("Test file path matching:"), parent=self)
+        self.playground.set_description(
+            description=_("Enter file paths to test, one per line."),
+            match_meaning=_("the file path matches"),
+            skip_meaning=_("the file path does not match"),
+        )
+        self.ui.groupBox.layout().addWidget(self.playground)
+
+        self.ui.ignore_regex.textChanged.connect(self._update_test_file_path_playground)
+        self.playground.textChanged.connect(self._update_test_file_path_playground)
 
     def load(self):
         config = get_config()
         self.ui.ignore_regex.setText(config.setting['ignore_regex'])
         self.ui.ignore_hidden_files.setChecked(config.setting['ignore_hidden_files'])
         self.ui.recursively_add_files.setChecked(config.setting['recursively_add_files'])
-        self.ui.ignore_track_duration_difference_under.setValue(
-            config.setting['ignore_track_duration_difference_under']
-        )
-        self.ui.query_limit.setCurrentText(str(config.setting['query_limit']))
-        self.ui.completeness_ignore_videos.setChecked(config.setting['completeness_ignore_videos'])
-        self.ui.completeness_ignore_pregap.setChecked(config.setting['completeness_ignore_pregap'])
-        self.ui.completeness_ignore_data.setChecked(config.setting['completeness_ignore_data'])
-        self.ui.completeness_ignore_silence.setChecked(config.setting['completeness_ignore_silence'])
-        self.ui.compare_ignore_tags.update(config.setting['compare_ignore_tags'])
-        self.ui.compare_ignore_tags.set_user_sortable(False)
 
     def save(self):
         config = get_config()
         config.setting['ignore_regex'] = self.ui.ignore_regex.text()
         config.setting['ignore_hidden_files'] = self.ui.ignore_hidden_files.isChecked()
         config.setting['recursively_add_files'] = self.ui.recursively_add_files.isChecked()
-        config.setting['ignore_track_duration_difference_under'] = (
-            self.ui.ignore_track_duration_difference_under.value()
-        )
-        config.setting['query_limit'] = self.ui.query_limit.currentText()
-        config.setting['completeness_ignore_videos'] = self.ui.completeness_ignore_videos.isChecked()
-        config.setting['completeness_ignore_pregap'] = self.ui.completeness_ignore_pregap.isChecked()
-        config.setting['completeness_ignore_data'] = self.ui.completeness_ignore_data.isChecked()
-        config.setting['completeness_ignore_silence'] = self.ui.completeness_ignore_silence.isChecked()
-        tags = list(self.ui.compare_ignore_tags.tags)
-        if tags != config.setting['compare_ignore_tags']:
-            config.setting['compare_ignore_tags'] = tags
 
-    def restore_defaults(self):
-        self.ui.compare_ignore_tags.clear()
-        super().restore_defaults()
+    def _update_test_file_path_playground(self):
+        regex_text = self.ui.ignore_regex.text()
+        try:
+            file_path_filter = re.compile(regex_text) if regex_text else None
+            self.playground.clear_error()
+        except re.error as e:
+            file_path_filter = None
+            self.playground.set_error(_("Invalid regular expression: %s") % e)
+
+        if file_path_filter:
+
+            def check_line(line: str) -> bool:
+                return bool(file_path_filter.search(line))
+
+            self.playground.update(check_line)
+        else:
+            self.playground.update(None)
 
 
 register_options_page(AdvancedOptionsPage)

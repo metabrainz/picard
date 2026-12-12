@@ -1,8 +1,8 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
 # Copyright (C) 2024 Giorgio Fontanive
+# Copyright (C) 2025-2026 Laurent Monin
+# Copyright (C) 2026 Philipp Wolfer
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -15,20 +15,35 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
+from collections.abc import Callable
+from typing import (
+    TYPE_CHECKING,
+    Any,
+    TypeAlias,
+)
+
+from picard.album import Album
+from picard.coverart.image import CoverArtImage
 from picard.plugin import ExtensionPoint
 
 
-ext_point_cover_art_filters = ExtensionPoint(label='cover_art_filters')
-ext_point_cover_art_metadata_filters = ExtensionPoint(label='cover_art_metadata_filters')
+if TYPE_CHECKING:
+    from picard.plugin3.api import ImageInfo
 
 
-def register_cover_art_filter(cover_art_filter):
+CoverArtFilter: TypeAlias = Callable[[bytes, 'ImageInfo', Album, CoverArtImage], bool]
+CoverArtMetadataFilter: TypeAlias = Callable[[dict[str, Any]], bool]
+
+ext_point_cover_art_filters = ExtensionPoint[CoverArtFilter](label='cover_art_filters')
+ext_point_cover_art_metadata_filters = ExtensionPoint[CoverArtMetadataFilter](label='cover_art_metadata_filters')
+
+
+def register_cover_art_filter(cover_art_filter: CoverArtFilter) -> None:
     ext_point_cover_art_filters.register(cover_art_filter.__module__, cover_art_filter)
 
 
-def register_cover_art_metadata_filter(cover_art_metadata_filter):
+def register_cover_art_metadata_filter(cover_art_metadata_filter: CoverArtMetadataFilter) -> None:
     ext_point_cover_art_metadata_filters.register(cover_art_metadata_filter.__module__, cover_art_metadata_filter)

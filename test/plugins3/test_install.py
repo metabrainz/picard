@@ -1,8 +1,7 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
-# Copyright (C) 2024 Philipp Wolfer
+# Copyright (C) 2024, 2026 Philipp Wolfer
+# Copyright (C) 2026 Laurent Monin
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -15,8 +14,8 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
+
 
 from io import StringIO
 from pathlib import Path
@@ -34,7 +33,7 @@ from test.plugins3.helpers import (
     MockCliArgs,
     MockPlugin,
     MockPluginManager,
-    MockTagger,
+    MockPluginTagger,
     run_cli,
 )
 
@@ -54,15 +53,15 @@ from picard.plugin3.manager.update import (
     UpdateAllResult,
     UpdateResult,
 )
-from picard.plugin3.output import PluginOutput
-from picard.plugin3.plugin import Plugin
+from picard.plugin3.output import PluginCliOutput
+from picard.plugin3.plugin import Plugin, PluginState
 from picard.plugin3.ref_item import RefItem
 from picard.plugin3.validator import generate_uuid
 
 
 class TestPluginInstall(PicardTestCase):
     def _create_manager(self):
-        return PluginManager(MockTagger())
+        return PluginManager(MockPluginTagger())
 
     def test_plugin_metadata_storage(self):
         """Test that plugin metadata is stored and retrieved correctly."""
@@ -135,6 +134,7 @@ class TestPluginInstall(PicardTestCase):
 
         # Setup plugin with metadata
         mock_plugin = Mock(spec=Plugin)
+        mock_plugin.state = PluginState.ENABLED
         mock_plugin.plugin_id = 'test-plugin'
         mock_plugin.local_path = Path('/tmp/test-plugin')
         mock_plugin.read_manifest = Mock()
@@ -194,7 +194,7 @@ class TestPluginInstall(PicardTestCase):
         new_git_ref = GitRef('refs/tags/v1.0.0', ref_type=GitRefType.TAG)
         mock_manager.switch_ref = Mock(return_value=(old_git_ref, new_git_ref, 'abc1234', 'def5678'))
 
-        exit_code, stdout, _ = run_cli(mock_manager, switch_ref=['test-plugin', 'v1.0.0'])
+        exit_code, stdout, _ = run_cli(mock_manager, verb='switch-ref', plugin='test-plugin', ref='v1.0.0')
 
         self.assertEqual(exit_code, 0)
         mock_manager.switch_ref.assert_called_once_with(mock_plugin, 'v1.0.0')
@@ -207,7 +207,7 @@ class TestPluginInstall(PicardTestCase):
         """Test switch-ref for non-existent plugin."""
         mock_manager = MockPluginManager(plugins=[])
         mock_manager.find_plugin = Mock(return_value=None)
-        exit_code, _, stderr = run_cli(mock_manager, switch_ref=['nonexistent', 'v1.0.0'])
+        exit_code, _, stderr = run_cli(mock_manager, verb='switch-ref', plugin='nonexistent', ref='v1.0.0')
 
         self.assertEqual(exit_code, 2)
         self.assertIn('not found', stderr)
@@ -398,7 +398,7 @@ class TestPluginInstall(PicardTestCase):
 
     def test_install_command_execution(self):
         """Test install command execution path."""
-        mock_tagger = MockTagger()
+        mock_tagger = MockPluginTagger()
         mock_manager = MockPluginManager()
         mock_manager.plugins = []
         mock_manager.install_plugin = Mock(return_value='test-plugin')
@@ -410,10 +410,10 @@ class TestPluginInstall(PicardTestCase):
         mock_manager._registry.get_trust_level = Mock(return_value='unregistered')
         mock_tagger._pluginmanager3 = mock_manager
 
-        args = MockCliArgs(install=['https://example.com/plugin.git'], yes=True)
+        args = MockCliArgs(verb='install', source=['https://example.com/plugin.git'], yes=True)
 
         stdout = StringIO()
-        output = PluginOutput(stdout=stdout, stderr=StringIO(), color=False)
+        output = PluginCliOutput(stdout=stdout, stderr=StringIO(), color=False)
         cli = PluginCLI(mock_tagger._pluginmanager3, args, output)
 
         result = cli.run()
@@ -423,7 +423,7 @@ class TestPluginInstall(PicardTestCase):
 
     def test_install_command_with_error(self):
         """Test install command handles errors."""
-        mock_tagger = MockTagger()
+        mock_tagger = MockPluginTagger()
         mock_manager = MockPluginManager()
         mock_manager.plugins = []
         mock_manager.install_plugin = Mock(side_effect=Exception('Install failed'))
@@ -435,10 +435,10 @@ class TestPluginInstall(PicardTestCase):
         mock_manager._registry.get_trust_level = Mock(return_value='unregistered')
         mock_tagger._pluginmanager3 = mock_manager
 
-        args = MockCliArgs(install=['https://example.com/plugin.git'])
+        args = MockCliArgs(verb='install', source=['https://example.com/plugin.git'])
 
         stderr = StringIO()
-        output = PluginOutput(stdout=StringIO(), stderr=stderr, color=False)
+        output = PluginCliOutput(stdout=StringIO(), stderr=stderr, color=False)
         cli = PluginCLI(mock_tagger._pluginmanager3, args, output)
 
         result = cli.run()
@@ -448,7 +448,7 @@ class TestPluginInstall(PicardTestCase):
 
     def test_remove_command_with_yes_flag(self):
         """Test remove command with --yes flag."""
-        mock_tagger = MockTagger()
+        mock_tagger = MockPluginTagger()
         mock_manager = MockPluginManager()
 
         mock_plugin = MockPlugin()
@@ -457,10 +457,10 @@ class TestPluginInstall(PicardTestCase):
         mock_manager.uninstall_plugin = Mock()
         mock_tagger._pluginmanager3 = mock_manager
 
-        args = MockCliArgs(remove=['test-plugin'], yes=True)
+        args = MockCliArgs(verb='remove', plugin=['test-plugin'], yes=True)
 
         stdout = StringIO()
-        output = PluginOutput(stdout=stdout, stderr=StringIO(), color=False)
+        output = PluginCliOutput(stdout=stdout, stderr=StringIO(), color=False)
         cli = PluginCLI(mock_tagger._pluginmanager3, args, output)
 
         result = cli.run()
@@ -468,9 +468,26 @@ class TestPluginInstall(PicardTestCase):
         self.assertEqual(result, 0)
         mock_manager.uninstall_plugin.assert_called_once()
 
+    def test_uninstall_alias_executes_remove(self):
+        """'uninstall' is an alias of 'remove' and must run the same command (PICARD-3556)."""
+        mock_manager = MockPluginManager()
+
+        mock_plugin = MockPlugin()
+        mock_plugin.plugin_id = 'test-plugin'
+        mock_manager.plugins = [mock_plugin]
+        mock_manager.uninstall_plugin = Mock()
+
+        args = MockCliArgs(verb='uninstall', plugin=['test-plugin'], yes=True)
+
+        output = PluginCliOutput(stdout=StringIO(), stderr=StringIO(), color=False)
+        result = PluginCLI(mock_manager, args, output).run()
+
+        self.assertEqual(result, 0)
+        mock_manager.uninstall_plugin.assert_called_once()
+
     def test_update_command_execution(self):
         """Test update command execution path."""
-        mock_tagger = MockTagger()
+        mock_tagger = MockPluginTagger()
         mock_manager = MockPluginManager()
 
         mock_plugin = MockPlugin()
@@ -485,10 +502,10 @@ class TestPluginInstall(PicardTestCase):
         )
         mock_tagger._pluginmanager3 = mock_manager
 
-        args = MockCliArgs(update=['test-plugin'])
+        args = MockCliArgs(verb='update', plugin=['test-plugin'])
 
         stdout = StringIO()
-        output = PluginOutput(stdout=stdout, stderr=StringIO(), color=False)
+        output = PluginCliOutput(stdout=stdout, stderr=StringIO(), color=False)
         cli = PluginCLI(mock_tagger._pluginmanager3, args, output)
 
         result = cli.run()
@@ -498,7 +515,7 @@ class TestPluginInstall(PicardTestCase):
 
     def test_update_command_already_up_to_date(self):
         """Test update command when already up to date."""
-        mock_tagger = MockTagger()
+        mock_tagger = MockPluginTagger()
         mock_manager = MockPluginManager()
 
         mock_plugin = MockPlugin()
@@ -513,10 +530,10 @@ class TestPluginInstall(PicardTestCase):
         )
         mock_tagger._pluginmanager3 = mock_manager
 
-        args = MockCliArgs(update=['test-plugin'])
+        args = MockCliArgs(verb='update', plugin=['test-plugin'])
 
         stdout = StringIO()
-        output = PluginOutput(stdout=stdout, stderr=StringIO(), color=False)
+        output = PluginCliOutput(stdout=stdout, stderr=StringIO(), color=False)
         cli = PluginCLI(mock_tagger._pluginmanager3, args, output)
 
         result = cli.run()
@@ -526,7 +543,7 @@ class TestPluginInstall(PicardTestCase):
 
     def test_update_all_with_results(self):
         """Test update-all command with mixed results."""
-        mock_tagger = MockTagger()
+        mock_tagger = MockPluginTagger()
         mock_manager = MockPluginManager()
 
         mock_plugin = MockPlugin()
@@ -552,10 +569,10 @@ class TestPluginInstall(PicardTestCase):
         )
         mock_tagger._pluginmanager3 = mock_manager
 
-        args = MockCliArgs(update_all=True)
+        args = MockCliArgs(verb='update', update_all=True)
 
         stdout = StringIO()
-        output = PluginOutput(stdout=stdout, stderr=StringIO(), color=False)
+        output = PluginCliOutput(stdout=stdout, stderr=StringIO(), color=False)
         cli = PluginCLI(mock_tagger._pluginmanager3, args, output)
 
         result = cli.run()
@@ -568,15 +585,15 @@ class TestPluginInstall(PicardTestCase):
 
     def test_install_multiple_plugins_with_ref_requires_confirmation(self):
         """Test that installing multiple plugins with --ref requires confirmation."""
-        mock_tagger = MockTagger()
+        mock_tagger = MockPluginTagger()
         mock_manager = MockPluginManager()
         mock_tagger._pluginmanager3 = mock_manager
 
-        args = MockCliArgs(install=['plugin1', 'plugin2'], ref='v1.0.0', yes=False)
+        args = MockCliArgs(verb='install', source=['plugin1', 'plugin2'], ref='v1.0.0', yes=False)
 
         stdout = StringIO()
         stderr = StringIO()
-        output = PluginOutput(stdout=stdout, stderr=stderr, color=False)
+        output = PluginCliOutput(stdout=stdout, stderr=stderr, color=False)
         # Mock yesno to return False (cancel)
         output.yesno = Mock(return_value=False)
         cli = PluginCLI(mock_manager, args, output)

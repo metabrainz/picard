@@ -1,10 +1,8 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
 # Copyright (C) 2007-2008 Lukáš Lalinský
 # Copyright (C) 2009 Carlin Mangar
-# Copyright (C) 2009, 2014, 2017-2021, 2023, 2025 Philipp Wolfer
+# Copyright (C) 2009, 2014, 2017-2021, 2023, 2025-2026 Philipp Wolfer
 # Copyright (C) 2011 johnny64
 # Copyright (C) 2011-2013 Michael Wiencek
 # Copyright (C) 2013 Sebastian Ramacher
@@ -13,7 +11,7 @@
 # Copyright (C) 2013-2014 Sophist-UK
 # Copyright (C) 2014 Johannes Dewender
 # Copyright (C) 2014 Shadab Zafar
-# Copyright (C) 2014-2015, 2018-2021, 2023-2024 Laurent Monin
+# Copyright (C) 2014-2015, 2018-2021, 2023-2026 Laurent Monin
 # Copyright (C) 2016-2018 Sambhav Kothari
 # Copyright (C) 2017 Frederik “Freso” S. Olesen
 # Copyright (C) 2018 Vishal Choudhary
@@ -30,10 +28,18 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
+
 
 from collections import defaultdict
+from collections.abc import (
+    Callable,
+    Iterator,
+)
+from typing import (
+    Generic,
+    TypeVar,
+)
 import uuid
 
 from picard import log
@@ -43,12 +49,14 @@ from picard.config import get_config
 PLUGIN_MODULE_PREFIX = "picard.plugins."
 PLUGIN_MODULE_PREFIX_LEN = len(PLUGIN_MODULE_PREFIX)
 
-_extension_points = []
+_extension_points: list['ExtensionPoint'] = []
 _plugin_uuid_to_module: dict[str, str] = {}  # Maps UUID -> module name for v3 plugins
 
+T = TypeVar('T')
 
-class ExtensionPoint:
-    def __init__(self, label=None):
+
+class ExtensionPoint(Generic[T]):
+    def __init__(self, label: str | None = None) -> None:
         if label is None:
             self.label = uuid.uuid4()
         else:
@@ -56,17 +64,31 @@ class ExtensionPoint:
         self.__dict = defaultdict(list)
         _extension_points.append(self)
 
-    def register(self, module, item):
+    @staticmethod
+    def _derive_key(module: str) -> str | None:
+        """Derive the internal storage key from a full module path."""
         if module.startswith(PLUGIN_MODULE_PREFIX):
-            name = module[PLUGIN_MODULE_PREFIX_LEN:].split('.')[0]
+            return module[PLUGIN_MODULE_PREFIX_LEN:].split('.')[0]
+        return None
+
+    def register(self, module: str, item: T) -> None:
+        name = self._derive_key(module)
+        if name is not None:
             log.debug("ExtensionPoint: %s register <- plugin=%r item=%r", self.label, name, item)
-        else:
-            name = None
-            # uncomment to debug internal extensions loaded at startup
-            # print("ExtensionPoint: %s register <- item=%r" % (self.label, item))
         self.__dict[name].append(item)
 
-    def unregister_module(self, name):
+    def unregister(self, module: str, match: Callable[[T], bool]) -> None:
+        """Remove items registered by *module* for which *match* returns True.
+
+        Args:
+            module: Full module path (same value passed to :meth:`register`).
+            match: A callable receiving an item; return True to remove it.
+        """
+        name = self._derive_key(module)
+        if name in self.__dict:
+            self.__dict[name] = [item for item in self.__dict[name] if not match(item)]
+
+    def unregister_module(self, name: str | None) -> None:
         try:
             del self.__dict[name]
         except KeyError:
@@ -80,7 +102,7 @@ class ExtensionPoint:
             # >>> #^^ no exception, after first read
             pass
 
-    def __iter__(self):
+    def __iter__(self) -> Iterator[T]:
         config = get_config()
         if not config:
             # No config available, yield all
@@ -99,21 +121,21 @@ class ExtensionPoint:
                 yield from self.__dict[name]
             else:
                 # Check if any enabled UUID maps to this module name
-                for uuid in enabled_plugins:
-                    if _plugin_uuid_to_module.get(uuid) == name:
+                for plugin_uuid in enabled_plugins:
+                    if _plugin_uuid_to_module.get(plugin_uuid) == name:
                         yield from self.__dict[name]
                         break
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return f"ExtensionPoint(label='{self.label}')"
 
 
-def unregister_module_extensions(module):
+def unregister_module_extensions(module: str) -> None:
     for ep in _extension_points:
         ep.unregister_module(module)
 
 
-def set_plugin_uuid(uuid, module_name):
+def set_plugin_uuid(uuid: str, module_name: str) -> None:
     """Set UUID for a v3 plugin module.
 
     Args:
@@ -123,6 +145,6 @@ def set_plugin_uuid(uuid, module_name):
     _plugin_uuid_to_module[uuid] = module_name
 
 
-def unset_plugin_uuid(uuid):
+def unset_plugin_uuid(uuid: str) -> None:
     """Unset UUID for a v3 plugin module."""
     _plugin_uuid_to_module.pop(uuid, None)

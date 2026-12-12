@@ -1,10 +1,10 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
-# Copyright (C) 2019-2021 Philipp Wolfer
-# Copyright (C) 2020-2022 Laurent Monin
+# Copyright (C) 2019-2021, 2025-2026 Philipp Wolfer
+# Copyright (C) 2020-2022, 2025 Laurent Monin
 # Copyright (C) 2024 Giorgio Fontanive
+# Copyright (C) 2025 Bob Swift
+# Copyright (C) 2026 Bryan Roessler
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -17,8 +17,7 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
 import os.path
@@ -146,6 +145,53 @@ class CommonCoverArtTests:
             image = CoverArtImage(data=self.pngdata, types=['front'])
             file_save_image(self.format_registry, self.filename, image)
             metadata = load_metadata(self.format_registry, self.filename)
+            self.assertEqual(image, metadata.images[0])
+
+        @skipUnlessTestfile
+        def test_cover_art_not_removed_from_tags_by_default(self):
+            image = CoverArtImage(data=self.pngdata, types=['front'])
+            file_save_image(self.format_registry, self.filename, image)
+            config.setting['save_images_to_tags'] = False
+            metadata = save_and_load_metadata(self.format_registry, self.filename, Metadata())
+            self.assertEqual(image, metadata.images[0])
+
+        @skipUnlessTestfile
+        def test_cover_art_remove_images_from_tags(self):
+            image = CoverArtImage(data=self.pngdata, types=['front'])
+            file_save_image(self.format_registry, self.filename, image)
+            config.setting['save_images_to_tags'] = False
+            config.setting['save_images_to_files'] = True
+            config.setting['remove_images_from_tags'] = True
+            # A new image is available to be saved to an external file.
+            new_image = CoverArtImage(data=self.jpegdata, types=['front'])
+            metadata = save_and_load_metadata(self.format_registry, self.filename, Metadata(images=[new_image]))
+            self.assertEqual(0, len(metadata.images))
+
+        @skipUnlessTestfile
+        def test_cover_art_removed_from_tags_and_original_kept_for_export(self):
+            # remove_images_from_tags must never delete the only copy of the
+            # cover art: with no new replacement, the existing tagged image
+            # itself becomes the one to be saved to an external file, so
+            # removal from tags still proceeds (the export is handled by
+            # File._save_images, exercised separately in test_imagelist.py).
+            image = CoverArtImage(data=self.pngdata, types=['front'])
+            file_save_image(self.format_registry, self.filename, image)
+            config.setting['save_images_to_tags'] = False
+            config.setting['save_images_to_files'] = True
+            config.setting['remove_images_from_tags'] = True
+            metadata = save_and_load_metadata(self.format_registry, self.filename, Metadata())
+            self.assertEqual(0, len(metadata.images))
+
+        @skipUnlessTestfile
+        def test_cover_art_remove_images_from_tags_requires_save_to_files(self):
+            # remove_images_from_tags must never delete the only copy of the
+            # cover art, so it is ignored while save_images_to_files is disabled.
+            image = CoverArtImage(data=self.pngdata, types=['front'])
+            file_save_image(self.format_registry, self.filename, image)
+            config.setting['save_images_to_tags'] = False
+            config.setting['save_images_to_files'] = False
+            config.setting['remove_images_from_tags'] = True
+            metadata = save_and_load_metadata(self.format_registry, self.filename, Metadata())
             self.assertEqual(image, metadata.images[0])
 
         def _cover_metadata(self):

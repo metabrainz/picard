@@ -1,15 +1,13 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
 # Copyright (C) 2006-2009, 2011-2012 Lukáš Lalinský
-# Copyright (C) 2008-2011, 2014, 2018-2021, 2023, 2025 Philipp Wolfer
+# Copyright (C) 2008-2011, 2014, 2018-2021, 2023, 2025-2026 Philipp Wolfer
 # Copyright (C) 2009 Carlin Mangar
 # Copyright (C) 2011-2012 Johannes Weißl
 # Copyright (C) 2011-2014 Michael Wiencek
 # Copyright (C) 2011-2014 Wieland Hoffmann
 # Copyright (C) 2013 Calvin Walton
-# Copyright (C) 2013-2014, 2017-2021, 2023-2024 Laurent Monin
+# Copyright (C) 2013-2014, 2017-2021, 2023-2026 Laurent Monin
 # Copyright (C) 2013-2015, 2017, 2021 Sophist-UK
 # Copyright (C) 2015 Frederik “Freso” S. Olesen
 # Copyright (C) 2016 Christoph Reiter
@@ -18,7 +16,13 @@
 # Copyright (C) 2019 Zenara Daley
 # Copyright (C) 2023 certuna
 # Copyright (C) 2024 Giorgio Fontanive
+# Copyright (C) 2024 Yohay
 # Copyright (C) 2024 YohayAiTe
+# Copyright (C) 2025 Bob Swift
+# Copyright (C) 2025 Khoa Nguyen
+# Copyright (C) 2026 Bryan Roessler
+# Copyright (C) 2026 Deepak Tiwari
+# Copyright (C) 2026 metaisfacil
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -31,25 +35,30 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
 from collections import Counter
 from enum import IntEnum
 import re
+from types import MappingProxyType
 from urllib.parse import urlparse
 
-from mutagen import id3
+from mutagen import (
+    FileType,
+    id3,
+)
 import mutagen.aiff
 import mutagen.apev2
 import mutagen.dsdiff
 import mutagen.dsf
+import mutagen.id3
 import mutagen.mp3
 import mutagen.trueaudio
 
 from picard import log
 from picard.config import get_config
+from picard.const import RATING_STEPS
 from picard.coverart.image import (
     CoverArtImageError,
     TagCoverArtImage,
@@ -63,11 +72,10 @@ from picard.formats.mutagenext import (
 from picard.i18n import N_
 from picard.metadata import Metadata
 from picard.tags import (
-    parse_comment_tag,
-    parse_subtag,
+    create_lang_desc_tag,
+    parse_lang_desc_tag,
 )
 from picard.util import (
-    encode_filename,
     sanitize_date,
 )
 
@@ -112,12 +120,19 @@ def id3text(text, encoding):
     """
 
     if encoding == Id3Encoding.LATIN1:
-        return text.encode('latin1', 'replace').decode('latin1')
+        return text.encode('latin1', errors='simplify').decode('latin1')
     return text
 
 
-def id3_rating_user_email(config):
-    return id3text(config.setting['rating_user_email'], Id3Encoding.LATIN1)
+def id3_rating_user_email(config, tags):
+    email = id3text(config.setting['rating_user_email'], Id3Encoding.LATIN1)
+    if not config.setting['enable_ratings']:
+        emails = [frame.email for frame in tags.values() if frame.FrameID == 'POPM']
+        if not email and len(emails) == 1:
+            return emails[0]
+        if email not in emails and '' in emails:
+            return ''
+    return email
 
 
 def _remove_people_with_role(tags, frames, role):
@@ -134,121 +149,143 @@ class ID3File(File):
     _IsMP3 = False
     FORMAT_KEY = 'id3'
     FORMAT_DESCRIPTION = N_("ID3 (MP3, AIFF)")
+    _File: type[FileType] | None = None
 
-    __upgrade = {
-        'XSOP': 'TSOP',
-        'TXXX:ALBUMARTISTSORT': 'TSO2',
-        'TXXX:COMPOSERSORT': 'TSOC',
-        'TXXX:mood': 'TMOO',
-        'TXXX:RELEASEDATE': 'TDRL',
-    }
+    __upgrade = MappingProxyType(
+        {
+            'XSOP': 'TSOP',
+            'TXXX:ALBUMARTISTSORT': 'TSO2',
+            'TXXX:COMPOSERSORT': 'TSOC',
+            'TXXX:mood': 'TMOO',
+            'TXXX:RELEASEDATE': 'TDRL',
+        }
+    )
 
-    __translate = {
-        # In same sequence as defined at http://id3.org/id3v2.4.0-frames
-        # 'TIT1': 'grouping', # Depends on itunes_compatible_grouping
-        'TIT2': 'title',
-        'TIT3': 'subtitle',
-        'TALB': 'album',
-        'TSST': 'discsubtitle',
-        'TSRC': 'isrc',
-        'TPE1': 'artist',
-        'TPE2': 'albumartist',
-        'TPE3': 'conductor',
-        'TPE4': 'remixer',
-        'TEXT': 'lyricist',
-        'TCOM': 'composer',
-        'TENC': 'encodedby',
-        'TBPM': 'bpm',
-        'TKEY': 'key',
-        'TLAN': 'language',
-        'TCON': 'genre',
-        'TMED': 'media',
-        'TMOO': 'mood',
-        'TCOP': 'copyright',
-        'TPUB': 'label',
-        'TDOR': 'originaldate',
-        'TDRC': 'date',
-        'TDRL': 'releasedate',
-        'TSSE': 'encodersettings',
-        'TSOA': 'albumsort',
-        'TSOP': 'artistsort',
-        'TSOT': 'titlesort',
-        'WCOP': 'license',
-        'WOAR': 'website',
-        'COMM': 'comment',
-        'TOAL': 'originalalbum',
-        'TOPE': 'originalartist',
-        'TOFN': 'originalfilename',
-        # The following are informal iTunes extensions to id3v2:
-        'TCMP': 'compilation',
-        'TSOC': 'composersort',
-        'TSO2': 'albumartistsort',
-        'MVNM': 'movement',
-    }
-    __rtranslate = {v: k for k, v in __translate.items()}
-    __translate['GRP1'] = 'grouping'  # Always read, but writing depends on itunes_compatible_grouping
+    __translate = MappingProxyType(
+        {
+            # In same sequence as defined at http://id3.org/id3v2.4.0-frames
+            # 'TIT1': 'grouping', # Depends on itunes_compatible_grouping
+            'TIT2': 'title',
+            'TIT3': 'subtitle',
+            'TALB': 'album',
+            'TSST': 'discsubtitle',
+            'TSRC': 'isrc',
+            'TPE1': 'artist',
+            'TPE2': 'albumartist',
+            'TPE3': 'conductor',
+            'TPE4': 'remixer',
+            'TEXT': 'lyricist',
+            'TCOM': 'composer',
+            'TENC': 'encodedby',
+            'TBPM': 'bpm',
+            'TKEY': 'key',
+            'TLAN': 'language',
+            'TCON': 'genre',
+            'TMED': 'media',
+            'TMOO': 'mood',
+            'TCOP': 'copyright',
+            'TPUB': 'label',
+            'TDOR': 'originaldate',
+            'TDRC': 'date',
+            'TDRL': 'releasedate',
+            'TSSE': 'encodersettings',
+            'TSOA': 'albumsort',
+            'TSOP': 'artistsort',
+            'TSOT': 'titlesort',
+            'WCOP': 'license',
+            'WOAR': 'website',
+            'COMM': 'comment',
+            'TOAL': 'originalalbum',
+            'TOPE': 'originalartist',
+            'TOFN': 'originalfilename',
+            # The following are informal iTunes extensions to id3v2:
+            'TCMP': 'compilation',
+            'TSOC': 'composersort',
+            'TSO2': 'albumartistsort',
+            'MVNM': 'movement',
+            'GRP1': 'grouping',
+            # iTunes podcast frames
+            'PCST': 'podcast',
+            'TCAT': 'podcastcategory',
+            'TDES': 'podcastdesc',
+            'TGID': 'podcastid',
+            'TKWD': 'podcastkeywords',
+            'WFED': 'podcasturl',
+        }
+    )
+    # Always read GRP1, but writing depends on itunes_compatible_grouping
+    __rtranslate = MappingProxyType({v: k for k, v in __translate.items() if k != 'GRP1'})
 
-    __translate_freetext = {
-        'MusicBrainz Artist Id': 'musicbrainz_artistid',
-        'MusicBrainz Album Id': 'musicbrainz_albumid',
-        'MusicBrainz Album Artist Id': 'musicbrainz_albumartistid',
-        'MusicBrainz Album Type': 'releasetype',
-        'MusicBrainz Album Status': 'releasestatus',
-        'MusicBrainz TRM Id': 'musicbrainz_trmid',
-        'MusicBrainz Release Track Id': 'musicbrainz_trackid',
-        'MusicBrainz Disc Id': 'musicbrainz_discid',
-        'MusicBrainz Work Id': 'musicbrainz_workid',
-        'MusicBrainz Composer Id': 'musicbrainz_composerid',
-        'MusicBrainz Release Group Id': 'musicbrainz_releasegroupid',
-        'MusicBrainz Original Album Id': 'musicbrainz_originalalbumid',
-        'MusicBrainz Original Artist Id': 'musicbrainz_originalartistid',
-        'MusicBrainz Album Release Country': 'releasecountry',
-        'MusicIP PUID': 'musicip_puid',
-        'Acoustid Fingerprint': 'acoustid_fingerprint',
-        'Acoustid Id': 'acoustid_id',
-        'SCRIPT': 'script',
-        'LICENSE': 'license',
-        'CATALOGNUMBER': 'catalognumber',
-        'BARCODE': 'barcode',
-        'ASIN': 'asin',
-        'MusicMagic Fingerprint': 'musicip_fingerprint',
-        'ARTISTS': 'artists',
-        'DIRECTOR': 'director',
-        'WORK': 'work',
-        'Writer': 'writer',
-        'SHOWMOVEMENT': 'showmovement',
-        'iTunes_CDDB_1': 'itunes_cddb_1',
-    }
-    __rtranslate_freetext = {v: k for k, v in __translate_freetext.items()}
-    __translate_freetext['writer'] = 'writer'  # For backward compatibility of case
+    __translate_freetext = MappingProxyType(
+        {
+            'MusicBrainz Artist Id': 'musicbrainz_artistid',
+            'MusicBrainz Album Id': 'musicbrainz_albumid',
+            'MusicBrainz Album Artist Id': 'musicbrainz_albumartistid',
+            'MusicBrainz Album Type': 'releasetype',
+            'MusicBrainz Album Status': 'releasestatus',
+            'MusicBrainz TRM Id': 'musicbrainz_trmid',
+            'MusicBrainz Release Track Id': 'musicbrainz_trackid',
+            'MusicBrainz Disc Id': 'musicbrainz_discid',
+            'MusicBrainz Work Id': 'musicbrainz_workid',
+            'MusicBrainz Composer Id': 'musicbrainz_composerid',
+            'MusicBrainz Release Group Id': 'musicbrainz_releasegroupid',
+            'MusicBrainz Original Album Id': 'musicbrainz_originalalbumid',
+            'MusicBrainz Original Artist Id': 'musicbrainz_originalartistid',
+            'MusicBrainz Album Release Country': 'releasecountry',
+            'MusicIP PUID': 'musicip_puid',
+            'Acoustid Fingerprint': 'acoustid_fingerprint',
+            'Acoustid Id': 'acoustid_id',
+            'SCRIPT': 'script',
+            'LICENSE': 'license',
+            'CATALOGNUMBER': 'catalognumber',
+            'BARCODE': 'barcode',
+            'ASIN': 'asin',
+            'MusicMagic Fingerprint': 'musicip_fingerprint',
+            'ARTISTS': 'artists',
+            'ALBUMARTISTS': 'albumartists',
+            'DIRECTOR': 'director',
+            'WORK': 'work',
+            'Writer': 'writer',
+            'SHOWMOVEMENT': 'showmovement',
+            'iTunes_CDDB_1': 'itunes_cddb_1',
+            'writer': 'writer',  # For backward compatibility of case
+        }
+    )
+    __rtranslate_freetext = MappingProxyType({v: k for k, v in __translate_freetext.items() if k != 'writer'})
 
     # Freetext fields that are loaded case-insensitive
-    __rtranslate_freetext_ci = {
-        'replaygain_album_gain': 'REPLAYGAIN_ALBUM_GAIN',
-        'replaygain_album_peak': 'REPLAYGAIN_ALBUM_PEAK',
-        'replaygain_album_range': 'REPLAYGAIN_ALBUM_RANGE',
-        'replaygain_track_gain': 'REPLAYGAIN_TRACK_GAIN',
-        'replaygain_track_peak': 'REPLAYGAIN_TRACK_PEAK',
-        'replaygain_track_range': 'REPLAYGAIN_TRACK_RANGE',
-        'replaygain_reference_loudness': 'REPLAYGAIN_REFERENCE_LOUDNESS',
-    }
-    __translate_freetext_ci = {b.lower(): a for a, b in __rtranslate_freetext_ci.items()}
+    __rtranslate_freetext_ci = MappingProxyType(
+        {
+            'replaygain_album_gain': 'REPLAYGAIN_ALBUM_GAIN',
+            'replaygain_album_peak': 'REPLAYGAIN_ALBUM_PEAK',
+            'replaygain_album_range': 'REPLAYGAIN_ALBUM_RANGE',
+            'replaygain_track_gain': 'REPLAYGAIN_TRACK_GAIN',
+            'replaygain_track_peak': 'REPLAYGAIN_TRACK_PEAK',
+            'replaygain_track_range': 'REPLAYGAIN_TRACK_RANGE',
+            'replaygain_reference_loudness': 'REPLAYGAIN_REFERENCE_LOUDNESS',
+        }
+    )
+    __translate_freetext_ci = MappingProxyType({b.lower(): a for a, b in __rtranslate_freetext_ci.items()})
 
     # Obsolete tag names which will still be loaded, but will get renamed on saving
-    __rename_freetext = {
-        'Artists': 'ARTISTS',
-        'Work': 'WORK',
-    }
-    __rrename_freetext = {v: k for k, v in __rename_freetext.items()}
+    __rename_freetext = MappingProxyType(
+        {
+            'Artists': 'ARTISTS',
+            'Work': 'WORK',
+        }
+    )
+    __rrename_freetext = MappingProxyType({v: k for k, v in __rename_freetext.items()})
 
-    _tipl_roles = {
-        'engineer': 'engineer',
-        'arranger': 'arranger',
-        'producer': 'producer',
-        'DJ-mix': 'djmixer',
-        'mix': 'mixer',
-    }
-    _rtipl_roles = {v: k for k, v in _tipl_roles.items()}
+    _tipl_roles = MappingProxyType(
+        {
+            'engineer': 'engineer',
+            'arranger': 'arranger',
+            'producer': 'producer',
+            'DJ-mix': 'djmixer',
+            'mix': 'mixer',
+        }
+    )
+    _rtipl_roles = MappingProxyType({v: k for k, v in _tipl_roles.items()})
 
     __other_supported_tags = (
         'discnumber',
@@ -258,18 +295,20 @@ class ID3File(File):
         'movementnumber',
         'movementtotal',
     )
-    __tag_re_parse = {
-        'TRCK': re.compile(r'^(?P<tracknumber>\d+)(?:/(?P<totaltracks>\d+))?$'),
-        'TPOS': re.compile(r'^(?P<discnumber>\d+)(?:/(?P<totaldiscs>\d+))?$'),
-        'MVIN': re.compile(r'^(?P<movementnumber>\d+)(?:/(?P<movementtotal>\d+))?$'),
-    }
+    __tag_re_parse = MappingProxyType(
+        {
+            'TRCK': re.compile(r'^(?P<tracknumber>\d+)(?:/(?P<totaltracks>\d+))?$'),
+            'TPOS': re.compile(r'^(?P<discnumber>\d+)(?:/(?P<totaldiscs>\d+))?$'),
+            'MVIN': re.compile(r'^(?P<movementnumber>\d+)(?:/(?P<movementtotal>\d+))?$'),
+        }
+    )
 
     __lrc_time_format_re = r'\d+:\d{1,2}(?:.\d+)?'
     __lrc_line_re_parse = re.compile(r'(\[' + __lrc_time_format_re + r'\])')
     __lrc_syllable_re_parse = re.compile(r'(<' + __lrc_time_format_re + r'>)')
     __lrc_both_re_parse = re.compile(r'(\[' + __lrc_time_format_re + r'\]|<' + __lrc_time_format_re + r'>)')
 
-    def __init__(self, filename):
+    def __init__(self, filename: str):
         super().__init__(filename)
         self.__casemap = {}
 
@@ -289,6 +328,7 @@ class ID3File(File):
             'POPM': self._load_popm_frame,
             **create_frame_processors(self.__translate, self._load_standard_text_frame),
             **create_frame_processors(self.__tag_re_parse, self._load_tag_regex_frame),
+            'PCST': self._load_pcst_frame,
         }
 
     def build_TXXX(self, encoding, desc, values):
@@ -329,7 +369,7 @@ class ID3File(File):
     def _init_load(self, filename):
         """Initialize loading process and return necessary parameters."""
         self.__casemap = {}
-        file = self._get_file(encode_filename(filename))
+        file = self._get_file(filename)
         tags = file.tags or {}
         config = get_config()
 
@@ -338,8 +378,7 @@ class ID3File(File):
             'filename': filename,
             'file_length': file.info.length,
             'itunes_compatible': config.setting['itunes_compatible_grouping'],
-            'rating_user_email': id3_rating_user_email(config),
-            'rating_steps': config.setting['rating_steps'],
+            'rating_user_email': id3_rating_user_email(config, tags),
         }
 
     def _upgrade_23_frames(self, tags):
@@ -371,13 +410,17 @@ class ID3File(File):
                     # iTunes CDDB comment should be mapped to itunes_cddb_1 tag
                     if frame.desc == 'iTunes_CDDB_1':
                         name = 'itunes_cddb_1'
-                    elif frame.lang == 'eng':
-                        name = '%s:%s' % (name, frame.desc)
                     else:
-                        name = '%s:%s:%s' % (name, frame.lang, frame.desc)
+                        name = create_lang_desc_tag(name, frame.lang, frame.desc, default_language="eng")
                     metadata.add(name, text)
         else:
             metadata.add(name, frame)
+
+    def _load_pcst_frame(self, frame, metadata, config_params):
+        """Process an iTunes podcast flag (PCST) frame and add it to metadata.
+        The presence of the frame is what marks the file as a podcast.
+        """
+        metadata['podcast'] = '1'
 
     def _load_tit1_frame(self, frame, metadata, config_params):
         """Process a TIT1 frame and add it to metadata.
@@ -436,9 +479,7 @@ class ID3File(File):
         """Process a USLT frame and add it to metadata.
         Handles unsynchronized lyrics, optionally with description.
         """
-        name = 'lyrics'
-        if frame.desc:
-            name += ':%s' % frame.desc
+        name = create_lang_desc_tag('lyrics', frame.lang, frame.desc)
         metadata.add(name, frame.text)
 
     def _load_sylt_frame(self, frame, metadata, config_params):
@@ -459,13 +500,7 @@ class ID3File(File):
                 config_params['filename'],
             )
             return
-        name = 'syncedlyrics'
-        if frame.lang:
-            name += ':%s' % frame.lang
-            if frame.desc:
-                name += ':%s' % frame.desc
-        elif frame.desc:
-            name += '::%s' % frame.desc
+        name = create_lang_desc_tag('syncedlyrics', frame.lang, frame.desc)
         lrc_lyrics = self._parse_sylt_text(frame.text, config_params['file_length'])
         metadata.add(name, lrc_lyrics)
 
@@ -513,17 +548,16 @@ class ID3File(File):
         Handles rating, converting from ID3's 0-255 range to Picard's configured range.
         """
         if frame.email == config_params['rating_user_email']:
-            rating = int(round(frame.rating / 255.0 * (config_params['rating_steps'] - 1)))
+            rating = int(round(frame.rating / 255.0 * (RATING_STEPS - 1)))
             metadata.add('~rating', rating)
 
     def _save(self, filename, metadata):
         """Save metadata to the file."""
         log.debug("Saving file %r", filename)
 
-        # TODO: check _get_tags vs encode_filename(), not sure if we can pass it directly using
-        # encoded_filename below
         tags = self._get_tags(filename)
         config = get_config()
+        rating_user_email = id3_rating_user_email(config, tags)
         self._initialize_tags_for_saving(tags, config)
 
         encoding = Id3Encoding.from_config(config.setting['id3v2_encoding'])
@@ -535,8 +569,7 @@ class ID3File(File):
             'encoding': encoding,
             'people_frames': people_frames,
             'itunes_compatible': itunes_compatible,
-            'rating_user_email': id3_rating_user_email(config),
-            'rating_steps': config.setting['rating_steps'],
+            'rating_user_email': rating_user_email,
             'write_id3v23': config.setting['write_id3v23'],
         }
 
@@ -571,6 +604,8 @@ class ID3File(File):
                 self._save_work_tag(tags, name, values, config_params)
             elif name == 'itunes_cddb_1':
                 self._save_itunes_cddb_1_tag(tags, name, values, config_params)
+            elif name == 'podcast':
+                self._save_podcast_tag(tags, name, values, config_params)
             elif name in self.__rtranslate:
                 self._save_standard_tag(tags, name, values, config_params)
             elif name.lower() in self.__rtranslate_freetext_ci:
@@ -585,12 +620,11 @@ class ID3File(File):
         self._save_people_frames(tags, people_frames)
         self._remove_deleted_tags(tags, metadata, config_params)
 
-        encoded_filename = encode_filename(filename)
-        self._save_tags(tags, encoded_filename)
+        self._save_tags(tags, filename)
 
         if self._IsMP3 and config.setting['remove_ape_from_mp3']:
             try:
-                mutagen.apev2.delete(encoded_filename)
+                mutagen.apev2.delete(filename)
             except BaseException:
                 pass
 
@@ -631,7 +665,7 @@ class ID3File(File):
 
     def _get_tags(self, filename):
         try:
-            return compatid3.CompatID3(encode_filename(filename))
+            return compatid3.CompatID3(filename)
         except mutagen.id3.ID3NoHeaderError:
             return compatid3.CompatID3()
 
@@ -677,6 +711,9 @@ class ID3File(File):
         return values
 
     def _parse_sylt_text(self, text, length):
+        if not text:
+            return ''
+
         def milliseconds_to_timestamp(ms):
             minutes = ms // (60 * 1000)
             seconds = (ms % (60 * 1000)) // 1000
@@ -692,7 +729,8 @@ class ID3File(File):
             if '\n' in lyrics:
                 split = lyrics.split('\n')
                 lrc_lyrics.append(f"<{timestamp}>{split[0]}")
-                distribution = (milliseconds[i + 1] - milliseconds[i]) / len(lyrics.replace('\n', ''))
+                length = len(lyrics.replace('\n', '')) or 1
+                distribution = (milliseconds[i + 1] - milliseconds[i]) / length
                 estimation = milliseconds[i] + distribution * len(split[0])
                 for line in split[1:]:
                     timestamp = milliseconds_to_timestamp(int(estimation))
@@ -742,8 +780,10 @@ class ID3File(File):
 
     def _save_images_to_tags(self, tags, metadata):
         """Save cover art images to tags."""
-        images_to_save = list(metadata.images.to_be_saved_to_tags())
+        images_to_save = list(metadata.images.to_be_saved_to_tags(previous_images=self.orig_metadata.images))
         if not images_to_save:
+            if metadata.images.should_remove_images_from_tags(previous_images=self.orig_metadata.images):
+                tags.delall('APIC')
             return
 
         tags.delall('APIC')
@@ -770,7 +810,7 @@ class ID3File(File):
     def _save_comment_tag(self, tags, name, values, config_params):
         """Save comment tag to ID3 frames."""
         encoding = config_params['encoding']
-        (lang, desc) = parse_comment_tag(name)
+        (lang, desc) = parse_lang_desc_tag(name, default_language='eng')
         if desc.lower()[:4] == 'itun':
             tags.delall('COMM:' + desc)
             tags.add(id3.COMM(encoding=Id3Encoding.LATIN1, desc=desc, lang='eng', text=[v + '\x00' for v in values]))
@@ -780,17 +820,14 @@ class ID3File(File):
     def _save_lyrics_tag(self, tags, name, values, config_params):
         """Save lyrics tag to ID3 frames."""
         encoding = config_params['encoding']
-        if ':' in name:
-            desc = name.split(':', 1)[1]
-        else:
-            desc = ''
+        (lang, desc) = parse_lang_desc_tag(name)
         for value in values:
-            tags.add(id3.USLT(encoding=encoding, desc=desc, text=value))
+            tags.add(id3.USLT(encoding=encoding, lang=lang, desc=desc, text=value))
 
     def _save_synced_lyrics_tag(self, tags, name, values, config_params):
         """Save synchronized lyrics tag to ID3 frames."""
         encoding = config_params['encoding']
-        (lang, desc) = parse_subtag(name)
+        (lang, desc) = parse_lang_desc_tag(name)
         for value in values:
             sylt_lyrics = self._parse_lrc_text(value)
             # If the text does not contain any timestamps, the tag is not added
@@ -804,7 +841,6 @@ class ID3File(File):
     def _save_rating_tag(self, tags, name, values, config_params):
         """Save rating to POPM frame."""
         rating_user_email = config_params['rating_user_email']
-        rating_steps = config_params['rating_steps']
         # Search for an existing POPM frame to get the current playcount
         for frame in tags.values():
             if frame.FrameID == 'POPM' and frame.email == rating_user_email:
@@ -814,7 +850,7 @@ class ID3File(File):
             count = 0
 
         # Convert rating to range between 0 and 255
-        rating = int(round(float(values[0]) * 255 / (rating_steps - 1)))
+        rating = int(round(float(values[0]) * 255 / (RATING_STEPS - 1)))
         tags.add(id3.POPM(email=rating_user_email, rating=rating, count=count))
 
     def _save_grouping_tag(self, tags, name, values, config_params):
@@ -824,6 +860,18 @@ class ID3File(File):
             tags.add(id3.GRP1(encoding=encoding, text=values))
         else:
             tags.add(id3.TIT1(encoding=encoding, text=values))
+
+    def _save_podcast_tag(self, tags, name, values, config_params):
+        """Save podcast tag to the iTunes podcast flag (PCST) frame.
+
+        The frame carries no data besides its presence (iTunes writes a value of 0),
+        so it is only written if the tag is set to 1 and removed otherwise.
+        """
+
+        if values and values[0] == '1':
+            tags.add(id3.PCST(value=0))
+        else:
+            tags.delall('PCST')
 
     def _save_work_tag(self, tags, name, values, config_params):
         """Save work tag to ID3 frames."""
@@ -852,6 +900,9 @@ class ID3File(File):
                 tags.delall('WOAR')
                 for url in values:
                     tags.add(id3.WOAR(url=url))
+            elif frameid == 'WFED' and valid_urls:
+                tags.delall('WFED')
+                tags.add(id3.WFED(url=values[0]))
         elif frameid.startswith('T') or frameid == 'MVNM':
             if write_id3v23:
                 if frameid == 'TMOO':
@@ -969,6 +1020,8 @@ class ID3File(File):
                 self._remove_license_tag(tags, real_name)
             elif name == '~rating':
                 self._remove_rating_tag(tags, config_params['rating_user_email'])
+            elif name == 'grouping':
+                self._remove_grouping_tag(tags, config_params)
             elif real_name in self.__translate:
                 self._remove_translated_tag(tags, real_name)
             elif name.lower() in self.__rtranslate_freetext_ci:
@@ -995,24 +1048,21 @@ class ID3File(File):
 
     def _remove_comment_tag(self, tags, name):
         """Remove comment tag from ID3 frames."""
-        (lang, desc) = parse_comment_tag(name)
+        (lang, desc) = parse_lang_desc_tag(name, default_language='eng')
         for key, frame in list(tags.items()):
             if frame.FrameID == 'COMM' and frame.desc == desc and frame.lang == lang:
                 del tags[key]
 
     def _remove_lyrics_tag(self, tags, name):
         """Remove lyrics tag from ID3 frames."""
-        if ':' in name:
-            desc = name.split(':', 1)[1]
-        else:
-            desc = ''
+        (lang, desc) = parse_lang_desc_tag(name)
         for key, frame in list(tags.items()):
-            if frame.FrameID == 'USLT' and frame.desc == desc:
+            if frame.FrameID == 'USLT' and frame.desc == desc and frame.lang == lang:
                 del tags[key]
 
     def _remove_synced_lyrics_tag(self, tags, name):
         """Remove synchronized lyrics tag from ID3 frames."""
-        (lang, desc) = parse_subtag(name)
+        (lang, desc) = parse_lang_desc_tag(name)
         for key, frame in list(tags.items()):
             if frame.FrameID == 'SYLT' and frame.desc == desc and frame.lang == lang and frame.type == 1:
                 del tags[key]
@@ -1038,6 +1088,14 @@ class ID3File(File):
         for key, frame in list(tags.items()):
             if frame.FrameID == 'POPM' and frame.email == rating_user_email:
                 del tags[key]
+
+    def _remove_grouping_tag(self, tags, config_params):
+        """Save grouping tag to ID3 frames."""
+        if config_params['itunes_compatible']:
+            key = 'GRP1'
+        else:
+            key = 'TIT1'
+        del tags[key]
 
     def _remove_translated_tag(self, tags, real_name):
         """Remove translated tag from ID3 frames."""
@@ -1070,7 +1128,7 @@ class ID3File(File):
 class MP3File(ID3File):
     """MP3 file."""
 
-    EXTENSIONS = [".mp3", ".mp2", ".m2a"]
+    EXTENSIONS = (".mp3", ".mp2", ".m2a")
     NAME = "MPEG-1 Audio"
     _IsMP3 = True
     _File = mutagen.mp3.MP3
@@ -1089,7 +1147,7 @@ class MP3File(ID3File):
 class TrueAudioFile(ID3File):
     """TTA file."""
 
-    EXTENSIONS = [".tta"]
+    EXTENSIONS = (".tta",)
     NAME = "The True Audio"
     _File = mutagen.trueaudio.TrueAudio
 
@@ -1101,6 +1159,7 @@ class NonCompatID3File(ID3File):
     """Base class for ID3 files which do not support setting `compatid3.CompatID3`."""
 
     def _get_file(self, filename):
+        assert self._File, f"_File not defined for {self.__class__.__name__}"
         return self._File(filename, known_frames=compatid3.known_frames)
 
     def _get_tags(self, filename):
@@ -1123,7 +1182,7 @@ class NonCompatID3File(ID3File):
 class DSFFile(NonCompatID3File):
     """DSF file."""
 
-    EXTENSIONS = [".dsf"]
+    EXTENSIONS = (".dsf",)
     NAME = "DSF"
     _File = mutagen.dsf.DSF
 
@@ -1131,14 +1190,14 @@ class DSFFile(NonCompatID3File):
 class AiffFile(NonCompatID3File):
     """AIFF file."""
 
-    EXTENSIONS = [".aiff", ".aif", ".aifc"]
+    EXTENSIONS = (".aiff", ".aif", ".aifc")
     NAME = "Audio Interchange File Format (AIFF)"
     _File = mutagen.aiff.AIFF
 
 
 class DSDIFFFile(NonCompatID3File):
-    """DSF file."""
+    """DSDIFF file."""
 
-    EXTENSIONS = [".dff"]
+    EXTENSIONS = (".dff",)
     NAME = "DSDIFF"
     _File = mutagen.dsdiff.DSDIFF

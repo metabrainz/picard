@@ -1,8 +1,7 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
-# Copyright (C) 2024 Philipp Wolfer
+# Copyright (C) 2024, 2026 Philipp Wolfer
+# Copyright (C) 2026 Laurent Monin
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -15,8 +14,8 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
+
 
 from pathlib import Path
 from unittest.mock import (
@@ -28,7 +27,7 @@ from test.picardtestcase import (
     PicardTestCase,
     get_test_data_path,
 )
-from test.plugins3.helpers import MockTagger
+from test.plugins3.helpers import MockPluginTagger
 
 from picard.plugin3.plugin import (
     Plugin,
@@ -50,7 +49,7 @@ class TestPluginHelpers(PicardTestCase):
 class TestPluginState(PicardTestCase):
     def test_plugin_state_transitions(self):
         """Test that plugin state transitions work correctly."""
-        mock_tagger = MockTagger()
+        mock_tagger = MockPluginTagger()
         plugin = Plugin(Path('/tmp'), 'test-plugin')
 
         # Initial state should be DISCOVERED
@@ -78,7 +77,7 @@ class TestPluginState(PicardTestCase):
 
     def test_plugin_double_enable_error(self):
         """Test that enabling an already enabled plugin raises error."""
-        mock_tagger = MockTagger()
+        mock_tagger = MockPluginTagger()
         plugin = Plugin(Path('/tmp'), 'test-plugin')
         plugin.state = PluginState.ENABLED
         plugin._module = Mock()
@@ -102,7 +101,7 @@ class TestPluginState(PicardTestCase):
 
     def test_plugin_load_manifest(self):
         """Test Plugin.read_manifest() method."""
-        plugins_dir = Path(get_test_data_path('testplugins3'))
+        plugins_dir = get_test_data_path('testplugins3')
         plugin = Plugin(plugins_dir, 'example')
 
         plugin.read_manifest()
@@ -169,18 +168,5 @@ class TestPluginState(PicardTestCase):
 
         with self.assertRaises(PluginAlreadyEnabledError) as context:
             plugin.load_module()
-
-        self.assertIn('already enabled', str(context.exception))
-
-    def test_plugin_enable_already_enabled(self):
-        """Test Plugin.enable() raises when already enabled."""
-        mock_tagger = MockTagger()
-        plugin = Plugin(Path('/tmp'), 'test-plugin')
-        plugin.state = PluginState.ENABLED
-        plugin._module = Mock()
-        plugin.manifest = Mock()
-
-        with self.assertRaises(PluginAlreadyEnabledError) as context:
-            plugin.enable(mock_tagger)
 
         self.assertIn('already enabled', str(context.exception))

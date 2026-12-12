@@ -17,10 +17,9 @@ from picard.i18n import gettext as _
 class Ui_EditTagDialog(object):
     def setupUi(self, EditTagDialog):
         EditTagDialog.setObjectName("EditTagDialog")
-        EditTagDialog.setWindowModality(QtCore.Qt.WindowModality.ApplicationModal)
+        EditTagDialog.setWindowModality(QtCore.Qt.WindowModality.WindowModal)
         EditTagDialog.resize(400, 307)
         EditTagDialog.setFocusPolicy(QtCore.Qt.FocusPolicy.StrongFocus)
-        EditTagDialog.setModal(True)
         self.verticalLayout_2 = QtWidgets.QVBoxLayout(EditTagDialog)
         self.verticalLayout_2.setObjectName("verticalLayout_2")
         self.tag_names = QtWidgets.QComboBox(parent=EditTagDialog)

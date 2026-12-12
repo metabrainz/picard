@@ -1,8 +1,9 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
+# Copyright (C) 2025 Khoa Nguyen
 # Copyright (C) 2025 The MusicBrainz Team
+# Copyright (C) 2026 Laurent Monin
+# Copyright (C) 2026 Philipp Wolfer
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -15,8 +16,8 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
+
 
 """Comprehensive unit tests for ScriptCompleter autocomplete functionality.
 
@@ -53,30 +54,6 @@ def mock_parser() -> Mock:
     """Mock ScriptParser for testing."""
     parser = Mock()
     return parser
-
-
-@pytest.fixture
-def sample_script_content() -> dict[str, str]:
-    """Sample script content for testing various scenarios."""
-    return {
-        'simple_set': '$set(myvar, "value")',
-        'multiple_sets': '$set(var1, "a")\n$set(var2, "b")\n$set(var3, "c")',
-        'nested_functions': '$set(outer, $if(1, "inner", "else"))',
-        'complex_script': '''$set(artist, %artist%)
-$set(album, %album%)
-$set(combined, $if(%artist%, %artist% - %album%, %album%))''',
-        'malformed_syntax': '$set(incomplete',
-        'empty_lines': '\n\n$set(var1, "test")\n\n$set(var2, "test2")\n\n',
-        'whitespace_variations': '$set(  spaced_var  , "value")\n$set(tabbed_var\t, "value")',
-        'special_characters': '$set(var_with_underscore, "test")\n$set(var123, "test")',
-        'empty_script': '',
-        'no_sets': '%artist% - %album%',
-        'commented_sets': '// $set(commented, "ignored")\n$set(active, "value")',
-        'multiline_set': '''$set(
-    multiline_var,
-    "value"
-)''',
-    }
 
 
 class TestScriptCompleterInitialization:

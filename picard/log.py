@@ -1,16 +1,15 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
 # Copyright (C) 2007, 2011 Lukáš Lalinský
-# Copyright (C) 2008-2010, 2019, 2021-2024 Philipp Wolfer
+# Copyright (C) 2008-2010, 2019, 2021-2026 Philipp Wolfer
 # Copyright (C) 2012-2013 Michael Wiencek
-# Copyright (C) 2013, 2015, 2018-2021, 2023-2024 Laurent Monin
+# Copyright (C) 2013, 2015, 2018-2021, 2023-2026 Laurent Monin
 # Copyright (C) 2016-2018 Sambhav Kothari
 # Copyright (C) 2017 Sophist-UK
 # Copyright (C) 2018 Wieland Hoffmann
 # Copyright (C) 2021 Gabriel Ferreira
-# Copyright (C) 2024 Bob Swift
+# Copyright (C) 2024-2026 Bob Swift
+# Copyright (C) 2026 Anton Kesy
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -23,8 +22,7 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
 from collections import (
@@ -32,6 +30,7 @@ from collections import (
     deque,
     namedtuple,
 )
+from collections.abc import Callable
 from importlib.machinery import PathFinder
 import logging
 from pathlib import (
@@ -39,6 +38,7 @@ from pathlib import (
     PurePath,
 )
 from threading import Lock
+from typing import Protocol
 
 from PyQt6 import QtCore
 
@@ -70,26 +70,19 @@ _MAX_TAIL_LEN = 10**6
 _DEFAULT_LOG_LEVEL = logging.INFO
 
 
-def get_effective_level():
+def get_effective_level() -> int:
     return main_logger.getEffectiveLevel()
 
 
-def set_verbosity(level, save_to_config=False):
+def set_verbosity(level: int) -> None:
     try:
         main_logger.setLevel(level)
     except ValueError as e:
         main_logger.error(e)
         main_logger.setLevel(_DEFAULT_LOG_LEVEL)
 
-    if save_to_config:
-        # import here to avoid circular imports
-        from picard.config import get_config
 
-        config = get_config()
-        config.setting['log_verbosity'] = get_effective_level()
-
-
-def is_debug():
+def is_debug() -> bool:
     return get_effective_level() == logging.DEBUG
 
 
@@ -135,7 +128,12 @@ class TailLogHandler(logging.Handler):
             pass
 
 
-def _calculate_bounds(previous_position, first_position, last_position, queue_length):
+def _calculate_bounds(
+    previous_position: int,
+    first_position: int,
+    last_position: int,
+    queue_length: int,
+) -> tuple[int, int]:
     # If first item of the queue is bigger than prev, use first item position - 1 as prev
     # e.g. queue = [8, 9, 10] , prev = 6, new_prev = 8-1 = 7
     if previous_position < first_position:
@@ -234,20 +232,89 @@ exception = main_logger.exception
 log = main_logger.log
 
 
-def debug_if(debug_opt, msg, *args, **kwargs):
+class LoggerFunc(Protocol):
+    def __bool__(self) -> bool: ...
+
+    def __call__(self, msg: str, *args, **kwargs) -> None: ...
+
+
+class _DebugLogger:
+    """Callable returned by debug_if when the debug option is enabled."""
+
+    __slots__ = ('_optname',)
+
+    def __init__(self, optname):
+        self._optname = optname
+
+    def __bool__(self):
+        return True
+
+    def __call__(self, msg, *args, stacklevel=2, **kwargs):
+        main_logger.debug(f"[{self._optname}] {msg}", *args, stacklevel=stacklevel, **kwargs)
+
+
+class _NoOpLogger:
+    """Falsy no-op returned by debug_if when the debug option is disabled."""
+
+    __slots__ = ()
+
+    def __bool__(self):
+        return False
+
+    def __call__(self, msg, *args, **kwargs):
+        pass
+
+
+_NOOP_LOGGER = _NoOpLogger()
+
+
+def debug_if(
+    debug_opt: DebugOpt,
+    msg: str | None = None,
+    *args,
+    msg_func: Callable[[], str] | None = None,
+    stacklevel: int = 3,
+    **kwargs,
+) -> LoggerFunc:
     """Log a debug message only if the specified debug option is enabled.
+
+    Can also be used as a guard that returns a callable logger for blocks
+    of debug statements.
 
     Args:
         debug_opt: A DebugOpt enum value to check
         msg: The message format string
         *args: Arguments for the message format string
+        msg_func: A callable returning the message string. Called only if the
+            debug option is enabled. Mutually exclusive with msg/args.
+        stacklevel: How many frames to skip for source location (default 3).
+            Increase by 1 for each additional wrapper frame.
         **kwargs: Additional keyword arguments passed to logger.debug()
 
-    Example:
-        log.debug_if(DebugOpt.PLUGIN_UPDATES, "Plugin %s: checking version", plugin_name)
+    Returns:
+        A truthy callable logger if the debug option is enabled,
+        a falsy no-op otherwise.
+
+    Examples:
+        # Single message
+        log.debug_if(DebugOpt.COVERART, "Resize: %d x %d", width, height)
+
+        # Lazy formatting with msg_func
+        log.debug_if(DebugOpt.COVERART, msg_func=lambda: "Settings: %s" % expensive())
+
+        # Block guard to skip expensive code entirely when disabled
+        if dbg := log.debug_if(DebugOpt.MATCHING):
+            for item in items:
+                dbg("item: %r", item)
     """
     if debug_opt.enabled:
-        main_logger.debug(msg, *args, **kwargs)
+        logger = _DebugLogger(debug_opt.optname)
+        if msg is not None or msg_func is not None:
+            if msg_func is not None:
+                msg = msg_func()
+            logger(msg, *args, stacklevel=stacklevel, **kwargs)
+        return logger
+    return _NOOP_LOGGER
 
 
 # HISTORY LOGGING
@@ -266,18 +333,18 @@ main_inapp_fmt = main_fmt
 main_inapp_time_fmt = main_time_fmt
 
 
-def history_info(message, *args):
+def history_info(message: str, *args) -> None:
     history_logger.info(message, *args)
 
 
-def enable_console_handler():
+def enable_console_handler() -> None:
     main_console_handler = logging.StreamHandler()
     main_console_formatter = logging.Formatter(main_fmt, main_time_fmt)
     main_console_handler.setFormatter(main_console_formatter)
     main_logger.addHandler(main_console_handler)
 
 
-def enable_default_handlers():
+def enable_default_handlers() -> None:
     enable_console_handler()
 
     main_handler = main_tail.log_handler
@@ -291,3 +358,66 @@ def enable_default_handlers():
     history_handler.setFormatter(history_formatter)
 
     history_logger.addHandler(history_handler)
+
+
+class StateChangeLogger:
+    """Logs a message only when a tracked value changes.
+
+    Useful for settings or status flags that are checked repeatedly but
+    should only produce log output when the value actually transitions.
+
+    Examples::
+
+        # Dict form: value → fixed message
+        _update_check_logger = log.StateChangeLogger(
+            log.info,
+            {
+                True: "Documentation updates enabled in user settings.",
+                False: "Documentation updates disabled in user settings.",
+            },
+        )
+        _update_check_logger.update(config.setting['check_rtd_updates'])
+
+        # Callable form: called with the new value, returns the message
+        _lang_logger = log.StateChangeLogger(
+            log.debug,
+            lambda v: "Matched documentation language set to '%s'" % v,
+        )
+        _lang_logger.update(matched_language)
+    """
+
+    __slots__ = ('_log_func', '_messages', '_current', '_has_value')
+
+    def __init__(self, log_func, messages):
+        """
+        Args:
+            log_func: Logging function to call (e.g. log.info, log.debug).
+            messages: Either a dict mapping value → message string, or a
+                callable that receives the new value and returns a message
+                string (or None to suppress logging for that value).
+        """
+        self._log_func = log_func
+        self._messages = messages
+        self._current = None
+        self._has_value = False
+
+    def update(self, value) -> bool:
+        """Update the tracked value. Logs only if the value changed.
+
+        Args:
+            value: The new value to track.
+
+        Returns:
+            True if the value changed, False otherwise.
+        """
+        if self._has_value and value == self._current:
+            return False
+        self._has_value = True
+        self._current = value
+        if callable(self._messages):
+            message = self._messages(value)
+        else:
+            message = self._messages.get(value)
+        if message:
+            self._log_func(message, stacklevel=2)
+        return True

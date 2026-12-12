@@ -1,12 +1,10 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
 # Copyright (C) 2013 Michael Wiencek
-# Copyright (C) 2014-2015, 2018, 2020-2024 Laurent Monin
+# Copyright (C) 2014-2015, 2018, 2020-2026 Laurent Monin
 # Copyright (C) 2016-2017 Sambhav Kothari
 # Copyright (C) 2018 Vishal Choudhary
-# Copyright (C) 2018, 2022-2024 Philipp Wolfer
+# Copyright (C) 2018, 2022-2026 Philipp Wolfer
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -19,8 +17,7 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
 from PyQt6 import (
@@ -50,7 +47,8 @@ class CollectionMenu(QtWidgets.QMenu):
         self._ignore_hover = False
         self._update_collections()
 
-    def _update_collections(self):
+    def _update_collections(self, error: str | None = None) -> None:
+        # On an error the collections known so far are shown (the error is in the status bar).
         self._ignore_update = True
         self.clear()
         self.action_list = []
@@ -142,8 +140,13 @@ class CollectionCheckBox(QtWidgets.QCheckBox):
             self.collection.remove_releases(releases & self.collection.releases, self._update_text)
             self.setCheckState(QtCore.Qt.CheckState.Unchecked)
 
-    def _update_text(self):
-        self.setText(self._label())
+    def _update_text(self, error=None):
+        try:
+            self.setText(self._label())
+        except RuntimeError:
+            # The underlying C++ widget may have been deleted if the menu
+            # was closed before the async web service response arrived.
+            pass
 
     def _label(self):
         c = self.collection

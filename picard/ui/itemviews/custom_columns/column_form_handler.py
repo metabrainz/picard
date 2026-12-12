@@ -1,7 +1,6 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
+# Copyright (C) 2025 Khoa Nguyen
 # Copyright (C) 2025 The MusicBrainz Team
 #
 # This program is free software; you can redistribute it and/or
@@ -15,8 +14,8 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
+
 
 """Form handler for custom column creation and editing.
 
@@ -27,6 +26,8 @@ title, expression, width, alignment, and view selection.
 from contextlib import suppress
 
 from PyQt6 import QtWidgets
+
+from picard.i18n import gettext as _
 
 from picard.ui.itemviews.custom_columns.shared import (
     ALIGN_LEFT_NAME,
@@ -149,7 +150,7 @@ class ColumnFormHandler:
         """
         self.set_enabled(True)
         self._title_input.clear()
-        self._title_input.setText(DEFAULT_NEW_COLUMN_NAME)
+        self._title_input.setText(_(DEFAULT_NEW_COLUMN_NAME))
         self._title_input.setFocus()
         self._expression_input.setPlainText("")
         self._width_input.setValue(default_width)

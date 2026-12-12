@@ -1,10 +1,8 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
-# Copyright (C) 2013, 2019-2020, 2023-2024 Laurent Monin
+# Copyright (C) 2013, 2019-2020, 2023-2024, 2026 Laurent Monin
 # Copyright (C) 2018 Wieland Hoffmann
-# Copyright (C) 2023 Philipp Wolfer
+# Copyright (C) 2019, 2023 Philipp Wolfer
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -17,8 +15,7 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
 """Helper class to convert bytes to human-readable form
@@ -54,7 +51,7 @@ _BYTES_STRINGS_I18N = (
 )
 
 
-def decimal(number, scale=1, l10n=True):
+def decimal(number: int | float | str, scale: int = 1, l10n: bool = True) -> str:
     """
     Convert bytes to short human-readable string, decimal mode
 
@@ -64,7 +61,7 @@ def decimal(number, scale=1, l10n=True):
     return short_string(int(number), 1000, scale=scale, l10n=l10n)
 
 
-def binary(number, scale=1, l10n=True):
+def binary(number: int | float | str, scale: int = 1, l10n: bool = True) -> str:
     """
     Convert bytes to short human-readable string, binary mode
     >>> [binary(n) for n in [1000, 1024, 15500]]
@@ -73,7 +70,7 @@ def binary(number, scale=1, l10n=True):
     return short_string(int(number), 1024, scale=scale, l10n=l10n)
 
 
-def short_string(number, multiple, scale=1, l10n=True):
+def short_string(number: int, multiple: int, scale: int = 1, l10n: bool = True) -> str:
     """
     Returns short human-readable string for `number` bytes
     >>> [short_string(n, 1024, 2) for n in [1000, 1100, 15500]]
@@ -98,7 +95,7 @@ def short_string(number, multiple, scale=1, l10n=True):
         return fmt % num + " " + unit
 
 
-def calc_unit(number, multiple=1000):
+def calc_unit(number: int | float, multiple: int = 1000) -> tuple[float, str]:
     """
     Calculate rounded number of multiple * bytes, finding best unit
 
@@ -130,3 +127,4 @@ def calc_unit(number, multiple=1000):
             return (sign * n, suffix)
         else:
             n /= multiple
+    raise AssertionError("unreachable")

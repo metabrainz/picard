@@ -1,9 +1,9 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
-# Copyright (C) 2025 Laurent Monin
 # Copyright (C) 2025 Bob Swift
+# Copyright (C) 2025 Khoa Nguyen
+# Copyright (C) 2025-2026 Laurent Monin
+# Copyright (C) 2025-2026 Philipp Wolfer
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -16,8 +16,8 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
+
 
 from collections import (
     OrderedDict,
@@ -29,18 +29,20 @@ from collections.abc import (
 )
 from enum import IntEnum
 import html
+import threading
 
 from picard.i18n import (
     N_,
     gettext as _,
+    gettext_constants,
 )
 from picard.options import get_option_title
 
 
-markdown: Callable[[str], str] | None = None
+Markdown: Callable[..., object] | None = None
 
 try:
-    from markdown import markdown  # type: ignore[unresolved-import,no-redef]
+    from markdown import Markdown  # type: ignore[unresolved-import,no-redef]
 except ImportError:
     pass
 
@@ -48,11 +50,27 @@ except ImportError:
 DocumentLink = namedtuple('DocumentLink', ('title', 'link'))
 
 
+# A single reusable Markdown instance. The module-level ``markdown.markdown()``
+# convenience function builds a brand-new Markdown object (with its full
+# processor registry and parser) on every call, which is expensive when tag
+# tooltips are rendered repeatedly (e.g. rebuilding the metadata box for many
+# files). Reusing one instance and calling reset() before each convert() avoids
+# that per-call construction cost.
+_md_instance = Markdown() if Markdown is not None else None
+
+# The shared ``_md_instance`` carries mutable per-conversion state, so the
+# reset()/convert() pair must run atomically. Picard currently renders tag
+# documentation from the UI thread only, but guarding access with a lock keeps
+# ``_markdown()`` safe if it is ever called concurrently from multiple threads.
+_md_lock = threading.Lock()
+
+
 def _markdown(text: str):
     text = html.escape(text)
-    if markdown is None:
+    if _md_instance is None:
         return '<p>' + text.replace('\n', '<br />') + '</p>'
-    return markdown(text)
+    with _md_lock:
+        return _md_instance.reset().convert(text)
 
 
 class Section(IntEnum):
@@ -60,6 +78,7 @@ class Section(IntEnum):
     options = 2
     links = 3
     see_also = 4
+    plugin_info = 5
 
 
 SectionInfo = namedtuple('SectionInfo', ('title', 'tagvar_func'))
@@ -68,13 +87,18 @@ SECTIONS = {
     Section.options: SectionInfo(N_('Option Settings'), 'related_options_titles'),
     Section.links: SectionInfo(N_('Links'), 'links'),
     Section.see_also: SectionInfo(N_('See Also'), 'see_alsos'),
+    Section.plugin_info: SectionInfo(N_('Plugin'), 'plugin_info'),
 }
+
+# Sections added to the description of a variable, by order of display
+FULL_DESCRIPTION_SECTIONS = (Section.notes, Section.options, Section.links, Section.see_also, Section.plugin_info)
 
 TEXT_NO_DESCRIPTION = N_('No description available.')
 
 ATTRIB2NOTE = OrderedDict(
     is_multi_value=N_('multi-value variable'),
-    is_preserved=N_('preserved read-only'),
+    is_read_only=N_('read-only'),
+    is_preserved=N_('preserved'),
     not_script_variable=N_('not for use in scripts'),
     is_calculated=N_('calculated'),
     is_file_info=N_('info from audio file'),
@@ -91,6 +115,7 @@ class TagVar:
         longdesc=None,
         additionaldesc=None,
         is_preserved=False,
+        is_read_only=False,
         is_hidden=False,
         is_script_variable=True,
         is_tag=True,
@@ -103,6 +128,8 @@ class TagVar:
         see_also=None,
         related_options=None,
         doc_links=None,
+        plugin_id=None,
+        plugin_name=None,
     ):
         """
         shortdesc: Short description (typically one or two words) in title case that is suitable
@@ -114,6 +141,9 @@ class TagVar:
         additionaldesc: Additional description which might include more details or examples.  May
                         contain markdown.
         is_preserved: the tag is preserved (boolean, default: False)
+        is_read_only: force the tag to be marked read-only in the UI even when it is
+                      not preserved (boolean, default: False). Preserved tags are
+                      always considered read-only; see the is_read_only property.
         is_hidden: the tag is "hidden", name will be prefixed with "~" (boolean, default: False)
         is_script_variable: the tag can be used as script variable (boolean, default: True)
         is_tag: the tag is an actual tag (not a calculated or derived one) (boolean, default: True)
@@ -126,12 +156,15 @@ class TagVar:
         see_also: an iterable containing ids of related tags
         related_options: an iterable containing the related option settings (see picard/options.py)
         doc_links: an iterable containing links to external documentation (DocumentLink tuples)
+        plugin_id: the plugin module id that registered this tag (str or None, default: None)
+        plugin_name: the display name of the plugin that registered this tag (str or None, default: None)
         """
         self.name = name
         self._shortdesc = shortdesc
         self._longdesc = longdesc
         self._additionaldesc = additionaldesc
         self.is_preserved = is_preserved
+        self._is_read_only = is_read_only
         self.is_hidden = is_hidden
         self.is_script_variable = is_script_variable
         self.is_tag = is_tag
@@ -144,6 +177,8 @@ class TagVar:
         self.see_also = see_also
         self.related_options = related_options
         self.doc_links = doc_links
+        self.plugin_id = plugin_id
+        self.plugin_name = plugin_name
 
     @property
     def shortdesc(self):
@@ -164,6 +199,16 @@ class TagVar:
         if not self._additionaldesc:
             return ''
         return self._additionaldesc.strip()
+
+    @property
+    def is_read_only(self):
+        """Whether the tag is read-only (never written to files).
+
+        True when explicitly marked read-only, or when the tag is preserved:
+        preserved tags are kept from the original file and never written by
+        Picard, so they are effectively read-only in the UI.
+        """
+        return self._is_read_only or self.is_preserved
 
     @property
     def not_from_mb(self):
@@ -195,7 +240,7 @@ class TagVar:
 TagInfo = namedtuple('TagInfo', ('name', 'tagdesc', 'search_name', 'item'))
 
 
-class TagVars(MutableSequence):
+class TagVars(MutableSequence[TagVar]):
     """Mutable sequence for TagVar items
     It maintains an internal dict object for display names.
     Also it doesn't allow to add a TagVar of the same name more than once.
@@ -259,7 +304,7 @@ class TagVars(MutableSequence):
         return self.item_from_name(name).item
 
     def script_name_from_name(self, name):
-        tagname, tagdesc, search_name, item = self.item_from_name(name)
+        item = self.tagvar_from_name(name)
         if item:
             return str(item)
         return None
@@ -268,7 +313,7 @@ class TagVars(MutableSequence):
         name, tagdesc, search_name, item = self.item_from_name(name)
 
         if item and item.shortdesc:
-            title = _(item.shortdesc)
+            title = gettext_constants(item.shortdesc)
         else:
             title = search_name
         if tagdesc:
@@ -293,7 +338,7 @@ class TagVars(MutableSequence):
         if not item.doc_links:
             return
         for doclink in item.doc_links:
-            translated_title = html.escape(_(doclink.title))
+            translated_title = html.escape(gettext_constants(doclink.title))
             yield f"<a href='{doclink.link}'>{translated_title}</a>"
 
     def see_alsos(self, item: TagVar):
@@ -303,8 +348,17 @@ class TagVars(MutableSequence):
             if self.script_name_from_name(tag):
                 yield f'<a href="#{tag}">%{tag}%</a>'
 
+    def plugin_info(self, item: TagVar):
+        if not item.plugin_name:
+            return
+        yield item.plugin_name
+
+    def base_description_text(self, item: TagVar):
+        """Translated description of the variable, in Markdown"""
+        return gettext_constants(item.longdesc) if item.longdesc else _(TEXT_NO_DESCRIPTION)
+
     def _base_description(self, item: TagVar):
-        return _markdown(_(item.longdesc) if item.longdesc else _(TEXT_NO_DESCRIPTION))
+        return _markdown(self.base_description_text(item))
 
     def _add_sections(self, item, include_sections):
         # Note: format has to be translatable, for languages not using left-to-right for example
@@ -325,7 +379,7 @@ class TagVars(MutableSequence):
 
     def tooltip_content(self, item: TagVar):
         content = self._base_description(item)
-        content += self._add_sections(item, (Section.notes,))
+        content += self._add_sections(item, (Section.notes, Section.plugin_info))
         return content
 
     def full_description_content(self, item: TagVar):
@@ -333,16 +387,10 @@ class TagVars(MutableSequence):
 
         # Append additional description
         if item.additionaldesc:
-            content += _markdown(_(item.additionaldesc))
+            content += _markdown(gettext_constants(item.additionaldesc))
 
         # Append additional sections as required
-        include_sections = (
-            Section.notes,
-            Section.options,
-            Section.links,
-            Section.see_also,
-        )
-        content += self._add_sections(item, include_sections)
+        content += self._add_sections(item, FULL_DESCRIPTION_SECTIONS)
 
         return content
 

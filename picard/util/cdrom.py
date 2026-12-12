@@ -1,15 +1,13 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
 # Copyright (C) 2004 Robert Kaye
 # Copyright (C) 2007 Lukáš Lalinský
 # Copyright (C) 2008 Will
-# Copyright (C) 2008, 2018-2021 Philipp Wolfer
+# Copyright (C) 2008, 2018-2021, 2025-2026 Philipp Wolfer
 # Copyright (C) 2009 david
 # Copyright (C) 2013 Johannes Dewender
 # Copyright (C) 2013 Sebastian Ramacher
-# Copyright (C) 2013, 2018-2021, 2023-2024 Laurent Monin
+# Copyright (C) 2013, 2018-2021, 2023-2026 Laurent Monin
 # Copyright (C) 2013-2014 Michael Wiencek
 # Copyright (C) 2016-2017 Sambhav Kothari
 # Copyright (C) 2017 Sophist-UK
@@ -26,8 +24,7 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
 import os.path
@@ -43,19 +40,26 @@ from picard.const.sys import (
 
 discid: ModuleType | None = None
 try:
+    # use python-libdiscid (https://python-libdiscid.readthedocs.io/)
     from libdiscid.compat import discid  # type: ignore[unresolved-import,no-redef,import-not-found]
 except ImportError:
     try:
+        # use python-discid (httpds://python-discid.readthedocs.org/)
         import discid  # type: ignore[unresolved-import,no-redef,import-not-found]
     except (ImportError, OSError):
         pass
 
 
 DISCID_NOT_LOADED_MESSAGE = "CDROM: discid library not found - Lookup CD functionality disabled"
+DISCID_NO_ISRC_MESSAGE = "CDROM: discid library has no ISRC support - ISRC extraction from CD disabled"
 LINUX_CDROM_INFO = '/proc/sys/dev/cdrom/info'
 
 
-def get_default_cdrom_drives():
+def has_isrc_support():
+    return discid is not None and 'isrc' in discid.FEATURES
+
+
+def get_default_cdrom_drives() -> list[str]:
     default_drives = []
     if discid is not None:
         device = discid.get_default_device()
@@ -69,6 +73,14 @@ def _generic_iter_drives():
     yield from (
         device.strip() for device in config.setting['cd_lookup_device'].split(',') if device and not device.isspace()
     )
+
+
+def get_configured_lookup_device() -> str | None:
+    """Return the first drive of the ``cd_lookup_device`` setting.
+
+    ``None`` when none is configured, which lets python-discid detect a drive.
+    """
+    return next(_generic_iter_drives(), None)
 
 
 def _parse_linux_cdrom_info(f):
@@ -124,7 +136,7 @@ else:
     _iter_drives = _generic_iter_drives
 
 
-def get_cdrom_drives():
+def get_cdrom_drives() -> list[str]:
     """List available disc drives on the machine"""
     # Avoid circular import: const.defaults → util.cdrom → const.defaults
     # add default drive from libdiscid to the list

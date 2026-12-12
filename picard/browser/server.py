@@ -1,12 +1,10 @@
-# -*- coding: utf-8 -*-
-#
 # Picard, the next-generation MusicBrainz tagger
 #
 # Copyright (C) 2006-2007, 2011 Lukáš Lalinský
 # Copyright (C) 2011-2013 Michael Wiencek
 # Copyright (C) 2012 Chad Wilson
 # Copyright (C) 2012-2013, 2018, 2021-2022, 2024-2026 Philipp Wolfer
-# Copyright (C) 2013, 2018, 2020-2021, 2024 Laurent Monin
+# Copyright (C) 2013, 2018, 2020-2021, 2024-2026 Laurent Monin
 # Copyright (C) 2016 Suhas
 # Copyright (C) 2016-2017 Sambhav Kothari
 # Copyright (C) 2018 Vishal Choudhary
@@ -22,8 +20,7 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
 from http.server import (
@@ -45,11 +42,20 @@ from picard import (
     PICARD_ORG_NAME,
     PICARD_VERSION_STR,
     log,
+    tagger_instance,
 )
-from picard.browser import addrelease
+from picard.browser import (
+    addrelease,
+    auth_responses,
+)
+from picard.browser.ports import (
+    create_listening_server,
+    port_range,
+)
 from picard.config import get_config
 from picard.const import BROWSER_INTEGRATION_LOCALIP
-from picard.oauth import OAuthInvalidStateError
+from picard.debug_opts import DebugOpt
+from picard.oauth_redirect import receive_login_redirect
 from picard.util import mbid_validate
 from picard.util.thread import to_main
 
@@ -103,8 +109,6 @@ class BrowserIntegration(QtCore.QObject):
         config = get_config()
 
         LISTEN_ALL = '0.0.0.0'
-        MIN_PORT = config.setting["browser_integration_port"]
-        MAX_PORT = 65535
 
         if config.setting["browser_integration_localhost_only"]:
             host_address = BROWSER_INTEGRATION_LOCALIP
@@ -112,21 +116,17 @@ class BrowserIntegration(QtCore.QObject):
             host_address = LISTEN_ALL
 
         try:
-            for port in range(MIN_PORT, MAX_PORT):
-                try:
-                    self.server = ThreadingHTTPServer((host_address, port), RequestHandler)
-                except OSError:
-                    continue
+            self.server = create_listening_server(ThreadingHTTPServer, host_address, RequestHandler)
+            if self.server:
+                port = self.port
                 log.info("%s: Starting, listening on address %s and port %d", LOG_PREFIX, host_address, port)
                 self.listen_port_changed.emit(port)
                 threading.Thread(target=self.server.serve_forever).start()
-                break
             else:
                 log.error(
                     "%s: Failed to find an available port in range %s-%s on address %s",
                     LOG_PREFIX,
-                    MIN_PORT,
-                    MAX_PORT,
+                    *port_range(),
                     host_address,
                 )
                 self.stop()
@@ -200,7 +200,12 @@ class RequestHandler(BaseHTTPRequestHandler):
         self._log(log.error, format, args)
 
     def log_message(self, format, *args):
-        self._log(log.info, format, args)
+        # The access log emits the full request line, including the query
+        # string. For the /auth OAuth callback that query carries the raw
+        # authorization code and state, so this is gated behind an explicit,
+        # dev-facing debug option and stays silent on a normal --debug run.
+        if DebugOpt.BROWSER.enabled:
+            self._log(log.info, format, args)
 
     def _handle_get(self):
         parsed = urlparse(self.path)
@@ -216,7 +221,9 @@ class RequestHandler(BaseHTTPRequestHandler):
         elif action == '/add' and addrelease.is_available():
             self._add_release(args)
         elif action == '/auth':
-            self._auth(args)
+            self._auth(parsed.query)
+        elif action == '/favicon.ico':
+            self._response(200, auth_responses.logo_svg(), 'image/svg+xml')
         else:
             self._response(404, 'Unknown action.')
 
@@ -226,7 +233,7 @@ class RequestHandler(BaseHTTPRequestHandler):
             if not mbid_validate(mbid):
                 self._response(400, '"id" is not a valid MBID.')
             else:
-                tagger = QtCore.QCoreApplication.instance()
+                tagger = tagger_instance()
                 to_main(tagger.load_mbid, type, mbid)
                 self._response(200, 'MBID "%s" loaded' % mbid)
         else:
@@ -244,25 +251,10 @@ class RequestHandler(BaseHTTPRequestHandler):
         else:
             self._response(400, 'Missing parameter "token".')
 
-    def _auth(self, args):
-        if 'code' in args and args['code']:
-            tagger = QtCore.QCoreApplication.instance()
-            oauth_manager = tagger.webservice.oauth_manager
-            try:
-                state = args.get('state', [''])[0]
-                callback = oauth_manager.verify_state(state)
-            except OAuthInvalidStateError:
-                self._response(400, 'Invalid "state" parameter.')
-                return
-            to_main(
-                oauth_manager.exchange_authorization_code,
-                authorization_code=args['code'][0],
-                scopes='profile tag rating collection submit_isrc submit_barcode',
-                callback=callback,
-            )
-            self._response(200, "Authentication successful, you can close this window now.", 'text/html')
-        else:
-            self._response(400, 'Missing parameter "code".')
+    def _auth(self, query):
+        # The redirect of the browser at the end of a login (see picard.oauth_redirect).
+        status, page = receive_login_redirect(query)
+        self._response(status, page, 'text/html')
 
     def _response(self, code, content='', content_type='text/plain'):
         self.server_version = SERVER_VERSION
