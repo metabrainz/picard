@@ -19,6 +19,7 @@
 # along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
+import secrets
 from typing import ClassVar
 
 from picard.config import get_config
@@ -59,6 +60,7 @@ class NetworkOptionsPage(OptionsPage):
         'browser_integration': {'widgets': ['browser_integration']},
         'browser_integration_port': {'widgets': ['browser_integration_port']},
         'browser_integration_localhost_only': {'widgets': ['browser_integration_localhost_only']},
+        'browser_integration_api_token': {'widgets': ['browser_integration_api_token']},
     }
 
     def __init__(self, parent=None):
@@ -82,6 +84,13 @@ class NetworkOptionsPage(OptionsPage):
         self.apply_option_bounds(self.ui.server_port, 'proxy_server_port')
         self.apply_option_bounds(self.ui.transfer_timeout, 'network_transfer_timeout_seconds')
         self.apply_option_bounds(self.ui.browser_integration_port, 'browser_integration_port')
+        token_tooltip = _(
+            "Optional token for local API requests; required when accepting automation API requests from non-localhost addresses."
+        )
+        self.ui.browser_integration_api_token.setToolTip(token_tooltip)
+        self.ui.label_api_token.setToolTip(token_tooltip)
+        self.ui.browser_integration_api_token_generate.setToolTip(_("Generate a new random API authentication token"))
+        self.ui.browser_integration_api_token_generate.clicked.connect(self.generate_api_token)
         self.update_cache_size()
 
     def load(self):
@@ -99,6 +108,7 @@ class NetworkOptionsPage(OptionsPage):
         self.ui.browser_integration.setChecked(config.setting['browser_integration'])
         self.ui.browser_integration_port.setValue(config.setting['browser_integration_port'])
         self.ui.browser_integration_localhost_only.setChecked(config.setting['browser_integration_localhost_only'])
+        self.ui.browser_integration_api_token.setText(config.setting['browser_integration_api_token'])
         self.cachesize2display(config)
 
     def save(self):
@@ -119,8 +129,12 @@ class NetworkOptionsPage(OptionsPage):
         config.setting['browser_integration'] = self.ui.browser_integration.isChecked()
         config.setting['browser_integration_port'] = self.ui.browser_integration_port.value()
         config.setting['browser_integration_localhost_only'] = self.ui.browser_integration_localhost_only.isChecked()
+        config.setting['browser_integration_api_token'] = self.ui.browser_integration_api_token.text().strip()
         self.tagger.update_browser_integration()
         self.display2cachesize(config)
+
+    def generate_api_token(self):
+        self.ui.browser_integration_api_token.setText(secrets.token_urlsafe(32))
 
     def display2cachesize(self, config):
         try:

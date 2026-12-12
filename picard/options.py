@@ -217,6 +217,14 @@ IntOption(
     in_profile=True,
     bounds=(BROWSER_INTEGRATION_MIN_PORT, BROWSER_INTEGRATION_MAX_PORT),
 )
+TextOption(
+    'setting',
+    'browser_integration_api_token',
+    '',
+    title=N_("API authentication token"),
+    in_profile=True,
+    shareable=False,
+)
 BoolOption('setting', 'builtin_search', True, title=N_("Use builtin search (not browser)"), in_profile=True)
 ListOption('setting', 'ca_providers', DEFAULT_CA_PROVIDERS, title=N_("Cover art providers"), in_profile=True)
 BoolOption('setting', 'caa_approved_only', False, title=N_("Download only approved images"), in_profile=True)

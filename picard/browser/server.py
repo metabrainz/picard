@@ -28,6 +28,7 @@ from http.server import (
     ThreadingHTTPServer,
 )
 from itertools import chain
+import json
 import re
 import threading
 from urllib.parse import (
@@ -46,6 +47,7 @@ from picard import (
 )
 from picard.browser import (
     addrelease,
+    api as browser_api,
     auth_responses,
 )
 from picard.browser.ports import (
@@ -120,6 +122,15 @@ class BrowserIntegration(QtCore.QObject):
             if self.server:
                 port = self.port
                 log.info("%s: Starting, listening on address %s and port %d", LOG_PREFIX, host_address, port)
+                if (
+                    not config.setting["browser_integration_localhost_only"]
+                    and not (config.setting["browser_integration_api_token"] or "").strip()
+                ):
+                    log.warning(
+                        "%s: Listening on all interfaces without an API token; "
+                        "non-loopback automation API requests will be rejected",
+                        LOG_PREFIX,
+                    )
                 self.listen_port_changed.emit(port)
                 threading.Thread(target=self.server.serve_forever).start()
             else:
@@ -159,7 +170,15 @@ def safe_message(message):
 
 class RequestHandler(BaseHTTPRequestHandler):
     def do_OPTIONS(self):
-        origin = self.headers['origin']
+        parsed_path = urlparse(self.path).path
+        if parsed_path == browser_api.API_V1_PREFIX or parsed_path.startswith(browser_api.API_V1_PREFIX + '/'):
+            self._json_response(
+                403,
+                {'error': 'forbidden', 'message': 'Cross-origin requests are not allowed for this endpoint.'},
+            )
+            return
+
+        origin = self.headers.get('origin')
         if _is_valid_origin(origin):
             self.send_response(204)
             self.send_header('Access-Control-Allow-Origin', clean_header(origin))
@@ -173,9 +192,34 @@ class RequestHandler(BaseHTTPRequestHandler):
             self.send_response(401)
         self.end_headers()
 
+    def _authorize_api(self) -> bool:
+        config = get_config()
+        configured_token = config.setting['browser_integration_api_token']
+        auth_error = browser_api.authorize_api_request(self.client_address, self.headers, configured_token)
+        if auth_error is not None:
+            status_code, error_code, message = auth_error
+            extra_headers = {'WWW-Authenticate': 'Bearer'} if status_code == 401 else None
+            self._json_response(status_code, {'error': error_code, 'message': message}, extra_headers=extra_headers)
+            return False
+        return True
+
     def do_GET(self):
+        parsed_path = urlparse(self.path).path
+        if parsed_path == browser_api.API_V1_PREFIX or parsed_path.startswith(browser_api.API_V1_PREFIX + '/'):
+            if not self._authorize_api():
+                return
+            if parsed_path == browser_api.API_V1_PATHS_ENDPOINT:
+                self._json_response(
+                    405,
+                    {'error': 'method_not_allowed', 'message': 'Use POST for this endpoint.'},
+                    extra_headers={'Allow': 'POST'},
+                )
+            else:
+                self._json_response(404, {'error': 'not_found', 'message': 'Unknown API endpoint.'})
+            return
+
         # if origin is set, but invalid, this is a CORS request that must not be served
-        origin = self.headers['origin']
+        origin = self.headers.get('origin')
         if origin and not _is_valid_origin(origin):
             log.warning('%s: Invalid CORS origin', self.path)
             self.send_response(401)
@@ -187,6 +231,28 @@ class RequestHandler(BaseHTTPRequestHandler):
         except Exception:
             log.error('%s: failed handling request', LOG_PREFIX, exc_info=True)
             self._response(500, 'Unexpected request error')
+
+    def do_POST(self):
+        parsed_path = urlparse(self.path).path
+        if parsed_path == browser_api.API_V1_PATHS_ENDPOINT:
+            try:
+                browser_api.handle_post_paths(self)
+            except Exception:
+                log.error('%s: failed handling API request', LOG_PREFIX, exc_info=True)
+                self._json_response(500, {'error': 'internal_error', 'message': 'Unexpected request error.'})
+            return
+
+        if parsed_path == browser_api.API_V1_PREFIX or parsed_path.startswith(browser_api.API_V1_PREFIX + '/'):
+            if not self._authorize_api():
+                return
+            self._json_response(404, {'error': 'not_found', 'message': 'Unknown API endpoint.'})
+            return
+
+        if parsed_path in {'/', '/openalbum', '/opennat', '/add', '/auth', '/favicon.ico'}:
+            self._response(405, 'Method not allowed.', extra_headers={'Allow': 'GET, OPTIONS'})
+            return
+
+        self._response(404, 'Unknown action.')
 
     def _log(self, log_func, fmt, args):
         log_func(
@@ -256,17 +322,34 @@ class RequestHandler(BaseHTTPRequestHandler):
         status, page = receive_login_redirect(query)
         self._response(status, page, 'text/html')
 
-    def _response(self, code, content='', content_type='text/plain'):
+    def _response(self, code, content='', content_type='text/plain', extra_headers=None):
         self.server_version = SERVER_VERSION
         self.send_response(code)
         self.send_header('Content-Type', content_type)
         self.send_header('Cache-Control', 'max-age=0')
-        origin = self.headers['origin']
+        origin = self.headers.get('origin')
         if _is_valid_origin(origin):
             self.send_header('Access-Control-Allow-Origin', clean_header(origin))
             self.send_header('Vary', 'Origin')
+        if extra_headers:
+            for key, value in extra_headers.items():
+                self.send_header(key, clean_header(str(value)))
         self.end_headers()
         self.wfile.write(content.encode())
+
+    def _json_response(self, code, payload, extra_headers=None):
+        self.server_version = SERVER_VERSION
+        body = json.dumps(payload).encode('utf-8')
+        self.send_response(code)
+        self.send_header('Content-Type', 'application/json; charset=utf-8')
+        self.send_header('Content-Length', str(len(body)))
+        self.send_header('Cache-Control', 'no-store')
+        self.send_header('X-Content-Type-Options', 'nosniff')
+        if extra_headers:
+            for key, value in extra_headers.items():
+                self.send_header(key, clean_header(str(value)))
+        self.end_headers()
+        self.wfile.write(body)
 
 
 def clean_header(header):
