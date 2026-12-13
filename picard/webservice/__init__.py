@@ -343,9 +343,6 @@ class WSRequest(QNetworkRequest):
         return self._retries >= TEMP_ERRORS_RETRIES
 
     def mark_for_retry(self, important=True, priority=True):
-        # Put retries at the head of the list in order to not penalize
-        # the load an album unlucky enough to hit a temporary service
-        # snag.
         self.important = important
         self.has_priority = priority
         self._retries += 1
@@ -847,7 +844,8 @@ class WebService(QtCore.QObject):
                 or error == QNetworkReply.NetworkError.ServiceUnavailableError
             ):
                 slow_down = True
-                retries = request.mark_for_retry()
+                # Queue the retry behind requests already waiting, so it cannot starve them (PICARD-3618).
+                retries = request.mark_for_retry(important=False)
                 log.debug("Retrying %s (#%d)", display_reply_url, retries)
                 self.add_request(request)
 
