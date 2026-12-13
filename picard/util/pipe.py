@@ -26,7 +26,9 @@ from abc import (
 )
 from collections.abc import Iterable
 import concurrent.futures
+from contextlib import suppress
 import os
+import stat
 from tempfile import NamedTemporaryFile
 from typing import Any
 
@@ -293,6 +295,8 @@ class AbstractPipe(metaclass=ABCMeta):
 
 
 class UnixPipe(AbstractPipe):
+    # How many times to try creating the FIFO while other instances race for the same path
+    CREATE_ATTEMPTS: int = 3
     PIPE_DIRS: tuple[str] = (
         os.getenv('XDG_RUNTIME_DIR'),
         "~/.config/MusicBrainz/Picard/pipes/",
@@ -315,6 +319,12 @@ class UnixPipe(AbstractPipe):
 
         self._remove_temp_attributes()
 
+    def _is_fifo(self) -> bool:
+        try:
+            return stat.S_ISFIFO(os.lstat(self.path).st_mode)
+        except FileNotFoundError:
+            return False
+
     def __create_pipe(self) -> None:
         """
         Create pipe on Unix, if it doesn't exist
@@ -328,7 +338,23 @@ class UnixPipe(AbstractPipe):
             except FileNotFoundError:
                 pass
             os.makedirs(os.path.dirname(self.path), exist_ok=True)
-            os.mkfifo(self.path)
+            for attempt in range(1, self.CREATE_ATTEMPTS + 1):
+                try:
+                    os.mkfifo(self.path)
+                    break
+                except FileExistsError:
+                    if self._is_fifo():
+                        log.warning(
+                            "Pipe %r was created concurrently by another instance; acting as remote instance, arguments not passed on",
+                            self.path,
+                        )
+                        return
+                    if attempt == self.CREATE_ATTEMPTS:
+                        raise
+                    # Not a FIFO: another instance's _sender() opened the removed path for writing and
+                    # created a regular file, or the path was removed again in the meantime
+                    with suppress(FileNotFoundError):
+                        os.unlink(self.path)
             self.is_pipe_owner = True
             log.debug("Pipe successfully created: %r", self.path)
         except PermissionError as e:
