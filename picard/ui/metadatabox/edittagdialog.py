@@ -24,6 +24,8 @@
 # along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
+from dataclasses import dataclass
+
 from PyQt6 import (
     QtCore,
     QtGui,
@@ -46,6 +48,9 @@ from picard.ui.forms.ui_edittagdialog import Ui_EditTagDialog
 from picard.ui.metadatabox.replaceinvaluesdialog import ReplaceInValuesDialog
 from picard.ui.util import keep_cursor_after_removal
 
+
+UserRole = QtCore.Qt.ItemDataRole.UserRole
+OriginalIndexRole = QtCore.Qt.ItemDataRole.UserRole + 1
 
 AUTOCOMPLETE_RELEASE_TYPES = [s.lower() for s in sorted(RELEASE_PRIMARY_GROUPS) + sorted(RELEASE_SECONDARY_GROUPS)]
 AUTOCOMPLETE_RELEASE_STATUS = sorted(s.lower() for s in RELEASE_STATUS)
@@ -176,6 +181,27 @@ class TagEditorDelegate(QtWidgets.QItemDelegate):
         return self.parent().tag
 
 
+@dataclass(frozen=True)
+class ReplaceInValues:
+    search: str
+    replacement: str
+    index: int | None = None  # source position in the original list; None = every value
+
+    def resolve(self, original):
+        """Return the values this row expands to, given an object's original values.
+
+        Values that end up empty after the replacement are dropped.
+        """
+        if self.index is None:
+            candidates = original
+        elif self.index < len(original):
+            candidates = [original[self.index]]
+        else:
+            candidates = []
+        results = (v.replace(self.search, self.replacement) for v in candidates)
+        return [v for v in results if v]
+
+
 class EditTagDialog(PicardDialog):
     def __init__(self, metadata_box, tag):
         super().__init__(parent=metadata_box)
@@ -260,13 +286,23 @@ class EditTagDialog(PicardDialog):
 
     def replace_in_values_clicked(self):
         """Open the replace in values dialog."""
+        item = self.value_list.currentItem()
+        if item is None:
+            return
+
         dialog = ReplaceInValuesDialog(self)
+
+        instruction = item.data(UserRole)
+        if isinstance(instruction, ReplaceInValues):
+            dialog.ui.replace_text.setText(instruction.search)
+            dialog.ui.with_text.setText(instruction.replacement)
+
         if dialog.exec() == QtWidgets.QDialog.DialogCode.Accepted:
             replace_value = dialog.ui.replace_text.text()
             with_value = dialog.ui.with_text.text()
-            item = self.value_list.currentItem()
-            item.setData(QtCore.Qt.ItemDataRole.UserRole, (replace_value, with_value))
-            item.setText(_("Replacing: '") + replace_value + "'")
+            index = item.data(OriginalIndexRole)  # None if the row has no original position
+            item.setData(UserRole, ReplaceInValues(replace_value, with_value, index))
+            item.setText(_("Replacing: '%s'") % replace_value)
 
     def edit_value(self):
         """Start editing the currently selected value in the list."""
@@ -317,7 +353,11 @@ class EditTagDialog(PicardDialog):
     def on_rows_inserted(self, parent, first, last):
         for row in range(first, last + 1):
             item = self.value_list.item(row)
-            self._current_tag_values().insert(row, item.text())
+            self._current_tag_values().insert(row, self._row_value(item))
+
+    def _row_value(self, item):
+        instruction = item.data(UserRole)
+        return instruction if isinstance(instruction, ReplaceInValues) else item.text()
 
     def on_rows_removed(self, parent, first, last):
         for row in range(first, last + 1):
@@ -484,8 +524,14 @@ class EditTagDialog(PicardDialog):
         Args:
             values: List of tag values to add
         """
-        for value in values:
+        # Positions are only trustworthy when the values came straight from the
+        # objects' metadata: not from earlier edits, and not the grouped placeholder.
+
+        from_originals = self.tag not in self.modified_tags and not self.is_grouped
+        for i, value in enumerate(values):
             item = self._create_value_item(value)
+            if from_originals:
+                item.setData(OriginalIndexRole, i)
             self.value_list.addItem(item)
 
     def value_edited(self, item):
@@ -556,6 +602,15 @@ class EditTagDialog(PicardDialog):
         for tag, values in self.modified_tags.items():
             yield (tag, [v for v in values if v])
 
+    def _resolve_values(self, values, original):
+        result = []
+        for row in values:
+            if isinstance(row, ReplaceInValues):
+                result.extend(row.resolve(original))
+            else:
+                result.append(row)
+        return [v for v in result if v]  # drop values emptied by a replace
+
     def _update_metadata_with_modified_tags(self):
         """Update the metadata of all objects with the modified tags."""
         self._metadata_mutex.lock()
@@ -564,10 +619,11 @@ class EditTagDialog(PicardDialog):
             for obj in self.metadata_box.objects:
                 modified_tags_copy = []
                 for tag, values in modified_tags:
-                    original_values = obj.metadata[tag]
-                    if self.is_replace_in_values(values, original_values):
-                        replace_value, with_value = values[0]
-                        modified_tags_copy.append((tag, [obj.metadata[tag].replace(replace_value, with_value).strip()]))
+                    if self.is_replace_in_values(values):
+                        original = obj.metadata.getall(tag)
+                        new = self._resolve_values(values, original)
+                        if new != original:
+                            modified_tags_copy.append((tag, new))
                     else:
                         modified_tags_copy.append((tag, values))
                 obj.metadata.update(modified_tags_copy)
@@ -575,13 +631,13 @@ class EditTagDialog(PicardDialog):
         finally:
             self._metadata_mutex.unlock()
 
-    def is_replace_in_values(self, values, original_values):
+    def is_replace_in_values(self, values):
         """Check if the operation is for replacing text in values.
 
         Returns:
-            bool: True if the action is active, False otherwise
+            bool: True if the any of the tags is a ReplaceInValues instance, False otherwise
         """
-        return bool((len(values) == 1 and isinstance(values[0], tuple)) and isinstance(original_values, str))
+        return any(isinstance(v, ReplaceInValues) for v in values)
 
     def multiple_files_selected(self):
         return len(self.metadata_box.objects) > 1
