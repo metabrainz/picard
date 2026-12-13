@@ -66,8 +66,8 @@ class WebServiceRetrySchedulingTest(PicardTestCase):
     """PICARD-3618: a request retried on 503 must not hold up other queued requests.
 
     Uses the real request queue and ratecontrol with a fake clock. Only the
-    transport is faked: each sent request gets an immediate reply whose HTTP
-    status depends on the URL.
+    transport is faked: each sent request gets an immediate reply, which is a
+    503 while the request has failures left and a 200 after that.
     """
 
     def setUp(self):
@@ -90,7 +90,7 @@ class WebServiceRetrySchedulingTest(PicardTestCase):
         self.ws._timer_run_next_task = MagicMock()
         self.ws._timer_count_pending_requests = MagicMock()
         self.ws._request_methods = dict.fromkeys(('GET', 'POST', 'PUT', 'DELETE'), self._send)
-        self.status_by_name = {}
+        self.failures_left = defaultdict(int)
         self.sent = []
         self.handled = []
         self._in_flight = []
@@ -99,10 +99,15 @@ class WebServiceRetrySchedulingTest(PicardTestCase):
         patcher.start()
         self.addCleanup(patcher.stop)
 
+    def _fail(self, name, times=TEMP_ERRORS_RETRIES + 1):
+        """Answer the next ``times`` attempts of ``name`` with 503 (by default, all of them)."""
+        self.failures_left[name] = times
+
     def _send(self, request, data=None):
         url = request.url().toString()
         name = url.removeprefix(BASE_URL)
-        status = self.status_by_name.get(name, 200)
+        status = 503 if self.failures_left[name] > 0 else 200
+        self.failures_left[name] -= 1
         self.sent.append(name)
         reply = MagicMock()
         reply.error.return_value = QT_ERRORS[status]
@@ -116,10 +121,13 @@ class WebServiceRetrySchedulingTest(PicardTestCase):
         return reply
 
     def _get(self, name, **kwargs):
+        self.ws.get_url(url=BASE_URL + name, handler=self._handler(name), parse_response_type=None, **kwargs)
+
+    def _handler(self, name):
         def handler(document, reply, error):
             self.handled.append(name)
 
-        self.ws.get_url(url=BASE_URL + name, handler=handler, parse_response_type=None, **kwargs)
+        return handler
 
     def _search(self, name):
         # Same flags as MBAPIHelper._find(), used by File.lookup_metadata().
@@ -140,7 +148,7 @@ class WebServiceRetrySchedulingTest(PicardTestCase):
         self.fail("queue did not drain")
 
     def test_failing_request_is_retried_then_handed_to_its_handler(self):
-        self.status_by_name['search-new'] = 503
+        self._fail('search-new')
         self._search('search-new')
 
         self._drive()
@@ -151,7 +159,7 @@ class WebServiceRetrySchedulingTest(PicardTestCase):
     def test_requests_queued_behind_a_503_retry_are_not_starved(self):
         # The first search gets 503 on every attempt, as in the ticket; the
         # other two were queued for the same host while it was in flight.
-        self.status_by_name['search-new'] = 503
+        self._fail('search-new')
         self._search('search-new')
         self.ws._queue.run_ready_tasks()
         self.assertEqual(self.sent, ['search-new'])
@@ -160,15 +168,14 @@ class WebServiceRetrySchedulingTest(PicardTestCase):
 
         self._drive()
 
-        attempts_before_b = self.sent[: self.sent.index('search-b')].count('search-new')
-        # The retry goes behind search-b and search-c, so at most one more
-        # search-new attempt can go out before search-b.
-        self.assertLessEqual(attempts_before_b, 2, self.sent)
-        self.assertEqual(sorted(self.handled), ['search-b', 'search-c', 'search-new'])
+        # search-b and search-c both go out before the first retry.
+        self.assertCountEqual(self.sent[1:3], ['search-b', 'search-c'])
+        self.assertEqual(self.sent[3:], ['search-new'] * TEMP_ERRORS_RETRIES)
+        self.assertCountEqual(self.handled, ['search-b', 'search-c', 'search-new'])
 
     def test_normal_priority_requests_queued_behind_a_503_retry_are_not_starved(self):
         # Same as above, but with normal-priority requests such as album loads.
-        self.status_by_name['album-new'] = 503
+        self._fail('album-new')
         self._get('album-new')
         self.ws._queue.run_ready_tasks()
         self.assertEqual(self.sent, ['album-new'])
@@ -177,6 +184,19 @@ class WebServiceRetrySchedulingTest(PicardTestCase):
 
         self._drive()
 
-        attempts_before_b = self.sent[: self.sent.index('album-b')].count('album-new')
-        self.assertLessEqual(attempts_before_b, 2, self.sent)
-        self.assertEqual(sorted(self.handled), ['album-b', 'album-c', 'album-new'])
+        self.assertEqual(self.sent, ['album-new', 'album-b', 'album-c'] + ['album-new'] * TEMP_ERRORS_RETRIES)
+        self.assertEqual(self.handled, ['album-b', 'album-c', 'album-new'])
+
+    def test_retried_write_requests_stay_in_order(self):
+        # A collection add followed by a remove: if the add gets a 503, its
+        # retry must still go out before the remove.
+        self._fail('collection-add', times=1)
+        self.ws.put_url(url=BASE_URL + 'collection-add', handler=self._handler('collection-add'))
+        self.ws._queue.run_ready_tasks()
+        self.assertEqual(self.sent, ['collection-add'])
+        self.ws.delete_url(url=BASE_URL + 'collection-remove', handler=self._handler('collection-remove'))
+
+        self._drive()
+
+        self.assertEqual(self.sent, ['collection-add', 'collection-add', 'collection-remove'])
+        self.assertEqual(self.handled, ['collection-add', 'collection-remove'])

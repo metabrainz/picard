@@ -539,7 +539,7 @@ class WSRequestTest(PicardTestCase):
             handler=dummy_handler,
         )
         for i in range(0, TEMP_ERRORS_RETRIES):
-            self.assertEqual(request.mark_for_retry(), i + 1)
+            self.assertEqual(request.mark_for_retry(important=False, priority=False), i + 1)
 
         self.assertTrue(request.max_retries_reached())
 
@@ -550,7 +550,7 @@ class WSRequestTest(PicardTestCase):
             handler=dummy_handler,
         )
         self.assertTrue(TEMP_ERRORS_RETRIES > 1)
-        self.assertEqual(request.mark_for_retry(), 1)
+        self.assertEqual(request.mark_for_retry(important=False, priority=False), 1)
         self.assertFalse(request.max_retries_reached())
 
     def test_queryargs(self):

@@ -342,7 +342,15 @@ class WSRequest(QNetworkRequest):
     def max_retries_reached(self):
         return self._retries >= TEMP_ERRORS_RETRIES
 
-    def mark_for_retry(self, important=True, priority=True):
+    def mark_for_retry(self, important: bool, priority: bool) -> int:
+        """Count a retry and set where the request is queued again.
+
+        ``priority`` picks the queue; ``important`` puts the request at its
+        head instead of its tail. GET retries go to the tail of their own
+        queue, so a failing request can't hold up the ones waiting behind it
+        (PICARD-3618). PUT, DELETE and POST retries go to the head of the high
+        priority queue, so they are still sent in their original order.
+        """
         self.important = important
         self.has_priority = priority
         self._retries += 1
@@ -844,8 +852,11 @@ class WebService(QtCore.QObject):
                 or error == QNetworkReply.NetworkError.ServiceUnavailableError
             ):
                 slow_down = True
-                # Retry at the back of its own priority class, so it can't starve waiting requests (PICARD-3618).
-                retries = request.mark_for_retry(important=False, priority=request.has_priority)
+                # See WSRequest.mark_for_retry() for how retries are queued.
+                if request.method == 'GET':
+                    retries = request.mark_for_retry(important=False, priority=request.has_priority)
+                else:
+                    retries = request.mark_for_retry(important=True, priority=True)
                 log.debug("Retrying %s (#%d)", display_reply_url, retries)
                 self.add_request(request)
 
