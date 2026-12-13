@@ -703,8 +703,10 @@ class ID3File(File):
                 values = [(v[:4] if len(v) < 10 else v) for v in values]
 
         # If this is a multi-valued field, then it needs to be flattened,
-        # unless it's TIPL or TMCL which can still be multi-valued.
-        if len(values) > 1 and tag not in ID3File._rtipl_roles and not tag.startswith('performer:'):
+        # unless it's saved as one entry or frame per value: TIPL or TMCL roles,
+        # performers, and website (one WOAR frame per URL).
+        saved_per_value = tag in ID3File._rtipl_roles or tag in {'performer', 'website'} or tag.startswith('performer:')
+        if len(values) > 1 and not saved_per_value:
             join_with = settings['id3v23_join_with']
             values = [join_with.join(values)]
 

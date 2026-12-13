@@ -1064,7 +1064,8 @@ class File(MetadataItem):
                 new_values = self.format_specific_metadata(self.metadata, name, config.setting)
                 if not (new_values or clear_existing_tags or name in self.metadata.deleted_tags):
                     continue
-                orig_values = self.orig_metadata.getall(name)
+                # Format the original values too, as picard/tagdiff.py does; ID3v2.3 joins multi-value tags on save
+                orig_values = self.format_specific_metadata(self.orig_metadata, name, config.setting)
                 if orig_values != new_values:
                     self.similarity = self.orig_metadata.compare_changes(self.metadata, ignored_tags) * length_factor
                     if self.state == File.State.NORMAL:
