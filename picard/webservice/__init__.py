@@ -844,8 +844,8 @@ class WebService(QtCore.QObject):
                 or error == QNetworkReply.NetworkError.ServiceUnavailableError
             ):
                 slow_down = True
-                # Queue the retry behind requests already waiting, so it cannot starve them (PICARD-3618).
-                retries = request.mark_for_retry(important=False)
+                # Retry at the back of its own priority class, so it can't starve waiting requests (PICARD-3618).
+                retries = request.mark_for_retry(important=False, priority=request.has_priority)
                 log.debug("Retrying %s (#%d)", display_reply_url, retries)
                 self.add_request(request)
 

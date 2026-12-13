@@ -165,3 +165,18 @@ class WebServiceRetrySchedulingTest(PicardTestCase):
         # search-new attempt can go out before search-b.
         self.assertLessEqual(attempts_before_b, 2, self.sent)
         self.assertEqual(sorted(self.handled), ['search-b', 'search-c', 'search-new'])
+
+    def test_normal_priority_requests_queued_behind_a_503_retry_are_not_starved(self):
+        # Same as above, but with normal-priority requests such as album loads.
+        self.status_by_name['album-new'] = 503
+        self._get('album-new')
+        self.ws._queue.run_ready_tasks()
+        self.assertEqual(self.sent, ['album-new'])
+        self._get('album-b')
+        self._get('album-c')
+
+        self._drive()
+
+        attempts_before_b = self.sent[: self.sent.index('album-b')].count('album-new')
+        self.assertLessEqual(attempts_before_b, 2, self.sent)
+        self.assertEqual(sorted(self.handled), ['album-b', 'album-c', 'album-new'])
