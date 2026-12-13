@@ -22,7 +22,11 @@
 
 import os
 import re
-from types import GeneratorType
+import time
+from types import (
+    GeneratorType,
+    SimpleNamespace,
+)
 import unittest
 from unittest.mock import (
     MagicMock,
@@ -36,6 +40,7 @@ from test.picardtestcase import (
 )
 
 from picard import config
+from picard.const.defaults import DEFAULT_TIME_FORMAT
 from picard.const.sys import (
     IS_MACOS,
     IS_WIN,
@@ -44,6 +49,7 @@ from picard.file import (
     File,
     FileIdentity,
     FileIdentityError,
+    _file_created_time,
 )
 from picard.metadata import Metadata
 from picard.tags import (
@@ -1475,3 +1481,60 @@ class FileRenameSameFileTest(PicardTestCase):
         self.file._move_additional_files('/mnt/share/Music/old.mp3', '/mnt/mapped/Music/new.mp3', config)
         self.file._get_additional_files_moves.assert_not_called()
         self.file._apply_additional_files_moves.assert_not_called()
+
+
+class FileCreatedTimeTest(PicardTestCase):
+    def test_prefers_st_birthtime(self):
+        stat_result = SimpleNamespace(st_birthtime=100.0, st_ctime=200.0)
+        with patch('picard.file.os.stat', return_value=stat_result):
+            self.assertEqual(_file_created_time('song.mp3'), 100.0)
+
+    def test_uses_statx_btime_without_st_birthtime(self):
+        stat_result = SimpleNamespace(st_ctime=200.0)
+        statx_result = SimpleNamespace(stx_btime=150.0)
+        with (
+            patch('picard.file.os.stat', return_value=stat_result),
+            patch('picard.file.os.statx', create=True, return_value=statx_result) as mock_statx,
+            patch('picard.file.os.STATX_BTIME', 0x800, create=True),
+        ):
+            self.assertEqual(_file_created_time('song.mp3'), 150.0)
+        mock_statx.assert_called_once_with('song.mp3', 0x800)
+
+    def test_falls_back_to_ctime_without_birthtime_or_statx(self):
+        stat_result = SimpleNamespace(st_ctime=200.0)
+        fake_os = SimpleNamespace(stat=Mock(return_value=stat_result))
+        with patch('picard.file.os', fake_os):
+            self.assertEqual(_file_created_time('song.mp3'), 200.0)
+
+    def test_falls_back_to_ctime_when_statx_has_no_btime(self):
+        stat_result = SimpleNamespace(st_ctime=200.0)
+        statx_result = SimpleNamespace(stx_btime=None)
+        with (
+            patch('picard.file.os.stat', return_value=stat_result),
+            patch('picard.file.os.statx', create=True, return_value=statx_result),
+            patch('picard.file.os.STATX_BTIME', 0x800, create=True),
+        ):
+            self.assertEqual(_file_created_time('song.mp3'), 200.0)
+
+    def test_falls_back_to_ctime_when_statx_fails(self):
+        stat_result = SimpleNamespace(st_ctime=200.0)
+        with (
+            patch('picard.file.os.stat', return_value=stat_result),
+            patch('picard.file.os.statx', create=True, side_effect=OSError('unsupported')),
+            patch('picard.file.os.STATX_BTIME', 0x800, create=True),
+        ):
+            self.assertEqual(_file_created_time('song.mp3'), 200.0)
+
+    def test_update_filesystem_metadata_uses_birth_time(self):
+        self.patch_tagger_instance('picard.item')
+        file_obj = File('song.mp3')
+        metadata = Metadata()
+        stat_result = SimpleNamespace(st_birthtime=100.0, st_ctime=200.0)
+        with (
+            patch('picard.file.os.path.getsize', return_value=123),
+            patch('picard.file.os.path.getmtime', return_value=300.0),
+            patch('picard.file.os.stat', return_value=stat_result),
+        ):
+            file_obj._update_filesystem_metadata(metadata)
+        expected = time.strftime(DEFAULT_TIME_FORMAT, time.localtime(100.0))
+        self.assertEqual(metadata['~file_created_timestamp'], expected)
