@@ -12,7 +12,7 @@ msgstr ""
 "Project-Id-Version: MusicBrainz\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
 "POT-Creation-Date: 2026-12-07 15:52+0100\n"
-"PO-Revision-Date: 2026-12-12 16:40+0000\n"
+"PO-Revision-Date: 2026-12-14 08:13+0000\n"
 "Last-Translator: eevan <ivan.pesic@gmail.com>\n"
 "Language-Team: Serbian <https://translations.metabrainz.org/projects/picard/"
 "3/app/sr/>\n"
@@ -1869,7 +1869,7 @@ msgstr ""
 "`мулти` је вишеструка вредност, обично променљива исписана као `%име%`. "
 "Уместо њега може да се користи и дословна вишеструка вредност; она се дели "
 "на `граничник` карактерима (или на тачка запети након које следи размак, „; "
-"“, ако се не проследи) тако да се формира исправна вишеструка вредност."
+"“, ако се не проследи), па се тако формира исправна вишеструка вредност."
 
 #: picard/script/functions.py:93
 msgid ""
@@ -1879,7 +1879,7 @@ msgid ""
 msgstr ""
 "`мулти` је вишеструка вредност, обично променљива исписана као `%име%`. "
 "Уместо њега може да се користи и дословна вишеструка вредност; она се дели "
-"на тачка запети након које следи размак, „; “, тако да се формира исправна "
+"на тачка запети након које следи размак, „; “, па се тако формира исправна "
 "вишеструка вредност."
 
 #: picard/script/functions.py:102
@@ -1907,8 +1907,8 @@ msgstr ""
 "- `nocase`: поређење као да су text (без разликовања величине слова)\n"
 "- `auto` (подразумевано): покушава `int`, затим `float`, па онда `text`\n"
 "\n"
-"If `type` is unknown, or if `int`/`float` is requested but a value cannot be "
-"converted, the result is false (empty string)."
+"Ако `тип` није познат, или ако је захтеван `int`/`float`, али вредност не "
+"може да се конвертује, резултат је false (празан стринг)."
 
 #: picard/script/functions.py:120
 msgid ""
@@ -2513,7 +2513,7 @@ msgstr ""
 
 #: picard/script/functions.py:684
 msgid "$copymerge(new,old[,keep_duplicates])"
-msgstr "$copymerge(ново,старо[,keep_duplicates])"
+msgstr "$copymerge(ново,старо[,задржи_дупликате])"
 
 #: picard/script/functions.py:687
 msgid ""
@@ -4938,7 +4938,7 @@ msgstr "Поверење"
 #: picard/ui/dialogs/installplugin.py:148 picard/ui/searchdialog/album.py:158
 #: picard/ui/searchdialog/artist.py:45 picard/ui/searchdialog/track.py:66
 msgid "Name"
-msgstr "Име"
+msgstr "Назив"
 
 #: picard/ui/dialogs/installplugin.py:148
 msgid "Categories"
@@ -5433,7 +5433,7 @@ msgstr ""
 
 #: picard/ui/forms/ui_aboutdialog.py:252
 msgid "Help with translation"
-msgstr "Помоћ у вези са превођењем"
+msgstr "Помоћ за превођење"
 
 #: picard/ui/forms/ui_cdlookup.py:91 picard/ui/forms/ui_options_cdlookup.py:50
 #: picard/ui/forms/ui_options_cdlookup_select.py:56
@@ -7643,7 +7643,7 @@ msgstr "Сви подржани формати"
 #: picard/ui/mainwindow/__init__.py:1403
 #, python-format
 msgid "Adding multiple directories from \"%(directory)s\" …"
-msgstr "Додаје се више директоријум из „%(directory)s“ …"
+msgstr "Додаје се више директоријума из „%(directory)s“ …"
 
 #: picard/ui/mainwindow/__init__.py:1408
 #, python-format
@@ -10320,7 +10320,7 @@ msgstr "Промени назив профила"
 
 #: picard/ui/widgets/profilelistwidget.py:59
 msgid "Remove profile"
-msgstr "Обриши профил"
+msgstr "Remove profile1"
 
 #: picard/ui/widgets/profilelistwidget.py:63
 msgid "Export profile…"
