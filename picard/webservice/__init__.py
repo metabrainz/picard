@@ -342,13 +342,16 @@ class WSRequest(QNetworkRequest):
     def max_retries_reached(self):
         return self._retries >= TEMP_ERRORS_RETRIES
 
-    def mark_for_retry(self, important=True, priority=True):
+    def mark_for_retry(self, important=True, priority=True, count_retry=True):
         # Put retries at the head of the list in order to not penalize
         # the load an album unlucky enough to hit a temporary service
         # snag.
+        # A retry the server asked for with rate-limit headers passes
+        # count_retry=False, so it does not use up TEMP_ERRORS_RETRIES.
         self.important = important
         self.has_priority = priority
-        self._retries += 1
+        if count_retry:
+            self._retries += 1
         return self._retries
 
 
@@ -790,9 +793,11 @@ class WebService(QtCore.QObject):
         hostkey = request.get_host_key()
         ratecontrol.decrement_requests(hostkey)
 
-        for task, stored_reply in list(self._task_to_reply.items()):
+        task = None
+        for queued_task, stored_reply in list(self._task_to_reply.items()):
             if stored_reply == reply:
-                del self._task_to_reply[task]
+                del self._task_to_reply[queued_task]
+                task = queued_task
                 break
 
         self._timer_run_next_task.start(0)
@@ -813,6 +818,21 @@ class WebService(QtCore.QObject):
 
         handler = request.handler
         response_code = self.http_response_code(reply)
+        from_cache = reply.attribute(QNetworkRequest.Attribute.SourceIsFromCacheAttribute)
+        is_rate_limit_status = (
+            response_code in {429, 503}
+            # Sometimes QT returns a http status code of 200 even when there
+            # is a service unavailable error.
+            or error == QNetworkReply.NetworkError.ServiceUnavailableError
+        )
+        rate_limit_blocked = False
+        if not from_cache:
+            rate_limit_info = ratecontrol.parse_rate_limit_headers(reply)
+            # A proactive block (Remaining: 0 on an accepted reply) is not a
+            # congestion signal, only a rejected request is.
+            rate_limit_blocked = (
+                ratecontrol.handle_rate_limit(hostkey, rate_limit_info, is_rate_limit_status) and is_rate_limit_status
+            )
         display_reply_url = self.display_url(reply.request().url())
         if reply.attribute(QNetworkRequest.Attribute.Http2WasUsedAttribute):
             proto = 'HTTP2'
@@ -840,16 +860,15 @@ class WebService(QtCore.QObject):
                     log.debug("Authorization required for %s", display_reply_url)
                     self._await_authorization(request, provider, error)
 
-            elif not request.max_retries_reached() and (
-                response_code in {429, 503}
-                # Sometimes QT returns a http status code of 200 even when there
-                # is a service unavailable error.
-                or error == QNetworkReply.NetworkError.ServiceUnavailableError
-            ):
+            elif is_rate_limit_status and (rate_limit_blocked or not request.max_retries_reached()):
                 slow_down = True
-                retries = request.mark_for_retry()
-                log.debug("Retrying %s (#%d)", display_reply_url, retries)
-                self.add_request(request)
+                retries = request.mark_for_retry(count_retry=not rate_limit_blocked)
+                if rate_limit_blocked:
+                    log.debug("Retrying %s after the rate limit", display_reply_url)
+                else:
+                    log.debug("Retrying %s (#%d)", display_reply_url, retries)
+                # Reuse the task the caller holds, so aborting it stops the retry
+                self.add_request(request, task)
 
             elif handler is not None:
                 handler(reply.readAll().data(), reply, error)
@@ -859,7 +878,6 @@ class WebService(QtCore.QObject):
         else:
             error = None
             redirect = reply.attribute(QNetworkRequest.Attribute.RedirectionTargetAttribute)
-            from_cache = reply.attribute(QNetworkRequest.Attribute.SourceIsFromCacheAttribute)
             cached = ' (CACHED)' if from_cache else ''
             log.debug_if(
                 DebugOpt.WS_REPLIES,
@@ -889,7 +907,7 @@ class WebService(QtCore.QObject):
                     # readAll() returns QtCore.QByteArray, so convert to bytes
                     handler(reply.readAll().data(), reply, error)
 
-        ratecontrol.adjust(hostkey, slow_down)
+        ratecontrol.adjust(hostkey, slow_down, rate_limit_blocked=rate_limit_blocked)
 
     def _process_reply(self, reply: QNetworkReply):
         try:
@@ -972,25 +990,32 @@ class WebService(QtCore.QObject):
         if delay < sys.maxsize:
             self._timer_run_next_task.start(delay)
 
+    def _schedule_next_task(self):
+        timer = self._timer_run_next_task
+        if not timer.isActive() or timer.remainingTime() > 0:
+            timer.start(0)
+
     def add_task(self, func: Callable, request: WSRequest):
         task = PendingRequest.from_request(request, func)
         self._queue.add_task(task, request.important)
 
-        if not self._timer_run_next_task.isActive():
-            self._timer_run_next_task.start(0)
+        self._schedule_next_task()
 
         if not self._timer_count_pending_requests.isActive():
             self._timer_count_pending_requests.start(0)
 
         return task
 
-    def add_request(self, request: WSRequest) -> PendingRequest:
-        task = PendingRequest.from_request(request, None)
+    def add_request(self, request: WSRequest, task: PendingRequest | None = None) -> PendingRequest:
+        if task is None:
+            task = PendingRequest.from_request(request, None)
+        else:
+            # A retry may change the priority queue the request goes to
+            task.priority = int(request.has_priority)
         task.func = partial(self._start_request, request, weakref.ref(task))
         self._queue.add_task(task, request.important)
 
-        if not self._timer_run_next_task.isActive():
-            self._timer_run_next_task.start(0)
+        self._schedule_next_task()
 
         if not self._timer_count_pending_requests.isActive():
             self._timer_count_pending_requests.start(0)
