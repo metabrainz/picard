@@ -41,14 +41,17 @@ Usage:
 """
 
 from argparse import ArgumentParser
-import sys
+from pathlib import Path
 from typing import cast
 
+from picard.cli._bootstrap import is_color_disabled
 from picard.cli.argparse_grouped import (
     GroupedHelpFormatter,
     GroupedSubParsersAction,
 )
+from picard.cli.output import CliOutput
 from picard.cli.subcommand import Subcommand
+from picard.plugin3 import translations
 from picard.plugin3.constants import DEFAULT_SOURCE_LOCALE
 from picard.plugin3.validator import (
     DEFAULT_INTERFACES,
@@ -341,47 +344,40 @@ def _run_plugins(args):
 
 def _run_translation_extract(args):
     """Run plugin translation extraction without initializing the GUI."""
-    from picard.plugin3.translations import extract_plugin_translations
-
-    return extract_plugin_translations(
-        args.plugin_dir,
-        output_format=args.format,
-        stdout=args.stdout,
-    )
+    output = CliOutput(color=False if is_color_disabled(args) else None)
+    try:
+        return translations.extract_plugin_translations(
+            args.plugin_dir,
+            output_format=args.format,
+            stdout=args.stdout,
+            output=output,
+        )
+    except (OSError, ValueError) as error:
+        output.error(f'Error: {error}')
+        return 1
 
 
 def _run_translation_sync(args):
     """Run plugin translation synchronization without initializing the GUI."""
-    from picard.plugin3.translations import (
-        read_source_locale,
-        sync_plugin_translations,
-    )
-
+    output = CliOutput(color=False if is_color_disabled(args) else None)
     try:
-        base_locale = args.base_locale or read_source_locale(args.plugin_dir)
-
-        result = sync_plugin_translations(
-            args.plugin_dir,
-            base_locale=base_locale,
-            dry_run=args.dry_run,
+        base_locale = (
+            args.base_locale if args.base_locale is not None else translations.read_source_locale(args.plugin_dir)
         )
+        result = translations.sync_plugin_translations(args.plugin_dir, base_locale=base_locale, dry_run=args.dry_run)
     except (OSError, ValueError) as error:
-        print(f"Error: {error}", file=sys.stderr)
+        output.error(f'Error: {error}')
         return 1
-
     changed_files = result['locale_files']
     manifest_changed = result['manifest_changed']
-
     if not changed_files and not manifest_changed:
-        print('Plugin translations are already synchronized.')
+        output.success('Plugin translations are already synchronized.')
         return 0
-
     action = 'Would update' if args.dry_run else 'Updated'
-
-    for locale_file in changed_files:
-        print(f'{action}: {locale_file}')
-
+    paths = [str(path.relative_to(Path(args.plugin_dir))) for path in changed_files]
     if manifest_changed:
-        print(f'{action}: MANIFEST.toml metadata')
-
+        paths.append('MANIFEST.toml metadata')
+    for path in paths:
+        message = f'{action}: {path}'
+        output.print(output.yellow(message) if args.dry_run else output.green(message))
     return 0

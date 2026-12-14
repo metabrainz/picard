@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 # Picard, the next-generation MusicBrainz tagger
 #
 # Copyright (C) 2025 Bob Swift
@@ -19,45 +18,28 @@
 # along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
-"""Extract translatable strings from Picard plugin code.
-Extracts api.tr() and api.trn() calls from Python files and generates
-translation files in JSON or TOML format. Respects .gitignore patterns.
+"""Extract and synchronize plugin translations."""
 
-Usage:
-    extract_plugin_translations.py <plugin_dir> [options]
-
-Options:
-    --format {json,toml}  Output format (default: toml)
-    --stdout              Output to stdout instead of file
-    --help                Show this help message
-
-Examples:
-    # Extract to locale/en.toml
-    extract_plugin_translations.py /path/to/plugin
-
-    # Extract to stdout in JSON format
-    extract_plugin_translations.py /path/to/plugin --format json --stdout
-
-    # Extract to locale/de.json (if source_locale=de in MANIFEST.toml)
-    extract_plugin_translations.py /path/to/plugin --format json
-"""
-
-import argparse
 import ast
 from fnmatch import fnmatch
 import json
+import os
 from pathlib import Path
-import sys
+import stat
+import tempfile
+
+from picard.plugin3.validator import is_valid_locale
 
 import tomlkit
 
 
-def extract_from_code(plugin_dir, existing_translations):
+def extract_from_code(plugin_dir, existing_translations, warn=lambda message: None):
     """Extract tr() and trn() calls from Python files."""
     translations = {}
     gitignore_patterns = read_gitignore(plugin_dir)
 
-    for py_file in Path(plugin_dir).rglob('*.py'):
+    plugin_dir = Path(plugin_dir)
+    for py_file in iter_python_files(plugin_dir, gitignore_patterns):
         if is_ignored(py_file, plugin_dir, gitignore_patterns):
             continue
 
@@ -84,14 +66,19 @@ def extract_from_code(plugin_dir, existing_translations):
             for node in ast.walk(tree):
                 if isinstance(node, ast.Call):
                     # Check if it's api.tr(), api.trn(), or t_()
-                    if isinstance(node.func, ast.Attribute) and node.func.attr in {'tr', 'trn'}:
-                        extract_translation_call(node, translations, py_file, lines, t_variables)
+                    if (
+                        isinstance(node.func, ast.Attribute)
+                        and isinstance(node.func.value, ast.Name)
+                        and node.func.value.id == 'api'
+                        and node.func.attr in {'tr', 'trn'}
+                    ):
+                        extract_translation_call(node, translations, py_file, lines, t_variables, warn)
                     elif isinstance(node.func, ast.Name) and node.func.id == 't_':
-                        extract_translation_call(node, translations, py_file, lines, t_variables)
+                        extract_translation_call(node, translations, py_file, lines, t_variables, warn)
                     elif isinstance(node.func, ast.Name) and node.func.id == '_translate':
                         extract_qt_translation_call(node, translations, existing_translations)
-        except Exception as e:
-            print(f"Warning: Failed to parse {py_file}: {e}", file=sys.stderr)
+        except (SyntaxError, UnicodeError, OSError) as e:
+            raise ValueError(f"Failed to parse {py_file}: {e}") from e
 
     return translations
 
@@ -109,9 +96,8 @@ def extract_from_manifest(plugin_dir):
                 if value := manifest.get(key, None):
                     translations[f'manifest.{key}'] = str(value)
             return translations
-    except Exception as e:
-        print(f"Warning: Failed to read MANIFEST.toml: {e}", file=sys.stderr)
-        return {}
+    except (OSError, ValueError) as e:
+        raise ValueError(f"Failed to read MANIFEST.toml: {e}") from e
 
 
 def read_gitignore(plugin_dir):
@@ -120,49 +106,56 @@ def read_gitignore(plugin_dir):
     if not gitignore_path.exists():
         return []
 
-    patterns = []
-    try:
-        with open(gitignore_path, encoding='utf-8') as f:
-            for line in f:
-                line = line.strip()
-                if line and not line.startswith('#'):
-                    patterns.append(line)
-    except Exception:
-        pass
-
-    return patterns
+    return [
+        line.strip()
+        for line in gitignore_path.read_text(encoding='utf-8').splitlines()
+        if line.strip() and not line.lstrip().startswith('#')
+    ]
 
 
 def is_ignored(file_path, plugin_dir, patterns):
-    """Check if file matches any .gitignore pattern."""
-    rel_path = file_path.relative_to(plugin_dir)
-    rel_str = str(rel_path)
-
+    """Match root ignore patterns (not a complete gitignore implementation)."""
+    rel = file_path.relative_to(plugin_dir)
+    ignored = False
     for pattern in patterns:
-        # Handle directory patterns
-        if pattern.endswith('/'):
-            if any(part == pattern.rstrip('/') for part in rel_path.parts):
-                return True
-        # Handle file patterns
-        elif fnmatch(rel_str, pattern) or fnmatch(file_path.name, pattern):
-            return True
-        # Handle ** patterns
-        elif '**' in pattern:
-            glob_pattern = pattern.replace('**/', '**/').replace('**', '*')
-            if fnmatch(rel_str, glob_pattern):
-                return True
-
-    return False
+        negate = pattern.startswith('!')
+        pattern = pattern.removeprefix('!')
+        directory = pattern.endswith('/')
+        anchored = pattern.startswith('/')
+        pattern = pattern.strip('/')
+        for index in range(1, len(rel.parts) + 1):
+            if directory and index == len(rel.parts) and not file_path.is_dir():
+                continue
+            candidate = '/'.join(rel.parts[:index]) if anchored or '/' in pattern else rel.parts[index - 1]
+            if fnmatch(candidate, pattern):
+                ignored = not negate
+    return ignored
 
 
-def extract_translation_call(node, translations, py_file, lines, t_variables):
+def iter_python_files(plugin_dir, patterns):
+    def raise_error(error):
+        raise error
+
+    for root, dirs, files in os.walk(plugin_dir, onerror=raise_error):
+        root = Path(root)
+        dirs[:] = sorted(
+            name
+            for name in dirs
+            if name not in {'.git', '__pycache__', '.venv', 'venv', 'virtualenv'}
+            and not (root / name / 'pyvenv.cfg').is_file()
+            and not is_ignored(root / name, plugin_dir, patterns)
+        )
+        yield from (root / name for name in sorted(files) if name.endswith('.py'))
+
+
+def extract_translation_call(node, translations, py_file, lines, t_variables, warn):
     """Extract key and text from tr(), trn(), or t_() call."""
     if not node.args:
         return
 
-    def warn(msg):
+    def warn_at(msg):
         line = lines[node.lineno - 1].strip() if node.lineno <= len(lines) else ''
-        print(f"Warning: {msg} at {py_file}:{node.lineno}: {line}", file=sys.stderr)
+        warn(f"{msg} at {py_file}:{node.lineno}: {line}")
 
     # Determine function name
     if isinstance(node.func, ast.Attribute):
@@ -185,7 +178,7 @@ def extract_translation_call(node, translations, py_file, lines, t_variables):
             if isinstance(first_arg, ast.Starred) and isinstance(first_arg.value, ast.Name):
                 if first_arg.value.id in t_variables:
                     return  # Unpacked variable from t_(), already extracted
-        warn(f"Cannot extract key from {func_name}() call")
+        warn_at(f"Cannot extract key from {func_name}() call")
         return
 
     # Handle tr() and t_() with single text
@@ -194,15 +187,15 @@ def extract_translation_call(node, translations, py_file, lines, t_variables):
         plural = get_string_value(node.args[2]) if len(node.args) > 2 else None
 
         # Check if it's actually a plural form (has 3 args)
-        if plural is not None:
+        if func_name == 't_' and len(node.args) > 2:
             # t_() with plural form
             if text is None or plural is None:
-                warn(f"Cannot extract singular/plural from {func_name}() call")
+                warn_at(f"Cannot extract singular/plural from {func_name}() call")
             translations[key] = {'one': text or f"?{key}?", 'other': plural or f"?{key}?"}
         else:
             # Simple translation
             if text is None and len(node.args) > 1:
-                warn(f"Cannot extract text from {func_name}() call")
+                warn_at(f"Cannot extract text from {func_name}() call")
             translations[key] = text or f"?{key}?"
 
     elif func_name == 'trn':
@@ -211,7 +204,7 @@ def extract_translation_call(node, translations, py_file, lines, t_variables):
         plural = get_string_value(node.args[2]) if len(node.args) > 2 else None
 
         if (singular is None or plural is None) and len(node.args) > 1:
-            warn("Cannot extract singular/plural from trn() call")
+            warn_at("Cannot extract singular/plural from trn() call")
 
         translations[key] = {'one': singular or f"?{key}?", 'other': plural or f"?{key}?"}
 
@@ -280,16 +273,15 @@ def sync_locale(source, target):
     return updated
 
 
-def sync_translation_files(plugin_dir, base_locale='en', dry_run=False):
+def _plan_locale_updates(plugin_dir, base_locale):
     """Synchronize existing locale files with the base locale.
 
     Supports JSON and TOML files independently. Existing translations
     are preserved, missing keys are added, and obsolete keys are removed.
 
-    Returns:
-        list[Path]: Locale files that were changed or would be changed
-            during a dry run.
+    Return pending writes and preferred locale data for manifest synchronization.
     """
+    validate_locale(base_locale)
     plugin_dir = Path(plugin_dir)
     locale_dir = plugin_dir / 'locale'
 
@@ -316,6 +308,7 @@ def sync_translation_files(plugin_dir, base_locale='en', dry_run=False):
         raise ValueError(f"Base translation file must contain a top-level object: {source_file}")
 
     pending_updates = []
+    locales = {}
 
     # Phase 1: Read, validate and calculate all changes.
     for target_file in sorted(locale_dir.iterdir()):
@@ -334,16 +327,25 @@ def sync_translation_files(plugin_dir, base_locale='en', dry_run=False):
         if not isinstance(target, dict):
             raise ValueError(f"Translation file must contain a top-level object: {target_file}")
 
+        if target_file.stem not in locales or target_format == 'toml':
+            locales[target_file.stem] = target
+
         if sync_locale(source, target):
             pending_updates.append((target_file, target, target_format))
 
-    # Phase 2: Write only after all target files have been validated.
-    if not dry_run:
-        for target_file, target, target_format in pending_updates:
-            writer = write_json if target_format == 'json' else write_toml
-            writer(target, target_file)
+    return pending_updates, locales
 
-    return [target_file for target_file, _, _ in pending_updates]
+
+def _apply_locale_updates(updates):
+    for path, target, fmt in updates:
+        (write_json if fmt == 'json' else write_toml)(target, path)
+
+
+def sync_translation_files(plugin_dir, base_locale='en', dry_run=False):
+    updates, _ = _plan_locale_updates(plugin_dir, base_locale)
+    if not dry_run:
+        _apply_locale_updates(updates)
+    return [path for path, _, _ in updates]
 
 
 def _get_preferred_locale_files(locale_dir):
@@ -366,7 +368,7 @@ def _get_preferred_locale_files(locale_dir):
     return [locale_files[locale] for locale in sorted(locale_files)]
 
 
-def sync_manifest_translations(plugin_dir, base_locale='en', dry_run=False):
+def _plan_manifest(plugin_dir, base_locale, locales=None):
     """Synchronize translated plugin metadata in MANIFEST.toml.
 
     Metadata translations are read from locale files and copied into
@@ -395,17 +397,15 @@ def sync_manifest_translations(plugin_dir, base_locale='en', dry_run=False):
 
     changed = False
 
-    for locale_file in _get_preferred_locale_files(locale_dir):
-        locale = locale_file.stem
-
-        if locale == base_locale:
-            continue
-
-        file_format = locale_file.suffix.lstrip('.')
-        translations = read_translations(locale_file, file_format)
-
+    validate_locale(base_locale)
+    if locales is None:
+        locales = {}
+        for locale_file in _get_preferred_locale_files(locale_dir):
+            if locale_file.stem != base_locale:
+                locales[locale_file.stem] = read_translations(locale_file, locale_file.suffix[1:])
+    for locale, translations in locales.items():
         if not isinstance(translations, dict):
-            raise ValueError(f"Translation file must contain a top-level object: {locale_file}")
+            raise ValueError(f"Translation file must contain a top-level object: {locale}")
 
         for metadata_key, manifest_table in metadata_fields.items():
             translation = translations.get(f'manifest.{metadata_key}')
@@ -424,54 +424,30 @@ def sync_manifest_translations(plugin_dir, base_locale='en', dry_run=False):
                 manifest[manifest_table][locale] = translation
                 changed = True
 
-    if changed and not dry_run:
-        with manifest_file.open('w', encoding='utf-8', newline='') as file:
-            tomlkit.dump(manifest, file)
+    return manifest if changed else None
 
-    return changed
+
+def sync_manifest_translations(plugin_dir, base_locale='en', dry_run=False):
+    manifest = _plan_manifest(plugin_dir, base_locale)
+    if manifest is not None and not dry_run:
+        atomic_write(Path(plugin_dir) / 'MANIFEST.toml', tomlkit.dumps(manifest))
+    return manifest is not None
 
 
 def sync_plugin_translations(plugin_dir, base_locale='en', dry_run=False):
-    """Synchronize plugin locale files and manifest metadata.
-
-    Validate both synchronization operations before writing either one.
-    This prevents malformed translation files or manifest data from
-    causing partial updates.
-
-    Returns:
-        dict: Changed locale files and whether manifest metadata changes.
-    """
-    plugin_dir = Path(plugin_dir)
-
-    # Preflight: calculate changes and validate all inputs without writing.
-    changed_locale_files = sync_translation_files(
-        plugin_dir,
-        base_locale=base_locale,
-        dry_run=True,
-    )
-    manifest_changed = sync_manifest_translations(
-        plugin_dir,
-        base_locale=base_locale,
-        dry_run=True,
-    )
-
+    updates, locales = _plan_locale_updates(plugin_dir, base_locale)
+    manifest = _plan_manifest(plugin_dir, base_locale, locales)
     if not dry_run:
-        # Both operations have passed validation. Apply the changes.
-        sync_translation_files(
-            plugin_dir,
-            base_locale=base_locale,
-            dry_run=False,
-        )
-        sync_manifest_translations(
-            plugin_dir,
-            base_locale=base_locale,
-            dry_run=False,
-        )
+        _apply_locale_updates(updates)
+        if manifest is not None:
+            atomic_write(Path(plugin_dir) / 'MANIFEST.toml', tomlkit.dumps(manifest))
+    return {'locale_files': [path for path, _, _ in updates], 'manifest_changed': manifest is not None}
 
-    return {
-        'locale_files': changed_locale_files,
-        'manifest_changed': manifest_changed,
-    }
+
+def validate_locale(locale):
+    if not isinstance(locale, str) or not is_valid_locale(locale):
+        raise ValueError(f"Invalid locale: {locale!r}")
+    return locale
 
 
 def read_source_locale(plugin_dir):
@@ -480,99 +456,68 @@ def read_source_locale(plugin_dir):
     if not manifest_path.exists():
         return 'en'
 
-    try:
-        with open(manifest_path, 'rb') as f:
-            manifest = tomlkit.load(f)
-            return manifest.get('source_locale', 'en')
-    except Exception as e:
-        print(f"Warning: Failed to read MANIFEST.toml: {e}", file=sys.stderr)
-        return 'en'
+    with manifest_path.open('rb') as f:
+        return validate_locale(tomlkit.load(f).get('source_locale', 'en'))
 
 
 def read_translations(locale_file, format):
+    if format not in {'json', 'toml'}:
+        raise ValueError(f'Unsupported translation format: {format}')
     if not locale_file.exists():
         return {}
 
-    with open(locale_file, 'r') as f:
+    with open(locale_file, encoding='utf-8') as f:
         if format == 'json':
             return json.load(f)
         else:
             return tomlkit.load(f)
 
 
+def atomic_write(path, content):
+    path = Path(path)
+    temporary = None
+    try:
+        with tempfile.NamedTemporaryFile(mode='w', encoding='utf-8', newline='', dir=path.parent, delete=False) as file:
+            temporary = Path(file.name)
+            file.write(content)
+        if path.exists():
+            temporary.chmod(stat.S_IMODE(path.stat().st_mode))
+        os.replace(temporary, path)
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
+
+
 def write_json(translations, output_file):
-    """Write translations to JSON file."""
-    with open(output_file, 'w', encoding='utf-8') as f:
-        json.dump(translations, f, indent=2, ensure_ascii=False, sort_keys=True)
-        f.write('\n')
+    atomic_write(output_file, json.dumps(translations, indent=2, ensure_ascii=False, sort_keys=True) + '\n')
 
 
 def write_toml(translations, output_file):
-    """Write translations to TOML file."""
-    with open(output_file, 'w', encoding='utf-8', newline='') as f:
-        tomlkit.dump(translations, f, sort_keys=True)
+    atomic_write(output_file, tomlkit.dumps(translations, sort_keys=True))
 
 
-def extract_plugin_translations(plugin_dir, output_format='toml', stdout=False):
-    """Extract plugin translations and write them to the source locale file."""
+def extract_plugin_translations(plugin_dir, output_format='toml', stdout=False, *, output):
     plugin_dir = Path(plugin_dir)
-
-    if not plugin_dir.exists() or not plugin_dir.is_dir():
-        print(f"Error: Plugin directory not found: {plugin_dir}", file=sys.stderr)
-        return 1
-
-    source_locale = read_source_locale(plugin_dir)
+    if not plugin_dir.is_dir():
+        raise ValueError(f'Plugin directory not found: {plugin_dir}')
+    if output_format not in {'json', 'toml'}:
+        raise ValueError(f'Unsupported translation format: {output_format}')
     locale_dir = plugin_dir / 'locale'
-    locale_file = locale_dir / f'{source_locale}.{output_format}'
-
-    translations = read_translations(locale_file, output_format)
-    translations = {
-        **extract_from_code(plugin_dir, translations),
-        **extract_from_manifest(plugin_dir),
-    }
-
+    locale_file = locale_dir / f'{read_source_locale(plugin_dir)}.{output_format}'
+    existing = read_translations(locale_file, output_format)
+    if not isinstance(existing, dict):
+        raise ValueError(f'Translation file must contain a top-level object: {locale_file}')
+    translations = {**extract_from_code(plugin_dir, existing, output.warning), **extract_from_manifest(plugin_dir)}
     if not translations:
-        print("No translatable strings found", file=sys.stderr)
-        return 1
-
+        raise ValueError('No translatable strings found')
     if stdout:
-        output = (
+        output.print(
             json.dumps(translations, indent=2, ensure_ascii=False, sort_keys=True)
             if output_format == 'json'
             else tomlkit.dumps(translations)
         )
-        print(output)
     else:
         locale_dir.mkdir(exist_ok=True)
         (write_json if output_format == 'json' else write_toml)(translations, locale_file)
-        print(f"Extracted {len(translations)} strings to {locale_file}")
-
+        output.success(f'Extracted {len(translations)} strings to {locale_file.relative_to(plugin_dir)}')
     return 0
-
-
-def main(argv=None):
-    """Standalone command-line entry point for translation extraction."""
-    parser = argparse.ArgumentParser(description='Extract translatable strings from Picard plugin')
-    parser.add_argument('plugin_dir', help='Path to plugin directory')
-    parser.add_argument(
-        '--format',
-        choices=['json', 'toml'],
-        default='toml',
-        help='Output format',
-    )
-    parser.add_argument(
-        '--stdout',
-        action='store_true',
-        help='Output to stdout instead of file',
-    )
-    args = parser.parse_args(argv)
-
-    return extract_plugin_translations(
-        args.plugin_dir,
-        output_format=args.format,
-        stdout=args.stdout,
-    )
-
-
-if __name__ == '__main__':
-    sys.exit(main())

@@ -38,6 +38,7 @@ from picard.plugin3.plugin import (
     Plugin,
     PluginState,
 )
+from picard.plugin3.translations import sync_translation_files
 
 
 class TestPluginManifestSourceLocale(PicardTestCase):
@@ -321,6 +322,32 @@ class TestPluginTranslationLoading(PicardTestCase):
 
 
 class TestPluginTranslationLookup(PicardTestCase):
+    def test_sync_missing_translations_fall_back(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            plugin_dir = _create_locale_dir(tmpdir)
+            (plugin_dir / 'locale' / 'en.json').write_text(
+                json.dumps(
+                    {
+                        'hello': 'Hello',
+                        'files': {'one': '{n} file', 'other': '{n} files'},
+                    }
+                ),
+                encoding='utf-8',
+            )
+            (plugin_dir / 'locale' / 'de.json').write_text(
+                json.dumps(
+                    {
+                        'files': {'one': '{n} Datei'},
+                    }
+                ),
+                encoding='utf-8',
+            )
+            sync_translation_files(plugin_dir)
+            api = create_test_plugin_api(plugin_dir, locale='de')
+            self.assertEqual(api.tr('hello'), 'Hello')
+            self.assertEqual(api.trn('files', n=1), '1 Datei')
+            self.assertEqual(api.trn('files', n=2), '2 files')
+
     def test_tr_uses_current_locale(self):
         """Test tr() uses translations from current locale."""
         with tempfile.TemporaryDirectory() as tmpdir:

@@ -3,8 +3,9 @@
 
 import sys
 
-from picard.plugin3.translations import main
+from picard.cli import build_root_parser
 
 
 if __name__ == '__main__':
-    sys.exit(main())
+    args = build_root_parser().parse_args(['plugins', 'translations', 'extract', *sys.argv[1:]])
+    sys.exit(args.run_command(args))

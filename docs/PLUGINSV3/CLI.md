@@ -1322,3 +1322,21 @@ Clean with: picard-cli plugins clean-config <uuid>
 - **[ROADMAP.md](ROADMAP.md)** - Development phases and tasks
 - **[MANIFEST.md](MANIFEST.md)** - Plugin development guide
 - **[REGISTRY.md](REGISTRY.md)** - Registry system details
+
+
+### Translation maintenance
+
+```sh
+picard-cli plugins translations extract PLUGIN_DIR --format toml
+picard-cli plugins translations extract PLUGIN_DIR --format json --stdout
+picard-cli plugins translations sync PLUGIN_DIR --dry-run
+picard-cli plugins translations sync PLUGIN_DIR --base-locale en
+```
+
+Extraction uses the manifest source locale (default `en`) and recognizes `api.tr`,
+`api.trn`, `t_` and `_translate` calls. Root `.gitignore` matching is limited;
+Git metadata, caches and virtual environments are skipped. Synchronization preserves
+existing translations, adds empty entries for missing keys (runtime lookup falls
+back to source text), and removes obsolete locale keys. Existing manifest metadata
+translations are retained even when a locale file or key disappears. Use a development
+checkout rather than modifying an installed plugin. Dry runs do not write files.

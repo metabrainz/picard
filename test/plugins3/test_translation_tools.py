@@ -14,8 +14,7 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 import json
 from pathlib import Path
@@ -662,28 +661,40 @@ source_locale = "de_DE"
             },
         )
 
+    def test_sync_locale_replaces_nested_target_with_scalar(self):
+        source = {'greeting': 'Hello'}
+        target = {'greeting': {'one': 'Bonjour'}}
 
-def test_sync_locale_replaces_nested_target_with_scalar():
-    source = {'greeting': 'Hello'}
-    target = {'greeting': {'one': 'Bonjour'}}
+        assert sync_locale(source, target)
+        assert target == {'greeting': ''}
 
-    assert sync_locale(source, target)
-    assert target == {'greeting': ''}
-
-
-def test_sync_locale_creates_nested_structure():
-    source = {
-        'messages': {
-            'one': 'One item',
-            'other': 'Many items',
+    def test_sync_locale_creates_nested_structure(self):
+        source = {
+            'messages': {
+                'one': 'One item',
+                'other': 'Many items',
+            }
         }
-    }
-    target = {}
+        target = {}
 
-    assert sync_locale(source, target)
-    assert target == {
-        'messages': {
-            'one': '',
-            'other': '',
+        assert sync_locale(source, target)
+        assert target == {
+            'messages': {
+                'one': '',
+                'other': '',
+            }
         }
-    }
+
+    def test_extract_api_only_and_plural_marker(self):
+        (self.plugin_dir / 'plugin.py').write_text(
+            'COUNT = t_("count", "One", "Many")\napi.trn(*COUNT, n=5)\nself.tr("Qt")\napi.tr("missing", variable)\n',
+            encoding='utf-8',
+        )
+        warnings = []
+        result = extract_from_code(self.plugin_dir, {}, warnings.append)
+        self.assertEqual(result, {'count': {'one': 'One', 'other': 'Many'}, 'missing': '?missing?'})
+        self.assertEqual(len(warnings), 1)
+
+    def test_invalid_base_locale(self):
+        with self.assertRaises(ValueError):
+            sync_translation_files(self.plugin_dir, base_locale='../evil')
