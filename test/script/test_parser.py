@@ -546,7 +546,7 @@ class ScriptParserTest(PicardTestCase):
             ("$pad(abc de,-3,-)", "abc de"),
             ("$pad(,3,0)", "000"),
             ("$pad(abc,5,)", "abc"),
-            ("$pad(abc,6,xy)", "xyxyxyabc"),
+            ("$pad(abc,6,xy)", "xyxabc"),
         ],
     )
     def test_cmd_pad(self, expression, expected):

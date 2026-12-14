@@ -298,24 +298,27 @@ def func_upper(parser, text):
     category=Category.TEXT,
     signature=N_("$pad(text,length,character)"),
     documentation=(
-        N_("Adds copies of `character` to the beginning of `text`, one for each character missing to reach `length`."),
+        N_("Adds copies of `character` to the beginning of `text` until the desired `length` is reached."),
         N_(
             """`length` is limited to 1000 characters.
-`character` is expected to be a single character. A longer value is added in full for each missing character, so the result is longer than `length` (for example, `$pad(abc,5,xy)` returns `xyxyabc`: two characters are missing, so `xy` is added twice)."""
+Although `character` is expected to be a single character, it could be a string. If it is a string longer than one character, it is added as needed (in full or partially) so the result is `length`."""
         ),
         SharedDoc.Paragraph.LENGTH_NOT_INTEGER,
     ),
     examples=(
         ScriptExample('$pad(7,3,0)', result='007'),
-        ScriptExample('$pad(abc,5,xy)', result='xyxyabc'),
+        ScriptExample('$pad(abc,6,xy)', result='xyxabc'),
     ),
 )
 def func_pad(parser, text, length, character):
     try:
-        length = min(int(length), PAD_MAX_LENGTH)
-        return character * (length - len(text)) + text
+        missing = min(int(length), PAD_MAX_LENGTH) - len(text)
     except ValueError:
         return ''
+    if missing <= 0 or not character:
+        return text
+    # Repeat `character` as needed, then cut the padding to the missing length
+    return (character * (missing // len(character) + 1))[:missing] + text
 
 
 @script_function(
