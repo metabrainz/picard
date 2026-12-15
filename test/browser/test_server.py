@@ -171,6 +171,27 @@ class RequestHandlerAuthTest(PicardTestCase):
         self.assertIn(b'image/svg+xml', response)
         self.assertIn(b'<svg', response)
 
+    def test_post_on_get_route_returns_405(self):
+        handler = self._make_handler('/openalbum?id=60dbf818-3058-41b9-bb53-25dbdb9d9bad')
+        handler.command = 'POST'
+
+        handler.do_POST()
+
+        response = handler.wfile.getvalue()
+        self.assertIn(b'405', response)
+        self.assertIn(b'Allow: GET, OPTIONS', response)
+
+    def test_unknown_api_route_returns_404_json(self):
+        handler = self._make_handler('/api/v1/does-not-exist')
+        handler.headers = {'Host': '127.0.0.1:8000'}
+        handler.command = 'POST'
+
+        handler.do_POST()
+
+        response = handler.wfile.getvalue()
+        self.assertIn(b'404', response)
+        self.assertIn(b'application/json', response)
+
 
 class RequestHandlerAccessLogTest(PicardTestCase):
     """The per-request access log must not leak OAuth callback parameters.

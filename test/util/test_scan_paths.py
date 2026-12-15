@@ -96,3 +96,12 @@ class ScanPathsRecursiveTest(PicardTestCase):
         # Non-dir, non-existent path is yielded as-is (caller decides); a
         # genuinely unreadable directory would be logged and skipped.
         self.assertEqual([missing], list(scan_paths_recursive([missing], recursive=True, ignore_hidden=True)))
+
+    def test_symlink_loop_terminates(self):
+        loop_link = os.path.join(self.root, 'sub', 'loop')
+        try:
+            os.symlink(self.root, loop_link, target_is_directory=True)
+        except OSError:
+            self.skipTest("Symlinks not supported in this environment")
+        result = self._names(scan_paths_recursive([self.root], recursive=True, ignore_hidden=True))
+        self.assertEqual(['a.mp3', 'b.flac', os.path.join('sub', 'c.ogg')], result)
