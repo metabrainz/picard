@@ -256,6 +256,25 @@ class CommonVorbisTests:
             self.assertNotIn('totaltracks', loaded_metadata)
 
         @skipUnlessTestfile
+        def test_delete_totals_without_aliases(self):
+            raw = load_raw(self.filename)
+            for alias in ('tracktotal', 'disctotal'):
+                if alias in raw:
+                    del raw[alias]
+            raw['totaltracks'] = '12'
+            raw['totaldiscs'] = '2'
+            raw.save()
+
+            metadata = load_metadata(self.format_registry, self.filename)
+            del metadata['totaltracks']
+            del metadata['totaldiscs']
+            save_metadata(self.format_registry, self.filename, metadata)
+
+            raw = load_raw(self.filename)
+            self.assertNotIn('totaltracks', raw)
+            self.assertNotIn('totaldiscs', raw)
+
+        @skipUnlessTestfile
         def test_delete_invalid_tagname(self):
             # Deleting tags that are not valid Vorbis tag names must not trigger
             # an error

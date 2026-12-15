@@ -405,6 +405,8 @@ class VCommentFile(File):
         """Remove the tags from the file that were deleted in the UI"""
         for tag in metadata.deleted_tags:
             real_name = self._get_tag_name(tag, rating_user_email)
+            if tag in {'totaldiscs', 'totaltracks'} and tag in tags:
+                del tags[tag]
             if is_valid_key(real_name) and real_name in tags:
                 if real_name in {'performer', 'comment'}:
                     parts = tag.split(':', 1)
@@ -418,9 +420,6 @@ class VCommentFile(File):
                             existing_tags.remove(item)
                     tags[real_name] = existing_tags
                 else:
-                    if tag in {'totaldiscs', 'totaltracks'} and tag in tags:
-                        # both tag and real_name are to be deleted in this case
-                        del tags[tag]
                     del tags[real_name]
 
     def _get_tag_name(self, name, rating_user_email):
