@@ -8,7 +8,7 @@ msgstr ""
 "Project-Id-Version: picard 2.9.1\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
 "POT-Creation-Date: 2026-11-26 15:16+0100\n"
-"PO-Revision-Date: 2026-12-14 16:55+0000\n"
+"PO-Revision-Date: 2026-12-15 17:13+0000\n"
 "Last-Translator: eevan <ivan.pesic@gmail.com>\n"
 "Language-Team: Serbian <https://translations.metabrainz.org/projects/picard/"
 "3/constants/sr/>\n"
@@ -1951,11 +1951,11 @@ msgstr "севернофризијски (Немачка)"
 
 #: picard/const/locales.py:455
 msgid "Friulian"
-msgstr "фриулски"
+msgstr "фурлански"
 
 #: picard/const/locales.py:456
 msgid "Friulian (Italy)"
-msgstr "фриулски (Италија)"
+msgstr "фурлански (Италија)"
 
 #: picard/const/locales.py:457
 msgid "Western Frisian"
@@ -2011,11 +2011,11 @@ msgstr "галицијски (Шпанија)"
 
 #: picard/const/locales.py:471
 msgid "Guarani"
-msgstr "гуарани"
+msgstr "гварани"
 
 #: picard/const/locales.py:472
 msgid "Guarani (Paraguay)"
-msgstr "гуарани (Парагвај)"
+msgstr "гварани (Парагвај)"
 
 #: picard/const/locales.py:473
 msgid "Swiss German"
@@ -2051,11 +2051,11 @@ msgstr "гуси (Кенија)"
 
 #: picard/const/locales.py:481
 msgid "Manx"
-msgstr "манкс"
+msgstr "мански"
 
 #: picard/const/locales.py:482
 msgid "Manx (Isle of Man)"
-msgstr "манкс (Острво Ман)"
+msgstr "мански (Острво Ман)"
 
 #: picard/const/locales.py:483
 msgid "Hausa"
@@ -2343,11 +2343,11 @@ msgstr "маконде (Танзанија)"
 
 #: picard/const/locales.py:559
 msgid "Kabuverdianu"
-msgstr "кабувердијану"
+msgstr "зеленортски креолски"
 
 #: picard/const/locales.py:560
 msgid "Kabuverdianu (Cape Verde)"
-msgstr "кабувердијану (Зеленортска Острва)"
+msgstr "зеленортски креолски (Зеленортска Острва)"
 
 #: picard/const/locales.py:561
 msgid "Kenyang"
@@ -2439,11 +2439,11 @@ msgstr "кмерски (Камбоџа)"
 
 #: picard/const/locales.py:583
 msgid "Kannada"
-msgstr "каннада"
+msgstr "канада"
 
 #: picard/const/locales.py:584
 msgid "Kannada (India)"
-msgstr "каннада (Индија)"
+msgstr "канада (Индија)"
 
 #: picard/const/locales.py:586
 msgid "Korean (North Korea)"
@@ -2619,11 +2619,11 @@ msgstr "лингала (Конго - Бразавил)"
 
 #: picard/const/locales.py:629
 msgid "Lao"
-msgstr "лао"
+msgstr "лаошки"
 
 #: picard/const/locales.py:630
 msgid "Lao (Laos)"
-msgstr "лао (Лаос)"
+msgstr "лаошки (Лаос)"
 
 #: picard/const/locales.py:631
 msgid "Northern Luri"
@@ -2659,11 +2659,11 @@ msgstr "луо (Кенија)"
 
 #: picard/const/locales.py:640
 msgid "Luyia"
-msgstr "лујиа"
+msgstr "луја"
 
 #: picard/const/locales.py:641
 msgid "Luyia (Kenya)"
-msgstr "лујиа (Кенија)"
+msgstr "луја (Кенија)"
 
 #: picard/const/locales.py:642
 msgid "Latvian"
@@ -2675,11 +2675,11 @@ msgstr "летонски (Летонија)"
 
 #: picard/const/locales.py:644
 msgid "Maithili"
-msgstr "маитхили"
+msgstr "маитили"
 
 #: picard/const/locales.py:645
 msgid "Maithili (India)"
-msgstr "маитхили (Индија)"
+msgstr "маитили (Индија)"
 
 #: picard/const/locales.py:646
 msgid "Masai"
@@ -2695,11 +2695,11 @@ msgstr "масаи (Танзанија)"
 
 #: picard/const/locales.py:649
 msgid "Moksha"
-msgstr "мокша"
+msgstr "мокшански"
 
 #: picard/const/locales.py:650
 msgid "Moksha (Russia)"
-msgstr "мокша (Русија)"
+msgstr "мокшански (Русија)"
 
 #: picard/const/locales.py:651
 msgid "Meru"
@@ -2711,19 +2711,19 @@ msgstr "меру (Кенија)"
 
 #: picard/const/locales.py:653
 msgid "Morisyen"
-msgstr "морисјен"
+msgstr "маурицијски креолски"
 
 #: picard/const/locales.py:654
 msgid "Morisyen (Mauritius)"
-msgstr "морисјен (Маурицијус)"
+msgstr "маурицијски креолски (Маурицијус)"
 
 #: picard/const/locales.py:655
 msgid "Malagasy"
-msgstr "малагаси"
+msgstr "малгашки"
 
 #: picard/const/locales.py:656
 msgid "Malagasy (Madagascar)"
-msgstr "малагаси (Мадагаскар)"
+msgstr "малгашки (Мадагаскар)"
 
 #: picard/const/locales.py:657
 msgid "Makhuwa-Meetto"
@@ -2815,11 +2815,11 @@ msgstr "манипури (меитеи мајек) (Индија)"
 
 #: picard/const/locales.py:679
 msgid "Mohawk"
-msgstr "мохок"
+msgstr "мохочки"
 
 #: picard/const/locales.py:680
 msgid "Mohawk (Canada)"
-msgstr "мохок (Канада)"
+msgstr "мохочки (Канада)"
 
 #: picard/const/locales.py:681
 msgid "Marathi"
@@ -3059,11 +3059,11 @@ msgstr "нјанџа (Малави)"
 
 #: picard/const/locales.py:743
 msgid "Nyankole"
-msgstr "нјанколе"
+msgstr "њанколе"
 
 #: picard/const/locales.py:744
 msgid "Nyankole (Uganda)"
-msgstr "нјанколе (Уганда)"
+msgstr "њанколе (Уганда)"
 
 #: picard/const/locales.py:746
 msgid "Occitan (Spain)"
@@ -3095,15 +3095,15 @@ msgstr "одија (Индија)"
 
 #: picard/const/locales.py:753
 msgid "Ossetic"
-msgstr "осетски"
+msgstr "осетински"
 
 #: picard/const/locales.py:754
 msgid "Ossetic (Georgia)"
-msgstr "осетски (Грузија)"
+msgstr "осетински (Грузија)"
 
 #: picard/const/locales.py:755
 msgid "Ossetic (Russia)"
-msgstr "осетски (Русија)"
+msgstr "осетински (Русија)"
 
 #: picard/const/locales.py:756
 msgid "Osage"
@@ -3143,7 +3143,7 @@ msgstr "панџаби (Пакистан)"
 
 #: picard/const/locales.py:765
 msgid "Papiamento"
-msgstr "папиаменто"
+msgstr "папијаменто"
 
 #: picard/const/locales.py:766
 msgid "Papiamento (Aruba)"
@@ -3183,15 +3183,15 @@ msgstr "пруски (светски)"
 
 #: picard/const/locales.py:776
 msgid "Pashto"
-msgstr "пашто"
+msgstr "паштунски"
 
 #: picard/const/locales.py:777
 msgid "Pashto (Afghanistan)"
-msgstr "пашто (Авганистан)"
+msgstr "паштунски (Авганистан)"
 
 #: picard/const/locales.py:778
 msgid "Pashto (Pakistan)"
-msgstr "пашто (Пакистан)"
+msgstr "паштунски (Пакистан)"
 
 #: picard/const/locales.py:780
 msgid "Portuguese (Angola)"
@@ -3239,51 +3239,51 @@ msgstr "португалски (Тимор-Лесте)"
 
 #: picard/const/locales.py:792
 msgid "Quechua"
-msgstr "квечуа"
+msgstr "кечуа"
 
 #: picard/const/locales.py:793
 msgid "Quechua (Bolivia)"
-msgstr "квечуа (Боливија)"
+msgstr "кечуа (Боливија)"
 
 #: picard/const/locales.py:794
 msgid "Quechua (Ecuador)"
-msgstr "квечуа (Еквадор)"
+msgstr "кечуа (Еквадор)"
 
 #: picard/const/locales.py:795
 msgid "Quechua (Peru)"
-msgstr "квечуа (Перу)"
+msgstr "кечуа (Перу)"
 
 #: picard/const/locales.py:796
 msgid "Kʼicheʼ"
-msgstr "кʼичеʼ"
+msgstr "киче"
 
 #: picard/const/locales.py:797
 msgid "Kʼicheʼ (Guatemala)"
-msgstr "кʼичеʼ (Гватемала)"
+msgstr "киче (Гватемала)"
 
 #: picard/const/locales.py:798
 msgid "Rajasthani"
-msgstr "раџастани"
+msgstr "раџастански"
 
 #: picard/const/locales.py:799
 msgid "Rajasthani (India)"
-msgstr "раџастани (Индија)"
+msgstr "раџастански (Индија)"
 
 #: picard/const/locales.py:800
 msgid "Rohingya"
-msgstr "рохингја"
+msgstr "рохиншки"
 
 #: picard/const/locales.py:801
 msgid "Rohingya (Hanifi)"
-msgstr "рохингја (ханифи)"
+msgstr "рохиншки (ханифи)"
 
 #: picard/const/locales.py:802
 msgid "Rohingya (Hanifi) (Bangladesh)"
-msgstr "рохингја (ханифи) (Бангладеш)"
+msgstr "рохиншки (ханифи) (Бангладеш)"
 
 #: picard/const/locales.py:803
 msgid "Rohingya (Hanifi) (Myanmar (Burma))"
-msgstr "рохингја (ханифи) (Мјанмар (Брума))"
+msgstr "рохиншки (ханифи) (Мјанмар (Брума))"
 
 #: picard/const/locales.py:804
 msgid "Riffian"
@@ -3351,11 +3351,11 @@ msgstr "руски (Украјина)"
 
 #: picard/const/locales.py:822
 msgid "Kinyarwanda"
-msgstr "кињарванда"
+msgstr "кињаруанда"
 
 #: picard/const/locales.py:823
 msgid "Kinyarwanda (Rwanda)"
-msgstr "кињарванда (Руанда)"
+msgstr "кињаруанда (Руанда)"
 
 #: picard/const/locales.py:824
 msgid "Rwa"
@@ -3467,19 +3467,19 @@ msgstr "јужнокурдски (Иран)"
 
 #: picard/const/locales.py:851
 msgid "Northern Sami"
-msgstr "северни сами"
+msgstr "северни самијски"
 
 #: picard/const/locales.py:852
 msgid "Northern Sami (Finland)"
-msgstr "северни сами (Финска)"
+msgstr "северни самијски (Финска)"
 
 #: picard/const/locales.py:853
 msgid "Northern Sami (Norway)"
-msgstr "северни сами (Норвешка)"
+msgstr "северни самијски (Норвешка)"
 
 #: picard/const/locales.py:854
 msgid "Northern Sami (Sweden)"
-msgstr "северни сами (Шведска)"
+msgstr "северни самијски (Шведска)"
 
 #: picard/const/locales.py:855
 msgid "Sena"
@@ -3563,43 +3563,43 @@ msgstr "словеначки (Словенија)"
 
 #: picard/const/locales.py:877
 msgid "Southern Sami"
-msgstr "јужни сами"
+msgstr "јужни самијски"
 
 #: picard/const/locales.py:878
 msgid "Southern Sami (Norway)"
-msgstr "јужни сами (Норвешка)"
+msgstr "јужни самијски (Норвешка)"
 
 #: picard/const/locales.py:879
 msgid "Southern Sami (Sweden)"
-msgstr "јужни сами (Шведска)"
+msgstr "јужни самијски (Шведска)"
 
 #: picard/const/locales.py:880
 msgid "Lule Sami"
-msgstr "луле сами"
+msgstr "лулесамијски"
 
 #: picard/const/locales.py:881
 msgid "Lule Sami (Norway)"
-msgstr "луле сами (Норвешка)"
+msgstr "лулесамијски (Норвешка)"
 
 #: picard/const/locales.py:882
 msgid "Lule Sami (Sweden)"
-msgstr "луле сами (Шведска)"
+msgstr "лулесамијски (Шведска)"
 
 #: picard/const/locales.py:883
 msgid "Inari Sami"
-msgstr "инари сами"
+msgstr "инарскосамијски"
 
 #: picard/const/locales.py:884
 msgid "Inari Sami (Finland)"
-msgstr "инари сами (Финска)"
+msgstr "инарскосамијски (Финска)"
 
 #: picard/const/locales.py:885
 msgid "Skolt Sami"
-msgstr "сколт сами"
+msgstr "сколтскосамијски"
 
 #: picard/const/locales.py:886
 msgid "Skolt Sami (Finland)"
-msgstr "сколт сами (Финска)"
+msgstr "сколтскосамијски (Финска)"
 
 #: picard/const/locales.py:887
 msgid "Shona"
@@ -4742,14 +4742,14 @@ msgstr "Број диска у издању које садржи ову нум�
 
 #: picard/const/tags.py:411
 msgid "Disc Has Pregap"
-msgstr "Диск има претходну паузу"
+msgstr "Диск има Pregap"
 
 #: picard/const/tags.py:412
 msgid ""
 "Set to 1 if the disc the track is on has a \"pregap track\", otherwise empty."
 msgstr ""
-"Постављено на 1 ако диск на којем је нумера има „нумеру претходне паузе“, у "
-"супротном је празно."
+"Постављено на 1 ако диск на којем је нумера има „pregap нумеру“, у супротном "
+"је празно."
 
 #: picard/const/tags.py:419
 msgid "Disc Subtitle"
@@ -5100,33 +5100,40 @@ msgstr "Disc ID израчунавање"
 
 #: picard/const/tags.py:709
 msgid "Disc IDs"
-msgstr ""
+msgstr "Disc ID бројеви"
 
 #: picard/const/tags.py:711
 msgid ""
 "A list of all of the disc ids attached to the selected release. The list "
 "provided for each medium only includes the disc ids attached to that medium."
 msgstr ""
+"Листа свих disc id бројева придружених изабраном издању. Листа која се "
+"приказује са сваки медијум укључује само disc id бројеве придружене том "
+"медијуму."
 
 #: picard/const/tags.py:715
 msgid ""
 "For example, the list provided for Disc 1 of a three CD set will not include "
 "the disc ids attached to discs 2 and 3 of the set."
 msgstr ""
+"На пример, листа приказана за диск 1 из сета од три CD-а неће садржати disc "
+"id бројеве придружене дисковима 2 и 3 из сета."
 
 #: picard/const/tags.py:724
 msgid "Original Release MBID"
-msgstr ""
+msgstr "MBID оригиналног издања"
 
 #: picard/const/tags.py:726
 msgid ""
 "The MusicBrainz Identifier (MBID) for the original release. This is only "
 "available if the release has been merged with another release."
 msgstr ""
+"MusicBrainz идентификатор (MBID) за оригинално издање. Ово је доступно само "
+"ако је издање спојено са неким другим издањем."
 
 #: picard/const/tags.py:732
 msgid "Original Artist MBID"
-msgstr ""
+msgstr "MBID оригиналног уметника"
 
 #: picard/const/tags.py:734
 msgid ""
@@ -5134,57 +5141,63 @@ msgid ""
 "recording. This is only available if the recording has been merged with "
 "another recording."
 msgstr ""
+"MusicBrainz идентификтори (MBID вредности) за уметнике нумере у оригиналном "
+"издању. Ово је доступно само ако је издање спојено са неким другим издањем."
 
 #: picard/const/tags.py:741
 msgid "Recording MBID"
-msgstr ""
+msgstr "MBID снимка"
 
 #: picard/const/tags.py:742
 msgid "The MusicBrainz Identifier (MBID) for the recording."
-msgstr ""
+msgstr "MusicBrainz идентификатор (MBID) за снимак."
 
 #: picard/const/tags.py:746
 msgid "Release Group MBID"
-msgstr ""
+msgstr "MBID групе издања"
 
 #: picard/const/tags.py:747
 msgid "The MusicBrainz Identifier (MBID) for the release group."
-msgstr ""
+msgstr "MusicBrainz идентификатор (MBID) за групу издања."
 
 #: picard/const/tags.py:751
 msgid "Track MBID"
-msgstr ""
+msgstr "MBID нумере"
 
 #: picard/const/tags.py:752
 msgid "The MusicBrainz Identifier (MBID) for the track."
-msgstr ""
+msgstr "MusicBrainz идентификатор (MBID) за нумеру."
 
 #: picard/const/tags.py:756
 msgid "Track Number Shown"
-msgstr ""
+msgstr "Приказан број нумере"
 
 #: picard/const/tags.py:757
 msgid ""
 "The track number written as on the MusicBrainz release, such as vinyl "
 "numbering (A1, A2, etc.)"
 msgstr ""
+"Број нумере ће се записати онако како је записан на MusicBrainz издању, као "
+"што је нумерисање на винилу (A1, A2 итд.)"
 
 #: picard/const/tags.py:763
 msgid "Work MBID"
-msgstr ""
+msgstr "MBID дела"
 
 #: picard/const/tags.py:764
 msgid ""
 "The MusicBrainz Identifier (MBID) for the Work if a related work exists."
 msgstr ""
+"MusicBrainz идентификатори (MBID) за дело, у случају да постоји повезано "
+"дело."
 
 #: picard/const/tags.py:769
 msgid "Composer MBID"
-msgstr ""
+msgstr "MBID композитора"
 
 #: picard/const/tags.py:770
 msgid "The MusicBrainz Identifier (MBID) for the composer(s)."
-msgstr ""
+msgstr "MusicBrainz идентификатор (MBID) за композитора (или више њих)."
 
 #: picard/const/tags.py:775
 msgid "MusicIP Fingerprint"
@@ -5192,7 +5205,7 @@ msgstr "MusicIP отисак"
 
 #: picard/const/tags.py:776
 msgid "The MusicIP Fingerprint for the track."
-msgstr ""
+msgstr "MusicIP отисак за нумеру."
 
 #: picard/const/tags.py:781
 msgid "MusicIP PUID"
@@ -5200,7 +5213,7 @@ msgstr "MusicIP PUID"
 
 #: picard/const/tags.py:782
 msgid "The MusicIP PUIDs associated with the track."
-msgstr ""
+msgstr "MusicIP PUID вредности придружене нумери."
 
 #: picard/const/tags.py:787
 msgid "Original Album"
@@ -5211,6 +5224,8 @@ msgid ""
 "The release title of the earliest release in the release group intended for "
 "the title of the original recording."
 msgstr ""
+"Наслов издања дат најранијем издању у групи издања, намењен наслову "
+"оригиналног снимка."
 
 #: picard/const/tags.py:796
 msgid "Original Artist"
@@ -5221,6 +5236,8 @@ msgid ""
 "The track artist of the earliest release in the release group intended for "
 "the performers of the original recording."
 msgstr ""
+"Уметник нумере на најранијем издању у групи издања, намењен за извођаче "
+"оригиналног снимка."
 
 #: picard/const/tags.py:805
 msgid "Original Release Date"
@@ -5235,6 +5252,12 @@ msgid ""
 "**Note:** If you are storing tags in MP3 files as ID3v2.3 then the original "
 "date can only be stored as a year."
 msgstr ""
+"Датум оригиналног издања у облику `ГГГГ-ММ-ДД`. Ово се подразумевано "
+"поставља на најраније издање у групи издања. Може да наводи, на пример, "
+"датум издавања винил верзије онога што имате на CD-у.\n"
+"\n"
+"**Напомена:** ако ознаке смештате у MP3 фајлове као ID3v2.3, онда датум "
+"оригиналног издања може да се сачува само као година."
 
 #: picard/const/tags.py:815
 msgid "Original Filename"
@@ -5242,7 +5265,7 @@ msgstr "Оригинално име фајла"
 
 #: picard/const/tags.py:816
 msgid "The original name of the audio file."
-msgstr ""
+msgstr "Оригинално име аудио фајла."
 
 #: picard/const/tags.py:821
 msgid "Original Year"
@@ -5254,22 +5277,28 @@ msgid ""
 "is set to the earliest release in the release group. This can provide, for "
 "example, the release year of the vinyl version of what you have on CD."
 msgstr ""
+"Година датума оригиналног издања у облику `ГГГГ`. Ово се подразумевано "
+"поставља на најраније издање у групи издања. Може да наводи, на пример, "
+"годину издавања винил верзије онога што имате на CD-у."
 
 #: picard/const/tags.py:830
 msgid "Performance Attributes"
-msgstr ""
+msgstr "Атрибути извођења"
 
 #: picard/const/tags.py:831
 msgid ""
 "List of performance attributes for the work (e.g.: \"*live*\", \"*cover*\", "
 "\"*medley*\")."
 msgstr ""
+"Листа атрибута извођења за дело (нпр. \"*live*\", \"*cover*\", \"*medley*\")."
 
 #: picard/const/tags.py:833
 msgid ""
 "Use `$inmulti()` to check for a specific type (e.g.: "
 "`$if($inmulti(%_performance_attributes%,medley), (Medley),)`)."
 msgstr ""
+"Употребите `$inmulti()` да проверите постојање одређеног типа (нпр. `$if"
+"($inmulti(%_performance_attributes%,medley), (Medley),)`)."
 
 #: picard/const/tags.py:842
 msgid "Performer"
@@ -5286,6 +5315,14 @@ msgid ""
 "- the concert master for the associated release or recording, where \"type\" "
 "is \"*concertmaster*\""
 msgstr ""
+"Имена извођача за одређени тип. Ови типови су:\n"
+"\n"
+"- вокали или инструменти за придружено издање или снимак, где „type“ може да "
+"буде \"*vocal*\", \"*guest guitar*\", \"*solo violin*\", итд.\n"
+"- оркестар за придружено издање или снимак, где „type“ има вредност "
+"\"*orchestra*\"\n"
+"- концерт мајстор за придружено издање или снимак, где „type“ има вредност "
+"\"*concertmaster*\""
 
 #: picard/const/tags.py:855
 msgid "Podcast"
@@ -5293,42 +5330,44 @@ msgstr "Подкаст"
 
 #: picard/const/tags.py:856
 msgid "Indicates whether or not the recording is a podcast."
-msgstr ""
+msgstr "Означава да ли је снимак подкаст или није."
 
 #: picard/const/tags.py:861
 msgid "Podcast Category"
-msgstr ""
+msgstr "Категорија подкаста"
 
 #: picard/const/tags.py:862
 msgid "The category of the podcast, if the recording is a podcast."
-msgstr ""
+msgstr "Категорија подкаста, у случају да је снимак подкаст."
 
 #: picard/const/tags.py:867
 msgid "Podcast Description"
-msgstr ""
+msgstr "Опис подкаста"
 
 #: picard/const/tags.py:868
 msgid "The description of the podcast episode, if the recording is a podcast."
-msgstr ""
+msgstr "Опис епизоде подкаста, у случају да је снимак подкаст."
 
 #: picard/const/tags.py:873
 msgid "Podcast ID"
-msgstr ""
+msgstr "Подкаст ID"
 
 #: picard/const/tags.py:874
 msgid ""
 "The unique identifier (GUID) of the podcast episode, if the recording is a "
 "podcast."
 msgstr ""
+"Јединствени идентификатор (GUID) епизоде подкаста, у случају да је снимак "
+"подкаст."
 
 #: picard/const/tags.py:879
 msgid "Podcast Keywords"
-msgstr ""
+msgstr "Кључне речи подкаста"
 
 #: picard/const/tags.py:880
 msgid ""
 "The keywords associated with the podcast, if the recording is a podcast."
-msgstr ""
+msgstr "Кључне речи придружене подкасту, у случају да је снимак поскаст."
 
 #: picard/const/tags.py:885
 msgid "Podcast URL"
@@ -5336,29 +5375,31 @@ msgstr "URL подкаста"
 
 #: picard/const/tags.py:886
 msgid "The associated URL if the recording is a podcast."
-msgstr ""
+msgstr "Придружена URL адреса, у случају да је снимак подкаст."
 
 #: picard/const/tags.py:891
 msgid "Pregap Track"
-msgstr ""
+msgstr "Pregap нумера"
 
 #: picard/const/tags.py:892
 msgid "Set to 1 if the track is a \"pregap track\", otherwise empty."
-msgstr ""
+msgstr "Поставља се на 1 ако је нумера „pregap нумера“, у супротном је празно."
 
 #: picard/const/tags.py:898
 msgid "Primary Release Type"
-msgstr ""
+msgstr "Примарни тип издања"
 
 #: picard/const/tags.py:899
 msgid ""
 "The primary type of the release group (i.e.: *album*, *single*, *ep*, "
 "*broadcast*, or *other*)."
 msgstr ""
+"Примарни тип издања групе издања (тј. *album*, *single*, *ep*, *broadcast*, "
+"или *other*)."
 
 #: picard/const/tags.py:903 picard/const/tags.py:1128 picard/const/tags.py:1217
 msgid "Release group types"
-msgstr ""
+msgstr "Типови групе издања"
 
 #: picard/const/tags.py:907
 msgid "Producer"
@@ -5366,7 +5407,7 @@ msgstr "Продуцент"
 
 #: picard/const/tags.py:908
 msgid "The names of the producers for the associated release or recording."
-msgstr ""
+msgstr "Имена продуцената за придружено издање или снимак."
 
 #: picard/const/tags.py:914
 msgid "R128 Album Gain"
@@ -5376,6 +5417,8 @@ msgstr "R128 појачање албума"
 msgid ""
 "Album gain as determined by European Broadcasting Union \"R 128\" analysis."
 msgstr ""
+"Појачање албума које је одређено „R 128“ анализом Европске радиодифузне "
+"уније."
 
 #: picard/const/tags.py:921
 msgid "R128 Track Gain"
@@ -5385,6 +5428,8 @@ msgstr "R128 појачање нумере"
 msgid ""
 "Track gain as determined by European Broadcasting Union \"R 128\" analysis."
 msgstr ""
+"Појачање нумере које је одређено „R 128“ анализом Европске радиодифузне "
+"уније."
 
 #: picard/const/tags.py:928
 msgid "Rating"
@@ -5392,90 +5437,92 @@ msgstr "Рангирање"
 
 #: picard/const/tags.py:929
 msgid "The rating of the track from 0-5 by MusicBrainz users."
-msgstr ""
+msgstr "Рангирање које су MusicBrainz корисници дали нумери, од 0-5."
 
 #: picard/const/tags.py:934
 msgid "Recording First Released"
-msgstr ""
+msgstr "Прво издање снимка"
 
 #: picard/const/tags.py:935
 msgid ""
 "The date of the earliest recording for a track in the format `YYYY-MM-DD`."
-msgstr ""
+msgstr "Датум најранијег снимка нумере у облику `ГГГГ-ММ-ДД`."
 
 #: picard/const/tags.py:941
 msgid "Recording Series"
-msgstr ""
+msgstr "Серија снимка"
 
 #: picard/const/tags.py:942
 msgid "The series titles associated with the recording."
-msgstr ""
+msgstr "Наслови серије придружени снимку."
 
 #: picard/const/tags.py:948
 msgid "Recording Series Comment"
-msgstr ""
+msgstr "Коментар серије снимака"
 
 #: picard/const/tags.py:949
 msgid "The series disambiguation comments associated with the recording."
-msgstr ""
+msgstr "Коментари за решавање двосмислености серије придружени снимку."
 
 #: picard/const/tags.py:955
 msgid "Recording Series MBID"
-msgstr ""
+msgstr "MBID серије снимака"
 
 #: picard/const/tags.py:956
 msgid ""
 "The series MusicBrainz Identifiers (MBIDs) associated with the recording."
-msgstr ""
+msgstr "MusicBrainz идентификатори (MBID вредности) серије придружени снимку."
 
 #: picard/const/tags.py:962
 msgid "Recording Series Number"
-msgstr ""
+msgstr "Број серије снимака"
 
 #: picard/const/tags.py:963
 msgid "The series numbers associated with the recording."
-msgstr ""
+msgstr "Бројеви серије придружени снимку."
 
 #: picard/const/tags.py:969
 msgid "Recording Comment"
-msgstr ""
+msgstr "Коментар снимка"
 
 #: picard/const/tags.py:970
 msgid "The disambiguation comment for the recording associated with a track."
-msgstr ""
+msgstr "Коментар за решавање двосмислености за снима придружен нумери."
 
 #: picard/const/tags.py:976
 msgid "Recording Title"
-msgstr ""
+msgstr "Наслов снимка"
 
 #: picard/const/tags.py:977
 msgid ""
 "Recording title - normally the same as the track title, but can be different."
 msgstr ""
+"Наслов снимка - обично је исти као и наслов нумере, али може да буде и "
+"различит."
 
 #: picard/const/tags.py:983
 msgid "Release Annotation"
-msgstr ""
+msgstr "Напомена издања"
 
 #: picard/const/tags.py:984
 msgid "The annotation comment for the release."
-msgstr ""
+msgstr "Коментар напомене за издање."
 
 #: picard/const/tags.py:990
 msgid "Release Comment"
-msgstr ""
+msgstr "Коментар издања"
 
 #: picard/const/tags.py:991
 msgid "The disambiguation comment for the release."
-msgstr ""
+msgstr "Коментар за решавање двосмислености за издање."
 
 #: picard/const/tags.py:997
 msgid "Release Countries"
-msgstr ""
+msgstr "Земље издања"
 
 #: picard/const/tags.py:998
 msgid "The complete list of release countries for the release."
-msgstr ""
+msgstr "Комплетна листа земаља издавања за издање."
 
 #: picard/const/tags.py:1005
 msgid "Release Country"
@@ -5487,6 +5534,8 @@ msgid ""
 "more than one release country was specified, this tag will contain the first "
 "one in the list."
 msgstr ""
+"Двословни кôд за земљу у којој је издање издато. Ако се наведе више од једне "
+"земље издања, ова ознака ће садржати прву на листи."
 
 #: picard/const/tags.py:1014
 msgid "Release Date"
@@ -5499,20 +5548,26 @@ msgid ""
 "by default. In most cases it is recommended to use the `%date%` tag instead "
 "for compatibility with existing software."
 msgstr ""
+"Ова ознака постоји за специфичну употребу у скриптама и додацима, али "
+"подразумевано није попуњена. У већини случајева се препоручује да се уместо "
+"ње користи ознака `%date%` из разлога компатибилности са постојећим "
+"софтвером."
 
 #: picard/const/tags.py:1025
 msgid "Release Group"
-msgstr ""
+msgstr "Група издања"
 
 #: picard/const/tags.py:1027
 msgid ""
 "The title of the release group. This is typically the same as the album "
 "title, but can be different."
 msgstr ""
+"Наслов групе издања. Ово је обично исто као и налсов албума, али може и да "
+"се разликује."
 
 #: picard/const/tags.py:1034
 msgid "RG First Released"
-msgstr ""
+msgstr "ГИ први пут издата"
 
 #: picard/const/tags.py:1036
 msgid ""
@@ -5520,87 +5575,91 @@ msgid ""
 "DD`. This is intended to provide, for example, the release date of the vinyl "
 "version of what you have on CD."
 msgstr ""
+"Датум најранијег издања у групи издања, у облику `ГГГГ-ММ-ДД`. Намена овога "
+"је да наведе, на пример, датум издавања винил верзије онога што имате на CD-"
+"у."
 
 #: picard/const/tags.py:1045
 msgid "RG Series"
-msgstr ""
+msgstr "ГИ серије"
 
 #: picard/const/tags.py:1046
 msgid "The series titles associated with the release group."
-msgstr ""
+msgstr "Наслови серије придружени групи издања."
 
 #: picard/const/tags.py:1052
 msgid "RG Series Comment"
-msgstr ""
+msgstr "ГИ коментар серије"
 
 #: picard/const/tags.py:1053
 msgid "The series disambiguation comments associated with the release group."
-msgstr ""
+msgstr "Коментари за решавање двосмислености серије придружени групи издања."
 
 #: picard/const/tags.py:1059
 msgid "RG Series MBID"
-msgstr ""
+msgstr "MBID серије ГИ"
 
 #: picard/const/tags.py:1060
 msgid ""
 "The series MusicBrainz Identifiers (MBIDs) associated with the release group."
 msgstr ""
+"MusicBrainz идентификатори (MBID вредности) серије придружени групи издања."
 
 #: picard/const/tags.py:1066
 msgid "RG Series Number"
-msgstr ""
+msgstr "Број серије ГИ"
 
 #: picard/const/tags.py:1067
 msgid "The series numbers associated with the release group."
-msgstr ""
+msgstr "Бројеви серије придружени групи издања."
 
 #: picard/const/tags.py:1073
 msgid "RG Comment"
-msgstr ""
+msgstr "ГИ коментар"
 
 #: picard/const/tags.py:1074
 msgid "The disambiguation comment for the release group."
-msgstr ""
+msgstr "Коментар за решавање двосмислености за групу издања."
 
 #: picard/const/tags.py:1080
 msgid "Release Language"
-msgstr ""
+msgstr "Језик издања"
 
 #: picard/const/tags.py:1081
 msgid "The language of the release as per ISO 639-3."
-msgstr ""
+msgstr "Језик издања као у ISO 639-3."
 
 #: picard/const/tags.py:1087
 msgid "Release Series"
-msgstr ""
+msgstr "Серија издања"
 
 #: picard/const/tags.py:1088
 msgid "The series titles associated with the release."
-msgstr ""
+msgstr "Наслови серије придружени издању."
 
 #: picard/const/tags.py:1094
 msgid "Release Series Comment"
-msgstr ""
+msgstr "Коментар серије издања"
 
 #: picard/const/tags.py:1095
 msgid "The series disambiguation comments associated with the release."
-msgstr ""
+msgstr "Коментари за решавање двосмислености серије придружени издању."
 
 #: picard/const/tags.py:1101
 msgid "Release Series MBID"
-msgstr ""
+msgstr "MBID серије издања"
 
 #: picard/const/tags.py:1102
 msgid "The series MusicBrainz Identifiers (MBIDs) associated with the release."
-msgstr ""
+msgstr "MusicBrainz идентификатори (MBID вредности) серије придружени издању."
 
 #: picard/const/tags.py:1108
 msgid "Release Series Number"
-msgstr ""
+msgstr "Број серије издања"
 
 #: picard/const/tags.py:1109
 msgid "The series numbers associated with the release."
-msgstr ""
+msgstr "Бројеви серије придружени издању."
 
 #: picard/const/tags.py:1115
 msgid "Release Status"
@@ -5612,6 +5671,8 @@ msgid ""
 "include \"*official*\", \"*promotional*\", \"*bootleg*\", and \"*pseudo-"
 "release*\"."
 msgstr ""
+"Индикатор „званичног“ статуса издања. Могуће вредности су „*official*“, "
+"„*promotional*“, „*bootleg*“ и „*pseudo-release*“."
 
 #: picard/const/tags.py:1124
 msgid "Release Type"
@@ -5619,7 +5680,7 @@ msgstr "Тип издања"
 
 #: picard/const/tags.py:1125
 msgid "The types of release assigned to the release group."
-msgstr ""
+msgstr "Типови издања придружени грпи издања."
 
 #: picard/const/tags.py:1133
 msgid "Remixer"
@@ -5627,7 +5688,7 @@ msgstr "Ремиксер"
 
 #: picard/const/tags.py:1134
 msgid "The names of the remixer engineers associated with the track."
-msgstr ""
+msgstr "Имена ремикс инжењера придружених нумери."
 
 #: picard/const/tags.py:1140
 msgid "ReplayGain Album Gain"
@@ -5635,7 +5696,7 @@ msgstr "ReplayGain појачање албума"
 
 #: picard/const/tags.py:1141
 msgid "Album gain setting resulting from ReplayGain analysis of the album."
-msgstr ""
+msgstr "Појачање албума добијено ReplayGain анализом албума."
 
 #: picard/const/tags.py:1147
 msgid "ReplayGain Album Peak"
@@ -5643,7 +5704,7 @@ msgstr "ReplayGain вршна вредност албума"
 
 #: picard/const/tags.py:1148
 msgid "Album peak setting resulting from ReplayGain analysis of the album."
-msgstr ""
+msgstr "Вршна вредност албума добијена ReplayGain анализом албума."
 
 #: picard/const/tags.py:1154
 msgid "ReplayGain Album Range"
@@ -5651,7 +5712,7 @@ msgstr "ReplayGain опсег албума"
 
 #: picard/const/tags.py:1155
 msgid "Album range setting resulting from ReplayGain analysis of the album."
-msgstr ""
+msgstr "Динамички опсег албума добијен ReplayGain анализом албума."
 
 #: picard/const/tags.py:1161
 msgid "ReplayGain Reference Loudness"
@@ -5662,6 +5723,7 @@ msgid ""
 "Album reference loudness setting resulting from ReplayGain analysis of the "
 "album."
 msgstr ""
+"Подешавање референтне гласности албуме добијено ReplayGain анализом албума."
 
 #: picard/const/tags.py:1168
 msgid "ReplayGain Track Gain"
@@ -5669,7 +5731,7 @@ msgstr "ReplayGain појачање нумере"
 
 #: picard/const/tags.py:1169
 msgid "Track gain setting resulting from ReplayGain analysis of the track."
-msgstr ""
+msgstr "Појачање нумере добијено ReplayGain анализом нумере."
 
 #: picard/const/tags.py:1175
 msgid "ReplayGain Track Peak"
@@ -5677,7 +5739,7 @@ msgstr "ReplayGain вршна вредност нумере"
 
 #: picard/const/tags.py:1176
 msgid "Track peak setting resulting from ReplayGain analysis of the track."
-msgstr ""
+msgstr "Вршна вредност нумере добијена ReplayGain анализом нумере."
 
 #: picard/const/tags.py:1182
 msgid "ReplayGain Track Range"
@@ -5686,14 +5748,15 @@ msgstr "ReplayGain опсег нумере"
 #: picard/const/tags.py:1183
 msgid "Track range setting resulting from ReplayGain analysis of the track."
 msgstr ""
+"Подешавање динамичког опсега нумере добијено ReplayGain анализом нумере."
 
 #: picard/const/tags.py:1189
 msgid "Sample Rate"
-msgstr ""
+msgstr "Брзина узорковања"
 
 #: picard/const/tags.py:1190
 msgid "The sample rate of the audio file."
-msgstr ""
+msgstr "Брзина узорковања аудио фајла."
 
 #: picard/const/tags.py:1199
 msgid "Script"
@@ -5704,10 +5767,12 @@ msgid ""
 "The script used to write the release's track list. The possible values are "
 "taken from the ISO 15924 standard."
 msgstr ""
+"Писмо које се користи за записивање листе нумера издања. Могуће вредности се "
+"узимају из ISO 15924 стандарда."
 
 #: picard/const/tags.py:1208
 msgid "Secondary Release Type"
-msgstr ""
+msgstr "Секундарни тип издања"
 
 #: picard/const/tags.py:1210
 msgid ""
@@ -5715,14 +5780,17 @@ msgid ""
 "*interview*, *live*, *mixtape/street*, *remix*, *soundtrack*, or "
 "*spokenword*) for the release group."
 msgstr ""
+"Нула или више секундарних типова (тј. *audiobook*, *compilation*, *dj-mix*, "
+"*interview*, *live*, *mixtape/street*, *remix*, *soundtrack*, или "
+"*spokenword*) за групу издања."
 
 #: picard/const/tags.py:1221
 msgid "Silence"
-msgstr ""
+msgstr "Тишина"
 
 #: picard/const/tags.py:1222
 msgid "1 if the track title is \"[silence]\""
-msgstr ""
+msgstr "1 ако је наслов нумере „[silence]“"
 
 #: picard/const/tags.py:1228
 msgid "Show Name"
@@ -5732,7 +5800,7 @@ msgstr "Прикажи име"
 msgid ""
 "The name of the show if the recording is associated with a television "
 "program."
-msgstr ""
+msgstr "Име емисије ако је снимак придружен телевизијском програму."
 
 #: picard/const/tags.py:1234
 msgid "Show Work & Movement"
@@ -5744,12 +5812,17 @@ msgid ""
 "tag, such as iTunes and MusicBee, will display the work, movement number and "
 "movement name instead of the track title."
 msgstr ""
+"Приказује дело и став. Ако се ова ознака постави на „1“, плејери који "
+"подржавају ову ознаку, као што су iTunes и MusicBee, ће уместо наслова "
+"нумере приказати дело, број става и назив става."
 
 #: picard/const/tags.py:1240
 msgid ""
 "For example, the track will be displayed as \"Symphony no. 5 in C minor, op. "
 "67: II. Andante con moto\" regardless of the value of the title tag."
 msgstr ""
+"На пример, нумера ће се приказати као „Symphony no. 5 in C minor, op. 67: "
+"II. Andante con moto“ без обзира на вредност ознаке за наслов."
 
 #: picard/const/tags.py:1247
 msgid "Show Name Sort Order"
@@ -5760,6 +5833,7 @@ msgid ""
 "The sort name of the show if the recording is associated with a television "
 "program."
 msgstr ""
+"Име за сортирање емисије ако је снимак придружен телевизијском програму."
 
 #: picard/const/tags.py:1253
 msgid "Subtitle"
@@ -5767,15 +5841,15 @@ msgstr "Поднаслов"
 
 #: picard/const/tags.py:1254
 msgid "This is used for information directly related to the contents title."
-msgstr ""
+msgstr "Ово се користи за информације у директној вези са насловом садржаја."
 
 #: picard/const/tags.py:1259
 msgid "Synced Lyrics"
-msgstr ""
+msgstr "Синхронизовани стихови"
 
 #: picard/const/tags.py:1260
 msgid "Synchronized lyrics for the track."
-msgstr ""
+msgstr "Синхронизовани стихови за нумеру."
 
 #: picard/const/tags.py:1265
 msgid "Title"
@@ -5783,7 +5857,7 @@ msgstr "Наслов"
 
 #: picard/const/tags.py:1266
 msgid "The title of the track."
-msgstr ""
+msgstr "Наслов нумере."
 
 #: picard/const/tags.py:1271
 msgid "Title Sort Order"
@@ -5791,15 +5865,15 @@ msgstr "Редослед сортирања наслова"
 
 #: picard/const/tags.py:1272
 msgid "The sort name of the track title."
-msgstr ""
+msgstr "Име за сортирање наслова нумере."
 
 #: picard/const/tags.py:1277
 msgid "Total Album Tracks"
-msgstr ""
+msgstr "Укупан број нумера на албуму"
 
 #: picard/const/tags.py:1278
 msgid "The total number of tracks across all discs of this release."
-msgstr ""
+msgstr "Укупан број нумера на свим дисковима овог издања."
 
 #: picard/const/tags.py:1284
 msgid "Total Discs"
@@ -5807,7 +5881,7 @@ msgstr "Укупно дискова"
 
 #: picard/const/tags.py:1285
 msgid "The total number of discs in this release."
-msgstr ""
+msgstr "Укупан број дискова у овом издању."
 
 #: picard/const/tags.py:1289
 msgid "Total Tracks"
@@ -5815,7 +5889,7 @@ msgstr "Укупно нумера"
 
 #: picard/const/tags.py:1290
 msgid "The total number of tracks on this disc."
-msgstr ""
+msgstr "Укупан број нумера на диску."
 
 #: picard/const/tags.py:1294
 msgid "Track Number"
@@ -5823,15 +5897,15 @@ msgstr "Број нумере"
 
 #: picard/const/tags.py:1295
 msgid "The number of the track on the disc."
-msgstr ""
+msgstr "Број нумере на диску."
 
 #: picard/const/tags.py:1299
 msgid "Video"
-msgstr ""
+msgstr "Видео"
 
 #: picard/const/tags.py:1300
 msgid "Set to \"1\" if the track is a video."
-msgstr ""
+msgstr "Постављено је на „1“ ако је нумера видео."
 
 #: picard/const/tags.py:1307
 msgid "Artist Website"
@@ -5839,7 +5913,7 @@ msgstr "Веб сајт уметника"
 
 #: picard/const/tags.py:1308
 msgid "The official website for the artist."
-msgstr ""
+msgstr "Званични веб сајт уметника."
 
 #: picard/const/tags.py:1313
 msgid "Work"
@@ -5849,7 +5923,7 @@ msgstr "Дело"
 msgid ""
 "The name of the work associated with the track (e.g.: \"Symphony no. 5 in C "
 "minor, op. 67\")."
-msgstr ""
+msgstr "Име дела придруженог нумери (нпр. „Symphony no. 5 in C minor, op. 67“)."
 
 #: picard/const/tags.py:1316
 msgid ""
@@ -5857,46 +5931,49 @@ msgid ""
 "the \"Save iTunes compatible grouping and work\" option in order for the "
 "work to be displayed correctly."
 msgstr ""
+"Напомена: ако користите iTunes заједно са MP3 фајловима, требало би да "
+"активирате опцију „Сачувај iTunes компатибилно груписање и дело“ да би се "
+"дело приказивало како треба."
 
 #: picard/const/tags.py:1324
 msgid "Work Series"
-msgstr ""
+msgstr "Серија дела"
 
 #: picard/const/tags.py:1325
 msgid "The series titles associated with the work."
-msgstr ""
+msgstr "Наслови серије придружени делу."
 
 #: picard/const/tags.py:1331
 msgid "Work Series Comment"
-msgstr ""
+msgstr "Коментар серије дела"
 
 #: picard/const/tags.py:1332
 msgid "The series disambiguation comments associated with the work."
-msgstr ""
+msgstr "Коментари за решавање двосмислености придружени делу."
 
 #: picard/const/tags.py:1338
 msgid "Work Series MBID"
-msgstr ""
+msgstr "MBID серије дела"
 
 #: picard/const/tags.py:1339
 msgid "The series MusicBrainz Identifiers (MBIDs) associated with the work."
-msgstr ""
+msgstr "MusicBrainz идентификатори (MBID вредности) серије придружени делу."
 
 #: picard/const/tags.py:1345
 msgid "Work Series Number"
-msgstr ""
+msgstr "Број серије дела"
 
 #: picard/const/tags.py:1346
 msgid "The series numbers associated with the work."
-msgstr ""
+msgstr "Бројеви серије придружени делу."
 
 #: picard/const/tags.py:1352
 msgid "Work Comment"
-msgstr ""
+msgstr "Коментар дела"
 
 #: picard/const/tags.py:1353
 msgid "The disambiguation comment associated with the work."
-msgstr ""
+msgstr "Коментар за решавање двосмислености придружен делу."
 
 #: picard/const/tags.py:1358
 msgid "Writer"
@@ -5907,24 +5984,28 @@ msgid ""
 "The names of the writers associated with the related work. This is not "
 "written to most file formats automatically."
 msgstr ""
+"Имена писаца придружених повезаном делу. Ово се не уписује аутоматски у "
+"већину формата фајлова."
 
 #: picard/const/tags.py:1363
 msgid ""
 "You can merge this with composers with a script like "
 "`$copymerge(composer,writer)`."
 msgstr ""
+"Ово можете да спојите са композиторима помоћу скрите као што је `$copymerge"
+"(composer,writer)`."
 
 #: picard/const/tags.py:1369
 msgid "Writer Sort"
-msgstr ""
+msgstr "Сортирање писца"
 
 #: picard/const/tags.py:1370
 msgid "The sort names of the writers for the work."
-msgstr ""
+msgstr "Имена за сортирање писаца за придружено дело."
 
 #: picard/const/tags.py:1376
 msgid "Broadcast Date"
-msgstr ""
+msgstr "Датум емитовања"
 
 #: picard/const/tags.py:1377
 msgid "The date the recording was broadcast."
