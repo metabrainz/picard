@@ -101,6 +101,15 @@ class StandardizeArtistNames(Enum):
     ALL = "all"  # standardize variations and name changes
 
 
+class FileDoubleClickAction(str, Enum):
+    INFO = 'info'
+    INTERNAL_PLAYER = 'internal_player'
+    EXTERNAL_PLAYER = 'external_player'
+
+    def __str__(self):
+        return self.value
+
+
 def make_default_toolbar_layout():
     for e in DEFAULT_TOOLBAR_LAYOUT:
         if e == '-':
@@ -367,6 +376,13 @@ BoolOption('setting', 'enable_ratings', False, title=N_("Enable track ratings"),
 BoolOption('setting', 'enable_tag_saving', True, title=N_("Save tags to files"), in_profile=True)
 BoolOption('setting', 'enable_tagger_scripts', False, title=N_("Enable tagger scripts"), in_profile=True)
 BoolOption('setting', 'enable_user_collections', True, title=N_("Enable managing user collections"), in_profile=True)
+Option(
+    'setting',
+    'file_double_click_action',
+    FileDoubleClickAction.INFO,
+    title=N_("Action when double-clicking a file"),
+    in_profile=True,
+)
 Option('setting', 'file_renaming_scripts', {})
 BoolOption(
     'setting',

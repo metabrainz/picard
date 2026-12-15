@@ -43,6 +43,7 @@ from picard.i18n import (
     gettext_constants,
     sort_key,
 )
+from picard.options import FileDoubleClickAction
 from picard.util.readthedocs import ReadTheDocs
 
 from picard.ui.forms.ui_options_interface import Ui_InterfaceOptionsPage
@@ -79,6 +80,7 @@ class InterfaceOptionsPage(OptionsPage):
         'filebrowser_horizontal_autoscroll': {'widgets': ['filebrowser_horizontal_autoscroll']},
         'starting_directory': {'widgets': ['starting_directory']},
         'starting_directory_path': {'widgets': ['starting_directory_path']},
+        'file_double_click_action': {'widgets': ['file_double_click_action']},
     }
     # Those are labels for theme display
     _UI_THEME_LABELS: ClassVar[dict[UiTheme, dict]] = {
@@ -131,10 +133,22 @@ class InterfaceOptionsPage(OptionsPage):
         self.ui.starting_directory.toggled.connect(self.ui.starting_directory_browse.setEnabled)
         self.ui.starting_directory_browse.clicked.connect(self.starting_directory_browse)
 
+        self._keep_stored_double_click_action = False
+        self.ui.file_double_click_action.addItem(_("Open file info dialog"), FileDoubleClickAction.INFO)
+        if self.tagger.window.player:
+            self.ui.file_double_click_action.addItem(
+                _("Open in internal player"), FileDoubleClickAction.INTERNAL_PLAYER
+            )
+        self.ui.file_double_click_action.addItem(_("Open in external player"), FileDoubleClickAction.EXTERNAL_PLAYER)
+        self.ui.file_double_click_action.activated.connect(self._on_double_click_action_changed)
+
         if not OS_SUPPORTS_THEMES:
             self.ui.ui_theme_container.hide()
 
         self.ui.allow_multi_dirs_selection.stateChanged.connect(self.multi_selection_warning)
+
+    def _on_double_click_action_changed(self):
+        self._keep_stored_double_click_action = False
 
     def _on_theme_changed(self, index):
         """Apply the theme immediately when the user selects it."""
@@ -161,6 +175,11 @@ class InterfaceOptionsPage(OptionsPage):
             current_theme = UiTheme(config.setting['ui_theme'])
             with QtCore.QSignalBlocker(self.ui.ui_theme):
                 self.ui.ui_theme.setCurrentIndex(self.ui.ui_theme.findData(current_theme))
+            action_idx = self.ui.file_double_click_action.findData(config.setting['file_double_click_action'])
+            self._keep_stored_double_click_action = action_idx == -1
+            if self._keep_stored_double_click_action:
+                action_idx = self.ui.file_double_click_action.findData(FileDoubleClickAction.INFO)
+            self.ui.file_double_click_action.setCurrentIndex(action_idx)
 
     def save(self):
         config = get_config()
@@ -184,6 +203,8 @@ class InterfaceOptionsPage(OptionsPage):
         config.setting['filebrowser_horizontal_autoscroll'] = self.ui.filebrowser_horizontal_autoscroll.isChecked()
         config.setting['starting_directory'] = self.ui.starting_directory.isChecked()
         config.setting['starting_directory_path'] = os.path.normpath(self.ui.starting_directory_path.text())
+        if not self._keep_stored_double_click_action:
+            config.setting['file_double_click_action'] = self.ui.file_double_click_action.currentData()
 
     def starting_directory_browse(self):
         item = self.ui.starting_directory_path
