@@ -39,7 +39,7 @@ from test.picardtestcase import (
     PicardTestCase,
     subtest_cases,
 )
-from test.webservice.test_ratecontrol import fake_raw_header
+from test.webservice.helpers import fake_raw_header
 
 from picard import config
 from picard.webservice import (

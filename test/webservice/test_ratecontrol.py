@@ -18,40 +18,18 @@
 
 
 from collections import defaultdict
-from collections.abc import (
-    Callable,
-    Sequence,
-)
 from unittest.mock import (
     MagicMock,
     patch,
 )
 
-from PyQt6.QtCore import QByteArray
-
 from test.picardtestcase import (
     PicardTestCase,
     subtest_cases,
 )
+from test.webservice.helpers import make_header_reply
 
 from picard.webservice import ratecontrol
-
-
-def fake_raw_header(headers: Sequence[tuple[bytes, bytes]]) -> Callable[[bytes], QByteArray]:
-    """Return a stand-in for ``QNetworkReply.rawHeader()`` serving ``headers``.
-
-    Like Qt, it matches names case-insensitively and joins repeated headers with ``, ``.
-    """
-    values: dict[bytes, list[bytes]] = defaultdict(list)
-    for name, value in headers:
-        values[name.lower()].append(value)
-    return lambda name: QByteArray(b', '.join(values.get(bytes(name).lower(), [])))
-
-
-def _make_reply(headers: Sequence[tuple[bytes, bytes]]) -> MagicMock:
-    reply = MagicMock()
-    reply.rawHeader.side_effect = fake_raw_header(headers)
-    return reply
 
 
 def _parse_at(reply: MagicMock, now: float) -> ratecontrol.RateLimitInfo:
@@ -89,11 +67,11 @@ class RateControlTest(PicardTestCase):
         self.assertEqual(300, ratecontrol.REQUEST_DELAY_MINIMUM[hostkey])
 
     def test_parse_headers_unrelated(self):
-        reply = _make_reply([(b'Content-Type', b'application/json'), (b'X-Custom', b'\xe9')])
+        reply = make_header_reply([(b'Content-Type', b'application/json'), (b'X-Custom', b'\xe9')])
         self.assertEqual(ratecontrol.RateLimitInfo(), ratecontrol.parse_rate_limit_headers(reply))
 
     def test_parse_headers_remaining_zero_is_exhausted(self):
-        reply = _make_reply(
+        reply = make_header_reply(
             [
                 (b'Retry-After', b'12'),
                 (b'X-RateLimit-Limit', b'100'),
@@ -102,6 +80,31 @@ class RateControlTest(PicardTestCase):
         )
         info = ratecontrol.parse_rate_limit_headers(reply)
         self.assertEqual(ratecontrol.RateLimitInfo(wait_seconds=12.0, exhausted=True), info)
+
+    def test_parse_logs_sanitized_headers_with_debug_opt(self):
+        reply = make_header_reply(
+            [
+                (b'Retry-After', b'12\r\nE: forged'),
+                (b'X-RateLimit-Remaining', b'0'),
+            ]
+        )
+        reply.url.return_value.host.return_value = 'example.org'
+        self.addCleanup(setattr, ratecontrol.DebugOpt.RATECONTROL, 'enabled', ratecontrol.DebugOpt.RATECONTROL.enabled)
+        ratecontrol.DebugOpt.RATECONTROL.enabled = True
+        with patch.object(ratecontrol.log.main_logger, 'debug') as debug:
+            ratecontrol.parse_rate_limit_headers(reply)
+        message = debug.call_args.args[0] % debug.call_args.args[1:]
+        self.assertIn('[ratecontrol] Rate-limit headers from example.org', message)
+        self.assertIn('Retry-After: 12??E: forged', message)
+        self.assertIn('X-RateLimit-Remaining: 0', message)
+        self.assertIn('exhausted=True', message)
+        self.assertNotIn('\n', message)
+
+    def test_parse_does_not_log_without_debug_opt(self):
+        reply = make_header_reply([(b'Retry-After', b'12')])
+        with patch.object(ratecontrol.log.main_logger, 'debug') as debug:
+            ratecontrol.parse_rate_limit_headers(reply)
+        debug.assert_not_called()
 
     @subtest_cases(
         'headers,expected_wait',
@@ -170,7 +173,7 @@ class RateControlTest(PicardTestCase):
     )
     def test_parse_wait_seconds(self, headers, expected_wait):
         # 2015-10-21 07:28:00 UTC == 1445412480.0
-        reply = _make_reply(headers)
+        reply = make_header_reply(headers)
         info = _parse_at(reply, 1445412480.0)
         self.assertEqual(expected_wait, info.wait_seconds)
 
@@ -182,21 +185,21 @@ class RateControlTest(PicardTestCase):
             (b'X-RateLimit-Reset', b'30'),
             (b'RateLimit', b'"default";a=0;w=50'),
         ]
-        info = _parse_at(_make_reply(all_headers), 1000.0)
+        info = _parse_at(make_header_reply(all_headers), 1000.0)
         self.assertEqual(10.0, info.wait_seconds)
         self.assertTrue(info.exhausted)
 
-        info = _parse_at(_make_reply(all_headers[1:]), 1000.0)
+        info = _parse_at(make_header_reply(all_headers[1:]), 1000.0)
         self.assertEqual(20.0, info.wait_seconds)
 
-        info = _parse_at(_make_reply(all_headers[2:]), 1000.0)
+        info = _parse_at(make_header_reply(all_headers[2:]), 1000.0)
         self.assertEqual(30.0, info.wait_seconds)
 
-        info = _parse_at(_make_reply(all_headers[3:]), 1000.0)
+        info = _parse_at(make_header_reply(all_headers[3:]), 1000.0)
         self.assertEqual(50.0, info.wait_seconds)
 
     def test_parse_precedence_falls_through_on_malformed(self):
-        reply = _make_reply(
+        reply = make_header_reply(
             [
                 (b'Retry-After', b'not-valid'),
                 (b'X-RateLimit-Reset-In', b'12'),
@@ -207,7 +210,7 @@ class RateControlTest(PicardTestCase):
 
     def test_parse_ratelimit_draft12(self):
         # Multiple policies: only exhausted policies (a=0) contribute to max w
-        reply = _make_reply(
+        reply = make_header_reply(
             [
                 (b'RateLimit', b'"burst";a=0;w=5, "sustained";a=10;w=120'),
                 (b'RateLimit', b'"daily";a=0;w=45'),
@@ -218,28 +221,28 @@ class RateControlTest(PicardTestCase):
         self.assertEqual(45.0, info.wait_seconds)
 
         # Exhausted policy without w
-        reply_no_w = _make_reply([(b'RateLimit', b'"default";a=0')])
+        reply_no_w = make_header_reply([(b'RateLimit', b'"default";a=0')])
         info_no_w = ratecontrol.parse_rate_limit_headers(reply_no_w)
         self.assertTrue(info_no_w.exhausted)
         self.assertIsNone(info_no_w.wait_seconds)
 
         # Non-exhausted policy
-        reply_ok = _make_reply([(b'RateLimit', b'"default";a=3;w=60')])
+        reply_ok = make_header_reply([(b'RateLimit', b'"default";a=3;w=60')])
         info_ok = ratecontrol.parse_rate_limit_headers(reply_ok)
         self.assertFalse(info_ok.exhausted)
         self.assertIsNone(info_ok.wait_seconds)
 
         # Invalid negative a/w rejected, zero w preserved, overflow w clamped
-        reply_zero_w = _make_reply([(b'RateLimit', b'"default";a=0;w=0')])
+        reply_zero_w = make_header_reply([(b'RateLimit', b'"default";a=0;w=0')])
         info_zero_w = ratecontrol.parse_rate_limit_headers(reply_zero_w)
         self.assertTrue(info_zero_w.exhausted)
         self.assertEqual(0.0, info_zero_w.wait_seconds)
 
-        reply_bad_aw = _make_reply([(b'RateLimit', b'"default";a=-1;w=-5')])
+        reply_bad_aw = make_header_reply([(b'RateLimit', b'"default";a=-1;w=-5')])
         info_bad_aw = ratecontrol.parse_rate_limit_headers(reply_bad_aw)
         self.assertEqual(ratecontrol.RateLimitInfo(), info_bad_aw)
 
-        reply_big_w = _make_reply([(b'RateLimit', b'"default";a=0;w=99999')])
+        reply_big_w = make_header_reply([(b'RateLimit', b'"default";a=0;w=99999')])
         info_big_w = ratecontrol.parse_rate_limit_headers(reply_big_w)
         self.assertEqual(float(ratecontrol.MAX_RATE_LIMIT_DELAY_S), info_big_w.wait_seconds)
 
@@ -263,7 +266,7 @@ class RateControlTest(PicardTestCase):
     )
     def test_parse_rejects_malformed_wait_values(self, bad_value):
         for header_name in (b'Retry-After', b'X-RateLimit-Reset-In', b'X-RateLimit-Reset'):
-            reply = _make_reply([(header_name, bad_value)])
+            reply = make_header_reply([(header_name, bad_value)])
             info = _parse_at(reply, 1000.0)
             self.assertEqual(ratecontrol.RateLimitInfo(), info)
 
@@ -272,7 +275,7 @@ class RateControlTest(PicardTestCase):
         [b'-1', b'1.5', b'1.0', b'True', b'False', b'abc', b'', b'1_0', b'9' * 5000],
     )
     def test_parse_rejects_malformed_remaining(self, bad_int):
-        reply = _make_reply(
+        reply = make_header_reply(
             [
                 (b'X-RateLimit-Limit', bad_int),
                 (b'X-RateLimit-Remaining', bad_int),
@@ -283,13 +286,13 @@ class RateControlTest(PicardTestCase):
 
     def test_unconsumed_ratelimit_limit_does_not_block(self):
         hostkey = ('musicbrainz.org', 443)
-        reply_limit_only = _make_reply([(b'X-RateLimit-Limit', b'1200')])
+        reply_limit_only = make_header_reply([(b'X-RateLimit-Limit', b'1200')])
         info_limit_only = ratecontrol.parse_rate_limit_headers(reply_limit_only)
         self.assertEqual(ratecontrol.RateLimitInfo(), info_limit_only)
         self.assertFalse(ratecontrol.handle_rate_limit(hostkey, info_limit_only, is_rate_limit_status=True))
         self.assertNotIn(hostkey, ratecontrol.BLOCKED_UNTIL)
 
-        reply = _make_reply([(b'X-RateLimit-Limit', b'1200'), (b'X-RateLimit-Remaining', b'853')])
+        reply = make_header_reply([(b'X-RateLimit-Limit', b'1200'), (b'X-RateLimit-Remaining', b'853')])
         info = ratecontrol.parse_rate_limit_headers(reply)
         self.assertEqual(ratecontrol.RateLimitInfo(), info)
         self.assertFalse(ratecontrol.handle_rate_limit(hostkey, info, is_rate_limit_status=True))
@@ -297,19 +300,19 @@ class RateControlTest(PicardTestCase):
 
     def test_parse_huge_ratelimit_integers(self):
         # 400-digit w exceeds float range (>308 digits) and must clamp without OverflowError
-        reply_400_w = _make_reply([(b'RateLimit', b'"default";a=0;w=' + b'9' * 400)])
+        reply_400_w = make_header_reply([(b'RateLimit', b'"default";a=0;w=' + b'9' * 400)])
         info_400_w = ratecontrol.parse_rate_limit_headers(reply_400_w)
         self.assertTrue(info_400_w.exhausted)
         self.assertEqual(float(ratecontrol.MAX_RATE_LIMIT_DELAY_S), info_400_w.wait_seconds)
 
         # >4300-digit values exceed Python's int_max_str_digits and must be ignored without ValueError
         huge = b'9' * 5000
-        reply_5000_w = _make_reply([(b'RateLimit', b'"default";a=0;w=' + huge)])
+        reply_5000_w = make_header_reply([(b'RateLimit', b'"default";a=0;w=' + huge)])
         info_5000_w = ratecontrol.parse_rate_limit_headers(reply_5000_w)
         self.assertTrue(info_5000_w.exhausted)
         self.assertIsNone(info_5000_w.wait_seconds)
 
-        reply_5000_aw = _make_reply([(b'RateLimit', b'"default";a=' + huge + b';w=' + huge)])
+        reply_5000_aw = make_header_reply([(b'RateLimit', b'"default";a=' + huge + b';w=' + huge)])
         info_5000_aw = ratecontrol.parse_rate_limit_headers(reply_5000_aw)
         self.assertEqual(ratecontrol.RateLimitInfo(), info_5000_aw)
 

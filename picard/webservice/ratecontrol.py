@@ -35,7 +35,11 @@ from PyQt6.QtNetwork import QNetworkReply
 
 from picard import log
 from picard.debug_opts import DebugOpt
-from picard.webservice.utils import hostkey_from_url
+from picard.webservice.utils import (
+    format_reply_headers,
+    get_reply_header,
+    hostkey_from_url,
+)
 
 
 # ============================================================================
@@ -102,14 +106,6 @@ class RateLimitInfo:
     wait_seconds: float | None = None
     # X-RateLimit-Remaining is 0, or a RateLimit policy has a=0
     exhausted: bool = False
-
-
-def _header(reply: QNetworkReply, name: bytes) -> str:
-    """Return the value of header ``name``, or an empty string if it is missing.
-
-    Qt matches ``name`` case-insensitively and joins repeated headers with ``, ``.
-    """
-    return bytes(reply.rawHeader(name)).decode('latin-1').strip()
 
 
 def _parse_nonneg_int(value: str) -> int | None:
@@ -190,28 +186,58 @@ def _parse_ratelimit_header(value: str) -> tuple[bool, float | None]:
     return (exhausted, wait_seconds)
 
 
+_RATE_LIMIT_HEADERS = (
+    b'Retry-After',
+    b'RateLimit',
+    b'RateLimit-Policy',
+    b'X-RateLimit-Limit',
+    b'X-RateLimit-Remaining',
+    b'X-RateLimit-Reset',
+    b'X-RateLimit-Reset-In',
+)
+
+
+def _log_rate_limit_headers(dbg: log.LoggerFunc, reply: QNetworkReply, info: RateLimitInfo) -> None:
+    """Log the rate-limit headers present on ``reply`` and the parsed result.
+
+    ``dbg`` is the logger returned by ``log.debug_if(DebugOpt.RATECONTROL)``.
+    """
+    headers = format_reply_headers(reply, _RATE_LIMIT_HEADERS)
+    if headers:
+        dbg(
+            'Rate-limit headers from %s: %s -> wait_seconds=%s, exhausted=%s',
+            reply.url().host(),
+            headers,
+            info.wait_seconds,
+            info.exhausted,
+        )
+
+
 def parse_rate_limit_headers(reply: QNetworkReply) -> RateLimitInfo:
     """Extract and parse HTTP rate-limit headers from a QNetworkReply."""
-    ref_ts = _parse_http_date(_header(reply, b'Date'))
+    ref_ts = _parse_http_date(get_reply_header(reply, b'Date'))
     if ref_ts is None:
         ref_ts = time.time()
 
-    wait_seconds = _parse_retry_after_value(_header(reply, b'Retry-After'), ref_ts)
+    wait_seconds = _parse_retry_after_value(get_reply_header(reply, b'Retry-After'), ref_ts)
     if wait_seconds is None:
-        wait_seconds = _parse_nonneg_float(_header(reply, b'X-RateLimit-Reset-In'))
+        wait_seconds = _parse_nonneg_float(get_reply_header(reply, b'X-RateLimit-Reset-In'))
     if wait_seconds is None:
-        reset_val = _parse_nonneg_float(_header(reply, b'X-RateLimit-Reset'))
+        reset_val = _parse_nonneg_float(get_reply_header(reply, b'X-RateLimit-Reset'))
         if reset_val is not None:
             wait_seconds = max(0.0, reset_val - ref_ts) if reset_val >= EPOCH_RESET_THRESHOLD else reset_val
-    ratelimit_exhausted, ratelimit_wait = _parse_ratelimit_header(_header(reply, b'RateLimit'))
+    ratelimit_exhausted, ratelimit_wait = _parse_ratelimit_header(get_reply_header(reply, b'RateLimit'))
     if wait_seconds is None:
         wait_seconds = ratelimit_wait
 
     if wait_seconds is not None:
         wait_seconds = min(wait_seconds, float(MAX_RATE_LIMIT_DELAY_S))
 
-    remaining = _parse_nonneg_int(_header(reply, b'X-RateLimit-Remaining'))
-    return RateLimitInfo(wait_seconds=wait_seconds, exhausted=ratelimit_exhausted or remaining == 0)
+    remaining = _parse_nonneg_int(get_reply_header(reply, b'X-RateLimit-Remaining'))
+    info = RateLimitInfo(wait_seconds=wait_seconds, exhausted=ratelimit_exhausted or remaining == 0)
+    if dbg := log.debug_if(DebugOpt.RATECONTROL):
+        _log_rate_limit_headers(dbg, reply, info)
+    return info
 
 
 def handle_rate_limit(hostkey: HostKey, info: RateLimitInfo, is_rate_limit_status: bool) -> bool:
