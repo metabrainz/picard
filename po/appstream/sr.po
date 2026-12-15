@@ -10,7 +10,7 @@ msgstr ""
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-09-20 14:26+0200\n"
 "PO-Revision-Date: 2026-12-15 17:13+0000\n"
-"Last-Translator: Weblate <noreply-mt-weblate@weblate.org>\n"
+"Last-Translator: eevan <ivan.pesic@gmail.com>\n"
 "Language-Team: Serbian <https://translations.metabrainz.org/projects/picard/"
 "3/appstream/sr/>\n"
 "Language: sr\n"
@@ -22,17 +22,15 @@ msgstr ""
 "X-Generator: Weblate 2026.12.2\n"
 
 #: org.musicbrainz.Picard.appdata.xml.in:6 org.musicbrainz.Picard.desktop.in:2
-#, fuzzy
 msgid "MusicBrainz Picard"
 msgstr "MusicBrainz Picard"
 
 #: org.musicbrainz.Picard.appdata.xml.in:7
-#, fuzzy
 msgid ""
 "Picard is a cross-platform music tagger powered by the MusicBrainz database"
 msgstr ""
 "Picard је апликација за означавање музике коју покреће MusicBrainz база "
-"података и која је доступна на разним платформама."
+"података и која је доступна на разним платформама"
 
 #: org.musicbrainz.Picard.appdata.xml.in:12
 msgid ""
@@ -40,9 +38,12 @@ msgid ""
 "platform music tagger by MusicBrainz. It has the ability to identify audio "
 "files even without any existing metadata."
 msgstr ""
+"Желите ли да пречистите своју музичку библиотеку? Picard је означавач музике "
+"отвореног кода који је креирао MusicBrainz, доступан на разним платформа. "
+"Има могућност да идентификује аудио фајлове чак и ако немају постојеће "
+"метаподатке."
 
 #: org.musicbrainz.Picard.appdata.xml.in:17
-#, fuzzy
 msgid ""
 "Picard helps you organize your music collection by renaming your music files "
 "and sorting them into a folder structure exactly the way you want it. A "
@@ -58,29 +59,27 @@ msgstr ""
 
 #: org.musicbrainz.Picard.appdata.xml.in:24
 msgid "Tagging audio files has never been easier."
-msgstr ""
+msgstr "Означавање аудио фајлова никада није било лакше."
 
 #: org.musicbrainz.Picard.appdata.xml.in:27
 msgid "Features:"
-msgstr ""
+msgstr "Могућности:"
 
 #: org.musicbrainz.Picard.appdata.xml.in:29
-#, fuzzy
 msgid ""
 "Multiple formats: Picard supports all popular music formats, including MP3, "
 "FLAC, OGG, M4A, WMA, WAV, and more."
 msgstr ""
-"Picard подржава све популарне музичке формате, укључујући MP3, FLAC, OGG, "
-"M4A, WMA, WAV и многе друге."
+"Разни формати: Picard подржава све популарне музичке формате, укључујући "
+"MP3, FLAC, OGG, M4A, WMA, WAV и многе друге."
 
 #: org.musicbrainz.Picard.appdata.xml.in:33
-#, fuzzy
 msgid ""
 "AcoustID: Picard uses AcoustID audio fingerprints, allowing files to be "
 "identified by the actual music, even if they have no metadata."
 msgstr ""
-"Picard користи {url|AcoustID} аудио отиске, чиме се омогућава да се фајлови "
-"идентификују помоћу музике у њима, чак и ако немају метаподатке."
+"AcoustID: Picard користи AcoustID аудио отиске, чиме се омогућава да се "
+"фајлови идентификују помоћу музике у њима, чак и ако немају метаподатке."
 
 #: org.musicbrainz.Picard.appdata.xml.in:37
 msgid ""
@@ -88,34 +87,40 @@ msgid ""
 "MusicBrainz database to provide accurate information about millions of music "
 "releases."
 msgstr ""
+"Свеобухватна база података: за добијање прецизних информација у вези са "
+"милионима музичких издања, Picard користи MusicBrainz базу података, "
+"отворену базу података коју одржава заједница."
 
 #: org.musicbrainz.Picard.appdata.xml.in:42
 msgid "CD lookups: Picard can lookup entire music CDs with a click."
 msgstr ""
+"Претраге CD-а: Picard може да претражи комплетне музичке CD једним кликом."
 
 #: org.musicbrainz.Picard.appdata.xml.in:45
 msgid ""
 "Plugin support: If you need a particular feature, you can choose from a "
 "selection of available plugins or write your own."
 msgstr ""
+"Подршка за додатке: ако вам је потребна одређена функционалност, можете "
+"изабрати неки од доступних додатака, или можете да напишете сопствени."
 
 #: org.musicbrainz.Picard.appdata.xml.in:49
-#, fuzzy
 msgid ""
 "Scripting: A flexible but easy to learn scripting language allows you to "
 "exactly specify how your music files will be named and how the tags will "
 "look like."
 msgstr ""
-"Флексибилан језик за скриптовање који се лако учи вам омогућава да прецизно "
-"наведете како желите да се ваши музички фајлови именују и како желите да "
-"изгледају ознаке."
+"Скриптовање: флексибилан језик за скриптовање који се лако учи вам омогућава "
+"да прецизно наведете како желите да се ваши музички фајлови именују и како "
+"желите да изгледају ознаке."
 
 #: org.musicbrainz.Picard.appdata.xml.in:54
-#, fuzzy
 msgid ""
 "Cover Art: Picard can find and download the correct cover art for your "
 "albums."
-msgstr "Picard може да пронађе и преузме исправне слике омота за ваше албуме."
+msgstr ""
+"Слике омота: Picard може да пронађе и преузме исправне слике омота за ваше "
+"албуме."
 
 #: org.musicbrainz.Picard.appdata.xml.in:58
 msgid ""
@@ -123,15 +128,18 @@ msgid ""
 "later, and is hosted on GitHub where it is actively developed by some "
 "awesome developers."
 msgstr ""
+"Отворени кôд: Picard је лиценциран под ГНУ Општом Јавном Лиценцом 2.0 или "
+"каснијом и хостује се на сервису GitHub, где га активно развијају неки "
+"феноменални програмери."
 
 #: org.musicbrainz.Picard.appdata.xml.in:112
 msgid "MetaBrainz Foundation"
-msgstr ""
+msgstr "MetaBrainz фондација"
 
 #: org.musicbrainz.Picard.desktop.in:3
 msgid "Tag your music with the next generation MusicBrainz tagger"
-msgstr ""
+msgstr "Означите своју музику MusicBrainz означивачем наредне генерације"
 
 #: org.musicbrainz.Picard.desktop.in:15
 msgid "New Window"
-msgstr ""
+msgstr "Нов прозор"
