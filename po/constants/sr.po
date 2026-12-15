@@ -8,7 +8,7 @@ msgstr ""
 "Project-Id-Version: picard 2.9.1\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
 "POT-Creation-Date: 2023-12-13 22:31+0100\n"
-"PO-Revision-Date: 2026-12-13 15:13+0000\n"
+"PO-Revision-Date: 2026-12-15 06:13+0000\n"
 "Last-Translator: eevan <ivan.pesic@gmail.com>\n"
 "Language-Team: Serbian <https://translations.metabrainz.org/projects/picard/"
 "2/constants/sr/>\n"
@@ -498,19 +498,19 @@ msgstr "балучи (арапски) (Пакистан)"
 
 #: picard/const/locales.py:99
 msgid "Baluchi (Latin)"
-msgstr ""
+msgstr "балучи (латиница)"
 
 #: picard/const/locales.py:100
 msgid "Baluchi (Latin) (Pakistan)"
-msgstr ""
+msgstr "балучи (латиница) (Пакистан)"
 
 #: picard/const/locales.py:101
 msgid "Basaa"
-msgstr ""
+msgstr "баса"
 
 #: picard/const/locales.py:102
 msgid "Basaa (Cameroon)"
-msgstr ""
+msgstr "баса (Камерун)"
 
 #: picard/const/locales.py:103
 msgid "Belarusian"
@@ -518,27 +518,27 @@ msgstr "белоруски"
 
 #: picard/const/locales.py:104
 msgid "Belarusian (Belarus)"
-msgstr ""
+msgstr "белоруски (Белорусија)"
 
 #: picard/const/locales.py:105
 msgid "Belarusian (Taraskievica orthography)"
-msgstr ""
+msgstr "белоруски (тараскиевица ортографија)"
 
 #: picard/const/locales.py:106
 msgid "Bemba"
-msgstr ""
+msgstr "бемба"
 
 #: picard/const/locales.py:107
 msgid "Bemba (Zambia)"
-msgstr ""
+msgstr "бемба (Замбија)"
 
 #: picard/const/locales.py:108
 msgid "Bena"
-msgstr ""
+msgstr "бена"
 
 #: picard/const/locales.py:109
 msgid "Bena (Tanzania)"
-msgstr ""
+msgstr "бена (Танзанија)"
 
 #: picard/const/locales.py:110
 msgid "Bulgarian"
@@ -546,83 +546,83 @@ msgstr "бугарски"
 
 #: picard/const/locales.py:111
 msgid "Bulgarian (Bulgaria)"
-msgstr ""
+msgstr "бугарски (Бугарска)"
 
 #: picard/const/locales.py:112
 msgid "Haryanvi"
-msgstr ""
+msgstr "харјанви"
 
 #: picard/const/locales.py:113
 msgid "Haryanvi (India)"
-msgstr ""
+msgstr "харјанви (Индија)"
 
 #: picard/const/locales.py:114
 msgid "Western Balochi"
-msgstr ""
+msgstr "западни балочи"
 
 #: picard/const/locales.py:115
 msgid "Western Balochi (United Arab Emirates)"
-msgstr ""
+msgstr "западни балочи (Уједињени Арапски Емирати)"
 
 #: picard/const/locales.py:116
 msgid "Western Balochi (Afghanistan)"
-msgstr ""
+msgstr "западни балочи (Авганистан)"
 
 #: picard/const/locales.py:117
 msgid "Western Balochi (Iran)"
-msgstr ""
+msgstr "западни балочи (Иран)"
 
 #: picard/const/locales.py:118
 msgid "Western Balochi (Oman)"
-msgstr ""
+msgstr "западни балочи (Оман)"
 
 #: picard/const/locales.py:119
 msgid "Western Balochi (Pakistan)"
-msgstr ""
+msgstr "западни балочи (Пакистан)"
 
 #: picard/const/locales.py:120
 msgid "Bhojpuri"
-msgstr ""
+msgstr "боџпури"
 
 #: picard/const/locales.py:121
 msgid "Bhojpuri (India)"
-msgstr ""
+msgstr "боџпури (Индија)"
 
 #: picard/const/locales.py:122
 msgid "Tai Dam"
-msgstr ""
+msgstr "таи дам"
 
 #: picard/const/locales.py:123
 msgid "Tai Dam (Vietnam)"
-msgstr ""
+msgstr "таи дам (Вијетнам)"
 
 #: picard/const/locales.py:124
 msgid "Bambara"
-msgstr ""
+msgstr "бамбара"
 
 #: picard/const/locales.py:125
 msgid "Bambara (Mali)"
-msgstr ""
+msgstr "бамбара (Мали)"
 
 #: picard/const/locales.py:126
 msgid "Bambara (N’Ko)"
-msgstr ""
+msgstr "бамбара (Н’Ко)"
 
 #: picard/const/locales.py:127
 msgid "Bambara (N’Ko) (Mali)"
-msgstr ""
+msgstr "бамбара (Н’Ко) (Мали)"
 
 #: picard/const/locales.py:128
 msgid "Bangla"
-msgstr ""
+msgstr "бангла"
 
 #: picard/const/locales.py:129
 msgid "Bangla (Bangladesh)"
-msgstr ""
+msgstr "бангла (Бангладеш)"
 
 #: picard/const/locales.py:130
 msgid "Bangla (India)"
-msgstr ""
+msgstr "бангла (Индија)"
 
 #: picard/const/locales.py:131
 msgid "Tibetan"
@@ -630,11 +630,11 @@ msgstr "тибетански"
 
 #: picard/const/locales.py:132
 msgid "Tibetan (China)"
-msgstr ""
+msgstr "тибетски (Кина)"
 
 #: picard/const/locales.py:133
 msgid "Tibetan (India)"
-msgstr ""
+msgstr "тибетски (Индија)"
 
 #: picard/const/locales.py:134
 msgid "Breton"
@@ -642,15 +642,15 @@ msgstr "бретонски"
 
 #: picard/const/locales.py:135
 msgid "Breton (France)"
-msgstr ""
+msgstr "бретонски (Француска)"
 
 #: picard/const/locales.py:136
 msgid "Bodo"
-msgstr ""
+msgstr "бодо"
 
 #: picard/const/locales.py:137
 msgid "Bodo (India)"
-msgstr ""
+msgstr "бодо (Индија)"
 
 #: picard/const/locales.py:138
 msgid "Bosnian"
@@ -658,83 +658,83 @@ msgstr "бошњачки"
 
 #: picard/const/locales.py:139
 msgid "Bosnian (Cyrillic)"
-msgstr ""
+msgstr "босански (ћирилица)"
 
 #: picard/const/locales.py:140
 msgid "Bosnian (Cyrillic) (Bosnia & Herzegovina)"
-msgstr ""
+msgstr "босански (ћирилица) (Босна и Херцеговина)"
 
 #: picard/const/locales.py:141
 msgid "Bosnian (Latin)"
-msgstr ""
+msgstr "босански (латиница)"
 
 #: picard/const/locales.py:142
 msgid "Bosnian (Latin) (Bosnia & Herzegovina)"
-msgstr ""
+msgstr "босански (латиница) (Босна и Херцеговина)"
 
 #: picard/const/locales.py:143
 msgid "Akoose"
-msgstr ""
+msgstr "акусе"
 
 #: picard/const/locales.py:144
 msgid "Akoose (Cameroon)"
-msgstr ""
+msgstr "акусе (Камерун)"
 
 #: picard/const/locales.py:145
 msgid "Blin"
-msgstr ""
+msgstr "блин"
 
 #: picard/const/locales.py:146
 msgid "Blin (Eritrea)"
-msgstr ""
+msgstr "блин (Еритреја)"
 
 #: picard/const/locales.py:148
 msgid "Catalan (Andorra)"
-msgstr ""
+msgstr "каталонски (Андора)"
 
 #: picard/const/locales.py:149
 msgid "Catalan (Spain)"
-msgstr ""
+msgstr "каталонски (Шпанија)"
 
 #: picard/const/locales.py:150
 msgid "Catalan (Spain Valencian)"
-msgstr ""
+msgstr "каталонски (Шпанија Валенсијски)"
 
 #: picard/const/locales.py:151
 msgid "Catalan (France)"
-msgstr ""
+msgstr "каталонски (Француска)"
 
 #: picard/const/locales.py:152
 msgid "Catalan (Italy)"
-msgstr ""
+msgstr "каталонски (Италија)"
 
 #: picard/const/locales.py:153
 msgid "Caddo"
-msgstr ""
+msgstr "кадо"
 
 #: picard/const/locales.py:154
 msgid "Caddo (United States)"
-msgstr ""
+msgstr "кадо (САД)"
 
 #: picard/const/locales.py:155
 msgid "Atsam"
-msgstr ""
+msgstr "атсам"
 
 #: picard/const/locales.py:156
 msgid "Atsam (Nigeria)"
-msgstr ""
+msgstr "атсам (Нигерија)"
 
 #: picard/const/locales.py:157
 msgid "Chakma"
-msgstr ""
+msgstr "Чакма"
 
 #: picard/const/locales.py:158
 msgid "Chakma (Bangladesh)"
-msgstr ""
+msgstr "Чакма (Бангладеш)"
 
 #: picard/const/locales.py:159
 msgid "Chakma (India)"
-msgstr ""
+msgstr "Чакма (Индија)"
 
 #: picard/const/locales.py:160
 msgid "Chechen"
@@ -742,31 +742,31 @@ msgstr "чеченски"
 
 #: picard/const/locales.py:161
 msgid "Chechen (Russia)"
-msgstr ""
+msgstr "чеченски (Русија)"
 
 #: picard/const/locales.py:162
 msgid "Cebuano"
-msgstr ""
+msgstr "цебуано"
 
 #: picard/const/locales.py:163
 msgid "Cebuano (Philippines)"
-msgstr ""
+msgstr "цебуано (Филипини)"
 
 #: picard/const/locales.py:164
 msgid "Chiga"
-msgstr ""
+msgstr "чига"
 
 #: picard/const/locales.py:165
 msgid "Chiga (Uganda)"
-msgstr ""
+msgstr "чига (Уганда)"
 
 #: picard/const/locales.py:166
 msgid "Choctaw"
-msgstr ""
+msgstr "чокто"
 
 #: picard/const/locales.py:167
 msgid "Choctaw (United States)"
-msgstr ""
+msgstr "чокто (САД)"
 
 #: picard/const/locales.py:168
 msgid "Cherokee"
@@ -774,39 +774,39 @@ msgstr "чироки"
 
 #: picard/const/locales.py:169
 msgid "Cherokee (United States)"
-msgstr ""
+msgstr "чироки (САД)"
 
 #: picard/const/locales.py:170
 msgid "Chickasaw"
-msgstr ""
+msgstr "чикасо"
 
 #: picard/const/locales.py:171
 msgid "Chickasaw (United States)"
-msgstr ""
+msgstr "чикасо (САД)"
 
 #: picard/const/locales.py:172
 msgid "Central Kurdish"
-msgstr ""
+msgstr "централно курдски"
 
 #: picard/const/locales.py:173
 msgid "Central Kurdish (Iraq)"
-msgstr ""
+msgstr "централно курдски (Ирак)"
 
 #: picard/const/locales.py:174
 msgid "Central Kurdish (Iran)"
-msgstr ""
+msgstr "централно курдски (Иран)"
 
 #: picard/const/locales.py:175
 msgid "Corsican"
-msgstr ""
+msgstr "корзикански"
 
 #: picard/const/locales.py:176
 msgid "Corsican (France)"
-msgstr ""
+msgstr "корзикански (Француска)"
 
 #: picard/const/locales.py:178
 msgid "Czech (Czechia)"
-msgstr ""
+msgstr "чешки (Чешка)"
 
 #: picard/const/locales.py:179
 msgid "Church Slavic"
@@ -814,15 +814,15 @@ msgstr "црквенословенски"
 
 #: picard/const/locales.py:180
 msgid "Church Slavic (Russia)"
-msgstr ""
+msgstr "црквенословенски (Русија)"
 
 #: picard/const/locales.py:181
 msgid "Chuvash"
-msgstr ""
+msgstr "чуваш"
 
 #: picard/const/locales.py:182
 msgid "Chuvash (Russia)"
-msgstr ""
+msgstr "чуваш (Русија)"
 
 #: picard/const/locales.py:183
 msgid "Welsh"
@@ -830,567 +830,567 @@ msgstr "велшки"
 
 #: picard/const/locales.py:184
 msgid "Welsh (United Kingdom)"
-msgstr ""
+msgstr "велшки (Уједињено Краљевство)"
 
 #: picard/const/locales.py:186
 msgid "Danish (Denmark)"
-msgstr ""
+msgstr "дански (Данска)"
 
 #: picard/const/locales.py:187
 msgid "Danish (Greenland)"
-msgstr ""
+msgstr "дански (Гренланд)"
 
 #: picard/const/locales.py:188
 msgid "Taita"
-msgstr ""
+msgstr "таита"
 
 #: picard/const/locales.py:189
 msgid "Taita (Kenya)"
-msgstr ""
+msgstr "таита (Кенија)"
 
 #: picard/const/locales.py:191
 msgid "German (Austria)"
-msgstr ""
+msgstr "немачки (Аустрија)"
 
 #: picard/const/locales.py:192
 msgid "German (Belgium)"
-msgstr ""
+msgstr "немачки (Белгија)"
 
 #: picard/const/locales.py:193
 msgid "German (Switzerland)"
-msgstr ""
+msgstr "немачки (Швајцарска)"
 
 #: picard/const/locales.py:194
 msgid "German (Germany)"
-msgstr ""
+msgstr "немачки (Немачка)"
 
 #: picard/const/locales.py:195
 msgid "German (Italy)"
-msgstr ""
+msgstr "немачки (Италија)"
 
 #: picard/const/locales.py:196
 msgid "German (Liechtenstein)"
-msgstr ""
+msgstr "немачки (Лихтенштајн)"
 
 #: picard/const/locales.py:197
 msgid "German (Luxembourg)"
-msgstr ""
+msgstr "немачки (Луксембург)"
 
 #: picard/const/locales.py:198
 msgid "Zarma"
-msgstr ""
+msgstr "зарма"
 
 #: picard/const/locales.py:199
 msgid "Zarma (Niger)"
-msgstr ""
+msgstr "зарма (Нигер)"
 
 #: picard/const/locales.py:200
 msgid "Dogri"
-msgstr ""
+msgstr "догри"
 
 #: picard/const/locales.py:201
 msgid "Dogri (India)"
-msgstr ""
+msgstr "догри (Индија)"
 
 #: picard/const/locales.py:202
 msgid "Lower Sorbian"
-msgstr ""
+msgstr "доњолужичкосрпски"
 
 #: picard/const/locales.py:203
 msgid "Lower Sorbian (Germany)"
-msgstr ""
+msgstr "доњолужичкосрпски (Немачка)"
 
 #: picard/const/locales.py:204
 msgid "Duala"
-msgstr ""
+msgstr "дуала"
 
 #: picard/const/locales.py:205
 msgid "Duala (Cameroon)"
-msgstr ""
+msgstr "дуала (Камерун)"
 
 #: picard/const/locales.py:206
 msgid "Divehi"
-msgstr ""
+msgstr "дивехи"
 
 #: picard/const/locales.py:207
 msgid "Divehi (Maldives)"
-msgstr ""
+msgstr "дивехи (Малдиви)"
 
 #: picard/const/locales.py:208
 msgid "Jola-Fonyi"
-msgstr ""
+msgstr "џола-фоњи"
 
 #: picard/const/locales.py:209
 msgid "Jola-Fonyi (Senegal)"
-msgstr ""
+msgstr "џола-фоњи (Сенегал)"
 
 #: picard/const/locales.py:210
 msgid "Dzongkha"
-msgstr ""
+msgstr "џонга"
 
 #: picard/const/locales.py:211
 msgid "Dzongkha (Bhutan)"
-msgstr ""
+msgstr "џонга (Бутан)"
 
 #: picard/const/locales.py:212
 msgid "Embu"
-msgstr ""
+msgstr "ембу"
 
 #: picard/const/locales.py:213
 msgid "Embu (Kenya)"
-msgstr ""
+msgstr "ембу (Кенија)"
 
 #: picard/const/locales.py:214
 msgid "Ewe"
-msgstr ""
+msgstr "еве"
 
 #: picard/const/locales.py:215
 msgid "Ewe (Ghana)"
-msgstr ""
+msgstr "еве (Гана)"
 
 #: picard/const/locales.py:216
 msgid "Ewe (Togo)"
-msgstr ""
+msgstr "еве (Того)"
 
 #: picard/const/locales.py:218
 msgid "Greek (Cyprus)"
-msgstr ""
+msgstr "грчки (Кипар)"
 
 #: picard/const/locales.py:219
 msgid "Greek (Greece)"
-msgstr ""
+msgstr "грчки (Грчка)"
 
 #: picard/const/locales.py:220
 msgid "Greek (Polytonic)"
-msgstr ""
+msgstr "грчки (вишетонски)"
 
 #: picard/const/locales.py:222
 msgid "English (world)"
-msgstr ""
+msgstr "енглески (светски)"
 
 #: picard/const/locales.py:223
 msgid "English (Europe)"
-msgstr ""
+msgstr "енглески (Европа)"
 
 #: picard/const/locales.py:224
 msgid "English (United Arab Emirates)"
-msgstr ""
+msgstr "енглески (Уједињени Арапски Емирати)"
 
 #: picard/const/locales.py:225
 msgid "English (Antigua & Barbuda)"
-msgstr ""
+msgstr "енглески (Антигва и Барбуда)"
 
 #: picard/const/locales.py:226
 msgid "English (Anguilla)"
-msgstr ""
+msgstr "енглески (Ангила)"
 
 #: picard/const/locales.py:227
 msgid "English (American Samoa)"
-msgstr ""
+msgstr "енглески (Америчка Самоа)"
 
 #: picard/const/locales.py:228
 msgid "English (Austria)"
-msgstr ""
+msgstr "енглески (Аустрија)"
 
 #: picard/const/locales.py:230
 msgid "English (Barbados)"
-msgstr ""
+msgstr "енглески (Барбадос)"
 
 #: picard/const/locales.py:231
 msgid "English (Belgium)"
-msgstr ""
+msgstr "енглески (Белгија)"
 
 #: picard/const/locales.py:232
 msgid "English (Burundi)"
-msgstr ""
+msgstr "енглески (Бурунди)"
 
 #: picard/const/locales.py:233
 msgid "English (Bermuda)"
-msgstr ""
+msgstr "енглески (Бермуда)"
 
 #: picard/const/locales.py:234
 msgid "English (Bahamas)"
-msgstr ""
+msgstr "енглески (Бахами)"
 
 #: picard/const/locales.py:235
 msgid "English (Botswana)"
-msgstr ""
+msgstr "енглески (Боцвана)"
 
 #: picard/const/locales.py:236
 msgid "English (Belize)"
-msgstr ""
+msgstr "енглески (Белизе)"
 
 #: picard/const/locales.py:238
 msgid "English (Cocos (Keeling) Islands)"
-msgstr ""
+msgstr "енглески (Кокос (Килинг) острва)"
 
 #: picard/const/locales.py:239
 msgid "English (Switzerland)"
-msgstr ""
+msgstr "енглески (Швајцарска)"
 
 #: picard/const/locales.py:240
 msgid "English (Cook Islands)"
-msgstr ""
+msgstr "енглески (Кукова острва)"
 
 #: picard/const/locales.py:241
 msgid "English (Cameroon)"
-msgstr ""
+msgstr "енглески (Камерун)"
 
 #: picard/const/locales.py:242
 msgid "English (Christmas Island)"
-msgstr ""
+msgstr "енглески (Божићно острво)"
 
 #: picard/const/locales.py:243
 msgid "English (Cyprus)"
-msgstr ""
+msgstr "енглески (Кипар)"
 
 #: picard/const/locales.py:244
 msgid "English (Germany)"
-msgstr ""
+msgstr "енглески (Немачка)"
 
 #: picard/const/locales.py:245
 msgid "English (Diego Garcia)"
-msgstr ""
+msgstr "енглески (Дијего Гарсија)"
 
 #: picard/const/locales.py:246
 msgid "English (Denmark)"
-msgstr ""
+msgstr "енглески (Данска)"
 
 #: picard/const/locales.py:247
 msgid "English (Dominica)"
-msgstr ""
+msgstr "енглески (Доминикана)"
 
 #: picard/const/locales.py:248
 msgid "English (Deseret)"
-msgstr ""
+msgstr "енглески (Десерет)"
 
 #: picard/const/locales.py:249
 msgid "English (Deseret) (United States)"
-msgstr ""
+msgstr "енглески (Десерет) (САД)"
 
 #: picard/const/locales.py:250
 msgid "English (Eritrea)"
-msgstr ""
+msgstr "енглески (Еритреја)"
 
 #: picard/const/locales.py:251
 msgid "English (Finland)"
-msgstr ""
+msgstr "енглески (Финска)"
 
 #: picard/const/locales.py:252
 msgid "English (Fiji)"
-msgstr ""
+msgstr "енглески (Фиџи)"
 
 #: picard/const/locales.py:253
 msgid "English (Falkland Islands)"
-msgstr ""
+msgstr "енглески (Фокландска острва)"
 
 #: picard/const/locales.py:254
 msgid "English (Micronesia)"
-msgstr ""
+msgstr "енглески (Микронезија)"
 
 #: picard/const/locales.py:256
 msgid "English (Grenada)"
-msgstr ""
+msgstr "енглески (Гренада)"
 
 #: picard/const/locales.py:257
 msgid "English (Guernsey)"
-msgstr ""
+msgstr "енглески (Гернзи)"
 
 #: picard/const/locales.py:258
 msgid "English (Ghana)"
-msgstr ""
+msgstr "енглески (Гана)"
 
 #: picard/const/locales.py:259
 msgid "English (Gibraltar)"
-msgstr ""
+msgstr "енглески (Гибралтар)"
 
 #: picard/const/locales.py:260
 msgid "English (Gambia)"
-msgstr ""
+msgstr "енглески (Гамбија)"
 
 #: picard/const/locales.py:261
 msgid "English (Guam)"
-msgstr ""
+msgstr "енглески (Гуам)"
 
 #: picard/const/locales.py:262
 msgid "English (Guyana)"
-msgstr ""
+msgstr "енглески (Гвајана)"
 
 #: picard/const/locales.py:263
 msgid "English (Hong Kong)"
-msgstr ""
+msgstr "енглески (Хонг Конг)"
 
 #: picard/const/locales.py:264
 msgid "English (Ireland)"
-msgstr ""
+msgstr "енглески (Ирска)"
 
 #: picard/const/locales.py:265
 msgid "English (Israel)"
-msgstr ""
+msgstr "енглески (Израел)"
 
 #: picard/const/locales.py:266
 msgid "English (Isle of Man)"
-msgstr ""
+msgstr "енглески (Острво Ман)"
 
 #: picard/const/locales.py:267
 msgid "English (India)"
-msgstr ""
+msgstr "енглески (Индија)"
 
 #: picard/const/locales.py:268
 msgid "English (British Indian Ocean Territory)"
-msgstr ""
+msgstr "енглески (Британска територија у Индијском океану)"
 
 #: picard/const/locales.py:269
 msgid "English (Jersey)"
-msgstr ""
+msgstr "енглески (Џерси)"
 
 #: picard/const/locales.py:270
 msgid "English (Jamaica)"
-msgstr ""
+msgstr "енглески (Јамајка)"
 
 #: picard/const/locales.py:271
 msgid "English (Kenya)"
-msgstr ""
+msgstr "енглески (Кенија)"
 
 #: picard/const/locales.py:272
 msgid "English (Kiribati)"
-msgstr ""
+msgstr "енглески (Кирибати)"
 
 #: picard/const/locales.py:273
 msgid "English (St. Kitts & Nevis)"
-msgstr ""
+msgstr "енглески (Св. Китс и Невис)"
 
 #: picard/const/locales.py:274
 msgid "English (Cayman Islands)"
-msgstr ""
+msgstr "енглески (Кајманска острва)"
 
 #: picard/const/locales.py:275
 msgid "English (St. Lucia)"
-msgstr ""
+msgstr "енглески (Св. Луција)"
 
 #: picard/const/locales.py:276
 msgid "English (Liberia)"
-msgstr ""
+msgstr "енглески (Либерија)"
 
 #: picard/const/locales.py:277
 msgid "English (Lesotho)"
-msgstr ""
+msgstr "енглески (Лесото)"
 
 #: picard/const/locales.py:278
 msgid "English (Madagascar)"
-msgstr ""
+msgstr "енглески (Мадагаскар)"
 
 #: picard/const/locales.py:279
 msgid "English (Marshall Islands)"
-msgstr ""
+msgstr "енглески (Маршалска острва)"
 
 #: picard/const/locales.py:280
 msgid "English (Macao)"
-msgstr ""
+msgstr "енглески (Макао)"
 
 #: picard/const/locales.py:281
 msgid "English (Northern Mariana Islands)"
-msgstr ""
+msgstr "енглески (Северномаријанска острва)"
 
 #: picard/const/locales.py:282
 msgid "English (Montserrat)"
-msgstr ""
+msgstr "енглески (Монсерат)"
 
 #: picard/const/locales.py:283
 msgid "English (Malta)"
-msgstr ""
+msgstr "енглески (Малта)"
 
 #: picard/const/locales.py:284
 msgid "English (Mauritius)"
-msgstr ""
+msgstr "енглески (Маурицијус)"
 
 #: picard/const/locales.py:285
 msgid "English (Maldives)"
-msgstr ""
+msgstr "енглески (Малдиви)"
 
 #: picard/const/locales.py:286
 msgid "English (Malawi)"
-msgstr ""
+msgstr "енглески (Малави)"
 
 #: picard/const/locales.py:287
 msgid "English (Malaysia)"
-msgstr ""
+msgstr "енглески (Малезија)"
 
 #: picard/const/locales.py:288
 msgid "English (Namibia)"
-msgstr ""
+msgstr "енглески (Намибија)"
 
 #: picard/const/locales.py:289
 msgid "English (Norfolk Island)"
-msgstr ""
+msgstr "енглески (Острво Нофок)"
 
 #: picard/const/locales.py:290
 msgid "English (Nigeria)"
-msgstr ""
+msgstr "енглески (Нигерија)"
 
 #: picard/const/locales.py:291
 msgid "English (Netherlands)"
-msgstr ""
+msgstr "енглески (Холандија)"
 
 #: picard/const/locales.py:292
 msgid "English (Nauru)"
-msgstr ""
+msgstr "енглески (Науру)"
 
 #: picard/const/locales.py:293
 msgid "English (Niue)"
-msgstr ""
+msgstr "енглески (Ниуе)"
 
 #: picard/const/locales.py:294
 msgid "English (New Zealand)"
-msgstr ""
+msgstr "енглески (Нови Зеланд)"
 
 #: picard/const/locales.py:295
 msgid "English (Papua New Guinea)"
-msgstr ""
+msgstr "енглески (Папуа Нова Гвинеја)"
 
 #: picard/const/locales.py:296
 msgid "English (Philippines)"
-msgstr ""
+msgstr "енглески (Филипини)"
 
 #: picard/const/locales.py:297
 msgid "English (Pakistan)"
-msgstr ""
+msgstr "енглески (Пакистан)"
 
 #: picard/const/locales.py:298
 msgid "English (Pitcairn Islands)"
-msgstr ""
+msgstr "енглески (Питкерн острва)"
 
 #: picard/const/locales.py:299
 msgid "English (Puerto Rico)"
-msgstr ""
+msgstr "енглески (Порторико)"
 
 #: picard/const/locales.py:300
 msgid "English (Palau)"
-msgstr ""
+msgstr "енглески (Палау)"
 
 #: picard/const/locales.py:301
 msgid "English (Rwanda)"
-msgstr ""
+msgstr "енглески (Руанда)"
 
 #: picard/const/locales.py:302
 msgid "English (Solomon Islands)"
-msgstr ""
+msgstr "енглески (Соломонска острва)"
 
 #: picard/const/locales.py:303
 msgid "English (Seychelles)"
-msgstr ""
+msgstr "енглески (Сејшели)"
 
 #: picard/const/locales.py:304
 msgid "English (Sudan)"
-msgstr ""
+msgstr "енглески (Судан)"
 
 #: picard/const/locales.py:305
 msgid "English (Sweden)"
-msgstr ""
+msgstr "English (Шведска)"
 
 #: picard/const/locales.py:306
 msgid "English (Singapore)"
-msgstr ""
+msgstr "енглески (Сингапур)"
 
 #: picard/const/locales.py:307
 msgid "English (St. Helena)"
-msgstr ""
+msgstr "енглески (Св. Хелена)"
 
 #: picard/const/locales.py:308
 msgid "English (Slovenia)"
-msgstr ""
+msgstr "енглески (Словенија)"
 
 #: picard/const/locales.py:309
 msgid "English (Sierra Leone)"
-msgstr ""
+msgstr "енглески (Сијера Леоне)"
 
 #: picard/const/locales.py:310
 msgid "English (South Sudan)"
-msgstr ""
+msgstr "енглески (Јужни Судан)"
 
 #: picard/const/locales.py:311
 msgid "English (Sint Maarten)"
-msgstr ""
+msgstr "енглески (Синт Мартен)"
 
 #: picard/const/locales.py:312
 msgid "English (Eswatini)"
-msgstr ""
+msgstr "енглески (Есватини)"
 
 #: picard/const/locales.py:313
 msgid "English (Shavian)"
-msgstr ""
+msgstr "енглески (Шавијан)"
 
 #: picard/const/locales.py:314
 msgid "English (Shavian) (United Kingdom)"
-msgstr ""
+msgstr "енглески (Шавијан) (Уједињено Краљевство)"
 
 #: picard/const/locales.py:315
 msgid "English (Turks & Caicos Islands)"
-msgstr ""
+msgstr "енглески (Туркс и Каикос острва)"
 
 #: picard/const/locales.py:316
 msgid "English (Tokelau)"
-msgstr ""
+msgstr "енглески (Токелау)"
 
 #: picard/const/locales.py:317
 msgid "English (Tonga)"
-msgstr ""
+msgstr "енглески (Тонга)"
 
 #: picard/const/locales.py:318
 msgid "English (Trinidad & Tobago)"
-msgstr ""
+msgstr "енглески (Тринидад и Тобаго)"
 
 #: picard/const/locales.py:319
 msgid "English (Tuvalu)"
-msgstr ""
+msgstr "енглески (Тувалу)"
 
 #: picard/const/locales.py:320
 msgid "English (Tanzania)"
-msgstr ""
+msgstr "енглески (Танзанија)"
 
 #: picard/const/locales.py:321
 msgid "English (Uganda)"
-msgstr ""
+msgstr "енглески (Уганда)"
 
 #: picard/const/locales.py:322
 msgid "English (U.S. Outlying Islands)"
-msgstr ""
+msgstr "енглески (Спољна острва САД)"
 
 #: picard/const/locales.py:323
 msgid "English (United States)"
-msgstr ""
+msgstr "енглески (САД)"
 
 #: picard/const/locales.py:324
 msgid "English (St. Vincent & Grenadines)"
-msgstr ""
+msgstr "енглески (Св. Винсент и Гренадини)"
 
 #: picard/const/locales.py:325
 msgid "English (British Virgin Islands)"
-msgstr ""
+msgstr "енглески (Британска Девичанска острва)"
 
 #: picard/const/locales.py:326
 msgid "English (U.S. Virgin Islands)"
-msgstr ""
+msgstr "енглески (Девичанска острва САД)"
 
 #: picard/const/locales.py:327
 msgid "English (Vanuatu)"
-msgstr ""
+msgstr "енглески (Вануату)"
 
 #: picard/const/locales.py:328
 msgid "English (Samoa)"
-msgstr ""
+msgstr "енглески (Самоа)"
 
 #: picard/const/locales.py:329
 msgid "English (South Africa)"
-msgstr ""
+msgstr "енглески (Јужна Африка)"
 
 #: picard/const/locales.py:330
 msgid "English (Zambia)"
-msgstr ""
+msgstr "енглески (Замбија)"
 
 #: picard/const/locales.py:331
 msgid "English (Zimbabwe)"
-msgstr ""
+msgstr "енглески (Зимбабве)"
 
 #: picard/const/locales.py:332
 msgid "Esperanto"
@@ -1398,123 +1398,123 @@ msgstr "есперанто"
 
 #: picard/const/locales.py:333
 msgid "Esperanto (world)"
-msgstr ""
+msgstr "есперанто (светски)"
 
 #: picard/const/locales.py:335
 msgid "Spanish (Latin America)"
-msgstr ""
+msgstr "шпански (Латинска Америка)"
 
 #: picard/const/locales.py:336
 msgid "Spanish (Argentina)"
-msgstr ""
+msgstr "шпански (Аргентина)"
 
 #: picard/const/locales.py:337
 msgid "Spanish (Bolivia)"
-msgstr ""
+msgstr "шпански (Боливија)"
 
 #: picard/const/locales.py:338
 msgid "Spanish (Brazil)"
-msgstr ""
+msgstr "шпански (Бразил)"
 
 #: picard/const/locales.py:339
 msgid "Spanish (Belize)"
-msgstr ""
+msgstr "шпански (Белизе)"
 
 #: picard/const/locales.py:340
 msgid "Spanish (Chile)"
-msgstr ""
+msgstr "шпански (Чиле)"
 
 #: picard/const/locales.py:341
 msgid "Spanish (Colombia)"
-msgstr ""
+msgstr "шпански (Колумбија)"
 
 #: picard/const/locales.py:342
 msgid "Spanish (Costa Rica)"
-msgstr ""
+msgstr "шпански (Костарика)"
 
 #: picard/const/locales.py:343
 msgid "Spanish (Cuba)"
-msgstr ""
+msgstr "шпански (Куба)"
 
 #: picard/const/locales.py:344
 msgid "Spanish (Dominican Republic)"
-msgstr ""
+msgstr "шпански (Доминиканска Република)"
 
 #: picard/const/locales.py:345
 msgid "Spanish (Ceuta & Melilla)"
-msgstr ""
+msgstr "шпански (Сеута и Мелиља)"
 
 #: picard/const/locales.py:346
 msgid "Spanish (Ecuador)"
-msgstr ""
+msgstr "шпански (Еквадор)"
 
 #: picard/const/locales.py:347
 msgid "Spanish (Spain)"
-msgstr ""
+msgstr "шпански (Шпанија)"
 
 #: picard/const/locales.py:348
 msgid "Spanish (Equatorial Guinea)"
-msgstr ""
+msgstr "шпански (Екваторијална Гвинеја)"
 
 #: picard/const/locales.py:349
 msgid "Spanish (Guatemala)"
-msgstr ""
+msgstr "шпански (Гватемала)"
 
 #: picard/const/locales.py:350
 msgid "Spanish (Honduras)"
-msgstr ""
+msgstr "шпански (Хондурас)"
 
 #: picard/const/locales.py:351
 msgid "Spanish (Canary Islands)"
-msgstr ""
+msgstr "шпански (Канарска острва)"
 
 #: picard/const/locales.py:352
 msgid "Spanish (Mexico)"
-msgstr ""
+msgstr "шпански (Мексико)"
 
 #: picard/const/locales.py:353
 msgid "Spanish (Nicaragua)"
-msgstr ""
+msgstr "шпански (Никрагва)"
 
 #: picard/const/locales.py:354
 msgid "Spanish (Panama)"
-msgstr ""
+msgstr "шпански (Панама)"
 
 #: picard/const/locales.py:355
 msgid "Spanish (Peru)"
-msgstr ""
+msgstr "шпански (Перу)"
 
 #: picard/const/locales.py:356
 msgid "Spanish (Philippines)"
-msgstr ""
+msgstr "шпански (Филипини)"
 
 #: picard/const/locales.py:357
 msgid "Spanish (Puerto Rico)"
-msgstr ""
+msgstr "шпански (Порторико)"
 
 #: picard/const/locales.py:358
 msgid "Spanish (Paraguay)"
-msgstr ""
+msgstr "шпански (Парагвај)"
 
 #: picard/const/locales.py:359
 msgid "Spanish (El Salvador)"
-msgstr ""
+msgstr "шпански (Ел Салвадор)"
 
 #: picard/const/locales.py:360
 msgid "Spanish (United States)"
-msgstr ""
+msgstr "шпански (САД)"
 
 #: picard/const/locales.py:361
 msgid "Spanish (Uruguay)"
-msgstr ""
+msgstr "шпански (Уругвај)"
 
 #: picard/const/locales.py:362
 msgid "Spanish (Venezuela)"
-msgstr ""
+msgstr "шпански (Венецуела)"
 
 #: picard/const/locales.py:364
 msgid "Estonian (Estonia)"
-msgstr ""
+msgstr "естонски (Естонија)"
 
 #: picard/const/locales.py:365
 msgid "Basque"
@@ -1522,15 +1522,15 @@ msgstr "баскијски"
 
 #: picard/const/locales.py:366
 msgid "Basque (Spain)"
-msgstr ""
+msgstr "баскијски (Шпанија)"
 
 #: picard/const/locales.py:367
 msgid "Ewondo"
-msgstr ""
+msgstr "евондо"
 
 #: picard/const/locales.py:368
 msgid "Ewondo (Cameroon)"
-msgstr ""
+msgstr "евондо (Камерун)"
 
 #: picard/const/locales.py:369
 msgid "Persian"
@@ -1538,123 +1538,123 @@ msgstr "персијски"
 
 #: picard/const/locales.py:370
 msgid "Persian (Afghanistan)"
-msgstr ""
+msgstr "персијски (Авганистан)"
 
 #: picard/const/locales.py:371
 msgid "Persian (Iran)"
-msgstr ""
+msgstr "персијски (Иран)"
 
 #: picard/const/locales.py:372
 msgid "Fula"
-msgstr ""
+msgstr "фула"
 
 #: picard/const/locales.py:373
 msgid "Fula (Adlam)"
-msgstr ""
+msgstr "фула (адлам)"
 
 #: picard/const/locales.py:374
 msgid "Fula (Adlam) (Burkina Faso)"
-msgstr ""
+msgstr "фула (адлам) (Буркина Фасо)"
 
 #: picard/const/locales.py:375
 msgid "Fula (Adlam) (Cameroon)"
-msgstr ""
+msgstr "фула (адлам) (Камерун)"
 
 #: picard/const/locales.py:376
 msgid "Fula (Adlam) (Ghana)"
-msgstr ""
+msgstr "фула (адлам) (Гана)"
 
 #: picard/const/locales.py:377
 msgid "Fula (Adlam) (Gambia)"
-msgstr ""
+msgstr "фула (Адлам) (Гамбија)"
 
 #: picard/const/locales.py:378
 msgid "Fula (Adlam) (Guinea)"
-msgstr ""
+msgstr "фула (Адлам) (Гвинеја)"
 
 #: picard/const/locales.py:379
 msgid "Fula (Adlam) (Guinea-Bissau)"
-msgstr ""
+msgstr "фула (Адлам) (Гвинеја-Бисао)"
 
 #: picard/const/locales.py:380
 msgid "Fula (Adlam) (Liberia)"
-msgstr ""
+msgstr "фула (Адлам) (Либерија)"
 
 #: picard/const/locales.py:381
 msgid "Fula (Adlam) (Mauritania)"
-msgstr ""
+msgstr "фула (Адлам) (Мауританија)"
 
 #: picard/const/locales.py:382
 msgid "Fula (Adlam) (Niger)"
-msgstr ""
+msgstr "фула (Адлам) (Нигер)"
 
 #: picard/const/locales.py:383
 msgid "Fula (Adlam) (Nigeria)"
-msgstr ""
+msgstr "фула (адлам) (Нигерија)"
 
 #: picard/const/locales.py:384
 msgid "Fula (Adlam) (Sierra Leone)"
-msgstr ""
+msgstr "фула (адлам) (Сијера Леоне)"
 
 #: picard/const/locales.py:385
 msgid "Fula (Adlam) (Senegal)"
-msgstr ""
+msgstr "фула (адлам) (Сенегал)"
 
 #: picard/const/locales.py:386
 msgid "Fula (Latin)"
-msgstr ""
+msgstr "фула (латиница)"
 
 #: picard/const/locales.py:387
 msgid "Fula (Latin) (Burkina Faso)"
-msgstr ""
+msgstr "фула (латиница) (Буркина Фасо)"
 
 #: picard/const/locales.py:388
 msgid "Fula (Latin) (Cameroon)"
-msgstr ""
+msgstr "фула (латиница) (Камерун)"
 
 #: picard/const/locales.py:389
 msgid "Fula (Latin) (Ghana)"
-msgstr ""
+msgstr "фула (латиница) (Гана)"
 
 #: picard/const/locales.py:390
 msgid "Fula (Latin) (Gambia)"
-msgstr ""
+msgstr "фула (латиница) (Гамбија)"
 
 #: picard/const/locales.py:391
 msgid "Fula (Latin) (Guinea)"
-msgstr ""
+msgstr "фула (латиница) (Гвинеја)"
 
 #: picard/const/locales.py:392
 msgid "Fula (Latin) (Guinea-Bissau)"
-msgstr ""
+msgstr "фула (латиница) (Гвинеја-Бисао)"
 
 #: picard/const/locales.py:393
 msgid "Fula (Latin) (Liberia)"
-msgstr ""
+msgstr "фула (латиница) (Либерија)"
 
 #: picard/const/locales.py:394
 msgid "Fula (Latin) (Mauritania)"
-msgstr ""
+msgstr "фула (латиница) (Мауританија)"
 
 #: picard/const/locales.py:395
 msgid "Fula (Latin) (Niger)"
-msgstr ""
+msgstr "фула (латиница) (Нигер)"
 
 #: picard/const/locales.py:396
 msgid "Fula (Latin) (Nigeria)"
-msgstr ""
+msgstr "фула (латиница) (Нигерија)"
 
 #: picard/const/locales.py:397
 msgid "Fula (Latin) (Sierra Leone)"
-msgstr ""
+msgstr "фула (латиница) (Сијера Леоне)"
 
 #: picard/const/locales.py:398
 msgid "Fula (Latin) (Senegal)"
-msgstr ""
+msgstr "фула (латиница) (Сенегал)"
 
 #: picard/const/locales.py:400
 msgid "Finnish (Finland)"
-msgstr ""
+msgstr "фински (Финска)"
 
 #: picard/const/locales.py:401
 msgid "Filipino"
@@ -1662,7 +1662,7 @@ msgstr "филипински"
 
 #: picard/const/locales.py:402
 msgid "Filipino (Philippines)"
-msgstr ""
+msgstr "филипински (Филипини)"
 
 #: picard/const/locales.py:403
 msgid "Faroese"
@@ -1670,215 +1670,215 @@ msgstr "фарски"
 
 #: picard/const/locales.py:404
 msgid "Faroese (Denmark)"
-msgstr ""
+msgstr "фарски (Данска)"
 
 #: picard/const/locales.py:405
 msgid "Faroese (Faroe Islands)"
-msgstr ""
+msgstr "фарски (Фарска острва)"
 
 #: picard/const/locales.py:407
 msgid "French (Belgium)"
-msgstr ""
+msgstr "француски (Белгија)"
 
 #: picard/const/locales.py:408
 msgid "French (Burkina Faso)"
-msgstr ""
+msgstr "француски (Буркина Фасо)"
 
 #: picard/const/locales.py:409
 msgid "French (Burundi)"
-msgstr ""
+msgstr "француски (Бурунди)"
 
 #: picard/const/locales.py:410
 msgid "French (Benin)"
-msgstr ""
+msgstr "француски (Бенин)"
 
 #: picard/const/locales.py:411
 msgid "French (St. Barthélemy)"
-msgstr ""
+msgstr "француски (Св. Бартелеми)"
 
 #: picard/const/locales.py:413
 msgid "French (Congo - Kinshasa)"
-msgstr ""
+msgstr "француски (Конго - Киншаса)"
 
 #: picard/const/locales.py:414
 msgid "French (Central African Republic)"
-msgstr ""
+msgstr "француски (Централноафричка Република)"
 
 #: picard/const/locales.py:415
 msgid "French (Congo - Brazzaville)"
-msgstr ""
+msgstr "француски (Конго - Бразавил)"
 
 #: picard/const/locales.py:416
 msgid "French (Switzerland)"
-msgstr ""
+msgstr "француски (Швајцарска)"
 
 #: picard/const/locales.py:417
 msgid "French (Côte d’Ivoire)"
-msgstr ""
+msgstr "француски (Обала Слоноваче)"
 
 #: picard/const/locales.py:418
 msgid "French (Cameroon)"
-msgstr ""
+msgstr "француски (Камерун)"
 
 #: picard/const/locales.py:419
 msgid "French (Djibouti)"
-msgstr ""
+msgstr "француски (Џибути)"
 
 #: picard/const/locales.py:420
 msgid "French (Algeria)"
-msgstr ""
+msgstr "француски (Алжир)"
 
 #: picard/const/locales.py:421
 msgid "French (France)"
-msgstr ""
+msgstr "француски (Француска)"
 
 #: picard/const/locales.py:422
 msgid "French (Gabon)"
-msgstr ""
+msgstr "француски (Габон)"
 
 #: picard/const/locales.py:423
 msgid "French (French Guiana)"
-msgstr ""
+msgstr "француски (Француска Гвајана)"
 
 #: picard/const/locales.py:424
 msgid "French (Guinea)"
-msgstr ""
+msgstr "француски (Гвинеја)"
 
 #: picard/const/locales.py:425
 msgid "French (Guadeloupe)"
-msgstr ""
+msgstr "француски (Гваделупе)"
 
 #: picard/const/locales.py:426
 msgid "French (Equatorial Guinea)"
-msgstr ""
+msgstr "француски (Екваторијална Гвинеја)"
 
 #: picard/const/locales.py:427
 msgid "French (Haiti)"
-msgstr ""
+msgstr "француски (Хаити)"
 
 #: picard/const/locales.py:428
 msgid "French (Comoros)"
-msgstr ""
+msgstr "француски (Комори)"
 
 #: picard/const/locales.py:429
 msgid "French (Luxembourg)"
-msgstr ""
+msgstr "француски (Луксембург)"
 
 #: picard/const/locales.py:430
 msgid "French (Morocco)"
-msgstr ""
+msgstr "француски (Мароко)"
 
 #: picard/const/locales.py:431
 msgid "French (Monaco)"
-msgstr ""
+msgstr "француски (Монако)"
 
 #: picard/const/locales.py:432
 msgid "French (St. Martin)"
-msgstr ""
+msgstr "француски (Св. Мартин)"
 
 #: picard/const/locales.py:433
 msgid "French (Madagascar)"
-msgstr ""
+msgstr "француски (Мадагаскар)"
 
 #: picard/const/locales.py:434
 msgid "French (Mali)"
-msgstr ""
+msgstr "француски (Мали)"
 
 #: picard/const/locales.py:435
 msgid "French (Martinique)"
-msgstr ""
+msgstr "француски (Мартиник)"
 
 #: picard/const/locales.py:436
 msgid "French (Mauritania)"
-msgstr ""
+msgstr "француски (Мауританија)"
 
 #: picard/const/locales.py:437
 msgid "French (Mauritius)"
-msgstr ""
+msgstr "француски (Маурицијус)"
 
 #: picard/const/locales.py:438
 msgid "French (New Caledonia)"
-msgstr ""
+msgstr "француски (Нова Каледонија)"
 
 #: picard/const/locales.py:439
 msgid "French (Niger)"
-msgstr ""
+msgstr "француски (Нигер)"
 
 #: picard/const/locales.py:440
 msgid "French (French Polynesia)"
-msgstr ""
+msgstr "француски (Француска Полинезија)"
 
 #: picard/const/locales.py:441
 msgid "French (St. Pierre & Miquelon)"
-msgstr ""
+msgstr "француски (Св. Пјер и Микелон)"
 
 #: picard/const/locales.py:442
 msgid "French (Réunion)"
-msgstr ""
+msgstr "француски (Реунион)"
 
 #: picard/const/locales.py:443
 msgid "French (Rwanda)"
-msgstr ""
+msgstr "француски (Руанда)"
 
 #: picard/const/locales.py:444
 msgid "French (Seychelles)"
-msgstr ""
+msgstr "француски (Сејшели)"
 
 #: picard/const/locales.py:445
 msgid "French (Senegal)"
-msgstr ""
+msgstr "француски (Сенегал)"
 
 #: picard/const/locales.py:446
 msgid "French (Syria)"
-msgstr ""
+msgstr "француски (Сирија)"
 
 #: picard/const/locales.py:447
 msgid "French (Chad)"
-msgstr ""
+msgstr "француски (Чад)"
 
 #: picard/const/locales.py:448
 msgid "French (Togo)"
-msgstr ""
+msgstr "француски (Того)"
 
 #: picard/const/locales.py:449
 msgid "French (Tunisia)"
-msgstr ""
+msgstr "француски (Тунис)"
 
 #: picard/const/locales.py:450
 msgid "French (Vanuatu)"
-msgstr ""
+msgstr "француски (Вануату)"
 
 #: picard/const/locales.py:451
 msgid "French (Wallis & Futuna)"
-msgstr ""
+msgstr "француски (Волис и Футуна)"
 
 #: picard/const/locales.py:452
 msgid "French (Mayotte)"
-msgstr ""
+msgstr "француски (Мајоте)"
 
 #: picard/const/locales.py:453
 msgid "Northern Frisian"
-msgstr ""
+msgstr "севернофризијски"
 
 #: picard/const/locales.py:454
 msgid "Northern Frisian (Germany)"
-msgstr ""
+msgstr "севернофризијски (Немачка)"
 
 #: picard/const/locales.py:455
 msgid "Friulian"
-msgstr ""
+msgstr "фриулски"
 
 #: picard/const/locales.py:456
 msgid "Friulian (Italy)"
-msgstr ""
+msgstr "фриулски (Италија)"
 
 #: picard/const/locales.py:457
 msgid "Western Frisian"
-msgstr ""
+msgstr "западнофризијски"
 
 #: picard/const/locales.py:458
 msgid "Western Frisian (Netherlands)"
-msgstr ""
+msgstr "западнофризијски (Холандија)"
 
 #: picard/const/locales.py:459
 msgid "Irish"
@@ -1886,19 +1886,19 @@ msgstr "ирски"
 
 #: picard/const/locales.py:460
 msgid "Irish (United Kingdom)"
-msgstr ""
+msgstr "ирски (Уједињено Краљевство)"
 
 #: picard/const/locales.py:461
 msgid "Irish (Ireland)"
-msgstr ""
+msgstr "ирски (Ирска)"
 
 #: picard/const/locales.py:462
 msgid "Ga"
-msgstr ""
+msgstr "га"
 
 #: picard/const/locales.py:463
 msgid "Ga (Ghana)"
-msgstr ""
+msgstr "га (Гана)"
 
 #: picard/const/locales.py:464
 msgid "Scottish Gaelic"
@@ -1906,119 +1906,119 @@ msgstr "шкотски гелски"
 
 #: picard/const/locales.py:465
 msgid "Scottish Gaelic (United Kingdom)"
-msgstr ""
+msgstr "шкотски гелски (Уједињено Краљевство)"
 
 #: picard/const/locales.py:466
 msgid "Geez"
-msgstr ""
+msgstr "гиз"
 
 #: picard/const/locales.py:467
 msgid "Geez (Eritrea)"
-msgstr ""
+msgstr "гиз (Еритреја)"
 
 #: picard/const/locales.py:468
 msgid "Geez (Ethiopia)"
-msgstr ""
+msgstr "гиз (Етиопија)"
 
 #: picard/const/locales.py:470
 msgid "Galician (Spain)"
-msgstr ""
+msgstr "галицијски (Шпанија)"
 
 #: picard/const/locales.py:471
 msgid "Guarani"
-msgstr ""
+msgstr "гуарани"
 
 #: picard/const/locales.py:472
 msgid "Guarani (Paraguay)"
-msgstr ""
+msgstr "гуарани (Парагвај)"
 
 #: picard/const/locales.py:473
 msgid "Swiss German"
-msgstr ""
+msgstr "швајцарски немачки"
 
 #: picard/const/locales.py:474
 msgid "Swiss German (Switzerland)"
-msgstr ""
+msgstr "швајцарски немачки (Швајцарска)"
 
 #: picard/const/locales.py:475
 msgid "Swiss German (France)"
-msgstr ""
+msgstr "швајцарски немачки (Француска)"
 
 #: picard/const/locales.py:476
 msgid "Swiss German (Liechtenstein)"
-msgstr ""
+msgstr "швајцарски немачки (Лихтенштајн)"
 
 #: picard/const/locales.py:477
 msgid "Gujarati"
-msgstr ""
+msgstr "гуџарати"
 
 #: picard/const/locales.py:478
 msgid "Gujarati (India)"
-msgstr ""
+msgstr "гуџарати (Индија)"
 
 #: picard/const/locales.py:479
 msgid "Gusii"
-msgstr ""
+msgstr "гуси"
 
 #: picard/const/locales.py:480
 msgid "Gusii (Kenya)"
-msgstr ""
+msgstr "гуси (Кенија)"
 
 #: picard/const/locales.py:481
 msgid "Manx"
-msgstr ""
+msgstr "манкс"
 
 #: picard/const/locales.py:482
 msgid "Manx (Isle of Man)"
-msgstr ""
+msgstr "манкс (Острво Ман)"
 
 #: picard/const/locales.py:483
 msgid "Hausa"
-msgstr ""
+msgstr "хауса"
 
 #: picard/const/locales.py:484
 msgid "Hausa (Arabic)"
-msgstr ""
+msgstr "хауса (арапско)"
 
 #: picard/const/locales.py:485
 msgid "Hausa (Arabic) (Nigeria)"
-msgstr ""
+msgstr "хауса (арапско) (Нигерија)"
 
 #: picard/const/locales.py:486
 msgid "Hausa (Arabic) (Sudan)"
-msgstr ""
+msgstr "хауса (арапско) (Судан)"
 
 #: picard/const/locales.py:487
 msgid "Hausa (Ghana)"
-msgstr ""
+msgstr "хауса (арапско) (Гана)"
 
 #: picard/const/locales.py:488
 msgid "Hausa (Latin)"
-msgstr ""
+msgstr "хауса (латиница)"
 
 #: picard/const/locales.py:489
 msgid "Hausa (Latin) (Ghana)"
-msgstr ""
+msgstr "хауса (латиница) (Гана)"
 
 #: picard/const/locales.py:490
 msgid "Hausa (Latin) (Niger)"
-msgstr ""
+msgstr "хауса (латиница) (Нигер)"
 
 #: picard/const/locales.py:491
 msgid "Hausa (Latin) (Nigeria)"
-msgstr ""
+msgstr "хауса (латиница) (Нигерија)"
 
 #: picard/const/locales.py:492
 msgid "Hausa (Niger)"
-msgstr ""
+msgstr "хауса (Нигер)"
 
 #: picard/const/locales.py:493
 msgid "Hausa (Nigeria)"
-msgstr ""
+msgstr "хауса (Нигерија)"
 
 #: picard/const/locales.py:494
 msgid "Hausa (Sudan)"
-msgstr ""
+msgstr "хауса (Судан)"
 
 #: picard/const/locales.py:495
 msgid "Hawaiian"
@@ -2026,11 +2026,11 @@ msgstr "хавајски"
 
 #: picard/const/locales.py:496
 msgid "Hawaiian (United States)"
-msgstr ""
+msgstr "хауса (САД)"
 
 #: picard/const/locales.py:498
 msgid "Hebrew (Israel)"
-msgstr ""
+msgstr "хебрејски (Израел)"
 
 #: picard/const/locales.py:499
 msgid "Hindi"
@@ -2038,27 +2038,27 @@ msgstr "хинди"
 
 #: picard/const/locales.py:500
 msgid "Hindi (India)"
-msgstr ""
+msgstr "хинди (Индија)"
 
 #: picard/const/locales.py:501
 msgid "Hindi (Latin)"
-msgstr ""
+msgstr "хинди (латиница)"
 
 #: picard/const/locales.py:502
 msgid "Hindi (Latin) (India)"
-msgstr ""
+msgstr "хинди (латиница) (Индија)"
 
 #: picard/const/locales.py:503
 msgid "Hmong Njua"
-msgstr ""
+msgstr "хмонг нџуа"
 
 #: picard/const/locales.py:504
 msgid "Hmong Njua (Nyiakeng Puachue Hmong)"
-msgstr ""
+msgstr "хмонг нџуа (нјиакенг пуачуе хмонг)"
 
 #: picard/const/locales.py:505
 msgid "Hmong Njua (Nyiakeng Puachue Hmong) (United States)"
-msgstr ""
+msgstr "хмонг нџуа (нјиакенг пуачуе хмонг) (САД)"
 
 #: picard/const/locales.py:506
 msgid "Croatian"
@@ -2066,23 +2066,23 @@ msgstr "хрватски"
 
 #: picard/const/locales.py:507
 msgid "Croatian (Bosnia & Herzegovina)"
-msgstr ""
+msgstr "хрватски (Босна и Херцеговина)"
 
 #: picard/const/locales.py:508
 msgid "Croatian (Croatia)"
-msgstr ""
+msgstr "хрватски (Хрватска)"
 
 #: picard/const/locales.py:509
 msgid "Upper Sorbian"
-msgstr ""
+msgstr "горњолужичкосрпски"
 
 #: picard/const/locales.py:510
 msgid "Upper Sorbian (Germany)"
-msgstr ""
+msgstr "горњолужичкосрпски (Немачка)"
 
 #: picard/const/locales.py:512
 msgid "Hungarian (Hungary)"
-msgstr ""
+msgstr "мађарски (Мађарска)"
 
 #: picard/const/locales.py:513
 msgid "Armenian"
@@ -2090,91 +2090,91 @@ msgstr "јерменски"
 
 #: picard/const/locales.py:514
 msgid "Armenian (Armenia)"
-msgstr ""
+msgstr "јерменски (Јерменија)"
 
 #: picard/const/locales.py:515
 msgid "Armenian (Armenia) (Revised Orthography)"
-msgstr ""
+msgstr "јерменски (Јерменија) (ревидирана ортографија)"
 
 #: picard/const/locales.py:516
 msgid "Interlingua"
-msgstr ""
+msgstr "интерлингва"
 
 #: picard/const/locales.py:517
 msgid "Interlingua (world)"
-msgstr ""
+msgstr "интерлингва (светски)"
 
 #: picard/const/locales.py:518
 msgid "Indonesian"
-msgstr ""
+msgstr "индонежански"
 
 #: picard/const/locales.py:519
 msgid "Indonesian (Indonesia)"
-msgstr ""
+msgstr "индонежански (Индонезија)"
 
 #: picard/const/locales.py:520
 msgid "Igbo"
-msgstr ""
+msgstr "игбо"
 
 #: picard/const/locales.py:521
 msgid "Igbo (Nigeria)"
-msgstr ""
+msgstr "игбо (Нигерија)"
 
 #: picard/const/locales.py:522
 msgid "Sichuan Yi"
-msgstr ""
+msgstr "сечуан ји"
 
 #: picard/const/locales.py:523
 msgid "Sichuan Yi (China)"
-msgstr ""
+msgstr "сечуан ји (Кина)"
 
 #: picard/const/locales.py:524
 msgid "Ido"
-msgstr ""
+msgstr "идо"
 
 #: picard/const/locales.py:525
 msgid "Ido (world)"
-msgstr ""
+msgstr "идо (светски)"
 
 #: picard/const/locales.py:527
 msgid "Icelandic (Iceland)"
-msgstr ""
+msgstr "исландски (Исланд)"
 
 #: picard/const/locales.py:529
 msgid "Italian (Switzerland)"
-msgstr ""
+msgstr "италијански (Швајцарска)"
 
 #: picard/const/locales.py:530
 msgid "Italian (Italy)"
-msgstr ""
+msgstr "италијански (Италија)"
 
 #: picard/const/locales.py:531
 msgid "Italian (San Marino)"
-msgstr ""
+msgstr "италијански (Сан Марино)"
 
 #: picard/const/locales.py:532
 msgid "Italian (Vatican City)"
-msgstr ""
+msgstr "италијански (Ватикан)"
 
 #: picard/const/locales.py:533
 msgid "Inuktitut"
-msgstr ""
+msgstr "инуктитут"
 
 #: picard/const/locales.py:534
 msgid "Inuktitut (Canada)"
-msgstr ""
+msgstr "инуктитут (Канада)"
 
 #: picard/const/locales.py:535
 msgid "Inuktitut (Latin)"
-msgstr ""
+msgstr "инуктитут (латиница)"
 
 #: picard/const/locales.py:536
 msgid "Inuktitut (Latin) (Canada)"
-msgstr ""
+msgstr "инуктитут (латиница) (Канада)"
 
 #: picard/const/locales.py:538
 msgid "Japanese (Japan)"
-msgstr ""
+msgstr "јапански (Јапан)"
 
 #: picard/const/locales.py:539
 msgid "Lojban"
@@ -2182,23 +2182,23 @@ msgstr "лојбан"
 
 #: picard/const/locales.py:540
 msgid "Lojban (world)"
-msgstr ""
+msgstr "лојбан (светски)"
 
 #: picard/const/locales.py:541
 msgid "Ngomba"
-msgstr ""
+msgstr "нгомба"
 
 #: picard/const/locales.py:542
 msgid "Ngomba (Cameroon)"
-msgstr ""
+msgstr "нгомба (Камерун)"
 
 #: picard/const/locales.py:543
 msgid "Machame"
-msgstr ""
+msgstr "мачаме"
 
 #: picard/const/locales.py:544
 msgid "Machame (Tanzania)"
-msgstr ""
+msgstr "мачаме (Танзанија)"
 
 #: picard/const/locales.py:545
 msgid "Javanese"
@@ -2206,7 +2206,7 @@ msgstr "јавански"
 
 #: picard/const/locales.py:546
 msgid "Javanese (Indonesia)"
-msgstr ""
+msgstr "јавански (Индонезија)"
 
 #: picard/const/locales.py:547
 msgid "Georgian"
@@ -2214,95 +2214,95 @@ msgstr "грузијски"
 
 #: picard/const/locales.py:548
 msgid "Georgian (Georgia)"
-msgstr ""
+msgstr "грузијски (Грузија)"
 
 #: picard/const/locales.py:549
 msgid "Kabyle"
-msgstr ""
+msgstr "кабиле"
 
 #: picard/const/locales.py:550
 msgid "Kabyle (Algeria)"
-msgstr ""
+msgstr "кабиле (Алжир)"
 
 #: picard/const/locales.py:551
 msgid "Jju"
-msgstr ""
+msgstr "џу"
 
 #: picard/const/locales.py:552
 msgid "Jju (Nigeria)"
-msgstr ""
+msgstr "џу (Нигерија)"
 
 #: picard/const/locales.py:553
 msgid "Kamba"
-msgstr ""
+msgstr "камба"
 
 #: picard/const/locales.py:554
 msgid "Kamba (Kenya)"
-msgstr ""
+msgstr "камба (Кенија)"
 
 #: picard/const/locales.py:555
 msgid "Tyap"
-msgstr ""
+msgstr "тјап"
 
 #: picard/const/locales.py:556
 msgid "Tyap (Nigeria)"
-msgstr ""
+msgstr "тјап (Нигерија)"
 
 #: picard/const/locales.py:557
 msgid "Makonde"
-msgstr ""
+msgstr "маконде"
 
 #: picard/const/locales.py:558
 msgid "Makonde (Tanzania)"
-msgstr ""
+msgstr "маконде (Танзанија)"
 
 #: picard/const/locales.py:559
 msgid "Kabuverdianu"
-msgstr ""
+msgstr "кабувердијану"
 
 #: picard/const/locales.py:560
 msgid "Kabuverdianu (Cape Verde)"
-msgstr ""
+msgstr "кабувердијану (Зеленортска Острва)"
 
 #: picard/const/locales.py:561
 msgid "Kenyang"
-msgstr ""
+msgstr "кенјанг"
 
 #: picard/const/locales.py:562
 msgid "Kenyang (Cameroon)"
-msgstr ""
+msgstr "кенјанг (Камерун)"
 
 #: picard/const/locales.py:563
 msgid "Koro"
-msgstr ""
+msgstr "коро"
 
 #: picard/const/locales.py:564
 msgid "Koro (Côte d’Ivoire)"
-msgstr ""
+msgstr "коро (Обала Слоноваче)"
 
 #: picard/const/locales.py:565
 msgid "Kaingang"
-msgstr ""
+msgstr "каинганг"
 
 #: picard/const/locales.py:566
 msgid "Kaingang (Brazil)"
-msgstr ""
+msgstr "каинганг (Бразил)"
 
 #: picard/const/locales.py:567
 msgid "Koyra Chiini"
-msgstr ""
+msgstr "којра чини"
 
 #: picard/const/locales.py:568
 msgid "Koyra Chiini (Mali)"
-msgstr ""
+msgstr "којра чини (Мали)"
 
 #: picard/const/locales.py:569
 msgid "Kikuyu"
-msgstr ""
+msgstr "кикују"
 
 #: picard/const/locales.py:570
 msgid "Kikuyu (Kenya)"
-msgstr ""
+msgstr "кикују (Кенија)"
 
 #: picard/const/locales.py:571
 msgid "Kazakh"
@@ -2310,127 +2310,127 @@ msgstr "казашки"
 
 #: picard/const/locales.py:572
 msgid "Kazakh (Cyrillic)"
-msgstr ""
+msgstr "казашки (ћирилица)"
 
 #: picard/const/locales.py:573
 msgid "Kazakh (Cyrillic) (Kazakhstan)"
-msgstr ""
+msgstr "казашки (ћирилица) (Казахстан)"
 
 #: picard/const/locales.py:574
 msgid "Kazakh (Kazakhstan)"
-msgstr ""
+msgstr "казашки (Казахстан)"
 
 #: picard/const/locales.py:575
 msgid "Kako"
-msgstr ""
+msgstr "како"
 
 #: picard/const/locales.py:576
 msgid "Kako (Cameroon)"
-msgstr ""
+msgstr "како (Камерон)"
 
 #: picard/const/locales.py:577
 msgid "Kalaallisut"
-msgstr ""
+msgstr "калалисут"
 
 #: picard/const/locales.py:578
 msgid "Kalaallisut (Greenland)"
-msgstr ""
+msgstr "калалисут (Гренланд)"
 
 #: picard/const/locales.py:579
 msgid "Kalenjin"
-msgstr ""
+msgstr "каленџин"
 
 #: picard/const/locales.py:580
 msgid "Kalenjin (Kenya)"
-msgstr ""
+msgstr "каленџин (Кенија)"
 
 #: picard/const/locales.py:581
 msgid "Khmer"
-msgstr ""
+msgstr "кмерски"
 
 #: picard/const/locales.py:582
 msgid "Khmer (Cambodia)"
-msgstr ""
+msgstr "кмерски (Камбоџа)"
 
 #: picard/const/locales.py:583
 msgid "Kannada"
-msgstr ""
+msgstr "каннада"
 
 #: picard/const/locales.py:584
 msgid "Kannada (India)"
-msgstr ""
+msgstr "каннада (Индија)"
 
 #: picard/const/locales.py:586
 msgid "Korean (North Korea)"
-msgstr ""
+msgstr "корејски (Северна Кореја)"
 
 #: picard/const/locales.py:587
 msgid "Korean (South Korea)"
-msgstr ""
+msgstr "корејски (Јужна Кореја)"
 
 #: picard/const/locales.py:588
 msgid "Konkani"
-msgstr ""
+msgstr "конкани"
 
 #: picard/const/locales.py:589
 msgid "Konkani (India)"
-msgstr ""
+msgstr "конкани (Индија)"
 
 #: picard/const/locales.py:590
 msgid "Kpelle"
-msgstr ""
+msgstr "кпеле"
 
 #: picard/const/locales.py:591
 msgid "Kpelle (Guinea)"
-msgstr ""
+msgstr "кпеле (Гвинеја)"
 
 #: picard/const/locales.py:592
 msgid "Kpelle (Liberia)"
-msgstr ""
+msgstr "кпеле (Либерија)"
 
 #: picard/const/locales.py:593
 msgid "Kashmiri"
-msgstr ""
+msgstr "кашмирски"
 
 #: picard/const/locales.py:594
 msgid "Kashmiri (Arabic)"
-msgstr ""
+msgstr "кашмирски (арапско)"
 
 #: picard/const/locales.py:595
 msgid "Kashmiri (Arabic) (India)"
-msgstr ""
+msgstr "кашмирски (арапско) (Индија)"
 
 #: picard/const/locales.py:596
 msgid "Kashmiri (Devanagari)"
-msgstr ""
+msgstr "кашмирски (деванагари)"
 
 #: picard/const/locales.py:597
 msgid "Kashmiri (Devanagari) (India)"
-msgstr ""
+msgstr "кашмирски (деванагари) (Индија)"
 
 #: picard/const/locales.py:598
 msgid "Shambala"
-msgstr ""
+msgstr "шамбала"
 
 #: picard/const/locales.py:599
 msgid "Shambala (Tanzania)"
-msgstr ""
+msgstr "шамбала (Танзанија)"
 
 #: picard/const/locales.py:600
 msgid "Bafia"
-msgstr ""
+msgstr "бафија"
 
 #: picard/const/locales.py:601
 msgid "Bafia (Cameroon)"
-msgstr ""
+msgstr "бафија (Камерун)"
 
 #: picard/const/locales.py:602
 msgid "Colognian"
-msgstr ""
+msgstr "келншки"
 
 #: picard/const/locales.py:603
 msgid "Colognian (Germany)"
-msgstr ""
+msgstr "келншки (Немачка)"
 
 #: picard/const/locales.py:604
 msgid "Kurdish"
@@ -2438,23 +2438,23 @@ msgstr "курдски"
 
 #: picard/const/locales.py:605
 msgid "Kurdish (Türkiye)"
-msgstr ""
+msgstr "курдски (Турска)"
 
 #: picard/const/locales.py:606
 msgid "Cornish"
-msgstr ""
+msgstr "корнишки"
 
 #: picard/const/locales.py:607
 msgid "Cornish (United Kingdom)"
-msgstr ""
+msgstr "корнишки (Уједињено Краљевство)"
 
 #: picard/const/locales.py:608
 msgid "Kyrgyz"
-msgstr ""
+msgstr "киргишки"
 
 #: picard/const/locales.py:609
 msgid "Kyrgyz (Kyrgyzstan)"
-msgstr ""
+msgstr "киргишки (Киргистан)"
 
 #: picard/const/locales.py:610 picard/const/scripts.py:28
 msgid "Latin"
@@ -2462,15 +2462,15 @@ msgstr "латински"
 
 #: picard/const/locales.py:611
 msgid "Latin (Vatican City)"
-msgstr ""
+msgstr "латински (Ватикан)"
 
 #: picard/const/locales.py:612
 msgid "Langi"
-msgstr ""
+msgstr "ланги"
 
 #: picard/const/locales.py:613
 msgid "Langi (Tanzania)"
-msgstr ""
+msgstr "ланги (Танзанија)"
 
 #: picard/const/locales.py:614
 msgid "Luxembourgish"
@@ -2478,107 +2478,107 @@ msgstr "луксембуршки"
 
 #: picard/const/locales.py:615
 msgid "Luxembourgish (Luxembourg)"
-msgstr ""
+msgstr "луксембуршки (Луксембург)"
 
 #: picard/const/locales.py:616
 msgid "Ganda"
-msgstr ""
+msgstr "ганда"
 
 #: picard/const/locales.py:617
 msgid "Ganda (Uganda)"
-msgstr ""
+msgstr "ганда (Уганда)"
 
 #: picard/const/locales.py:618
 msgid "Ligurian"
-msgstr ""
+msgstr "лигуријски"
 
 #: picard/const/locales.py:619
 msgid "Ligurian (Italy)"
-msgstr ""
+msgstr "лигуријски (Италија)"
 
 #: picard/const/locales.py:620
 msgid "Lakota"
-msgstr ""
+msgstr "лакота"
 
 #: picard/const/locales.py:621
 msgid "Lakota (United States)"
-msgstr ""
+msgstr "лакота (САД)"
 
 #: picard/const/locales.py:622
 msgid "Lombard"
-msgstr ""
+msgstr "ломбардијски"
 
 #: picard/const/locales.py:623
 msgid "Lombard (Italy)"
-msgstr ""
+msgstr "ломбардијски (Италија)"
 
 #: picard/const/locales.py:624
 msgid "Lingala"
-msgstr ""
+msgstr "лингала"
 
 #: picard/const/locales.py:625
 msgid "Lingala (Angola)"
-msgstr ""
+msgstr "лингала (Ангола)"
 
 #: picard/const/locales.py:626
 msgid "Lingala (Congo - Kinshasa)"
-msgstr ""
+msgstr "лингала (Конго - Киншаса)"
 
 #: picard/const/locales.py:627
 msgid "Lingala (Central African Republic)"
-msgstr ""
+msgstr "лингала (Централноафричка Република)"
 
 #: picard/const/locales.py:628
 msgid "Lingala (Congo - Brazzaville)"
-msgstr ""
+msgstr "лингала (Конго - Бразавил)"
 
 #: picard/const/locales.py:629
 msgid "Lao"
-msgstr ""
+msgstr "лао"
 
 #: picard/const/locales.py:630
 msgid "Lao (Laos)"
-msgstr ""
+msgstr "лао (Лаос)"
 
 #: picard/const/locales.py:631
 msgid "Northern Luri"
-msgstr ""
+msgstr "севернолурски"
 
 #: picard/const/locales.py:632
 msgid "Northern Luri (Iraq)"
-msgstr ""
+msgstr "севернолурски (Ирак)"
 
 #: picard/const/locales.py:633
 msgid "Northern Luri (Iran)"
-msgstr ""
+msgstr "севернолурски (Иран)"
 
 #: picard/const/locales.py:635
 msgid "Lithuanian (Lithuania)"
-msgstr ""
+msgstr "литвански (Литванија)"
 
 #: picard/const/locales.py:636
 msgid "Luba-Katanga"
-msgstr ""
+msgstr "луба-катанга"
 
 #: picard/const/locales.py:637
 msgid "Luba-Katanga (Congo - Kinshasa)"
-msgstr ""
+msgstr "луба-катанга (Конго - Киншаса)"
 
 #: picard/const/locales.py:638
 msgid "Luo"
-msgstr ""
+msgstr "луо"
 
 #: picard/const/locales.py:639
 msgid "Luo (Kenya)"
-msgstr ""
+msgstr "луо (Кенија)"
 
 #: picard/const/locales.py:640
 msgid "Luyia"
-msgstr ""
+msgstr "лујиа"
 
 #: picard/const/locales.py:641
 msgid "Luyia (Kenya)"
-msgstr ""
+msgstr "лујиа (Кенија)"
 
 #: picard/const/locales.py:642
 msgid "Latvian"
@@ -2586,83 +2586,83 @@ msgstr "летонски"
 
 #: picard/const/locales.py:643
 msgid "Latvian (Latvia)"
-msgstr ""
+msgstr "летонски (Летонија)"
 
 #: picard/const/locales.py:644
 msgid "Maithili"
-msgstr ""
+msgstr "маитхили"
 
 #: picard/const/locales.py:645
 msgid "Maithili (India)"
-msgstr ""
+msgstr "маитхили (Индија)"
 
 #: picard/const/locales.py:646
 msgid "Masai"
-msgstr ""
+msgstr "масаи"
 
 #: picard/const/locales.py:647
 msgid "Masai (Kenya)"
-msgstr ""
+msgstr "масаи (Кенија)"
 
 #: picard/const/locales.py:648
 msgid "Masai (Tanzania)"
-msgstr ""
+msgstr "масаи (Танзанија)"
 
 #: picard/const/locales.py:649
 msgid "Moksha"
-msgstr ""
+msgstr "мокша"
 
 #: picard/const/locales.py:650
 msgid "Moksha (Russia)"
-msgstr ""
+msgstr "мокша (Русија)"
 
 #: picard/const/locales.py:651
 msgid "Meru"
-msgstr ""
+msgstr "меру"
 
 #: picard/const/locales.py:652
 msgid "Meru (Kenya)"
-msgstr ""
+msgstr "меру (Кенија)"
 
 #: picard/const/locales.py:653
 msgid "Morisyen"
-msgstr ""
+msgstr "морисјен"
 
 #: picard/const/locales.py:654
 msgid "Morisyen (Mauritius)"
-msgstr ""
+msgstr "морисјен (Маурицијус)"
 
 #: picard/const/locales.py:655
 msgid "Malagasy"
-msgstr ""
+msgstr "малагаси"
 
 #: picard/const/locales.py:656
 msgid "Malagasy (Madagascar)"
-msgstr ""
+msgstr "малагаси (Мадагаскар)"
 
 #: picard/const/locales.py:657
 msgid "Makhuwa-Meetto"
-msgstr ""
+msgstr "макува-мето"
 
 #: picard/const/locales.py:658
 msgid "Makhuwa-Meetto (Mozambique)"
-msgstr ""
+msgstr "макува-мето (Мозамбик)"
 
 #: picard/const/locales.py:659
 msgid "Metaʼ"
-msgstr ""
+msgstr "метаʼ"
 
 #: picard/const/locales.py:660
 msgid "Metaʼ (Cameroon)"
-msgstr ""
+msgstr "метаʼ (Камерун)"
 
 #: picard/const/locales.py:661
 msgid "Māori"
-msgstr ""
+msgstr "маорски"
 
 #: picard/const/locales.py:662
 msgid "Māori (New Zealand)"
-msgstr ""
+msgstr "маорски (Нови Зеланд)"
 
 #: picard/const/locales.py:663
 msgid "Macedonian"
@@ -2670,15 +2670,15 @@ msgstr "македонски"
 
 #: picard/const/locales.py:664
 msgid "Macedonian (North Macedonia)"
-msgstr ""
+msgstr "македонски (Северна Македонија)"
 
 #: picard/const/locales.py:665
 msgid "Malayalam"
-msgstr ""
+msgstr "малајалам"
 
 #: picard/const/locales.py:666
 msgid "Malayalam (India)"
-msgstr ""
+msgstr "малајалам (Индија)"
 
 #: picard/const/locales.py:667
 msgid "Mongolian"
@@ -2686,91 +2686,91 @@ msgstr "монголски"
 
 #: picard/const/locales.py:668
 msgid "Mongolian (Cyrillic)"
-msgstr ""
+msgstr "монголски (ћирилица)"
 
 #: picard/const/locales.py:669
 msgid "Mongolian (Cyrillic) (Mongolia)"
-msgstr ""
+msgstr "монголски (ћирилица) (Монголија)"
 
 #: picard/const/locales.py:670
 msgid "Mongolian (Mongolia)"
-msgstr ""
+msgstr "монголски (Монголија)"
 
 #: picard/const/locales.py:671
 msgid "Mongolian (Mongolian)"
-msgstr ""
+msgstr "монголски (монголско)"
 
 #: picard/const/locales.py:672
 msgid "Mongolian (Mongolian) (China)"
-msgstr ""
+msgstr "монголски (монголско) (Кина)"
 
 #: picard/const/locales.py:673
 msgid "Mongolian (Mongolian) (Mongolia)"
-msgstr ""
+msgstr "монголски (монголско) (Монголија)"
 
 #: picard/const/locales.py:674
 msgid "Manipuri"
-msgstr ""
+msgstr "манипури"
 
 #: picard/const/locales.py:675
 msgid "Manipuri (Bangla)"
-msgstr ""
+msgstr "манипури (бангла)"
 
 #: picard/const/locales.py:676
 msgid "Manipuri (Bangla) (India)"
-msgstr ""
+msgstr "манипури (бангла) (Индија)"
 
 #: picard/const/locales.py:677
 msgid "Manipuri (Meitei Mayek)"
-msgstr ""
+msgstr "манипури (меитеи мајек)"
 
 #: picard/const/locales.py:678
 msgid "Manipuri (Meitei Mayek) (India)"
-msgstr ""
+msgstr "манипури (меитеи мајек) (Индија)"
 
 #: picard/const/locales.py:679
 msgid "Mohawk"
-msgstr ""
+msgstr "мохок"
 
 #: picard/const/locales.py:680
 msgid "Mohawk (Canada)"
-msgstr ""
+msgstr "мохок (Канада)"
 
 #: picard/const/locales.py:681
 msgid "Marathi"
-msgstr ""
+msgstr "марати"
 
 #: picard/const/locales.py:682
 msgid "Marathi (India)"
-msgstr ""
+msgstr "марати (Индија)"
 
 #: picard/const/locales.py:683
 msgid "Malay"
-msgstr ""
+msgstr "малајски"
 
 #: picard/const/locales.py:684
 msgid "Malay (Arabic)"
-msgstr ""
+msgstr "малајски (арапски)"
 
 #: picard/const/locales.py:685
 msgid "Malay (Arabic) (Brunei)"
-msgstr ""
+msgstr "малајски (арапски) (Брунеји)"
 
 #: picard/const/locales.py:686
 msgid "Malay (Arabic) (Malaysia)"
-msgstr ""
+msgstr "малајски (арапски) (Малезија)"
 
 #: picard/const/locales.py:687
 msgid "Malay (Brunei)"
-msgstr ""
+msgstr "малајски (Брунеји)"
 
 #: picard/const/locales.py:688
 msgid "Malay (Indonesia)"
-msgstr ""
+msgstr "малајски (Индонезија)"
 
 #: picard/const/locales.py:690
 msgid "Malay (Singapore)"
-msgstr ""
+msgstr "малајски (Сингапур)"
 
 #: picard/const/locales.py:691
 msgid "Maltese"
@@ -2778,83 +2778,83 @@ msgstr "малтешки"
 
 #: picard/const/locales.py:692
 msgid "Maltese (Malta)"
-msgstr ""
+msgstr "малтешки (Малта)"
 
 #: picard/const/locales.py:693
 msgid "Mundang"
-msgstr ""
+msgstr "мунданг"
 
 #: picard/const/locales.py:694
 msgid "Mundang (Cameroon)"
-msgstr ""
+msgstr "мунданг (Камерун)"
 
 #: picard/const/locales.py:695
 msgid "Muscogee"
-msgstr ""
+msgstr "мускоги"
 
 #: picard/const/locales.py:696
 msgid "Muscogee (United States)"
-msgstr ""
+msgstr "мускоги (САД)"
 
 #: picard/const/locales.py:697
 msgid "Burmese"
-msgstr ""
+msgstr "бурмешки"
 
 #: picard/const/locales.py:698
 msgid "Burmese (Myanmar (Burma))"
-msgstr ""
+msgstr "бурмешки (Мјанмар (Бурма))"
 
 #: picard/const/locales.py:699
 msgid "Erzya"
-msgstr ""
+msgstr "ерзја"
 
 #: picard/const/locales.py:700
 msgid "Erzya (Russia)"
-msgstr ""
+msgstr "ерзја (Русија)"
 
 #: picard/const/locales.py:701
 msgid "Mazanderani"
-msgstr ""
+msgstr "мазандерани"
 
 #: picard/const/locales.py:702
 msgid "Mazanderani (Iran)"
-msgstr ""
+msgstr "мазандерани (Иран)"
 
 #: picard/const/locales.py:703
 msgid "Nama"
-msgstr ""
+msgstr "нама"
 
 #: picard/const/locales.py:704
 msgid "Nama (Namibia)"
-msgstr ""
+msgstr "нама (Намибија)"
 
 #: picard/const/locales.py:706
 msgid "Norwegian Bokmål (Norway)"
-msgstr ""
+msgstr "књижевни норвешки (Норвешка)"
 
 #: picard/const/locales.py:707
 msgid "Norwegian Bokmål (Svalbard & Jan Mayen)"
-msgstr ""
+msgstr "књижевни норвешки (Свалбард и Јан Мајен)"
 
 #: picard/const/locales.py:708
 msgid "North Ndebele"
-msgstr ""
+msgstr "северни ндебеле"
 
 #: picard/const/locales.py:709
 msgid "North Ndebele (Zimbabwe)"
-msgstr ""
+msgstr "северни ндебеле (Зимбабве)"
 
 #: picard/const/locales.py:710
 msgid "Low German"
-msgstr ""
+msgstr "нисконемачки"
 
 #: picard/const/locales.py:711
 msgid "Low German (Germany)"
-msgstr ""
+msgstr "нисконемачки (Немачка)"
 
 #: picard/const/locales.py:712
 msgid "Low German (Netherlands)"
-msgstr ""
+msgstr "нисконемачки (Холандија)"
 
 #: picard/const/locales.py:713
 msgid "Nepali"
@@ -2862,47 +2862,47 @@ msgstr "непалски"
 
 #: picard/const/locales.py:714
 msgid "Nepali (India)"
-msgstr ""
+msgstr "непалски (Индија)"
 
 #: picard/const/locales.py:715
 msgid "Nepali (Nepal)"
-msgstr ""
+msgstr "непалски (Непал)"
 
 #: picard/const/locales.py:717
 msgid "Dutch (Aruba)"
-msgstr ""
+msgstr "холандски (Аруба)"
 
 #: picard/const/locales.py:718
 msgid "Dutch (Belgium)"
-msgstr ""
+msgstr "холандски (Белгија)"
 
 #: picard/const/locales.py:719
 msgid "Dutch (Caribbean Netherlands)"
-msgstr ""
+msgstr "холандски (Карипска Холандија)"
 
 #: picard/const/locales.py:720
 msgid "Dutch (Curaçao)"
-msgstr ""
+msgstr "холандски (Курасао)"
 
 #: picard/const/locales.py:721
 msgid "Dutch (Netherlands)"
-msgstr ""
+msgstr "холандски (Холандија)"
 
 #: picard/const/locales.py:722
 msgid "Dutch (Suriname)"
-msgstr ""
+msgstr "холандски (Суринам)"
 
 #: picard/const/locales.py:723
 msgid "Dutch (Sint Maarten)"
-msgstr ""
+msgstr "холандски (Синт Мартен)"
 
 #: picard/const/locales.py:724
 msgid "Kwasio"
-msgstr ""
+msgstr "квасио"
 
 #: picard/const/locales.py:725
 msgid "Kwasio (Cameroon)"
-msgstr ""
+msgstr "квасио (Камерун)"
 
 #: picard/const/locales.py:726
 msgid "Norwegian Nynorsk"
@@ -2910,15 +2910,15 @@ msgstr "новонорвешки"
 
 #: picard/const/locales.py:727
 msgid "Norwegian Nynorsk (Norway)"
-msgstr ""
+msgstr "новонорвешки (Норвешка)"
 
 #: picard/const/locales.py:728
 msgid "Ngiemboon"
-msgstr ""
+msgstr "нгиембун"
 
 #: picard/const/locales.py:729
 msgid "Ngiemboon (Cameroon)"
-msgstr ""
+msgstr "нгиембун (Камерун)"
 
 #: picard/const/locales.py:730
 msgid "Norwegian"
@@ -2926,35 +2926,35 @@ msgstr "норвешки"
 
 #: picard/const/locales.py:731
 msgid "N’Ko"
-msgstr ""
+msgstr "н’ко"
 
 #: picard/const/locales.py:732
 msgid "N’Ko (Guinea)"
-msgstr ""
+msgstr "н’ко (Гвинеја)"
 
 #: picard/const/locales.py:733
 msgid "South Ndebele"
-msgstr ""
+msgstr "јужни ндебеле"
 
 #: picard/const/locales.py:734
 msgid "South Ndebele (South Africa)"
-msgstr ""
+msgstr "јужни ндебеле (Јужна Африка)"
 
 #: picard/const/locales.py:735
 msgid "Northern Sotho"
-msgstr ""
+msgstr "северни сото"
 
 #: picard/const/locales.py:736
 msgid "Northern Sotho (South Africa)"
-msgstr ""
+msgstr "северни сото (Јужна Африка)"
 
 #: picard/const/locales.py:737
 msgid "Nuer"
-msgstr ""
+msgstr "нуер"
 
 #: picard/const/locales.py:738
 msgid "Nuer (South Sudan)"
-msgstr ""
+msgstr "нуер (Јужни Судан)"
 
 #: picard/const/locales.py:739
 msgid "Navajo"
@@ -2962,251 +2962,251 @@ msgstr "навахо"
 
 #: picard/const/locales.py:740
 msgid "Navajo (United States)"
-msgstr ""
+msgstr "навахо (САД)"
 
 #: picard/const/locales.py:741
 msgid "Nyanja"
-msgstr ""
+msgstr "нјанџа"
 
 #: picard/const/locales.py:742
 msgid "Nyanja (Malawi)"
-msgstr ""
+msgstr "нјанџа (Малави)"
 
 #: picard/const/locales.py:743
 msgid "Nyankole"
-msgstr ""
+msgstr "нјанколе"
 
 #: picard/const/locales.py:744
 msgid "Nyankole (Uganda)"
-msgstr ""
+msgstr "нјанколе (Уганда)"
 
 #: picard/const/locales.py:746
 msgid "Occitan (Spain)"
-msgstr ""
+msgstr "окситански (Шпанија)"
 
 #: picard/const/locales.py:747
 msgid "Occitan (France)"
-msgstr ""
+msgstr "окситански (Француска)"
 
 #: picard/const/locales.py:748
 msgid "Oromo"
-msgstr ""
+msgstr "оромо"
 
 #: picard/const/locales.py:749
 msgid "Oromo (Ethiopia)"
-msgstr ""
+msgstr "оромо (Етиопија)"
 
 #: picard/const/locales.py:750
 msgid "Oromo (Kenya)"
-msgstr ""
+msgstr "оромо (Кенија)"
 
 #: picard/const/locales.py:751
 msgid "Odia"
-msgstr ""
+msgstr "одија"
 
 #: picard/const/locales.py:752
 msgid "Odia (India)"
-msgstr ""
+msgstr "одија (Индија)"
 
 #: picard/const/locales.py:753
 msgid "Ossetic"
-msgstr ""
+msgstr "осетски"
 
 #: picard/const/locales.py:754
 msgid "Ossetic (Georgia)"
-msgstr ""
+msgstr "осетски (Грузија)"
 
 #: picard/const/locales.py:755
 msgid "Ossetic (Russia)"
-msgstr ""
+msgstr "осетски (Русија)"
 
 #: picard/const/locales.py:756
 msgid "Osage"
-msgstr ""
+msgstr "осаге"
 
 #: picard/const/locales.py:757
 msgid "Osage (United States)"
-msgstr ""
+msgstr "осејџ (САД)"
 
 #: picard/const/locales.py:758
 msgid "Punjabi"
-msgstr ""
+msgstr "панџаби"
 
 #: picard/const/locales.py:759
 msgid "Punjabi (Arabic)"
-msgstr ""
+msgstr "панџаби (арапски)"
 
 #: picard/const/locales.py:760
 msgid "Punjabi (Arabic) (Pakistan)"
-msgstr ""
+msgstr "панџаби (арапски) (Пакистан)"
 
 #: picard/const/locales.py:761
 msgid "Punjabi (Gurmukhi)"
-msgstr ""
+msgstr "панџаби (гурмуки)"
 
 #: picard/const/locales.py:762
 msgid "Punjabi (Gurmukhi) (India)"
-msgstr ""
+msgstr "панџаби (гурмуки) (Индија)"
 
 #: picard/const/locales.py:763
 msgid "Punjabi (India)"
-msgstr ""
+msgstr "панџаби (Индија)"
 
 #: picard/const/locales.py:764
 msgid "Punjabi (Pakistan)"
-msgstr ""
+msgstr "панџаби (Пакистан)"
 
 #: picard/const/locales.py:765
 msgid "Papiamento"
-msgstr ""
+msgstr "папиаменто"
 
 #: picard/const/locales.py:766
 msgid "Papiamento (Aruba)"
-msgstr ""
+msgstr "папиаменто (Аруба)"
 
 #: picard/const/locales.py:767
 msgid "Papiamento (Curaçao)"
-msgstr ""
+msgstr "папиаменто (Курасао)"
 
 #: picard/const/locales.py:768
 msgid "Nigerian Pidgin"
-msgstr ""
+msgstr "нигеријски пиџин"
 
 #: picard/const/locales.py:769
 msgid "Nigerian Pidgin (Nigeria)"
-msgstr ""
+msgstr "нигеријски пиџин (Нигерија)"
 
 #: picard/const/locales.py:770
 msgid "Pijin"
-msgstr ""
+msgstr "пиџин"
 
 #: picard/const/locales.py:771
 msgid "Pijin (Solomon Islands)"
-msgstr ""
+msgstr "пиџин (Соломонова Острва)"
 
 #: picard/const/locales.py:773
 msgid "Polish (Poland)"
-msgstr ""
+msgstr "пољски (Пољска)"
 
 #: picard/const/locales.py:774
 msgid "Prussian"
-msgstr ""
+msgstr "пруски"
 
 #: picard/const/locales.py:775
 msgid "Prussian (world)"
-msgstr ""
+msgstr "пруски (светски)"
 
 #: picard/const/locales.py:776
 msgid "Pashto"
-msgstr ""
+msgstr "пашто"
 
 #: picard/const/locales.py:777
 msgid "Pashto (Afghanistan)"
-msgstr ""
+msgstr "пашто (Авганистан)"
 
 #: picard/const/locales.py:778
 msgid "Pashto (Pakistan)"
-msgstr ""
+msgstr "пашто (Пакистан)"
 
 #: picard/const/locales.py:780
 msgid "Portuguese (Angola)"
-msgstr ""
+msgstr "португалски (Ангола)"
 
 #: picard/const/locales.py:782
 msgid "Portuguese (Switzerland)"
-msgstr ""
+msgstr "португалски (Швајцарска)"
 
 #: picard/const/locales.py:783
 msgid "Portuguese (Cape Verde)"
-msgstr ""
+msgstr "португалски (Зеленортска Острва)"
 
 #: picard/const/locales.py:784
 msgid "Portuguese (Equatorial Guinea)"
-msgstr ""
+msgstr "португалски (Екваторијална Гвинеја)"
 
 #: picard/const/locales.py:785
 msgid "Portuguese (Guinea-Bissau)"
-msgstr ""
+msgstr "португалски (Гвинеја-Бисао)"
 
 #: picard/const/locales.py:786
 msgid "Portuguese (Luxembourg)"
-msgstr ""
+msgstr "португалски (Луксембург)"
 
 #: picard/const/locales.py:787
 msgid "Portuguese (Macao)"
-msgstr ""
+msgstr "португалски (Макао)"
 
 #: picard/const/locales.py:788
 msgid "Portuguese (Mozambique)"
-msgstr ""
+msgstr "португалски (Мозамбик)"
 
 #: picard/const/locales.py:789
 msgid "Portuguese (Portugal)"
-msgstr ""
+msgstr "португалски (Португал)"
 
 #: picard/const/locales.py:790
 msgid "Portuguese (São Tomé & Príncipe)"
-msgstr ""
+msgstr "португалски (Сао Томе и Принципе)"
 
 #: picard/const/locales.py:791
 msgid "Portuguese (Timor-Leste)"
-msgstr ""
+msgstr "португалски (Тимор-Лесте)"
 
 #: picard/const/locales.py:792
 msgid "Quechua"
-msgstr ""
+msgstr "квечуа"
 
 #: picard/const/locales.py:793
 msgid "Quechua (Bolivia)"
-msgstr ""
+msgstr "квечуа (Боливија)"
 
 #: picard/const/locales.py:794
 msgid "Quechua (Ecuador)"
-msgstr ""
+msgstr "квечуа (Еквадор)"
 
 #: picard/const/locales.py:795
 msgid "Quechua (Peru)"
-msgstr ""
+msgstr "квечуа (Перу)"
 
 #: picard/const/locales.py:796
 msgid "Kʼicheʼ"
-msgstr ""
+msgstr "кʼичеʼ"
 
 #: picard/const/locales.py:797
 msgid "Kʼicheʼ (Guatemala)"
-msgstr ""
+msgstr "кʼичеʼ (Гватемала)"
 
 #: picard/const/locales.py:798
 msgid "Rajasthani"
-msgstr ""
+msgstr "раџастани"
 
 #: picard/const/locales.py:799
 msgid "Rajasthani (India)"
-msgstr ""
+msgstr "раџастани (Индија)"
 
 #: picard/const/locales.py:800
 msgid "Rohingya"
-msgstr ""
+msgstr "рохингја"
 
 #: picard/const/locales.py:801
 msgid "Rohingya (Hanifi)"
-msgstr ""
+msgstr "рохингја (ханифи)"
 
 #: picard/const/locales.py:802
 msgid "Rohingya (Hanifi) (Bangladesh)"
-msgstr ""
+msgstr "рохингја (ханифи) (Бангладеш)"
 
 #: picard/const/locales.py:803
 msgid "Rohingya (Hanifi) (Myanmar (Burma))"
-msgstr ""
+msgstr "рохингја (ханифи) (Мјанмар (Брума))"
 
 #: picard/const/locales.py:804
 msgid "Riffian"
-msgstr ""
+msgstr "рифиан"
 
 #: picard/const/locales.py:805
 msgid "Riffian (Morocco)"
-msgstr ""
+msgstr "рифиан (Мароко)"
 
 #: picard/const/locales.py:806
 msgid "Romansh"
@@ -3214,71 +3214,71 @@ msgstr "романш"
 
 #: picard/const/locales.py:807
 msgid "Romansh (Switzerland)"
-msgstr ""
+msgstr "романш (Швајцарска)"
 
 #: picard/const/locales.py:808
 msgid "Rundi"
-msgstr ""
+msgstr "рунди"
 
 #: picard/const/locales.py:809
 msgid "Rundi (Burundi)"
-msgstr ""
+msgstr "рунди (Бурунди)"
 
 #: picard/const/locales.py:811
 msgid "Romanian (Moldova)"
-msgstr ""
+msgstr "румунски (Молдавија)"
 
 #: picard/const/locales.py:812
 msgid "Romanian (Romania)"
-msgstr ""
+msgstr "румунски (Румунија)"
 
 #: picard/const/locales.py:813
 msgid "Rombo"
-msgstr ""
+msgstr "ромбо"
 
 #: picard/const/locales.py:814
 msgid "Rombo (Tanzania)"
-msgstr ""
+msgstr "ромбо (Танзанија)"
 
 #: picard/const/locales.py:816
 msgid "Russian (Belarus)"
-msgstr ""
+msgstr "руски (Белорусија)"
 
 #: picard/const/locales.py:817
 msgid "Russian (Kyrgyzstan)"
-msgstr ""
+msgstr "руски (Киргистан)"
 
 #: picard/const/locales.py:818
 msgid "Russian (Kazakhstan)"
-msgstr ""
+msgstr "руски (Казахстан)"
 
 #: picard/const/locales.py:819
 msgid "Russian (Moldova)"
-msgstr ""
+msgstr "руски (Молдавија)"
 
 #: picard/const/locales.py:820
 msgid "Russian (Russia)"
-msgstr ""
+msgstr "руски (Русија)"
 
 #: picard/const/locales.py:821
 msgid "Russian (Ukraine)"
-msgstr ""
+msgstr "руски (Украјина)"
 
 #: picard/const/locales.py:822
 msgid "Kinyarwanda"
-msgstr ""
+msgstr "кињарванда"
 
 #: picard/const/locales.py:823
 msgid "Kinyarwanda (Rwanda)"
-msgstr ""
+msgstr "кињарванда (Руанда)"
 
 #: picard/const/locales.py:824
 msgid "Rwa"
-msgstr ""
+msgstr "руа"
 
 #: picard/const/locales.py:825
 msgid "Rwa (Tanzania)"
-msgstr ""
+msgstr "руа (Танзанија)"
 
 #: picard/const/locales.py:826
 msgid "Sanskrit"
@@ -3286,59 +3286,59 @@ msgstr "санскрит"
 
 #: picard/const/locales.py:827
 msgid "Sanskrit (India)"
-msgstr ""
+msgstr "санскрит (Индија)"
 
 #: picard/const/locales.py:828
 msgid "Yakut"
-msgstr ""
+msgstr "јакутски"
 
 #: picard/const/locales.py:829
 msgid "Yakut (Russia)"
-msgstr ""
+msgstr "јакутски (Русија)"
 
 #: picard/const/locales.py:830
 msgid "Samburu"
-msgstr ""
+msgstr "самбуру"
 
 #: picard/const/locales.py:831
 msgid "Samburu (Kenya)"
-msgstr ""
+msgstr "самбуру (Кенија)"
 
 #: picard/const/locales.py:832
 msgid "Santali"
-msgstr ""
+msgstr "сантали"
 
 #: picard/const/locales.py:833
 msgid "Santali (Devanagari)"
-msgstr ""
+msgstr "сантали (деванагари)"
 
 #: picard/const/locales.py:834
 msgid "Santali (Devanagari) (India)"
-msgstr ""
+msgstr "сантали (деванагари) (Индија)"
 
 #: picard/const/locales.py:835
 msgid "Santali (Ol Chiki)"
-msgstr ""
+msgstr "сантали (ол чики)"
 
 #: picard/const/locales.py:836
 msgid "Santali (Ol Chiki) (India)"
-msgstr ""
+msgstr "сантали (ол чики) (Индија)"
 
 #: picard/const/locales.py:837
 msgid "Sangu"
-msgstr ""
+msgstr "сангу"
 
 #: picard/const/locales.py:838
 msgid "Sangu (Tanzania)"
-msgstr ""
+msgstr "сангу (Танзанија)"
 
 #: picard/const/locales.py:839
 msgid "Sardinian"
-msgstr ""
+msgstr "сардинијски"
 
 #: picard/const/locales.py:840
 msgid "Sardinian (Italy)"
-msgstr ""
+msgstr "сардинијски (Италија)"
 
 #: picard/const/locales.py:841
 msgid "Sicilian"
@@ -3346,111 +3346,111 @@ msgstr "сицилијански"
 
 #: picard/const/locales.py:842
 msgid "Sicilian (Italy)"
-msgstr ""
+msgstr "сицилијански (Италија)"
 
 #: picard/const/locales.py:843
 msgid "Sindhi"
-msgstr ""
+msgstr "синди"
 
 #: picard/const/locales.py:844
 msgid "Sindhi (Arabic)"
-msgstr ""
+msgstr "синди (арапски)"
 
 #: picard/const/locales.py:845
 msgid "Sindhi (Arabic) (Pakistan)"
-msgstr ""
+msgstr "синди (арапски) (Пакистан)"
 
 #: picard/const/locales.py:846
 msgid "Sindhi (Devanagari)"
-msgstr ""
+msgstr "синди (деванагари)"
 
 #: picard/const/locales.py:847
 msgid "Sindhi (Devanagari) (India)"
-msgstr ""
+msgstr "синди (деванагари) (Индија)"
 
 #: picard/const/locales.py:848
 msgid "Southern Kurdish"
-msgstr ""
+msgstr "јужнокурдски"
 
 #: picard/const/locales.py:849
 msgid "Southern Kurdish (Iraq)"
-msgstr ""
+msgstr "јужнокурдски (Ирак)"
 
 #: picard/const/locales.py:850
 msgid "Southern Kurdish (Iran)"
-msgstr ""
+msgstr "јужнокурдски (Иран)"
 
 #: picard/const/locales.py:851
 msgid "Northern Sami"
-msgstr ""
+msgstr "северни сами"
 
 #: picard/const/locales.py:852
 msgid "Northern Sami (Finland)"
-msgstr ""
+msgstr "северни сами (Финска)"
 
 #: picard/const/locales.py:853
 msgid "Northern Sami (Norway)"
-msgstr ""
+msgstr "северни сами (Норвешка)"
 
 #: picard/const/locales.py:854
 msgid "Northern Sami (Sweden)"
-msgstr ""
+msgstr "северни сами (Шведска)"
 
 #: picard/const/locales.py:855
 msgid "Sena"
-msgstr ""
+msgstr "сена"
 
 #: picard/const/locales.py:856
 msgid "Sena (Mozambique)"
-msgstr ""
+msgstr "сена (Мозамбик)"
 
 #: picard/const/locales.py:857
 msgid "Koyraboro Senni"
-msgstr ""
+msgstr "којарборо сени"
 
 #: picard/const/locales.py:858
 msgid "Koyraboro Senni (Mali)"
-msgstr ""
+msgstr "којарборо сени (Мали)"
 
 #: picard/const/locales.py:859
 msgid "Sango"
-msgstr ""
+msgstr "санго"
 
 #: picard/const/locales.py:860
 msgid "Sango (Central African Republic)"
-msgstr ""
+msgstr "санго (Централноафричка Република)"
 
 #: picard/const/locales.py:861
 msgid "Tachelhit"
-msgstr ""
+msgstr "такелхит"
 
 #: picard/const/locales.py:862
 msgid "Tachelhit (Latin)"
-msgstr ""
+msgstr "такелхит (латница)"
 
 #: picard/const/locales.py:863
 msgid "Tachelhit (Latin) (Morocco)"
-msgstr ""
+msgstr "такелхит (латница) (Мароко)"
 
 #: picard/const/locales.py:864
 msgid "Tachelhit (Tifinagh)"
-msgstr ""
+msgstr "такелхит (тифинаг)"
 
 #: picard/const/locales.py:865
 msgid "Tachelhit (Tifinagh) (Morocco)"
-msgstr ""
+msgstr "такелхит (тифинаг) (Мароко)"
 
 #: picard/const/locales.py:866
 msgid "Shan"
-msgstr ""
+msgstr "шан"
 
 #: picard/const/locales.py:867
 msgid "Shan (Myanmar (Burma))"
-msgstr ""
+msgstr "шан (Мјанмар (Бурма))"
 
 #: picard/const/locales.py:868
 msgid "Shan (Thailand)"
-msgstr ""
+msgstr "шан (Тајланд)"
 
 #: picard/const/locales.py:869
 msgid "Sinhala"
@@ -3458,103 +3458,103 @@ msgstr "синхала"
 
 #: picard/const/locales.py:870
 msgid "Sinhala (Sri Lanka)"
-msgstr ""
+msgstr "синхалешки (Шри Ланка)"
 
 #: picard/const/locales.py:871
 msgid "Sidamo"
-msgstr ""
+msgstr "сидамо"
 
 #: picard/const/locales.py:872
 msgid "Sidamo (Ethiopia)"
-msgstr ""
+msgstr "сидамо (Етиопија)"
 
 #: picard/const/locales.py:874
 msgid "Slovak (Slovakia)"
-msgstr ""
+msgstr "словачки (Словачка)"
 
 #: picard/const/locales.py:876
 msgid "Slovenian (Slovenia)"
-msgstr ""
+msgstr "словеначки (Словенија)"
 
 #: picard/const/locales.py:877
 msgid "Southern Sami"
-msgstr ""
+msgstr "јужни сами"
 
 #: picard/const/locales.py:878
 msgid "Southern Sami (Norway)"
-msgstr ""
+msgstr "јужни сами (Норвешка)"
 
 #: picard/const/locales.py:879
 msgid "Southern Sami (Sweden)"
-msgstr ""
+msgstr "јужни сами (Шведска)"
 
 #: picard/const/locales.py:880
 msgid "Lule Sami"
-msgstr ""
+msgstr "луле сами"
 
 #: picard/const/locales.py:881
 msgid "Lule Sami (Norway)"
-msgstr ""
+msgstr "луле сами (Норвешка)"
 
 #: picard/const/locales.py:882
 msgid "Lule Sami (Sweden)"
-msgstr ""
+msgstr "луле сами (Шведска)"
 
 #: picard/const/locales.py:883
 msgid "Inari Sami"
-msgstr ""
+msgstr "инари сами"
 
 #: picard/const/locales.py:884
 msgid "Inari Sami (Finland)"
-msgstr ""
+msgstr "инари сами (Финска)"
 
 #: picard/const/locales.py:885
 msgid "Skolt Sami"
-msgstr ""
+msgstr "сколт сами"
 
 #: picard/const/locales.py:886
 msgid "Skolt Sami (Finland)"
-msgstr ""
+msgstr "сколт сами (Финска)"
 
 #: picard/const/locales.py:887
 msgid "Shona"
-msgstr ""
+msgstr "шона"
 
 #: picard/const/locales.py:888
 msgid "Shona (Zimbabwe)"
-msgstr ""
+msgstr "шона (Зимбабве)"
 
 #: picard/const/locales.py:889
 msgid "Somali"
-msgstr ""
+msgstr "сомалијски"
 
 #: picard/const/locales.py:890
 msgid "Somali (Djibouti)"
-msgstr ""
+msgstr "сомалијски (Џибути)"
 
 #: picard/const/locales.py:891
 msgid "Somali (Ethiopia)"
-msgstr ""
+msgstr "сомалијски (Етиопија)"
 
 #: picard/const/locales.py:892
 msgid "Somali (Kenya)"
-msgstr ""
+msgstr "сомалијски (Кенија)"
 
 #: picard/const/locales.py:893
 msgid "Somali (Somalia)"
-msgstr ""
+msgstr "сомалијски (Сомалија)"
 
 #: picard/const/locales.py:895
 msgid "Albanian (Albania)"
-msgstr ""
+msgstr "албански (Албанија)"
 
 #: picard/const/locales.py:896
 msgid "Albanian (North Macedonia)"
-msgstr ""
+msgstr "албански (Северна Македонија)"
 
 #: picard/const/locales.py:897
 msgid "Albanian (Kosovo)"
-msgstr ""
+msgstr "албански (тзв. Косово)"
 
 #: picard/const/locales.py:898
 msgid "Serbian"
@@ -3562,99 +3562,99 @@ msgstr "српски"
 
 #: picard/const/locales.py:899
 msgid "Serbian (Cyrillic)"
-msgstr ""
+msgstr "српски (ћирилица)"
 
 #: picard/const/locales.py:900
 msgid "Serbian (Cyrillic) (Bosnia & Herzegovina)"
-msgstr ""
+msgstr "српски (ћирилица) (Босна и Херцеговина)"
 
 #: picard/const/locales.py:901
 msgid "Serbian (Cyrillic) (Montenegro)"
-msgstr ""
+msgstr "српски (ћирилица) (Црна Гора)"
 
 #: picard/const/locales.py:902
 msgid "Serbian (Cyrillic) (Serbia)"
-msgstr ""
+msgstr "српски (ћирилица) (Србија)"
 
 #: picard/const/locales.py:903
 msgid "Serbian (Cyrillic) (Kosovo)"
-msgstr ""
+msgstr "српски (ћирилица) (тзв. Косово)"
 
 #: picard/const/locales.py:904
 msgid "Serbian (Latin)"
-msgstr ""
+msgstr "српски (латиница)"
 
 #: picard/const/locales.py:905
 msgid "Serbian (Latin) (Bosnia & Herzegovina)"
-msgstr ""
+msgstr "српски (латиница) (Босна и Херцеговина)"
 
 #: picard/const/locales.py:906
 msgid "Serbian (Latin) (Montenegro)"
-msgstr ""
+msgstr "српски (латиница) (Црна Гора)"
 
 #: picard/const/locales.py:907
 msgid "Serbian (Latin) (Serbia)"
-msgstr ""
+msgstr "српски (латиница) (Србија)"
 
 #: picard/const/locales.py:908
 msgid "Serbian (Latin) (Kosovo)"
-msgstr ""
+msgstr "српски (латиница) (тзв. Косово)"
 
 #: picard/const/locales.py:909
 msgid "Swati"
-msgstr ""
+msgstr "свати"
 
 #: picard/const/locales.py:910
 msgid "Swati (Eswatini)"
-msgstr ""
+msgstr "свати (есватини)"
 
 #: picard/const/locales.py:911
 msgid "Swati (South Africa)"
-msgstr ""
+msgstr "свати (Јужна Африка)"
 
 #: picard/const/locales.py:912
 msgid "Saho"
-msgstr ""
+msgstr "сахо"
 
 #: picard/const/locales.py:913
 msgid "Saho (Eritrea)"
-msgstr ""
+msgstr "сахо (Еритреја)"
 
 #: picard/const/locales.py:914
 msgid "Southern Sotho"
-msgstr ""
+msgstr "јужни сото"
 
 #: picard/const/locales.py:915
 msgid "Southern Sotho (Lesotho)"
-msgstr ""
+msgstr "јужни сото (Лесото)"
 
 #: picard/const/locales.py:916
 msgid "Southern Sotho (South Africa)"
-msgstr ""
+msgstr "јужни сото (Јужна Африка)"
 
 #: picard/const/locales.py:917
 msgid "Sundanese"
-msgstr ""
+msgstr "сундански"
 
 #: picard/const/locales.py:918
 msgid "Sundanese (Latin)"
-msgstr ""
+msgstr "сундански (латиница)"
 
 #: picard/const/locales.py:919
 msgid "Sundanese (Latin) (Indonesia)"
-msgstr ""
+msgstr "сундански (латиница) (Индонезија)"
 
 #: picard/const/locales.py:921
 msgid "Swedish (Åland Islands)"
-msgstr ""
+msgstr "шведски (Оланд Острва)"
 
 #: picard/const/locales.py:922
 msgid "Swedish (Finland)"
-msgstr ""
+msgstr "шведски (Финска)"
 
 #: picard/const/locales.py:923
 msgid "Swedish (Sweden)"
-msgstr ""
+msgstr "шведски (Шведска)"
 
 #: picard/const/locales.py:924
 msgid "Swahili"
@@ -3662,19 +3662,19 @@ msgstr "свахили"
 
 #: picard/const/locales.py:925
 msgid "Swahili (Congo - Kinshasa)"
-msgstr ""
+msgstr "свахили (Конго - Киншаса)"
 
 #: picard/const/locales.py:926
 msgid "Swahili (Kenya)"
-msgstr ""
+msgstr "свахили (Кенија)"
 
 #: picard/const/locales.py:927
 msgid "Swahili (Tanzania)"
-msgstr ""
+msgstr "свахили (Танзанија)"
 
 #: picard/const/locales.py:928
 msgid "Swahili (Uganda)"
-msgstr ""
+msgstr "свахили (Уганда)"
 
 #: picard/const/locales.py:929
 msgid "Syriac"
@@ -3682,103 +3682,103 @@ msgstr "сиријски"
 
 #: picard/const/locales.py:930
 msgid "Syriac (Iraq)"
-msgstr ""
+msgstr "сиријски (Ирак)"
 
 #: picard/const/locales.py:931
 msgid "Syriac (Syria)"
-msgstr ""
+msgstr "сиријски (Сирија)"
 
 #: picard/const/locales.py:932
 msgid "Silesian"
-msgstr ""
+msgstr "силесијски"
 
 #: picard/const/locales.py:933
 msgid "Silesian (Poland)"
-msgstr ""
+msgstr "силесијски (Пољска)"
 
 #: picard/const/locales.py:934
 msgid "Tamil"
-msgstr ""
+msgstr "тамилски"
 
 #: picard/const/locales.py:935
 msgid "Tamil (India)"
-msgstr ""
+msgstr "тамилски (Индија)"
 
 #: picard/const/locales.py:936
 msgid "Tamil (Sri Lanka)"
-msgstr ""
+msgstr "тамилски (Шри Ланка)"
 
 #: picard/const/locales.py:937
 msgid "Tamil (Malaysia)"
-msgstr ""
+msgstr "тамилски (Малезија)"
 
 #: picard/const/locales.py:938
 msgid "Tamil (Singapore)"
-msgstr ""
+msgstr "тамилски (Сингапур)"
 
 #: picard/const/locales.py:939
 msgid "Telugu"
-msgstr ""
+msgstr "телугу"
 
 #: picard/const/locales.py:940
 msgid "Telugu (India)"
-msgstr ""
+msgstr "телугу (Индија)"
 
 #: picard/const/locales.py:941
 msgid "Teso"
-msgstr ""
+msgstr "тесо"
 
 #: picard/const/locales.py:942
 msgid "Teso (Kenya)"
-msgstr ""
+msgstr "тесо (Кенија)"
 
 #: picard/const/locales.py:943
 msgid "Teso (Uganda)"
-msgstr ""
+msgstr "тесо (Уганда)"
 
 #: picard/const/locales.py:944
 msgid "Tajik"
-msgstr ""
+msgstr "таџик"
 
 #: picard/const/locales.py:945
 msgid "Tajik (Cyrillic)"
-msgstr ""
+msgstr "таџик (ћирилица)"
 
 #: picard/const/locales.py:946
 msgid "Tajik (Cyrillic) (Tajikistan)"
-msgstr ""
+msgstr "таџик (ћирилица) (Таџикистан)"
 
 #: picard/const/locales.py:947
 msgid "Tajik (Tajikistan)"
-msgstr ""
+msgstr "таџик (Таџикистан)"
 
 #: picard/const/locales.py:948 picard/const/scripts.py:35
 msgid "Thai"
-msgstr ""
+msgstr "таи"
 
 #: picard/const/locales.py:949
 msgid "Thai (Thailand)"
-msgstr ""
+msgstr "таи (Тајланд)"
 
 #: picard/const/locales.py:950
 msgid "Tigrinya"
-msgstr ""
+msgstr "тигриња"
 
 #: picard/const/locales.py:951
 msgid "Tigrinya (Eritrea)"
-msgstr ""
+msgstr "тигриња (Еритреја)"
 
 #: picard/const/locales.py:952
 msgid "Tigrinya (Ethiopia)"
-msgstr ""
+msgstr "тигриња (Етиопија)"
 
 #: picard/const/locales.py:953
 msgid "Tigre"
-msgstr ""
+msgstr "тигре"
 
 #: picard/const/locales.py:954
 msgid "Tigre (Eritrea)"
-msgstr ""
+msgstr "тигре (Еритреја)"
 
 #: picard/const/locales.py:955
 msgid "Turkmen"
@@ -3786,115 +3786,115 @@ msgstr "туркменски"
 
 #: picard/const/locales.py:956
 msgid "Turkmen (Turkmenistan)"
-msgstr ""
+msgstr "туркменски (Туркменистан)"
 
 #: picard/const/locales.py:957
 msgid "Tswana"
-msgstr ""
+msgstr "цвана"
 
 #: picard/const/locales.py:958
 msgid "Tswana (Botswana)"
-msgstr ""
+msgstr "цвана (Боцвана)"
 
 #: picard/const/locales.py:959
 msgid "Tswana (South Africa)"
-msgstr ""
+msgstr "цвана (Јужна Африка)"
 
 #: picard/const/locales.py:960
 msgid "Tongan"
-msgstr ""
+msgstr "тонгански"
 
 #: picard/const/locales.py:961
 msgid "Tongan (Tonga)"
-msgstr ""
+msgstr "тонгански (Тонга)"
 
 #: picard/const/locales.py:962
 msgid "Toki Pona"
-msgstr ""
+msgstr "токи пона"
 
 #: picard/const/locales.py:963
 msgid "Toki Pona (world)"
-msgstr ""
+msgstr "токи пона (светски)"
 
 #: picard/const/locales.py:964
 msgid "Tok Pisin"
-msgstr ""
+msgstr "ток писин"
 
 #: picard/const/locales.py:965
 msgid "Tok Pisin (Papua New Guinea)"
-msgstr ""
+msgstr "ток писин (Папуа Нова Гвинеја)"
 
 #: picard/const/locales.py:967
 msgid "Turkish (Cyprus)"
-msgstr ""
+msgstr "турски (Кипар)"
 
 #: picard/const/locales.py:968
 msgid "Turkish (Türkiye)"
-msgstr ""
+msgstr "турски (Турска)"
 
 #: picard/const/locales.py:969
 msgid "Taroko"
-msgstr ""
+msgstr "тароко"
 
 #: picard/const/locales.py:970
 msgid "Taroko (Taiwan)"
-msgstr ""
+msgstr "тароко (Тајван)"
 
 #: picard/const/locales.py:971
 msgid "Torwali"
-msgstr ""
+msgstr "торвали"
 
 #: picard/const/locales.py:972
 msgid "Torwali (Pakistan)"
-msgstr ""
+msgstr "торвали (Пакистан)"
 
 #: picard/const/locales.py:973
 msgid "Tsonga"
-msgstr ""
+msgstr "цонга"
 
 #: picard/const/locales.py:974
 msgid "Tsonga (South Africa)"
-msgstr ""
+msgstr "цонга (Јужна Африка)"
 
 #: picard/const/locales.py:975
 msgid "Tatar"
-msgstr ""
+msgstr "татарски"
 
 #: picard/const/locales.py:976
 msgid "Tatar (Russia)"
-msgstr ""
+msgstr "татарски (Русија)"
 
 #: picard/const/locales.py:977
 msgid "Tasawaq"
-msgstr ""
+msgstr "тасавак"
 
 #: picard/const/locales.py:978
 msgid "Tasawaq (Niger)"
-msgstr ""
+msgstr "тасавак (Нигер)"
 
 #: picard/const/locales.py:979
 msgid "Central Atlas Tamazight"
-msgstr ""
+msgstr "централноатласки тамазигт"
 
 #: picard/const/locales.py:980
 msgid "Central Atlas Tamazight (Morocco)"
-msgstr ""
+msgstr "централноатласки тамазигт (Мароко)"
 
 #: picard/const/locales.py:981
 msgid "Uyghur"
-msgstr ""
+msgstr "ујгурски"
 
 #: picard/const/locales.py:982
 msgid "Uyghur (China)"
-msgstr ""
+msgstr "ујгурски (Кина)"
 
 #: picard/const/locales.py:984
 msgid "Ukrainian (Ukraine)"
-msgstr ""
+msgstr "украјински (Украјина)"
 
 #: picard/const/locales.py:985
 msgid "Unknown language"
-msgstr ""
+msgstr "непознати језик"
 
 #: picard/const/locales.py:986
 msgid "Urdu"
@@ -3902,11 +3902,11 @@ msgstr "урду"
 
 #: picard/const/locales.py:987
 msgid "Urdu (India)"
-msgstr ""
+msgstr "урду (Индија)"
 
 #: picard/const/locales.py:988
 msgid "Urdu (Pakistan)"
-msgstr ""
+msgstr "урду (Пакистан)"
 
 #: picard/const/locales.py:989
 msgid "Uzbek"
@@ -3914,63 +3914,63 @@ msgstr "узбечки"
 
 #: picard/const/locales.py:990
 msgid "Uzbek (Arabic)"
-msgstr ""
+msgstr "узбечки (арапски)"
 
 #: picard/const/locales.py:991
 msgid "Uzbek (Arabic) (Afghanistan)"
-msgstr ""
+msgstr "узбечки (арапски) (Авганистан)"
 
 #: picard/const/locales.py:992
 msgid "Uzbek (Cyrillic)"
-msgstr ""
+msgstr "узбечки (ћирилица)"
 
 #: picard/const/locales.py:993
 msgid "Uzbek (Cyrillic) (Uzbekistan)"
-msgstr ""
+msgstr "узбечки (ћирилица) (Узбекистан)"
 
 #: picard/const/locales.py:994
 msgid "Uzbek (Latin)"
-msgstr ""
+msgstr "узбечки (латиница)"
 
 #: picard/const/locales.py:995
 msgid "Uzbek (Latin) (Uzbekistan)"
-msgstr ""
+msgstr "узбечки (латиница) (Узбекистан)"
 
 #: picard/const/locales.py:996
 msgid "Vai"
-msgstr ""
+msgstr "ваи"
 
 #: picard/const/locales.py:997
 msgid "Vai (Latin)"
-msgstr ""
+msgstr "ваи (латиница)"
 
 #: picard/const/locales.py:998
 msgid "Vai (Latin) (Liberia)"
-msgstr ""
+msgstr "ваи (латиница) (Либерија)"
 
 #: picard/const/locales.py:999
 msgid "Vai (Vai)"
-msgstr ""
+msgstr "ваи (ваи)"
 
 #: picard/const/locales.py:1000
 msgid "Vai (Vai) (Liberia)"
-msgstr ""
+msgstr "ваи (ваи) (Либерија)"
 
 #: picard/const/locales.py:1001
 msgid "Venda"
-msgstr ""
+msgstr "венда"
 
 #: picard/const/locales.py:1002
 msgid "Venda (South Africa)"
-msgstr ""
+msgstr "венда (Јужна Африка)"
 
 #: picard/const/locales.py:1003
 msgid "Venetian"
-msgstr ""
+msgstr "венецијански"
 
 #: picard/const/locales.py:1004
 msgid "Venetian (Italy)"
-msgstr ""
+msgstr "венецијански (Италија)"
 
 #: picard/const/locales.py:1005
 msgid "Vietnamese"
@@ -3978,87 +3978,87 @@ msgstr "вијетнамски"
 
 #: picard/const/locales.py:1006
 msgid "Vietnamese (Vietnam)"
-msgstr ""
+msgstr "вијетнамски (Вијетнам)"
 
 #: picard/const/locales.py:1007
 msgid "Volapük"
-msgstr ""
+msgstr "волапук"
 
 #: picard/const/locales.py:1008
 msgid "Volapük (world)"
-msgstr ""
+msgstr "волапук (светски)"
 
 #: picard/const/locales.py:1009
 msgid "Vunjo"
-msgstr ""
+msgstr "вунџо"
 
 #: picard/const/locales.py:1010
 msgid "Vunjo (Tanzania)"
-msgstr ""
+msgstr "вунџо (Танзанија)"
 
 #: picard/const/locales.py:1011
 msgid "Walloon"
-msgstr ""
+msgstr "валонски"
 
 #: picard/const/locales.py:1012
 msgid "Walloon (Belgium)"
-msgstr ""
+msgstr "валонски (Белгија)"
 
 #: picard/const/locales.py:1013
 msgid "Walser"
-msgstr ""
+msgstr "валсер"
 
 #: picard/const/locales.py:1014
 msgid "Walser (Switzerland)"
-msgstr ""
+msgstr "валсер (Швајцарска)"
 
 #: picard/const/locales.py:1015
 msgid "Wolaytta"
-msgstr ""
+msgstr "волајта"
 
 #: picard/const/locales.py:1016
 msgid "Wolaytta (Ethiopia)"
-msgstr ""
+msgstr "волајта (Етиопија)"
 
 #: picard/const/locales.py:1017
 msgid "Warlpiri"
-msgstr ""
+msgstr "варлпири"
 
 #: picard/const/locales.py:1018
 msgid "Warlpiri (Australia)"
-msgstr ""
+msgstr "варлпири (Аустралија)"
 
 #: picard/const/locales.py:1019
 msgid "Wolof"
-msgstr ""
+msgstr "волоф"
 
 #: picard/const/locales.py:1020
 msgid "Wolof (Senegal)"
-msgstr ""
+msgstr "волоф (Сенегал)"
 
 #: picard/const/locales.py:1021
 msgid "Xhosa"
-msgstr ""
+msgstr "коса"
 
 #: picard/const/locales.py:1022
 msgid "Xhosa (South Africa)"
-msgstr ""
+msgstr "коса (Јужна Африка)"
 
 #: picard/const/locales.py:1023
 msgid "Soga"
-msgstr ""
+msgstr "сога"
 
 #: picard/const/locales.py:1024
 msgid "Soga (Uganda)"
-msgstr ""
+msgstr "сога (Уганда)"
 
 #: picard/const/locales.py:1025
 msgid "Yangben"
-msgstr ""
+msgstr "јангбен"
 
 #: picard/const/locales.py:1026
 msgid "Yangben (Cameroon)"
-msgstr ""
+msgstr "јангбен (Камерун)"
 
 #: picard/const/locales.py:1027
 msgid "Yiddish"
@@ -4066,63 +4066,63 @@ msgstr "јидиш"
 
 #: picard/const/locales.py:1028
 msgid "Yiddish (world)"
-msgstr ""
+msgstr "јидиш (светски)"
 
 #: picard/const/locales.py:1029
 msgid "Yoruba"
-msgstr ""
+msgstr "јоруба"
 
 #: picard/const/locales.py:1030
 msgid "Yoruba (Benin)"
-msgstr ""
+msgstr "јоруба (Бенин)"
 
 #: picard/const/locales.py:1031
 msgid "Yoruba (Nigeria)"
-msgstr ""
+msgstr "јоруба (Нигерија)"
 
 #: picard/const/locales.py:1032
 msgid "Nheengatu"
-msgstr ""
+msgstr "ненгату"
 
 #: picard/const/locales.py:1033
 msgid "Nheengatu (Brazil)"
-msgstr ""
+msgstr "ненгату (Бразил)"
 
 #: picard/const/locales.py:1034
 msgid "Nheengatu (Colombia)"
-msgstr ""
+msgstr "ненгату (Колумбија)"
 
 #: picard/const/locales.py:1035
 msgid "Nheengatu (Venezuela)"
-msgstr ""
+msgstr "ненгату (Венецуела)"
 
 #: picard/const/locales.py:1036
 msgid "Cantonese"
-msgstr ""
+msgstr "кантонешки"
 
 #: picard/const/locales.py:1037
 msgid "Cantonese (Simplified)"
-msgstr ""
+msgstr "кантонешки (поједностављен)"
 
 #: picard/const/locales.py:1038
 msgid "Cantonese (Simplified) (China)"
-msgstr ""
+msgstr "кантонешки (поједностављен) (Кина)"
 
 #: picard/const/locales.py:1039
 msgid "Cantonese (Traditional)"
-msgstr ""
+msgstr "кантонешки (традиоционални)"
 
 #: picard/const/locales.py:1040
 msgid "Cantonese (Traditional) (Hong Kong)"
-msgstr ""
+msgstr "кантонешки (традиоционални) (Хонг Конг)"
 
 #: picard/const/locales.py:1041
 msgid "Standard Moroccan Tamazight"
-msgstr ""
+msgstr "стандарни марокански тамазигт"
 
 #: picard/const/locales.py:1042
 msgid "Standard Moroccan Tamazight (Morocco)"
-msgstr ""
+msgstr "стандарни марокански тамазигт (Мароко)"
 
 #: picard/const/locales.py:1043 picard/const/scripts.py:31
 msgid "Chinese"
@@ -4130,39 +4130,39 @@ msgstr "кинески"
 
 #: picard/const/locales.py:1044
 msgid "Chinese (Simplified)"
-msgstr ""
+msgstr "кинески (поједностављени)"
 
 #: picard/const/locales.py:1045
 msgid "Chinese (Simplified) (China)"
-msgstr ""
+msgstr "кинески (поједностављени) (Кина)"
 
 #: picard/const/locales.py:1046
 msgid "Chinese (Simplified) (Hong Kong)"
-msgstr ""
+msgstr "кинески (поједностављени) (Хонг Конг)"
 
 #: picard/const/locales.py:1047
 msgid "Chinese (Simplified) (Macao)"
-msgstr ""
+msgstr "кинески (поједностављени) (Макао)"
 
 #: picard/const/locales.py:1048
 msgid "Chinese (Simplified) (Singapore)"
-msgstr ""
+msgstr "кинески (поједностављени) (Сингапур)"
 
 #: picard/const/locales.py:1049
 msgid "Chinese (Traditional)"
-msgstr ""
+msgstr "кинески (традиционални)"
 
 #: picard/const/locales.py:1050
 msgid "Chinese (Traditional) (Hong Kong)"
-msgstr ""
+msgstr "кинески (традиционални) (Хонг Конг)"
 
 #: picard/const/locales.py:1051
 msgid "Chinese (Traditional) (Macao)"
-msgstr ""
+msgstr "кинески (традиционални) (Макао)"
 
 #: picard/const/locales.py:1052
 msgid "Chinese (Traditional) (Taiwan)"
-msgstr ""
+msgstr "кинески (традиционални) (Тајван)"
 
 #: picard/const/locales.py:1053
 msgid "Zulu"
@@ -4170,7 +4170,7 @@ msgstr "зулу"
 
 #: picard/const/locales.py:1054
 msgid "Zulu (South Africa)"
-msgstr ""
+msgstr "зулу (Јужна Африка)"
 
 #: picard/const/scripts.py:27
 msgid "Cyrillic"
@@ -4178,12 +4178,12 @@ msgstr "ћирилица"
 
 #: picard/const/scripts.py:32
 msgid "Hangul"
-msgstr ""
+msgstr "хангул"
 
 #: picard/const/scripts.py:33
 msgid "Hiragana"
-msgstr ""
+msgstr "хирагана"
 
 #: picard/const/scripts.py:34
 msgid "Katakana"
-msgstr ""
+msgstr "катакана"
