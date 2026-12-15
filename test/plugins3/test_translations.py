@@ -17,10 +17,12 @@
 # along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
+from importlib.util import find_spec
 import io
 import json
 from pathlib import Path
 import tempfile
+import unittest
 from unittest.mock import Mock
 
 from test.picardtestcase import (
@@ -38,7 +40,12 @@ from picard.plugin3.plugin import (
     Plugin,
     PluginState,
 )
-from picard.plugin3.translations import sync_translation_files
+
+
+translations_available = find_spec('tomlkit') is not None
+
+if translations_available:
+    from picard.plugin3.translations import sync_translation_files
 
 
 class TestPluginManifestSourceLocale(PicardTestCase):
@@ -322,6 +329,7 @@ class TestPluginTranslationLoading(PicardTestCase):
 
 
 class TestPluginTranslationLookup(PicardTestCase):
+    @unittest.skipUnless(translations_available, 'plugin translation maintenance requires tomlkit')
     def test_sync_missing_translations_fall_back(self):
         with tempfile.TemporaryDirectory() as tmpdir:
             plugin_dir = _create_locale_dir(tmpdir)

@@ -28,6 +28,7 @@ from pathlib import Path
 import stat
 import tempfile
 
+from picard.plugin3.i18n import Plural
 from picard.plugin3.validator import is_valid_locale
 
 import tomlkit
@@ -234,7 +235,7 @@ def _empty_translation_structure(source):
     return ''
 
 
-def sync_locale(source, target):
+def sync_locale(source, target, *, _is_plural=False):
     """Synchronize target translation keys with the source locale.
 
     Preserve existing translated values, add missing keys, and remove
@@ -242,9 +243,14 @@ def sync_locale(source, target):
     """
     updated = False
 
+    # Preserve valid language-specific plural forms.
+    plural_forms = {form.value for form in Plural}
+
     # Remove obsolete keys.
     for key in list(target):
         if key not in source:
+            if _is_plural and key in plural_forms:
+                continue
             del target[key]
             updated = True
 
@@ -261,7 +267,15 @@ def sync_locale(source, target):
             if not isinstance(target_value, dict):
                 target[key] = _empty_translation_structure(source_value)
                 updated = True
-            elif sync_locale(source_value, target_value):
+            elif sync_locale(
+                source_value,
+                target_value,
+                _is_plural=(
+                    bool(source_value)
+                    and source_value.keys() <= plural_forms
+                    and all(isinstance(value, str) for value in source_value.values())
+                ),
+            ):
                 updated = True
 
         elif isinstance(target_value, dict):
@@ -315,7 +329,10 @@ def _plan_locale_updates(plugin_dir, base_locale):
         if not target_file.is_file():
             continue
 
-        if target_file.suffix not in ('.toml', '.json'):
+        if target_file.suffix not in {'.toml', '.json'}:
+            continue
+
+        if not is_valid_locale(target_file.stem):
             continue
 
         if target_file.stem == base_locale:
@@ -356,7 +373,10 @@ def _get_preferred_locale_files(locale_dir):
         if not locale_file.is_file():
             continue
 
-        if locale_file.suffix not in ('.toml', '.json'):
+        if locale_file.suffix not in {'.toml', '.json'}:
+            continue
+
+        if not is_valid_locale(locale_file.stem):
             continue
 
         locale = locale_file.stem
@@ -475,17 +495,17 @@ def read_translations(locale_file, format):
 
 def atomic_write(path, content):
     path = Path(path)
-    temporary = None
-    try:
-        with tempfile.NamedTemporaryFile(mode='w', encoding='utf-8', newline='', dir=path.parent, delete=False) as file:
-            temporary = Path(file.name)
+
+    with tempfile.TemporaryDirectory(dir=path.parent) as directory:
+        temporary = Path(directory) / path.name
+
+        with temporary.open('w', encoding='utf-8', newline='') as file:
             file.write(content)
+
         if path.exists():
             temporary.chmod(stat.S_IMODE(path.stat().st_mode))
+
         os.replace(temporary, path)
-    finally:
-        if temporary is not None:
-            temporary.unlink(missing_ok=True)
 
 
 def write_json(translations, output_file):

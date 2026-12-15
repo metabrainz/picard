@@ -51,7 +51,6 @@ from picard.cli.argparse_grouped import (
 )
 from picard.cli.output import CliOutput
 from picard.cli.subcommand import Subcommand
-from picard.plugin3 import translations
 from picard.plugin3.constants import DEFAULT_SOURCE_LOCALE
 from picard.plugin3.validator import (
     DEFAULT_INTERFACES,
@@ -346,12 +345,20 @@ def _run_translation_extract(args):
     """Run plugin translation extraction without initializing the GUI."""
     output = CliOutput(color=False if is_color_disabled(args) else None)
     try:
+        # Lazy import because tomlkit is an optional dependency.
+        from picard.plugin3 import translations
+
         return translations.extract_plugin_translations(
             args.plugin_dir,
             output_format=args.format,
             stdout=args.stdout,
             output=output,
         )
+    except ModuleNotFoundError as error:
+        if error.name != 'tomlkit':
+            raise
+        output.error('Plugin translation maintenance requires tomlkit.')
+        return 1
     except (OSError, ValueError) as error:
         output.error(f'Error: {error}')
         return 1
@@ -361,10 +368,18 @@ def _run_translation_sync(args):
     """Run plugin translation synchronization without initializing the GUI."""
     output = CliOutput(color=False if is_color_disabled(args) else None)
     try:
+        # Lazy import because tomlkit is an optional dependency.
+        from picard.plugin3 import translations
+
         base_locale = (
             args.base_locale if args.base_locale is not None else translations.read_source_locale(args.plugin_dir)
         )
         result = translations.sync_plugin_translations(args.plugin_dir, base_locale=base_locale, dry_run=args.dry_run)
+    except ModuleNotFoundError as error:
+        if error.name != 'tomlkit':
+            raise
+        output.error('Plugin translation maintenance requires tomlkit.')
+        return 1
     except (OSError, ValueError) as error:
         output.error(f'Error: {error}')
         return 1

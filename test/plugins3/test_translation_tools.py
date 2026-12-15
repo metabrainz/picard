@@ -16,24 +16,32 @@
 # You should have received a copy of the GNU General Public License
 # along with this program; if not, see <https://www.gnu.org/licenses/>.
 
+from importlib.util import find_spec
 import json
+import os
 from pathlib import Path
+import stat
 import tempfile
+import unittest
 
 from test.picardtestcase import PicardTestCase
 
-from picard.plugin3.translations import (
-    extract_from_code,
-    extract_from_manifest,
-    read_gitignore,
-    read_source_locale,
-    sync_locale,
-    sync_manifest_translations,
-    sync_plugin_translations,
-    sync_translation_files,
-    write_json,
-    write_toml,
-)
+
+translations_available = find_spec('tomlkit') is not None
+
+if translations_available:
+    from picard.plugin3.translations import (
+        extract_from_code,
+        extract_from_manifest,
+        read_gitignore,
+        read_source_locale,
+        sync_locale,
+        sync_manifest_translations,
+        sync_plugin_translations,
+        sync_translation_files,
+        write_json,
+        write_toml,
+    )
 
 
 try:
@@ -42,6 +50,7 @@ except ModuleNotFoundError:
     import tomli as tomllib
 
 
+@unittest.skipUnless(translations_available, 'plugin translation maintenance requires tomlkit')
 class TestTranslationExtraction(PicardTestCase):
     def setUp(self):
         super().setUp()
@@ -659,6 +668,131 @@ source_locale = "de_DE"
                     'other': '',
                 },
             },
+        )
+
+    def test_sync_locale_preserves_extra_plural_forms(self):
+        source = {
+            'files': {
+                'one': '{n} file',
+                'other': '{n} files',
+            },
+        }
+        target = {
+            'files': {
+                'one': '{n} Russian singular',
+                'few': '{n} Russian few',
+                'many': '{n} Russian many',
+                'invalid': 'obsolete',
+            },
+            'obsolete': 'remove me',
+        }
+
+        assert sync_locale(source, target)
+        assert target == {
+            'files': {
+                'one': '{n} Russian singular',
+                'few': '{n} Russian few',
+                'many': '{n} Russian many',
+                'other': '',
+            },
+        }
+        assert not sync_locale(source, target)
+
+    def test_sync_translation_files_preserves_russian_plurals(self):
+        locale_dir = self.plugin_dir / 'locale'
+        locale_dir.mkdir()
+
+        (locale_dir / 'en.toml').write_text(
+            '["status.files"]\none = "{n} file"\nother = "{n} files"\n',
+            encoding='utf-8',
+        )
+
+        target_file = locale_dir / 'ru.toml'
+        target_file.write_text(
+            '["status.files"]\none = "{n} файл"\nfew = "{n} файла"\nmany = "{n} файлов"\n',
+            encoding='utf-8',
+        )
+
+        self.assertEqual(
+            sync_translation_files(self.plugin_dir),
+            [target_file],
+        )
+
+        with target_file.open('rb') as file:
+            result = tomllib.load(file)
+
+        self.assertEqual(
+            result,
+            {
+                'status.files': {
+                    'one': '{n} файл',
+                    'few': '{n} файла',
+                    'many': '{n} файлов',
+                    'other': '',
+                },
+            },
+        )
+
+        self.assertEqual(
+            sync_translation_files(self.plugin_dir),
+            [],
+        )
+
+    def test_sync_ignores_invalid_locale_filenames(self):
+        locale_dir = self.plugin_dir / 'locale'
+        locale_dir.mkdir()
+
+        (locale_dir / 'en.json').write_text(
+            '{"greeting": "Hello"}',
+            encoding='utf-8',
+        )
+
+        target = locale_dir / 'de.json'
+        target.write_text('{}', encoding='utf-8')
+
+        unrelated = locale_dir / 'not_a_valid_locale.json'
+        unrelated.write_text('not valid JSON', encoding='utf-8')
+
+        self.assertEqual(
+            sync_translation_files(self.plugin_dir),
+            [target],
+        )
+
+        self.assertEqual(
+            unrelated.read_text(encoding='utf-8'),
+            'not valid JSON',
+        )
+
+    @unittest.skipIf(os.name == 'nt', 'POSIX file permissions')
+    def test_write_json_respects_umask(self):
+        output_file = self.plugin_dir / 'new.json'
+
+        previous_umask = os.umask(0o027)
+        try:
+            write_json({'greeting': 'Hello'}, output_file)
+        finally:
+            os.umask(previous_umask)
+
+        self.assertEqual(
+            stat.S_IMODE(output_file.stat().st_mode),
+            0o640,
+        )
+
+    @unittest.skipIf(os.name == 'nt', 'POSIX file permissions')
+    def test_write_json_preserves_existing_permissions(self):
+        output_file = self.plugin_dir / 'existing.json'
+        output_file.write_text('{}', encoding='utf-8')
+        output_file.chmod(0o644)
+
+        previous_umask = os.umask(0o077)
+        try:
+            write_json({'greeting': 'Hello'}, output_file)
+        finally:
+            os.umask(previous_umask)
+
+        self.assertEqual(
+            stat.S_IMODE(output_file.stat().st_mode),
+            0o644,
         )
 
     def test_sync_locale_replaces_nested_target_with_scalar(self):

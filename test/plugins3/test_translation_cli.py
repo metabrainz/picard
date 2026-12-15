@@ -19,17 +19,22 @@
 # -*- coding: utf-8 -*-
 from argparse import Namespace
 from contextlib import redirect_stderr, redirect_stdout
+from importlib.util import find_spec
 from io import StringIO
 import json
 import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
+import unittest
 from unittest.mock import ANY, patch
 
 from test.picardtestcase import PicardTestCase
 
 from picard.cli import build_root_parser
 from picard.cli.plugins import _run_translation_sync
+
+
+translations_available = find_spec('tomlkit') is not None
 
 
 class TestTranslationCLI(PicardTestCase):
@@ -56,6 +61,7 @@ class TestTranslationCLI(PicardTestCase):
         self.assertEqual(args.format, 'json')
         self.assertTrue(args.stdout)
 
+    @unittest.skipUnless(translations_available, 'plugin translation maintenance requires tomlkit')
     def test_extract_command_dispatch(self):
         """Dispatch extraction directly without plugin manager initialization."""
         parser = build_root_parser()
@@ -82,6 +88,7 @@ class TestTranslationCLI(PicardTestCase):
             output=ANY,
         )
 
+    @unittest.skipUnless(translations_available, 'plugin translation maintenance requires tomlkit')
     def test_sync_command_missing_locale_directory(self):
         """Return a useful error when the plugin has no locale directory."""
         with TemporaryDirectory() as plugin_dir:
@@ -122,6 +129,7 @@ class TestTranslationCLI(PicardTestCase):
         self.assertEqual(args.base_locale, 'fr')
         self.assertTrue(args.dry_run)
 
+    @unittest.skipUnless(translations_available, 'plugin translation maintenance requires tomlkit')
     def test_sync_command_default_locale(self):
         """Use the source locale from the plugin manifest."""
         parser = build_root_parser()
@@ -159,6 +167,7 @@ class TestTranslationCLI(PicardTestCase):
             dry_run=False,
         )
 
+    @unittest.skipUnless(translations_available, 'plugin translation maintenance requires tomlkit')
     def test_sync_command_explicit_locale_overrides_manifest(self):
         """An explicitly supplied locale takes precedence."""
         parser = build_root_parser()
@@ -195,6 +204,7 @@ class TestTranslationCLI(PicardTestCase):
             dry_run=False,
         )
 
+    @unittest.skipUnless(translations_available, 'plugin translation maintenance requires tomlkit')
     def test_sync_command_invalid_manifest(self):
         """Return a useful error when the plugin manifest is invalid."""
         with TemporaryDirectory() as plugin_dir:
@@ -214,6 +224,7 @@ class TestTranslationCLI(PicardTestCase):
         self.assertEqual(result, 1)
         self.assertIn('Error:', stderr.getvalue())
 
+    @unittest.skipUnless(translations_available, 'plugin translation maintenance requires tomlkit')
     def test_extract_failure_preserves_source(self):
         with TemporaryDirectory() as directory:
             root = Path(directory)
@@ -226,6 +237,7 @@ class TestTranslationCLI(PicardTestCase):
                 self.assertEqual(args.run_command(args), 1)
             self.assertEqual(source.read_text(encoding='utf-8'), 'hello = "Hello"')
 
+    @unittest.skipUnless(translations_available, 'plugin translation maintenance requires tomlkit')
     def test_sync_real_directory(self):
         with TemporaryDirectory() as directory:
             root = Path(directory)
@@ -247,6 +259,7 @@ class TestTranslationCLI(PicardTestCase):
                 if flags:
                     self.assertEqual(target.read_text(encoding='utf-8'), '')
 
+    @unittest.skipUnless(translations_available, 'plugin translation maintenance requires tomlkit')
     def test_extract_failure_cases(self):
         with TemporaryDirectory() as directory:
             root = Path(directory)
@@ -270,6 +283,7 @@ class TestTranslationCLI(PicardTestCase):
             self.assertIn('No translatable strings found', stderr.getvalue())
             self.assertFalse(source.exists())
 
+    @unittest.skipUnless(translations_available, 'plugin translation maintenance requires tomlkit')
     def test_extract_stdout_keeps_warnings_separate(self):
         with TemporaryDirectory() as directory:
             root = Path(directory)
@@ -284,6 +298,7 @@ class TestTranslationCLI(PicardTestCase):
             self.assertIn('missing', stderr.getvalue())
             self.assertFalse((root / 'locale').exists())
 
+    @unittest.skipUnless(translations_available, 'plugin translation maintenance requires tomlkit')
     def test_sync_malformed_locale_preserves_files(self):
         with TemporaryDirectory() as directory:
             root = Path(directory)
@@ -301,6 +316,7 @@ class TestTranslationCLI(PicardTestCase):
             self.assertIn('Error:', stderr.getvalue())
             self.assertEqual(target.read_text(encoding='utf-8'), '')
 
+    @unittest.skipUnless(translations_available, 'plugin translation maintenance requires tomlkit')
     def test_sync_color_options(self):
         with TemporaryDirectory() as directory:
             root = Path(directory)
