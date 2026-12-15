@@ -495,6 +495,24 @@ class ScriptParserTest(PicardTestCase):
     @subtest_cases(
         "expression,expected",
         [
+            (expression.format(char=char), expected)
+            for char in ("\u200b", "\ufeff", "\u200e", "\u200f", "\u200d", "\u2060", "\u00ad", "\u2066")
+            for expression, expected in (
+                ("$add({char}5,3{char})", "8"),
+                ("$num({char}5,3)", "005"),
+                ("$lt({char}5,10)", "1"),
+                ("$gt(10{char},9)", "1"),
+                ("$min(auto,{char}5,10)", "5"),
+                ("$max(auto,10{char},9)", "10"),
+            )
+        ],
+    )
+    def test_number_functions_ignore_invisible_chars(self, expression, expected):
+        self.assertScriptResultEquals(expression, expected)
+
+    @subtest_cases(
+        "expression,expected",
+        [
             # $or
             ("$or(,)", ""),
             ("$or(,,)", ""),
