@@ -25,7 +25,10 @@ from picard.track import Track
 
 import pytest
 
-from picard.ui.itemviews import FileItem
+from picard.ui.itemviews import (
+    FileItem,
+    TrackItem,
+)
 from picard.ui.match_icons import similarity_to_level
 
 
@@ -36,6 +39,7 @@ MATCH_ICONS = [f'match{level}' for level in range(6)]
 def icons():
     with (
         patch.object(FileItem, 'icon_saved', 'saved', create=True),
+        patch.object(FileItem, 'icon_error', 'error', create=True),
         patch.object(
             FileItem,
             'match_icons_info',
@@ -47,11 +51,13 @@ def icons():
         yield
 
 
-def _file(state, similarity, length_mismatch=False):
+def _file(state, similarity, length_mismatch=False, error_type=File.ErrorType.UNKNOWN):
     file = Mock(spec=File)
     file.state = state
     file.similarity = similarity
     file.length_mismatch = length_mismatch
+    file.error_type = error_type
+    file.acoustid_fingerprint = None
     file.parent_item = Mock(spec=Track)
     return file
 
@@ -82,3 +88,24 @@ def test_changed_shows_match_icon():
     icon, tooltip = FileItem.decide_file_icon_info(_file(File.State.CHANGED, similarity))
     assert icon == MATCH_ICONS[similarity_to_level(similarity)]
     assert tooltip == "Bad"
+
+
+def test_error_shows_error_icon_and_tooltip():
+    icon, tooltip = FileItem.decide_file_icon_info(_file(File.State.ERROR, 1.0))
+    assert icon == 'error'
+    assert tooltip == "Processing error(s): See the Error tab in the Info dialog"
+
+
+def test_merged_track_row_error_tooltip(qapp):
+    file = _file(File.State.ERROR, 1.0)
+    track = Mock(spec=Track, num_linked_files=1, files=[file], errors=[])
+    item = Mock(spec=TrackItem)
+    item.obj = track
+    item._item_colors.return_value = (None, None)
+    item.columns.status_icon_column = 0
+    item.columns.pos.return_value = 1
+
+    TrackItem.update(item, update_album=False, update_selection=False)
+
+    item.setIcon.assert_any_call(0, 'error')
+    item.setToolTip.assert_any_call(0, "Processing error(s): See the Error tab in the Info dialog")
