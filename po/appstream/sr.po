@@ -2,24 +2,29 @@
 # Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
 # This file is distributed under the same license as the PACKAGE package.
 # eevan <ivan.pesic@gmail.com>, 2026.
+# Weblate Translation Memory <noreply-mt-weblate-translation-memory@weblate.org>, 2026.
 msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-09-20 14:26+0200\n"
-"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"Last-Translator: Automatically generated\n"
-"Language-Team: none\n"
+"PO-Revision-Date: 2026-12-15 17:13+0000\n"
+"Last-Translator: Weblate Translation Memory <noreply-mt-weblate-translation-"
+"memory@weblate.org>\n"
+"Language-Team: Serbian <https://translations.metabrainz.org/projects/picard/"
+"3/appstream/sr/>\n"
 "Language: sr\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=3; plural=n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
 "n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2;\n"
+"X-Generator: Weblate 2026.12.2\n"
 
 #: org.musicbrainz.Picard.appdata.xml.in:6 org.musicbrainz.Picard.desktop.in:2
+#, fuzzy
 msgid "MusicBrainz Picard"
-msgstr ""
+msgstr "MusicBrainz Picard"
 
 #: org.musicbrainz.Picard.appdata.xml.in:7
 msgid ""
@@ -34,6 +39,7 @@ msgid ""
 msgstr ""
 
 #: org.musicbrainz.Picard.appdata.xml.in:17
+#, fuzzy
 msgid ""
 "Picard helps you organize your music collection by renaming your music files "
 "and sorting them into a folder structure exactly the way you want it. A "
@@ -41,6 +47,11 @@ msgid ""
 "supports a wide range of audio formats and can also lookup an entire CD for "
 "you."
 msgstr ""
+"Picard вам помаже да своју музичку колекцију организујете тако што ћете "
+"променити имена музичким фајловима и сортирати их у структуру фолдера, тачно "
+"онако како желите. Доступни су разни додаци, а чак можете да напишете и "
+"сопствени. Picard подржава широк спектар аудио формата, а може за вас да "
+"претражи и комплетан CD."
 
 #: org.musicbrainz.Picard.appdata.xml.in:24
 msgid "Tagging audio files has never been easier."
@@ -51,16 +62,22 @@ msgid "Features:"
 msgstr ""
 
 #: org.musicbrainz.Picard.appdata.xml.in:29
+#, fuzzy
 msgid ""
 "Multiple formats: Picard supports all popular music formats, including MP3, "
 "FLAC, OGG, M4A, WMA, WAV, and more."
 msgstr ""
+"Picard подржава све популарне музичке формате, укључујући MP3, FLAC, OGG, "
+"M4A, WMA, WAV и многе друге."
 
 #: org.musicbrainz.Picard.appdata.xml.in:33
+#, fuzzy
 msgid ""
 "AcoustID: Picard uses AcoustID audio fingerprints, allowing files to be "
 "identified by the actual music, even if they have no metadata."
 msgstr ""
+"Picard користи {url|AcoustID} аудио отиске, чиме се омогућава да се фајлови "
+"идентификују помоћу музике у њима, чак и ако немају метаподатке."
 
 #: org.musicbrainz.Picard.appdata.xml.in:37
 msgid ""
