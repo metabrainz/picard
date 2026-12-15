@@ -319,5 +319,5 @@ class TestTranslationCLI(PicardTestCase):
                     redirect_stdout(stdout),
                 ):
                     self.assertEqual(args.run_command(args), 0)
-                self.assertIn('Would update: locale/de.toml', stdout.getvalue())
+                self.assertIn(f'Would update: {Path("locale") / "de.toml"}', stdout.getvalue())
                 self.assertEqual('\x1b' in stdout.getvalue(), colored)
