@@ -779,7 +779,7 @@ class AlbumItem(TreeItem):
         if album.errors:
             self.setIcon(self.columns.status_icon_column, AlbumItem.icon_error)
             self.setToolTip(
-                self.columns.status_icon_column, _("Processing error(s): See the Errors tab in the Album Info dialog")
+                self.columns.status_icon_column, _("Processing error(s): See the Error tab in the Info dialog")
             )
         else:
             # Compute once; reused for the status icon and the column tooltips
@@ -884,7 +884,7 @@ class TrackItem(TreeItem):
         if track.errors:
             self.setIcon(self.columns.status_icon_column, TrackItem.icon_error)
             self.setToolTip(
-                self.columns.status_icon_column, _("Processing error(s): See the Errors tab in the Track Info dialog")
+                self.columns.status_icon_column, _("Processing error(s): See the Error tab in the Info dialog")
             )
         else:
             self.setIcon(self.columns.status_icon_column, icon)
@@ -961,7 +961,7 @@ class FileItem(TreeItem):
                 tooltip = _("File permission error")
             else:
                 icon = FileItem.icon_error
-                tooltip = _("Processing error(s): See the Errors tab in the File Info dialog")
+                tooltip = _("Processing error(s): See the Error tab in the Info dialog")
         elif isinstance(file.parent_item, Track):
             if file.state == File.State.NORMAL:
                 icon = FileItem.icon_saved
