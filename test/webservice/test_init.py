@@ -20,7 +20,9 @@
 # along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
+from collections import defaultdict
 import sys
+from types import SimpleNamespace
 from unittest.mock import (
     MagicMock,
     patch,
@@ -29,10 +31,15 @@ from unittest.mock import (
 from PyQt6.QtCore import QUrl
 from PyQt6.QtNetwork import (
     QNetworkProxy,
+    QNetworkReply,
     QNetworkRequest,
 )
 
-from test.picardtestcase import PicardTestCase
+from test.picardtestcase import (
+    PicardTestCase,
+    subtest_cases,
+)
+from test.webservice.helpers import fake_raw_header
 
 from picard import config
 from picard.webservice import (
@@ -42,7 +49,33 @@ from picard.webservice import (
     UnknownResponseParserError,
     WebService,
     WSRequest,
+    ratecontrol,
 )
+
+
+BASE_URL = 'https://musicbrainz.test/ws/2/'
+
+QT_ERRORS = {
+    # Not an HTTP status: stands for a reply the user aborted
+    0: QNetworkReply.NetworkError.OperationCanceledError,
+    200: QNetworkReply.NetworkError.NoError,
+    404: QNetworkReply.NetworkError.ContentNotFoundError,
+    429: QNetworkReply.NetworkError.UnknownContentError,
+    503: QNetworkReply.NetworkError.ServiceUnavailableError,
+}
+
+RATECONTROL_TABLES = (
+    'REQUEST_DELAY_MINIMUM',
+    'REQUEST_DELAY',
+    'REQUEST_DELAY_EXPONENT',
+    'CONGESTION_UNACK',
+    'CONGESTION_WINDOW_SIZE',
+    'CONGESTION_SSTHRESH',
+    'LAST_REQUEST_TIMES',
+    'BLOCKED_UNTIL',
+)
+
+MAX_DRIVE_STEPS = 200
 
 
 PROXY_SETTINGS = {
@@ -141,6 +174,7 @@ class WebServiceTaskTest(PicardTestCase):
 
         # Patching the QTimers since they can only be started in a QThread
         self.ws._timer_run_next_task = MagicMock()
+        self.ws._timer_run_next_task.remainingTime.return_value = 0
         self.ws._timer_count_pending_requests = MagicMock()
 
     def test_add_task(self):
@@ -177,6 +211,38 @@ class WebServiceTaskTest(PicardTestCase):
         self.ws.add_task(0, request)
         mock_timer1.start.assert_called_with(0)
         mock_timer2.start.assert_called_with(0)
+
+    def test_add_task_restarts_timer_when_running_with_remaining_time(self):
+        mock_timer1 = self.ws._timer_run_next_task
+        request = WSRequest(
+            method='GET',
+            url='http://abc.xyz',
+            handler=dummy_handler,
+        )
+        mock_timer1.isActive.return_value = True
+        mock_timer1.remainingTime.return_value = 0
+        self.ws.add_task(0, request)
+        mock_timer1.start.assert_not_called()
+
+        mock_timer1.remainingTime.return_value = 300_000
+        self.ws.add_task(0, request)
+        mock_timer1.start.assert_called_with(0)
+
+    def test_add_request_restarts_timer_when_running_with_remaining_time(self):
+        mock_timer1 = self.ws._timer_run_next_task
+        request = WSRequest(
+            method='GET',
+            url='http://abc.xyz',
+            handler=dummy_handler,
+        )
+        mock_timer1.isActive.return_value = True
+        mock_timer1.remainingTime.return_value = 0
+        self.ws.add_request(request)
+        mock_timer1.start.assert_not_called()
+
+        mock_timer1.remainingTime.return_value = 300_000
+        self.ws.add_request(request)
+        mock_timer1.start.assert_called_with(0)
 
     def test_remove_task(self):
         task = PendingRequest(('example.com', 80), dummy_handler, priority=0)
@@ -553,6 +619,16 @@ class WSRequestTest(PicardTestCase):
         self.assertEqual(request.mark_for_retry(), 1)
         self.assertFalse(request.max_retries_reached())
 
+    def test_rate_limit_retries_do_not_count(self):
+        request = WSRequest(
+            url='http://example.org/path',
+            method='GET',
+            handler=dummy_handler,
+        )
+        for _ in range(TEMP_ERRORS_RETRIES + 1):
+            self.assertEqual(request.mark_for_retry(count_retry=False), 0)
+        self.assertFalse(request.max_retries_reached())
+
     def test_queryargs(self):
         request = WSRequest(
             url='http://example.org/path?a=1',
@@ -583,3 +659,334 @@ class WSRequestTest(PicardTestCase):
         )
         expected = 'http://example.org/path?a=1&a=1%26&b=2%26&c=%26&d=%26'
         self.assertEqual(request.url().toString(), expected)
+
+
+class WebServiceRateLimitTest(PicardTestCase):
+    def setUp(self):
+        super().setUp()
+        self._start_patch(patch('picard.webservice.appdirs.cache_folder', return_value=self.mktmpdir()))
+        for name in RATECONTROL_TABLES:
+            self._start_patch(patch.object(ratecontrol, name, defaultdict(getattr(ratecontrol, name).default_factory)))
+        self.now = 1000.0
+        self._start_patch(patch.object(ratecontrol, 'time', SimpleNamespace(time=lambda: self.now)))
+        self.set_config_values(
+            {
+                'use_proxy': False,
+                'server_host': 'musicbrainz.test',
+                'network_transfer_timeout_seconds': 30,
+                'network_cache_size_bytes': 100 * 1000 * 1000,
+            }
+        )
+        self.ws = WebService()
+        self.ws._timer_run_next_task = MagicMock()
+        self.ws._timer_run_next_task.remainingTime.return_value = 0
+        self.ws._timer_count_pending_requests = MagicMock()
+        self.ws._request_methods = dict.fromkeys(('GET', 'POST', 'PUT', 'DELETE'), self._send)
+        self.hostkey = ('musicbrainz.test', 443)
+        self.responses = defaultdict(list)
+        self.sent = []
+        self.sent_times = []
+        self.handled = []
+        self._in_flight = []
+
+    def _start_patch(self, patcher):
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def _send(self, request, data=None):
+        url = request.url().toString()
+        name = url.removeprefix(BASE_URL).removeprefix('https://coverartarchive.test/')
+        if self.responses[name]:
+            status, headers, from_cache = self.responses[name].pop(0)
+        else:
+            status, headers, from_cache = (200, (), False)
+        self.sent.append(name)
+        self.sent_times.append((name, self.now))
+        reply = MagicMock()
+        reply.error.return_value = QT_ERRORS[status]
+        reply.errorString.return_value = 'Error transferring %s - server replied: %d' % (url, status)
+        reply.attribute.side_effect = lambda attr: {
+            QNetworkRequest.Attribute.HttpStatusCodeAttribute: status,
+            QNetworkRequest.Attribute.SourceIsFromCacheAttribute: from_cache,
+        }.get(attr)
+        reply.rawHeader.side_effect = fake_raw_header(headers)
+        reply.request.return_value.url.return_value = QUrl(url)
+        reply.readAll.return_value.data.return_value = b''
+        self._in_flight.append(reply)
+        return reply
+
+    def _get(self, name, **kwargs):
+        self.ws.get_url(url=BASE_URL + name, handler=self._handler(name), parse_response_type=None, **kwargs)
+
+    def _handler(self, name):
+        def handler(document, reply, error):
+            self.handled.append((name, error))
+
+        return handler
+
+    def _drive(self):
+        """Run the queue as the timer would, until nothing is left to do."""
+        for _ in range(MAX_DRIVE_STEPS):
+            delay = self.ws._queue.run_ready_tasks()
+            if self._in_flight:
+                replies, self._in_flight = self._in_flight, []
+                for reply in replies:
+                    self.ws._process_reply(reply)
+                continue
+            if delay == sys.maxsize:
+                return
+            self.now += delay / 1000.0
+        self.fail("queue did not drain")
+
+    def test_429_retry_after_pauses_host_without_escalating_exponent(self):
+        self.responses['a'] = [(429, [(b'Retry-After', b'5')], False)]
+        self._get('a')
+        self._get('b')
+
+        self._drive()
+
+        self.assertEqual(self.sent, ['a', 'a', 'b'])
+        self.assertEqual(self.sent_times, [('a', 1000.0), ('a', 1005.0), ('b', 1006.0)])
+        self.assertEqual(ratecontrol.REQUEST_DELAY_EXPONENT[self.hostkey], 0)
+        self.assertEqual(self.handled, [('a', None), ('b', None)])
+
+    def test_503_reset_in_pauses_host_without_escalating_exponent(self):
+        self.responses['a'] = [(503, [(b'X-RateLimit-Reset-In', b'4')], False)]
+        self._get('a')
+        self._get('b')
+
+        self._drive()
+
+        self.assertEqual(self.sent_times, [('a', 1000.0), ('a', 1004.0), ('b', 1005.0)])
+        self.assertEqual(ratecontrol.REQUEST_DELAY_EXPONENT[self.hostkey], 0)
+        self.assertEqual(self.handled, [('a', None), ('b', None)])
+
+    def test_200_exhausted_remaining_proactively_pauses_before_next_request(self):
+        ratecontrol.CONGESTION_WINDOW_SIZE[self.hostkey] = 4.0
+        self.responses['a'] = [(200, [(b'X-RateLimit-Remaining', b'0'), (b'X-RateLimit-Reset-In', b'3')], False)]
+        self._get('a')
+        self._get('b')
+
+        self._drive()
+
+        self.assertEqual(self.sent_times, [('a', 1000.0), ('b', 1003.0)])
+        self.assertEqual(self.handled, [('a', None), ('b', None)])
+        # The request was accepted, so the congestion window is not reset
+        self.assertGreaterEqual(ratecontrol.CONGESTION_WINDOW_SIZE[self.hostkey], 4.0)
+        self.assertEqual(ratecontrol.CONGESTION_SSTHRESH[self.hostkey], 0)
+
+    def test_cached_200_with_rate_limit_headers_does_not_block_host(self):
+        self.responses['a'] = [(200, [(b'X-RateLimit-Remaining', b'0'), (b'X-RateLimit-Reset-In', b'10')], True)]
+        self._get('a')
+        self._get('b')
+
+        self._drive()
+
+        self.assertEqual(self.sent_times, [('a', 1000.0), ('b', 1001.0)])
+        self.assertNotIn(self.hostkey, ratecontrol.BLOCKED_UNTIL)
+
+    def test_rate_limit_retries_are_not_capped(self):
+        rate_limited_replies = 25
+        self.responses['a'] = [(429, [(b'Retry-After', b'2')], False)] * rate_limited_replies
+        self._get('a')
+
+        self._drive()
+
+        self.assertEqual(len(self.sent), rate_limited_replies + 1)
+        self.assertEqual(self.handled, [('a', None)])
+        self.assertEqual(ratecontrol.REQUEST_DELAY_EXPONENT[self.hostkey], 0)
+
+    @subtest_cases(
+        'status,headers,zero_delay_host',
+        {
+            'headerless 429': (429, (), False),
+            '503 with quota left': (503, [(b'X-RateLimit-Limit', b'1200'), (b'X-RateLimit-Remaining', b'853')], False),
+            '503 with Retry-After: 0': (503, [(b'Retry-After', b'0')], False),
+            'headerless 503 on a zero-delay host': (503, (), True),
+        },
+    )
+    def test_retries_without_a_wait_time_cap_at_temp_errors_retries(self, status, headers, zero_delay_host):
+        # subtest_cases runs every case in this one test, so start each from a clean state
+        for name in RATECONTROL_TABLES:
+            getattr(ratecontrol, name).clear()
+        self.sent.clear()
+        self.handled.clear()
+        if zero_delay_host:
+            ratecontrol.set_minimum_delay(self.hostkey, 0)
+            ratecontrol.REQUEST_DELAY[self.hostkey] = 0
+        self.responses['a'] = [(status, headers, False)] * (TEMP_ERRORS_RETRIES + 1)
+        self._get('a')
+
+        self._drive()
+
+        self.assertEqual(len(self.sent), TEMP_ERRORS_RETRIES + 1)
+        self.assertEqual(self.handled, [('a', QT_ERRORS[status])])
+        # Backoff spread the retries out beyond the host's minimum interval,
+        # even for a host with no minimum delay
+        elapsed = self.sent_times[-1][1] - self.sent_times[0][1]
+        self.assertGreater(elapsed, TEMP_ERRORS_RETRIES * ratecontrol.REQUEST_DELAY_MINIMUM[self.hostkey] / 1000)
+
+    def test_retried_put_with_rate_limit_headers_runs_before_queued_delete(self):
+        self.responses['collection-add'] = [(503, [(b'Retry-After', b'1')], False)]
+        self.ws.put_url(url=BASE_URL + 'collection-add', handler=self._handler('collection-add'))
+        self.ws._queue.run_ready_tasks()
+        self.assertEqual(self.sent, ['collection-add'])
+        self.ws.delete_url(url=BASE_URL + 'collection-remove', handler=self._handler('collection-remove'))
+
+        self._drive()
+
+        self.assertEqual(self.sent, ['collection-add', 'collection-add', 'collection-remove'])
+        self.assertEqual(self.handled, [('collection-add', None), ('collection-remove', None)])
+
+    def test_404_exhausted_remaining_proactively_pauses_before_next_request(self):
+        ratecontrol.CONGESTION_WINDOW_SIZE[self.hostkey] = 4.0
+        self.responses['a'] = [(404, [(b'X-RateLimit-Remaining', b'0'), (b'X-RateLimit-Reset-In', b'3')], False)]
+        self._get('a')
+        self._get('b')
+
+        self._drive()
+
+        self.assertEqual(self.sent_times, [('a', 1000.0), ('b', 1003.0)])
+        self.assertEqual(self.handled, [('a', QT_ERRORS[404]), ('b', None)])
+        self.assertGreaterEqual(ratecontrol.CONGESTION_WINDOW_SIZE[self.hostkey], 4.0)
+        self.assertEqual(ratecontrol.CONGESTION_SSTHRESH[self.hostkey], 0)
+
+    def test_blocked_host_does_not_delay_other_host_added_via_add_request(self):
+        class FakeTimer:
+            def __init__(self):
+                self._active = False
+                self._remaining = -1
+
+            def isActive(self):
+                return self._active
+
+            def remainingTime(self):
+                return self._remaining
+
+            def start(self, msec):
+                self._active = True
+                self._remaining = msec
+
+            def fire(self):
+                self._active = False
+                self._remaining = -1
+
+        timer = FakeTimer()
+        self.ws._timer_run_next_task = timer
+        self.responses['mb-req'] = [(429, [(b'Retry-After', b'300')], False)]
+
+        self._get('mb-req')
+        self.assertTrue(timer.isActive())
+        self.assertEqual(timer.remainingTime(), 0)
+
+        # Fire timer: sends mb-req and handles 429, leaving timer active for 300s block
+        timer.fire()
+        self.ws._run_next_task()
+        for reply in self._in_flight:
+            self.ws._process_reply(reply)
+        self._in_flight.clear()
+        timer.fire()
+        self.ws._run_next_task()
+        self.assertTrue(timer.isActive())
+        self.assertEqual(timer.remainingTime(), 300_000)
+
+        # Adding a request for another host must restart the timer at 0ms immediately
+        self.ws.get_url(
+            url='https://coverartarchive.test/caa-req',
+            handler=self._handler('caa-req'),
+            parse_response_type=None,
+        )
+        self.assertTrue(timer.isActive())
+        self.assertEqual(timer.remainingTime(), 0)
+
+        timer.fire()
+        self.ws._run_next_task()
+        self.assertEqual(self.sent_times, [('mb-req', 1000.0), ('caa-req', 1000.0)])
+        for reply in self._in_flight:
+            self.ws._process_reply(reply)
+        self._in_flight.clear()
+
+        # Reply set timer to 0ms; firing it leaves only the blocked host (300s)
+        timer.fire()
+        self.ws._run_next_task()
+        self.assertEqual(timer.remainingTime(), 300_000)
+
+        # Advancing 300s completes the blocked MusicBrainz retry
+        self.now += timer.remainingTime() / 1000.0
+        timer.fire()
+        self.ws._run_next_task()
+        for reply in self._in_flight:
+            self.ws._process_reply(reply)
+        self._in_flight.clear()
+        self.assertEqual(self.sent_times, [('mb-req', 1000.0), ('caa-req', 1000.0), ('mb-req', 1300.0)])
+        self.assertEqual(self.handled, [('caa-req', None), ('mb-req', None)])
+
+    def test_retry_after_http_date_uses_server_date(self):
+        # The local clock (1000.0) is far from the server's Date; only the difference counts
+        headers = [
+            (b'Date', b'Wed, 21 Oct 2015 07:28:00 GMT'),
+            (b'Retry-After', b'Wed, 21 Oct 2015 07:28:06 GMT'),
+        ]
+        self.responses['a'] = [(503, headers, False)]
+        self._get('a')
+
+        self._drive()
+
+        self.assertEqual(self.sent_times, [('a', 1000.0), ('a', 1006.0)])
+        self.assertEqual(self.handled, [('a', None)])
+
+    def test_ratelimit_header_exhausted_pauses_for_window(self):
+        self.responses['a'] = [(200, [(b'RateLimit', b'"default";a=0;w=4')], False)]
+        self._get('a')
+        self._get('b')
+
+        self._drive()
+
+        self.assertEqual(self.sent_times, [('a', 1000.0), ('b', 1004.0)])
+
+    def test_retry_after_wins_over_ratelimit_window(self):
+        headers = [(b'Retry-After', b'2'), (b'RateLimit', b'"default";a=0;w=30')]
+        self.responses['a'] = [(429, headers, False)]
+        self._get('a')
+
+        self._drive()
+
+        self.assertEqual(self.sent_times, [('a', 1000.0), ('a', 1002.0)])
+
+    def test_headerless_retries_still_capped_after_rate_limit_retries(self):
+        rate_limited = [(429, [(b'Retry-After', b'1')], False)] * 3
+        headerless = [(503, (), False)] * (TEMP_ERRORS_RETRIES + 1)
+        self.responses['a'] = rate_limited + headerless
+        self._get('a')
+
+        self._drive()
+
+        # The 3 rate-limited attempts do not use up any of the TEMP_ERRORS_RETRIES
+        self.assertEqual(len(self.sent), 3 + TEMP_ERRORS_RETRIES + 1)
+        self.assertEqual(self.handled, [('a', QT_ERRORS[503])])
+
+    def test_canceled_reply_headers_do_not_block_host(self):
+        self.responses['a'] = [(0, [(b'X-RateLimit-Remaining', b'0'), (b'X-RateLimit-Reset-In', b'10')], False)]
+        self._get('a')
+        self._get('b')
+
+        self._drive()
+
+        self.assertEqual(self.sent_times, [('a', 1000.0), ('b', 1001.0)])
+        self.assertNotIn(self.hostkey, ratecontrol.BLOCKED_UNTIL)
+
+    def test_aborting_a_request_waiting_for_a_retry_stops_it(self):
+        self.responses['a'] = [(429, [(b'Retry-After', b'5')], False)]
+        task = self.ws.get_url(url=BASE_URL + 'a', handler=self._handler('a'), parse_response_type=None)
+        self.ws._queue.run_ready_tasks()
+        for reply in self._in_flight:
+            self.ws._process_reply(reply)
+        self._in_flight.clear()
+        self.assertEqual(self.ws._queue.count(), 1)
+
+        self.ws.abort_task(task)
+        self._drive()
+
+        self.assertEqual(self.sent, ['a'])
+        self.assertEqual(self.handled, [])
+        self.assertEqual(self.ws._queue.count(), 0)

@@ -22,14 +22,24 @@
 
 
 from collections import defaultdict
+from dataclasses import dataclass
+from datetime import timezone
+from email.utils import parsedate_to_datetime
 import math
+import re
 import sys
 import time
 from typing import TypeAlias
 
+from PyQt6.QtNetwork import QNetworkReply
+
 from picard import log
 from picard.debug_opts import DebugOpt
-from picard.webservice.utils import hostkey_from_url
+from picard.webservice.utils import (
+    format_reply_headers,
+    get_reply_header,
+    hostkey_from_url,
+)
 
 
 # ============================================================================
@@ -46,6 +56,13 @@ from picard.webservice.utils import hostkey_from_url
 # >>> ratecontrol.set_minimum_delay(('myservice.org', 80), 100)  # 10 requests/second
 
 HostKey: TypeAlias = tuple[str, int]
+
+# Upper bound for a server-requested block. Rate-limit windows of the services
+# Picard talks to are seconds long, so a longer wait points to a bad header.
+MAX_RATE_LIMIT_DELAY_S = 300
+EPOCH_RESET_THRESHOLD = 1_000_000_000
+_NONNEG_INT_RE = re.compile(r'^[0-9]+$')
+_NONNEG_DECIMAL_RE = re.compile(r'^[0-9]+(\.[0-9]+)?$')
 
 # Minimum delay for the given hostkey (in milliseconds), can be set using
 # set_minimum_delay()
@@ -77,6 +94,191 @@ CONGESTION_SSTHRESH: dict[HostKey, int] = defaultdict(lambda: 0)
 
 # Storage of last request times per host key
 LAST_REQUEST_TIMES: dict[HostKey, float] = defaultdict(lambda: 0)
+
+# Per-host block deadlines (Unix timestamps in seconds); only extended forward
+BLOCKED_UNTIL: dict[HostKey, float] = defaultdict(float)
+
+
+@dataclass
+class RateLimitInfo:
+    """Parsed HTTP rate-limit header metadata from a network reply."""
+
+    wait_seconds: float | None = None
+    # X-RateLimit-Remaining is 0, or a RateLimit policy has a=0
+    exhausted: bool = False
+
+
+def _parse_nonneg_int(value: str) -> int | None:
+    """Parse a non-negative ASCII integer string."""
+    s = value.strip()
+    if not _NONNEG_INT_RE.match(s):
+        return None
+    try:
+        return int(s)
+    except ValueError:
+        # More digits than sys.get_int_max_str_digits() allows
+        return None
+
+
+def _parse_nonneg_float(value: str) -> float | None:
+    """Parse a non-negative decimal string such as ``30`` or ``7.25``."""
+    s = value.strip()
+    if not _NONNEG_DECIMAL_RE.match(s):
+        return None
+    parsed = float(s)
+    # Too many digits parse as inf
+    return parsed if math.isfinite(parsed) else None
+
+
+def _parse_http_date(value: str) -> float | None:
+    """Parse an HTTP-date string into a UTC Unix timestamp."""
+    try:
+        dt = parsedate_to_datetime(value.strip())
+    except (TypeError, ValueError, OverflowError, IndexError):
+        return None
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt.timestamp()
+
+
+def _parse_retry_after_value(value: str, ref_ts: float) -> float | None:
+    """Parse a Retry-After value: whole seconds or an HTTP-date (RFC 9110 section 10.2.3)."""
+    seconds = _parse_nonneg_int(value)
+    if seconds is not None:
+        return float(min(seconds, MAX_RATE_LIMIT_DELAY_S))
+    target_ts = _parse_http_date(value)
+    if target_ts is not None:
+        return max(0.0, target_ts - ref_ts)
+    return None
+
+
+def _parse_ratelimit_header(value: str) -> tuple[bool, float | None]:
+    """Parse an IETF draft-12 RateLimit header value.
+
+    Returns:
+        Tuple of ``(ratelimit_exhausted, wait_seconds)``.
+    """
+    exhausted = False
+    window: int | None = None
+
+    for policy in value.split(','):
+        policy = policy.strip()
+        if not policy:
+            continue
+        a_val: int | None = None
+        w_val: int | None = None
+        for part in policy.split(';'):
+            part = part.strip()
+            if '=' not in part:
+                continue
+            key, param_val = part.split('=', 1)
+            key = key.strip().lower()
+            if key == 'a':
+                a_val = _parse_nonneg_int(param_val)
+            elif key == 'w':
+                w_val = _parse_nonneg_int(param_val)
+        if a_val == 0:
+            exhausted = True
+            if w_val is not None and (window is None or w_val > window):
+                window = w_val
+
+    wait_seconds = float(min(window, MAX_RATE_LIMIT_DELAY_S)) if window is not None else None
+    return (exhausted, wait_seconds)
+
+
+_RATE_LIMIT_HEADERS = (
+    b'Retry-After',
+    b'RateLimit',
+    b'RateLimit-Policy',
+    b'X-RateLimit-Limit',
+    b'X-RateLimit-Remaining',
+    b'X-RateLimit-Reset',
+    b'X-RateLimit-Reset-In',
+)
+
+
+def _log_rate_limit_headers(dbg: log.LoggerFunc, reply: QNetworkReply, info: RateLimitInfo) -> None:
+    """Log the rate-limit headers present on ``reply`` and the parsed result.
+
+    ``dbg`` is the logger returned by ``log.debug_if(DebugOpt.RATECONTROL)``.
+    """
+    headers = format_reply_headers(reply, _RATE_LIMIT_HEADERS)
+    if headers:
+        dbg(
+            'Rate-limit headers from %s: %s -> wait_seconds=%s, exhausted=%s',
+            reply.url().host(),
+            headers,
+            info.wait_seconds,
+            info.exhausted,
+        )
+
+
+def parse_rate_limit_headers(reply: QNetworkReply) -> RateLimitInfo:
+    """Extract and parse HTTP rate-limit headers from a QNetworkReply."""
+    ref_ts = _parse_http_date(get_reply_header(reply, b'Date'))
+    if ref_ts is None:
+        ref_ts = time.time()
+
+    wait_seconds = _parse_retry_after_value(get_reply_header(reply, b'Retry-After'), ref_ts)
+    if wait_seconds is None:
+        wait_seconds = _parse_nonneg_float(get_reply_header(reply, b'X-RateLimit-Reset-In'))
+    if wait_seconds is None:
+        reset_val = _parse_nonneg_float(get_reply_header(reply, b'X-RateLimit-Reset'))
+        if reset_val is not None:
+            wait_seconds = max(0.0, reset_val - ref_ts) if reset_val >= EPOCH_RESET_THRESHOLD else reset_val
+    ratelimit_exhausted, ratelimit_wait = _parse_ratelimit_header(get_reply_header(reply, b'RateLimit'))
+    if wait_seconds is None:
+        wait_seconds = ratelimit_wait
+
+    if wait_seconds is not None:
+        wait_seconds = min(wait_seconds, float(MAX_RATE_LIMIT_DELAY_S))
+
+    remaining = _parse_nonneg_int(get_reply_header(reply, b'X-RateLimit-Remaining'))
+    info = RateLimitInfo(wait_seconds=wait_seconds, exhausted=ratelimit_exhausted or remaining == 0)
+    if dbg := log.debug_if(DebugOpt.RATECONTROL):
+        _log_rate_limit_headers(dbg, reply, info)
+    return info
+
+
+def handle_rate_limit(hostkey: HostKey, info: RateLimitInfo, is_rate_limit_status: bool) -> bool:
+    """Block ``hostkey`` for ``info.wait_seconds`` if the reply was rate-limited or the quota is used up.
+
+    A block is only ever extended, never shortened.
+
+    Args:
+        hostkey: ``(host, port)`` tuple.
+        info: Parsed rate-limit header metadata.
+        is_rate_limit_status: Whether the HTTP status code indicates rate limiting (e.g. 429/503).
+
+    Returns:
+        ``True`` if ``hostkey`` is blocked for at least 1 ms, ``False`` otherwise.
+    """
+    if not (is_rate_limit_status or info.exhausted) or info.wait_seconds is None or info.wait_seconds < 0.001:
+        return False
+    blocked_until = time.time() + info.wait_seconds
+    if blocked_until > BLOCKED_UNTIL.get(hostkey, 0.0):
+        BLOCKED_UNTIL[hostkey] = blocked_until
+        log.debug_if(
+            DebugOpt.RATECONTROL,
+            '%s: Blocked for %.3fs (until %.3f)',
+            hostkey,
+            info.wait_seconds,
+            blocked_until,
+        )
+    return True
+
+
+def _get_blocked_delay_ms(hostkey: HostKey) -> int:
+    """Return remaining block delay in ms for ``hostkey``, clearing expired deadlines."""
+    blocked_until = BLOCKED_UNTIL.get(hostkey, 0.0)
+    if not blocked_until:
+        return 0
+    now = time.time()
+    if blocked_until <= now:
+        BLOCKED_UNTIL.pop(hostkey, None)
+        return 0
+    blocked_ms = int(math.ceil((blocked_until - now) * 1000))
+    return min(blocked_ms, MAX_RATE_LIMIT_DELAY_S * 1000)
 
 
 def set_minimum_delay(hostkey: HostKey, delay_ms: int):
@@ -115,6 +317,16 @@ def get_delay_to_next_request(hostkey: HostKey) -> tuple[bool, int]:
         return (True, sys.maxsize)
 
     interval = REQUEST_DELAY[hostkey]
+    blocked_ms = _get_blocked_delay_ms(hostkey)
+    if blocked_ms > 0:
+        last_request = LAST_REQUEST_TIMES[hostkey]
+        if interval and last_request:
+            # The normal interval may end after a short block
+            elapsed = (time.time() - last_request) * 1000
+            blocked_ms = max(blocked_ms, int(math.ceil(interval - elapsed)))
+        log.debug_if(DebugOpt.RATECONTROL, "%s: Host blocked, waiting %d ms", hostkey, blocked_ms)
+        return (True, blocked_ms)
+
     if not interval:
         log.debug_if(DebugOpt.RATECONTROL, "%s: Starting another request without delay", hostkey)
         return (False, 0)
@@ -175,15 +387,27 @@ def copy_minimal_delay(from_hostkey: HostKey, to_hostkey: HostKey):
         )
 
 
-def adjust(hostkey: HostKey, slow_down: bool):
+def _reset_congestion_window(hostkey: HostKey):
+    # Slow start threshold is ~1/2 of the window size up until we saw
+    # trouble.  Shrink the new window size back to 1.
+    CONGESTION_SSTHRESH[hostkey] = int(CONGESTION_WINDOW_SIZE[hostkey] / 2.0)
+    CONGESTION_WINDOW_SIZE[hostkey] = 1.0
+
+
+def adjust(hostkey: HostKey, slow_down: bool, rate_limit_blocked: bool = False):
     """Adjust `REQUEST` and `CONGESTION` metrics when a HTTP request completes.
 
     Args:
             hostkey: `(host, port)`.
             slow_down: `True` if we encountered intermittent server trouble
             and need to slow down.
+            rate_limit_blocked: `True` if the server rejected the request and
+            its rate-limit headers already blocked the host; resets the
+            congestion window without raising the exponential backoff.
     """
-    if slow_down:
+    if rate_limit_blocked:
+        _reset_congestion_window(hostkey)
+    elif slow_down:
         _slow_down(hostkey)
     elif CONGESTION_UNACK[hostkey] <= CONGESTION_WINDOW_SIZE[hostkey]:
         # not in backoff phase anymore
@@ -196,10 +420,7 @@ def _slow_down(hostkey: HostKey):
 
     REQUEST_DELAY_EXPONENT[hostkey] = min(REQUEST_DELAY_EXPONENT[hostkey] + 1, 5)
 
-    # Slow start threshold is ~1/2 of the window size up until we saw
-    # trouble.  Shrink the new window size back to 1.
-    CONGESTION_SSTHRESH[hostkey] = int(CONGESTION_WINDOW_SIZE[hostkey] / 2.0)
-    CONGESTION_WINDOW_SIZE[hostkey] = 1.0
+    _reset_congestion_window(hostkey)
 
     log.debug_if(
         DebugOpt.RATECONTROL,
