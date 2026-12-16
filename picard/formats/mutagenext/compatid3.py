@@ -31,6 +31,8 @@ from mutagen.id3 import (
     TextFrame,
 )
 
+from picard import log
+
 
 class XSOP(TextFrame):
     pass
@@ -65,6 +67,18 @@ def update_to_v23(tags):
     frames = []
     for key in {"TSOP", "TSOA", "TSOT", "TSST"}:
         frames.extend(tags.getall(key))
+    _remove_invalid_link_frames(tags)
     ID3.update_to_v23(tags)
     for frame in frames:
         tags.add(frame)
+
+
+def _remove_invalid_link_frames(tags):
+    # Some files have a LINK frame without the linked frame ID, e.g. a null
+    # byte followed by a URL. Mutagen reads it, but fails converting it to
+    # ID3v2.3 with "Invalid frame ID" (PICARD-2750). Such a frame does not
+    # link to anything, so drop it.
+    for frame in tags.getall("LINK"):
+        if not (frame.frameid.isalnum() and frame.frameid.isupper()):
+            log.warning("Removing invalid LINK frame: %r", frame)
+            del tags[frame.HashKey]
