@@ -85,7 +85,7 @@ PLACEHOLDER_UUIDS = {
 }
 
 
-def _is_valid_locale(locale):
+def is_valid_locale(locale):
     """Check if locale string is valid.
 
     Valid formats:
@@ -100,7 +100,7 @@ def _is_valid_locale(locale):
     """
     # Pattern: 2-3 letter language code, optionally followed by underscore and 2 letter region
     pattern = r'^[a-z]{2,3}(_[A-Z]{2})?$'
-    return bool(re.match(pattern, locale))
+    return bool(re.fullmatch(pattern, locale))
 
 
 def _validate_markdown(text, field_name, errors):
@@ -199,7 +199,7 @@ def _validate_locale_field(manifest_data, field_name, errors):
     # Then validate locale format if no errors so far
     if field_name in manifest_data and not any(field_name in e for e in errors):
         value = manifest_data[field_name]
-        if not _is_valid_locale(value):
+        if not is_valid_locale(value):
             errors.append(f"Field '{field_name}' must be a valid locale code (got '{value}')")
 
 
@@ -341,7 +341,7 @@ def validate_manifest_dict(manifest_data):
                 errors.append(f"Section '{section}' is present but empty")
             else:
                 for locale, text in value.items():
-                    if not _is_valid_locale(locale):
+                    if not is_valid_locale(locale):
                         errors.append(f"Section '{section}' has invalid locale key '{locale}'")
                     if not isinstance(text, str):
                         errors.append(f"Section '{section}' value for locale '{locale}' must be a string")

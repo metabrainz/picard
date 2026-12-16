@@ -861,19 +861,24 @@ class PluginApi:
         # Try to get translation from loaded files
         if self._translations:
             locale = self.get_locale()
+
             # Try exact locale match (e.g., de_DE)
-            if locale in self._translations and key in self._translations[locale]:
-                result = self._translations[locale][key]
+            value = self._translations.get(locale, {}).get(key)
+            if isinstance(value, str) and value:
+                result = value
             else:
                 # Try language without region (e.g., de from de_DE)
                 lang = locale.split('_')[0]
-                if lang in self._translations and key in self._translations[lang]:
-                    result = self._translations[lang][key]
-                # Try source locale as fallback
-                elif self._source_locale in self._translations and key in self._translations[self._source_locale]:
-                    result = self._translations[self._source_locale][key]
-                elif DebugOpt.PLUGIN_TRANSLATIONS.enabled:
-                    self._logger.debug("tr() no translation found for key '%s' in any locale", key)
+                value = self._translations.get(lang, {}).get(key)
+                if isinstance(value, str) and value:
+                    result = value
+                else:
+                    # Try source locale as fallback
+                    value = self._translations.get(self._source_locale, {}).get(key)
+                    if isinstance(value, str) and value:
+                        result = value
+                    elif DebugOpt.PLUGIN_TRANSLATIONS.enabled:
+                        self._logger.debug("tr() no translation found for key '%s' in any locale", key)
 
         # Fall back to text parameter or key
         if result is None:
@@ -912,27 +917,29 @@ class PluginApi:
 
             def get_plural_translation(trans: Any, plural_form: Plural) -> str | None:
                 if isinstance(trans, dict):
-                    if plural_form.value in trans:
-                        return trans[plural_form.value]
-                    elif Plural.OTHER.value in trans:
-                        return trans[Plural.OTHER.value]
+                    value = trans.get(plural_form.value)
+                    if isinstance(value, str) and value:
+                        return value
+                    value = trans.get(Plural.OTHER.value)
+                    if isinstance(value, str) and value:
+                        return value
                 return None
 
             # Try exact locale match
-            if locale in self._translations and key in self._translations[locale]:
-                trans = self._translations[locale][key]
-                result = get_plural_translation(trans, plural_form)
-            else:
+            trans = self._translations.get(locale, {}).get(key)
+            result = get_plural_translation(trans, plural_form)
+
+            if result is None:
                 # Try language without region
                 lang = locale.split('_')[0]
-                if lang in self._translations and key in self._translations[lang]:
-                    trans = self._translations[lang][key]
-                    result = get_plural_translation(trans, plural_form)
+                trans = self._translations.get(lang, {}).get(key)
+                result = get_plural_translation(trans, plural_form)
+
+            if result is None:
                 # Try source locale as fallback
-                elif self._source_locale in self._translations and key in self._translations[self._source_locale]:
-                    trans = self._translations[self._source_locale][key]
-                    source_plural_form = get_plural_form(self._source_locale, n)
-                    result = get_plural_translation(trans, source_plural_form)
+                trans = self._translations.get(self._source_locale, {}).get(key)
+                source_plural_form = get_plural_form(self._source_locale, n)
+                result = get_plural_translation(trans, source_plural_form)
 
         # Fall back to singular/plural parameters
         if result is None:

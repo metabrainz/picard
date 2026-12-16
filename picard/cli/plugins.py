@@ -41,12 +41,15 @@ Usage:
 """
 
 from argparse import ArgumentParser
+from pathlib import Path
 from typing import cast
 
+from picard.cli._bootstrap import is_color_disabled
 from picard.cli.argparse_grouped import (
     GroupedHelpFormatter,
     GroupedSubParsersAction,
 )
+from picard.cli.output import CliOutput
 from picard.cli.subcommand import Subcommand
 from picard.plugin3.constants import DEFAULT_SOURCE_LOCALE
 from picard.plugin3.validator import (
@@ -194,6 +197,61 @@ class PluginsSubcommand(Subcommand):
         # --- Development commands ---
         verb_parsers.start_group('development commands')
 
+        # --- translations ---
+        p_translations = verb_parsers.add_parser(
+            'translations',
+            help='manage plugin translations',
+            description='Extract and synchronize plugin translation files.',
+        )
+        translation_parsers = p_translations.add_subparsers(
+            dest='translation_command',
+            title='translation commands',
+            metavar='<command>',
+        )
+        p_sync = translation_parsers.add_parser(
+            'sync',
+            help='synchronize plugin translation files',
+            description='Synchronize plugin locale files and manifest metadata.',
+        )
+        p_sync.add_argument(
+            'plugin_dir',
+            metavar='PLUGIN_DIR',
+            help='path to the plugin directory',
+        )
+        p_sync.add_argument(
+            '--base-locale',
+            default=None,
+            help='source locale (defaults to source_locale in MANIFEST.toml, or en)',
+        )
+        p_sync.add_argument(
+            '--dry-run',
+            action='store_true',
+            help='show changes without modifying files',
+        )
+        p_sync.set_defaults(run_command=_run_translation_sync)
+
+        p_extract = translation_parsers.add_parser(
+            'extract',
+            help='extract translatable strings from plugin code',
+        )
+        p_extract.add_argument(
+            'plugin_dir',
+            metavar='PLUGIN_DIR',
+            help='path to the plugin directory',
+        )
+        p_extract.add_argument(
+            '--format',
+            choices=['toml', 'json'],
+            default='toml',
+            help='output format (default: toml)',
+        )
+        p_extract.add_argument(
+            '--stdout',
+            action='store_true',
+            help='print translations instead of writing a file',
+        )
+        p_extract.set_defaults(run_command=_run_translation_extract)
+
         # --- init ---
         p_init = verb_parsers.add_parser('init', help='create a new plugin project')
         p_init.add_argument('name', nargs='?', default='', metavar='NAME', help="plugin name (interactive if omitted)")
@@ -281,3 +339,60 @@ def _run_plugins(args):
         return PluginCLI(manager, args, output=output).run()
     finally:
         app.run_cleanup()
+
+
+def _run_translation_extract(args):
+    """Run plugin translation extraction without initializing the GUI."""
+    output = CliOutput(color=False if is_color_disabled(args) else None)
+    try:
+        # Lazy import because the minimum-dependencies CI job runs without tomlkit.
+        from picard.plugin3 import translations
+
+        return translations.extract_plugin_translations(
+            args.plugin_dir,
+            output_format=args.format,
+            stdout=args.stdout,
+            output=output,
+        )
+    except ModuleNotFoundError as error:
+        if error.name != 'tomlkit':
+            raise
+        output.error('Plugin translation maintenance requires tomlkit.')
+        return 1
+    except (OSError, ValueError) as error:
+        output.error(f'Error: {error}')
+        return 1
+
+
+def _run_translation_sync(args):
+    """Run plugin translation synchronization without initializing the GUI."""
+    output = CliOutput(color=False if is_color_disabled(args) else None)
+    try:
+        # Lazy import because the minimum-dependencies CI job runs without tomlkit.
+        from picard.plugin3 import translations
+
+        base_locale = (
+            args.base_locale if args.base_locale is not None else translations.read_source_locale(args.plugin_dir)
+        )
+        result = translations.sync_plugin_translations(args.plugin_dir, base_locale=base_locale, dry_run=args.dry_run)
+    except ModuleNotFoundError as error:
+        if error.name != 'tomlkit':
+            raise
+        output.error('Plugin translation maintenance requires tomlkit.')
+        return 1
+    except (OSError, ValueError) as error:
+        output.error(f'Error: {error}')
+        return 1
+    changed_files = result['locale_files']
+    manifest_changed = result['manifest_changed']
+    if not changed_files and not manifest_changed:
+        output.success('Plugin translations are already synchronized.')
+        return 0
+    action = 'Would update' if args.dry_run else 'Updated'
+    paths = [str(path.relative_to(Path(args.plugin_dir))) for path in changed_files]
+    if manifest_changed:
+        paths.append('MANIFEST.toml metadata')
+    for path in paths:
+        message = f'{action}: {path}'
+        output.print(output.yellow(message) if args.dry_run else output.green(message))
+    return 0
