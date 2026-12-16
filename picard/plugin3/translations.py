@@ -515,8 +515,8 @@ def write_json(translations, output_file):
 
 
 def write_toml(translations, output_file):
-    # Sorting existing TOML documents can discard comments in some tomlkit versions.
-    atomic_write(output_file, tomlkit.dumps(translations, sort_keys=not Path(output_file).exists()))
+    # Sort extracted dictionaries, but preserve the order and comments of parsed TOML documents.
+    atomic_write(output_file, tomlkit.dumps(translations, sort_keys=not isinstance(translations, tomlkit.TOMLDocument)))
 
 
 def extract_plugin_translations(plugin_dir, output_format='toml', stdout=False, *, output):

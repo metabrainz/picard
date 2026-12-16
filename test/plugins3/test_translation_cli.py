@@ -299,6 +299,27 @@ class TestTranslationCLI(PicardTestCase):
             self.assertFalse((root / 'locale').exists())
 
     @unittest.skipUnless(translations_available, 'plugin translation maintenance requires tomlkit')
+    def test_extract_toml_is_deterministic(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / 'MANIFEST.toml').write_text('name = "Example"\ndescription = "Test plugin"\n', encoding='utf-8')
+            plugin_file = root / 'plugin.py'
+            plugin_file.write_text('api.tr("zeta", "Zeta")\napi.tr("alpha", "Alpha")\n', encoding='utf-8')
+            args = build_root_parser().parse_args(['plugins', 'translations', 'extract', directory])
+            locale_file = root / 'locale' / 'en.toml'
+
+            with redirect_stdout(StringIO()):
+                self.assertEqual(args.run_command(args), 0)
+                original = locale_file.read_bytes()
+                self.assertEqual(args.run_command(args), 0)
+                self.assertEqual(locale_file.read_bytes(), original)
+
+                # Moving calls in the source must not reorder the generated keys.
+                plugin_file.write_text('api.tr("alpha", "Alpha")\napi.tr("zeta", "Zeta")\n', encoding='utf-8')
+                self.assertEqual(args.run_command(args), 0)
+                self.assertEqual(locale_file.read_bytes(), original)
+
+    @unittest.skipUnless(translations_available, 'plugin translation maintenance requires tomlkit')
     def test_extract_warns_about_missing_source_keys(self):
         with TemporaryDirectory() as directory:
             root = Path(directory)
