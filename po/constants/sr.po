@@ -8,7 +8,7 @@ msgstr ""
 "Project-Id-Version: picard 2.9.1\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
 "POT-Creation-Date: 2023-12-13 22:31+0100\n"
-"PO-Revision-Date: 2026-12-15 16:57+0000\n"
+"PO-Revision-Date: 2026-12-16 17:13+0000\n"
 "Last-Translator: eevan <ivan.pesic@gmail.com>\n"
 "Language-Team: Serbian <https://translations.metabrainz.org/projects/picard/"
 "2/constants/sr/>\n"
@@ -2122,11 +2122,11 @@ msgstr "игбо (Нигерија)"
 
 #: picard/const/locales.py:522
 msgid "Sichuan Yi"
-msgstr "сечуан ји"
+msgstr "сечуански ји"
 
 #: picard/const/locales.py:523
 msgid "Sichuan Yi (China)"
-msgstr "сечуан ји (Кина)"
+msgstr "сечуански ји(Кина)"
 
 #: picard/const/locales.py:524
 msgid "Ido"
@@ -3334,11 +3334,11 @@ msgstr "сангу (Танзанија)"
 
 #: picard/const/locales.py:839
 msgid "Sardinian"
-msgstr "сардинијски"
+msgstr "сардински"
 
 #: picard/const/locales.py:840
 msgid "Sardinian (Italy)"
-msgstr "сардинијски (Италија)"
+msgstr "сардински (Италија)"
 
 #: picard/const/locales.py:841
 msgid "Sicilian"
@@ -3350,23 +3350,23 @@ msgstr "сицилијански (Италија)"
 
 #: picard/const/locales.py:843
 msgid "Sindhi"
-msgstr "синди"
+msgstr "синдијски"
 
 #: picard/const/locales.py:844
 msgid "Sindhi (Arabic)"
-msgstr "синди (арапски)"
+msgstr "синдијски (арапски)"
 
 #: picard/const/locales.py:845
 msgid "Sindhi (Arabic) (Pakistan)"
-msgstr "синди (арапски) (Пакистан)"
+msgstr "синдијски (арапски) (Пакистан)"
 
 #: picard/const/locales.py:846
 msgid "Sindhi (Devanagari)"
-msgstr "синди (деванагари)"
+msgstr "синдијски (деванагари)"
 
 #: picard/const/locales.py:847
 msgid "Sindhi (Devanagari) (India)"
-msgstr "синди (деванагари) (Индија)"
+msgstr "синдијски (деванагари) (Индија)"
 
 #: picard/const/locales.py:848
 msgid "Southern Kurdish"
@@ -3422,31 +3422,31 @@ msgstr "санго (Централноафричка Република)"
 
 #: picard/const/locales.py:861
 msgid "Tachelhit"
-msgstr "такелхит"
+msgstr "ташелхит"
 
 #: picard/const/locales.py:862
 msgid "Tachelhit (Latin)"
-msgstr "такелхит (латница)"
+msgstr "ташелхит (латница)"
 
 #: picard/const/locales.py:863
 msgid "Tachelhit (Latin) (Morocco)"
-msgstr "такелхит (латница) (Мароко)"
+msgstr "ташелхит (латница) (Мароко)"
 
 #: picard/const/locales.py:864
 msgid "Tachelhit (Tifinagh)"
-msgstr "такелхит (тифинаг)"
+msgstr "ташелхит (тифинаг)"
 
 #: picard/const/locales.py:865
 msgid "Tachelhit (Tifinagh) (Morocco)"
-msgstr "такелхит (тифинаг) (Мароко)"
+msgstr "ташелхит (тифинаг) (Мароко)"
 
 #: picard/const/locales.py:866
 msgid "Shan"
-msgstr "шан"
+msgstr "шански"
 
 #: picard/const/locales.py:867
 msgid "Shan (Myanmar (Burma))"
-msgstr "шан (Мјанмар (Бурма))"
+msgstr "шански (Мјанмар (Бурма))"
 
 #: picard/const/locales.py:868
 msgid "Shan (Thailand)"
@@ -3526,23 +3526,23 @@ msgstr "шона (Зимбабве)"
 
 #: picard/const/locales.py:889
 msgid "Somali"
-msgstr "сомалијски"
+msgstr "сомалски"
 
 #: picard/const/locales.py:890
 msgid "Somali (Djibouti)"
-msgstr "сомалијски (Џибути)"
+msgstr "сомалски (Џибути)"
 
 #: picard/const/locales.py:891
 msgid "Somali (Ethiopia)"
-msgstr "сомалијски (Етиопија)"
+msgstr "сомалски (Етиопија)"
 
 #: picard/const/locales.py:892
 msgid "Somali (Kenya)"
-msgstr "сомалијски (Кенија)"
+msgstr "сомалски (Кенија)"
 
 #: picard/const/locales.py:893
 msgid "Somali (Somalia)"
-msgstr "сомалијски (Сомалија)"
+msgstr "сомалски (Сомалија)"
 
 #: picard/const/locales.py:895
 msgid "Albanian (Albania)"
@@ -3602,15 +3602,15 @@ msgstr "српски (латиница) (тзв. Косово)"
 
 #: picard/const/locales.py:909
 msgid "Swati"
-msgstr "свати"
+msgstr "свази"
 
 #: picard/const/locales.py:910
 msgid "Swati (Eswatini)"
-msgstr "свати (есватини)"
+msgstr "свази (есватини)"
 
 #: picard/const/locales.py:911
 msgid "Swati (South Africa)"
-msgstr "свати (Јужна Африка)"
+msgstr "свази (Јужна Африка)"
 
 #: picard/const/locales.py:912
 msgid "Saho"
@@ -3738,27 +3738,27 @@ msgstr "тесо (Уганда)"
 
 #: picard/const/locales.py:944
 msgid "Tajik"
-msgstr "таџик"
+msgstr "таџички"
 
 #: picard/const/locales.py:945
 msgid "Tajik (Cyrillic)"
-msgstr "таџик (ћирилица)"
+msgstr "таџички (ћирилица)"
 
 #: picard/const/locales.py:946
 msgid "Tajik (Cyrillic) (Tajikistan)"
-msgstr "таџик (ћирилица) (Таџикистан)"
+msgstr "таџички (ћирилица) (Таџикистан)"
 
 #: picard/const/locales.py:947
 msgid "Tajik (Tajikistan)"
-msgstr "таџик (Таџикистан)"
+msgstr "таџички (Таџикистан)"
 
 #: picard/const/locales.py:948 picard/const/scripts.py:35
 msgid "Thai"
-msgstr "таи"
+msgstr "тајландски"
 
 #: picard/const/locales.py:949
 msgid "Thai (Thailand)"
-msgstr "таи (Тајланд)"
+msgstr "тајландски (Тајланд)"
 
 #: picard/const/locales.py:950
 msgid "Tigrinya"
@@ -3982,11 +3982,11 @@ msgstr "вијетнамски (Вијетнам)"
 
 #: picard/const/locales.py:1007
 msgid "Volapük"
-msgstr "волапук"
+msgstr "волапик"
 
 #: picard/const/locales.py:1008
 msgid "Volapük (world)"
-msgstr "волапук (светски)"
+msgstr "волапик (светски)"
 
 #: picard/const/locales.py:1009
 msgid "Vunjo"
@@ -4006,11 +4006,11 @@ msgstr "валонски (Белгија)"
 
 #: picard/const/locales.py:1013
 msgid "Walser"
-msgstr "валсер"
+msgstr "валсерски"
 
 #: picard/const/locales.py:1014
 msgid "Walser (Switzerland)"
-msgstr "валсер (Швајцарска)"
+msgstr "валсерски (Швајцарска)"
 
 #: picard/const/locales.py:1015
 msgid "Wolaytta"

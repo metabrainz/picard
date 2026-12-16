@@ -12,7 +12,7 @@ msgstr ""
 "Project-Id-Version: MusicBrainz\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
 "POT-Creation-Date: 2025-01-09 09:10+0100\n"
-"PO-Revision-Date: 2026-12-13 15:13+0000\n"
+"PO-Revision-Date: 2026-12-16 17:13+0000\n"
 "Last-Translator: eevan <ivan.pesic@gmail.com>\n"
 "Language-Team: Serbian <https://translations.metabrainz.org/projects/picard/"
 "2/app/sr/>\n"
@@ -2814,7 +2814,7 @@ msgstr "О&бриши све"
 #: picard/ui/caa_types_selector.py:261 picard/ui/options/dialog.py:131
 #: picard/ui/options/renaming_compat.py:208
 msgid "Restore &Defaults"
-msgstr "Обнови &Подразумевано"
+msgstr "Врати на &подразумевано"
 
 #: picard/ui/cdlookup.py:72 picard/ui/itemviews.py:165
 #: picard/ui/mainwindow.py:1153 picard/util/tags.py:40
@@ -3721,7 +3721,7 @@ msgstr "&Здружи"
 
 #: picard/ui/mainwindow.py:797
 msgid "Cluster files into album clusters"
-msgstr "Групиши фајлове у албум скупине"
+msgstr "Групиши фајлове у скупине албума"
 
 #: picard/ui/mainwindow.py:800
 msgid "Ctrl+U"
@@ -4059,7 +4059,7 @@ msgstr ""
 "препоручујемо</strong> да:</p><ul><li>прочитате <a href='{documentation_url}"
 "'>Корисничко упутство</a> (такође је доступно и из менија Помоћ)</li><li>"
 "тестирате на копијама своје музике и радите у малим групама</li></ul><p>"
-"Picard је софтвер озвореног кода који су написали волонтери. Испоручује се "
+"Picard је софтвер отвореног кода који су написали волонтери. Испоручује се "
 "онакав какав је и нема никакву гаранцију.</p>"
 
 #: picard/ui/newuserdialog.py:49
@@ -5140,7 +5140,7 @@ msgstr "Замени граничнике директоријума са:"
 
 #: picard/ui/ui_options_script.py:119
 msgid "Enable Tagger Script(s)"
-msgstr "Укључи скрипте (скрипти) механизма за означавање"
+msgstr "Укључи скрипту (скрипте) механизма за означавање"
 
 #: picard/ui/ui_options_script.py:120
 msgid ""
@@ -5702,7 +5702,7 @@ msgstr "Qt5 тема конфигурисана у окружењу радне �
 
 #: picard/ui/options/interface.py:124
 msgid "System default"
-msgstr "Подразумевана на систему"
+msgstr "Подразумевани на систему"
 
 #: picard/ui/options/interface.py:180
 msgid "Theme changed"
