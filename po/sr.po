@@ -12,7 +12,7 @@ msgstr ""
 "Project-Id-Version: MusicBrainz\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
 "POT-Creation-Date: 2026-12-07 15:52+0100\n"
-"PO-Revision-Date: 2026-12-15 17:13+0000\n"
+"PO-Revision-Date: 2026-12-16 14:47+0000\n"
 "Last-Translator: eevan <ivan.pesic@gmail.com>\n"
 "Language-Team: Serbian <https://translations.metabrainz.org/projects/picard/"
 "3/app/sr/>\n"
@@ -1675,8 +1675,8 @@ msgstr "Категорија: {category}"
 msgid "Example:"
 msgid_plural "Examples:"
 msgstr[0] "Пример:"
-msgstr[1] "Примера:"
-msgstr[2] "Примера:"
+msgstr[1] "Примери:"
+msgstr[2] "Примери:"
 
 #: picard/formats/apev2.py:112
 msgid "APEv2 (Monkey's Audio, WavPack)"
@@ -3859,7 +3859,7 @@ msgstr "О&бриши све"
 #: picard/ui/dialogs/cover_types_selector.py:65 picard/ui/options/dialog.py:359
 #: picard/ui/options/renaming_compat.py:216
 msgid "Restore &Defaults"
-msgstr "Обнови &Подразумевано"
+msgstr "Врати на &подразумевано"
 
 #: picard/ui/cdlookup.py:66 picard/ui/itemviews/columns.py:199
 #: picard/ui/mainwindow/__init__.py:1276 picard/ui/searchdialog/album.py:160
@@ -4237,7 +4237,7 @@ msgstr ""
 "препоручујемо</strong> да:</p><ul><li>прочитате <a href='{documentation_url}"
 "'>Корисничко упутство</a> (такође је доступно и из менија Помоћ)</li><li>"
 "тестирате на копијама своје музике и радите у малим групама</li></ul><p>"
-"Picard је софтвер озвореног кода који су написали волонтери. Испоручује се "
+"Picard је софтвер отвореног кода који су написали волонтери. Испоручује се "
 "онакав какав је и нема никакву гаранцију.</p>"
 
 #: picard/ui/passworddialog.py:40
@@ -4527,8 +4527,8 @@ msgid ""
 "Check for a new program version online and show an update dialog if "
 "available."
 msgstr ""
-"Проверава на мрежи постојање нове верзије и прикажи дијалог за ажурирање ако "
-"постоји."
+"Проверава на мрежи постојање нове верзије и приказује дијалог за ажурирање "
+"ако постоји."
 
 #: picard/ui/setupwizard.py:494
 msgid ""
@@ -6360,7 +6360,7 @@ msgstr "Замени граничнике директоријума са:"
 
 #: picard/ui/forms/ui_options_script.py:125
 msgid "Enable Tagger Script(s)"
-msgstr "Укључи скрипте (скрипти) механизма за означавање"
+msgstr "Укључи скрипту (скрипте) механизма за означавање"
 
 #: picard/ui/forms/ui_options_script.py:126
 msgid ""
@@ -8101,7 +8101,7 @@ msgstr "&Здружи"
 
 #: picard/ui/mainwindow/actions.py:462
 msgid "Cluster files into album clusters"
-msgstr "Групиши фајлове у албум скупине"
+msgstr "Групиши фајлове у скупине албума"
 
 #: picard/ui/mainwindow/actions.py:465
 msgid "Ctrl+U"
@@ -8646,7 +8646,7 @@ msgstr "Светла тема приказа"
 
 #: picard/ui/options/interface.py:118
 msgid "System default"
-msgstr "Подразумевана на систему"
+msgstr "Подразумевани на систему"
 
 #: picard/ui/options/interface.py:180
 msgid "You have changed the interface language."
