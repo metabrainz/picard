@@ -581,7 +581,10 @@ With the default options-page restore behavior, every boolean option in the
 plugin's config section is included, not only the names listed in `OPTIONS`.
 A boolean that is only an internal flag will show up in the picker. Keep
 those flags in `plugin_persist`, or list the user-facing options in `OPTIONS`
-and set `restore=True` on them so the section-wide set is not used.
+and set `'restore': True` on them so the section-wide set is not used.
+Every boolean named in `OPTIONS` is still offered, including an entry marked
+`'restore': False`. That key only keeps Restore Defaults from resetting the
+option.
 
 #### Numeric bounds
 
