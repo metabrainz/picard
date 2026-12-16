@@ -154,8 +154,8 @@ class CoverOptionsPage(OptionsPage):
             # Refill slots held by visible providers from the current UI order;
             # keep hidden (inactive plugin) entries pinned at their stored index.
             merged.append(next(visible_slots) if name in ui_names else (name, enabled))
-        # Append any UI providers absent from the stored config.
-        merged.extend(entry for entry in visible_slots if entry[0] not in seen)
+        # Append the remaining visible providers in UI order.
+        merged.extend(visible_slots)
         return merged
 
     def save(self):

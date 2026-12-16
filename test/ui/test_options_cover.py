@@ -21,6 +21,7 @@
 from PyQt6.QtCore import Qt
 
 from picard.config import get_config
+from picard.const.defaults import DEFAULT_CA_PROVIDERS
 from picard.coverart.providers.provider import CoverArtProvider
 from picard.extension_points import (
     set_plugin_uuid,
@@ -258,3 +259,52 @@ def test_reordering_preserves_hidden_plugin_provider(cover_options_page, plugin_
 
     # The visible providers are saved in the new (reversed) order.
     assert [name for name in saved_names if name != 'FakePluginProvider'] == expected_visible
+
+
+def test_reordering_new_provider_preserves_existing_provider(cover_options_page, plugin_ca_provider):
+    page = cover_options_page
+    config = get_config()
+    existing = [
+        ('Cover Art Archive', True),
+        ('CaaReleaseGroup', False),
+        ('UrlRelationships', True),
+        ('Local Files', True),
+    ]
+    config.setting['ca_providers'] = existing
+    plugin_ca_provider.enable()
+    page.load()
+
+    widget = page.ui.ca_providers_list
+    widget.setCurrentRow(_provider_names(page).index('FakePluginProvider'))
+    page.ui.up_button.click()
+    expected = [*existing[:-1], ('FakePluginProvider', False), existing[-1]]
+    assert list(page._ca_providers()) == expected
+
+    page.save()
+    assert config.setting['ca_providers'] == expected
+    page.load()
+    assert list(page._ca_providers()) == expected
+
+
+def test_reordering_default_providers_preserves_enabled_state(cover_options_page):
+    page = cover_options_page
+    config = get_config()
+    config.setting['ca_providers'] = list(DEFAULT_CA_PROVIDERS)
+    page.load()
+
+    widget = page.ui.ca_providers_list
+    widget.setCurrentRow(_provider_names(page).index('Local Files'))
+    page.ui.up_button.click()
+    expected = [
+        ('CaaReleaseGroup', True),
+        ('Cover Art Archive', True),
+        ('Local Files', False),
+        ('UrlRelationships', True),
+    ]
+    assert list(page._ca_providers()) == expected
+
+    page.save()
+    # The legacy Local entry is not a visible provider.
+    assert [entry for entry in config.setting['ca_providers'] if entry[0] != 'Local'] == expected
+    page.load()
+    assert list(page._ca_providers()) == expected
