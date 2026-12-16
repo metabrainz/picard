@@ -247,11 +247,12 @@ class PluginInstaller:
         if reinstall:
             for existing in list(self.manager._plugins):
                 if existing.uuid and existing.uuid == manifest.uuid:
-                    try:
-                        if existing.state != PluginState.DISABLED:
+                    if existing.state != PluginState.DISABLED:
+                        try:
                             existing.disable()
-                    except Exception:
-                        pass
+                        except Exception:
+                            pass
+                        self.manager.plugin_state_changed.emit(existing)
                     self.manager._enabled_plugins.discard(existing.uuid)
                     self.manager._plugins.remove(existing)
                     break
@@ -405,13 +406,13 @@ class PluginInstaller:
         if existing_plugin:
             # Force disable the plugin to ensure all extensions are unregistered
             # This is needed even if plugin is not in enabled list
-            try:
-                if existing_plugin.state != PluginState.DISABLED:
+            if existing_plugin.state != PluginState.DISABLED:
+                try:
                     existing_plugin.disable()
-            except Exception as e:
-                # If disable fails, continue anyway
-                log.debug("Failed to disable existing plugin during reinstall: %s", e)
-                pass
+                except Exception as e:
+                    # If disable fails, continue anyway
+                    log.debug("Failed to disable existing plugin during reinstall: %s", e)
+                self.manager.plugin_state_changed.emit(existing_plugin)
 
             # Remove from enabled plugins list if present
             if existing_plugin.plugin_id in self.manager._enabled_plugins:

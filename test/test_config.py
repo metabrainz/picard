@@ -38,6 +38,7 @@ from picard import (
     config,
 )
 from picard.config import (
+    QUICK_MENU_LABEL_MAX_LENGTH,
     BoolOption,
     Config,
     ConfigUpgradeError,
@@ -47,15 +48,27 @@ from picard.config import (
     Option,
     OptionError,
     OutOfBoundsError,
+    QuickMenuEntry,
+    QuickMenuItem,
     TextOption,
+    active_quick_menu_entries,
+    get_quick_menu_item,
     get_quick_menu_items,
+    get_quick_menu_value,
+    label_quick_menu_items,
+    limit_quick_menu_label,
+    merge_quick_menu_selection,
+    quick_menu_item_label,
     register_quick_menu_item,
+    set_quick_menu_value,
+    unregister_quick_menu_section,
 )
 
 # Imported for its registration side effect: populates config._OBSOLETE_OPTIONS
 # via obsolete_options() so tests using the real registry (e.g.
 # release_type_scores) are deterministic regardless of test ordering.
 import picard.config_upgrade_hooks  # noqa: F401,E402
+from picard.profile import split_setting_profile_key
 from picard.version import Version
 
 
@@ -1138,6 +1151,264 @@ class TestPicardConfigQuickMenuItems(TestPicardConfigCommon):
 
         # Restore original dictionary
         config._quick_menu_items = old
+
+    def _use_empty_quick_menu(self):
+        old = config._quick_menu_items
+        config._quick_menu_items = {}
+        self.addCleanup(setattr, config, '_quick_menu_items', old)
+
+    def test_split_setting_profile_key(self):
+        self.assertEqual(split_setting_profile_key('rename_files'), ('setting', 'rename_files'))
+        self.assertEqual(split_setting_profile_key('plugin.abc/enabled'), ('plugin.abc', 'enabled'))
+
+    def test_plugin_bool_option_is_registered_under_plugins(self):
+        self._use_empty_quick_menu()
+        section = 'plugin.quick-menu'
+        BoolOption('setting', 'qm_shared', True, title='Core shared')
+        BoolOption(section, 'qm_shared', False, title='Plugin shared')
+        TextOption(section, 'qm_text', 'abc', title='Text')
+
+        register_quick_menu_item(1, 'core_group', None, 'Core group', Option.get('setting', 'qm_shared'))
+        register_quick_menu_item(1, 'plugin_group', 'plugins', 'Test Plugin', Option.get(section, 'qm_shared'))
+        register_quick_menu_item(1, 'plugin_group', 'plugins', 'Test Plugin', Option.get(section, 'qm_text'))
+        # Same key again must not duplicate the row.
+        register_quick_menu_item(1, 'plugin_group', 'plugins', 'Test Plugin', Option.get(section, 'qm_shared'))
+
+        groups = {group['name']: group for group in self._get_menu_items()}
+        self.assertEqual(groups['plugins']['parent'], '')
+        self.assertEqual(groups['plugins']['title'], 'Plugins')
+        self.assertEqual(groups['plugin_group']['parent'], 'plugins')
+        self.assertEqual([item.name for item in groups['plugin_group']['options']], ['qm_shared'])
+
+        plugin_item = get_quick_menu_item('plugin.quick-menu/qm_shared')
+        core_item = get_quick_menu_item('qm_shared')
+        self.assertEqual(plugin_item.key, 'plugin.quick-menu/qm_shared')
+        self.assertEqual(core_item.key, 'qm_shared')
+        self.assertIsNone(get_quick_menu_item('plugin.quick-menu/qm_text'))
+        self.assertEqual(quick_menu_item_label(plugin_item), 'Plugin shared')
+        self.assertEqual(quick_menu_item_label(core_item), 'Core shared')
+
+    def test_unregister_quick_menu_section_keeps_other_sections(self):
+        self._use_empty_quick_menu()
+        BoolOption('setting', 'qm_core', True, title='Core')
+        BoolOption('plugin.one', 'enabled', True, title='One')
+        BoolOption('plugin.two', 'enabled', True, title='Two')
+        register_quick_menu_item(1, 'core_group', None, 'Core', Option.get('setting', 'qm_core'))
+        register_quick_menu_item(1, 'plugin_one', 'plugins', 'Plugin One', Option.get('plugin.one', 'enabled'))
+        register_quick_menu_item(1, 'plugin_two', 'plugins', 'Plugin Two', Option.get('plugin.two', 'enabled'))
+
+        unregister_quick_menu_section('plugin.one')
+        self.assertIsNone(get_quick_menu_item('plugin.one/enabled'))
+        self.assertIsNotNone(get_quick_menu_item('plugin.two/enabled'))
+        self.assertIsNotNone(get_quick_menu_item('qm_core'))
+        self.assertIn('plugins', {group['name'] for group in self._get_menu_items()})
+
+        unregister_quick_menu_section('plugin.two')
+        names = {group['name'] for group in self._get_menu_items()}
+        self.assertEqual(names, {'core_group'})
+        self.assertIsNotNone(get_quick_menu_item('qm_core'))
+
+        # Re-enabling the plugin registers the option again.
+        register_quick_menu_item(1, 'plugin_two', 'plugins', 'Plugin Two', Option.get('plugin.two', 'enabled'))
+        self.assertEqual(get_quick_menu_item('plugin.two/enabled').name, 'enabled')
+
+        unregister_quick_menu_section('setting')
+        self.assertIsNotNone(get_quick_menu_item('qm_core'))
+
+    def test_options_page_registers_plugin_bool(self):
+        from picard.ui.options import OptionsPage
+
+        self._use_empty_quick_menu()
+        section = 'plugin.page-wire'
+        BoolOption(section, 'enabled', True, title='Enabled')
+        TextOption(section, 'note', 'x', title='Note')
+
+        class Page(OptionsPage):
+            NAME = 'quick_menu_page_wire'
+            TITLE = 'Wire Plugin'
+            PARENT = 'plugins'
+            SORT_ORDER = 3
+            OPTION_SECTION = section
+
+        self.addCleanup(OptionsPage._registered_settings.pop, Page.NAME, None)
+        Page.register_setting('enabled')
+        Page.register_setting('note')
+
+        item = get_quick_menu_item(f'{section}/enabled')
+        self.assertEqual(item.title, 'Enabled')
+        self.assertEqual(quick_menu_item_label(item), 'Enabled')
+        self.assertIsNone(get_quick_menu_item(f'{section}/note'))
+        groups = {group['name']: group for group in self._get_menu_items()}
+        self.assertEqual(groups['quick_menu_page_wire']['parent'], 'plugins')
+
+    def test_merge_quick_menu_selection(self):
+        saved = ['rename_files', 'plugin.gone/enabled', 'plugin.live/enabled', 'plugin.live/enabled']
+        visible = {'rename_files', 'plugin.live/enabled', 'move_files'}
+        selected = ['move_files', 'plugin.live/enabled']
+        self.assertEqual(
+            merge_quick_menu_selection(saved, visible, selected),
+            ['plugin.gone/enabled', 'move_files', 'plugin.live/enabled'],
+        )
+
+    def test_quick_menu_label_without_group_title(self):
+        item = QuickMenuItem('enabled', 'Enabled', 'plugin.abc/enabled', '')
+        self.assertEqual(quick_menu_item_label(item), 'Enabled')
+
+    def test_plugin_quick_menu_title_is_not_passed_through_picard_gettext(self):
+        def translate(message):
+            if message == 'Plugins':
+                return 'Plug-ins-FR'
+            return message
+
+        with mock.patch('picard.config._', side_effect=translate):
+            core = QuickMenuItem('enabled', 'Plugins', 'enabled', '')
+            plugin = QuickMenuItem('enabled', 'Plugins', 'plugin.abc/enabled', 'Plugins')
+            labeled = label_quick_menu_items([core, plugin])
+            self.assertEqual(
+                [label for label, _tooltip in labeled],
+                ['Plug-ins-FR', 'Plugins'],
+            )
+            self.assertEqual([tooltip for _label, tooltip in labeled], ['', 'Plugin: Plugins'])
+
+            first = QuickMenuItem('alpha', 'Enabled', 'plugin.one/alpha', 'Plugins')
+            second = QuickMenuItem('beta', 'Enabled', 'plugin.two/beta', 'Plugins')
+            labeled = label_quick_menu_items([first, second])
+            self.assertEqual(
+                [label for label, _tooltip in labeled],
+                ['Enabled (Plugins: alpha)', 'Enabled (Plugins: beta)'],
+            )
+            self.assertEqual(
+                [tooltip for _label, tooltip in labeled],
+                ['Plugin: Plugins', 'Plugin: Plugins'],
+            )
+
+    def test_quick_menu_labels_suffix_only_shared_titles(self):
+        core = QuickMenuItem('qm_shared', 'Shared', 'qm_shared', 'General')
+        plugin_one = QuickMenuItem('enabled', 'Shared', 'plugin.one/enabled', 'Plugin One')
+        plugin_two = QuickMenuItem('enabled', 'Shared', 'plugin.two/enabled', 'Plugin Two')
+        unique = QuickMenuItem('other', 'Only plugin', 'plugin.one/other', 'Plugin One')
+
+        labeled = label_quick_menu_items([core, plugin_one, plugin_two, unique])
+
+        self.assertEqual(
+            [label for label, _tooltip in labeled],
+            ['Shared', 'Shared (Plugin One)', 'Shared (Plugin Two)', 'Only plugin'],
+        )
+        self.assertEqual(
+            [tooltip for _label, tooltip in labeled],
+            ['', 'Plugin: Plugin One', 'Plugin: Plugin Two', 'Plugin: Plugin One'],
+        )
+
+    def test_quick_menu_labels_use_option_name_when_plugin_name_is_shared(self):
+        first = QuickMenuItem('alpha', 'Shared', 'plugin.one/alpha', 'Same Plugin')
+        second = QuickMenuItem('beta', 'Shared', 'plugin.two/beta', 'Same Plugin')
+
+        labeled = label_quick_menu_items([first, second])
+
+        self.assertEqual(
+            [label for label, _tooltip in labeled],
+            ['Shared (Same Plugin: alpha)', 'Shared (Same Plugin: beta)'],
+        )
+
+    def test_quick_menu_labels_keep_full_text_when_ellipsis_would_clash(self):
+        prefix = 'A' * QUICK_MENU_LABEL_MAX_LENGTH
+        first = QuickMenuItem('alpha', prefix + 'XXX', 'alpha', '')
+        second = QuickMenuItem('beta', prefix + 'YYY', 'beta', '')
+
+        labeled = label_quick_menu_items([first, second])
+
+        self.assertEqual(
+            [label for label, _tooltip in labeled],
+            [prefix + 'XXX', prefix + 'YYY'],
+        )
+
+    def test_limit_quick_menu_label_keeps_plugin_suffix(self):
+        title = 'T' * 70
+        plugin = 'P' * 40
+        label = limit_quick_menu_label(f'{title} ({plugin})')
+
+        self.assertLessEqual(len(label), QUICK_MENU_LABEL_MAX_LENGTH)
+        self.assertTrue(label.endswith(f'({plugin})'))
+        self.assertIn('…', label)
+
+    def test_long_unique_plugin_label_tooltip_has_the_full_text(self):
+        title = 'Enabled ' + ('word ' * 30)
+        item = QuickMenuItem('enabled', title.strip(), 'plugin.one/enabled', 'Live Plugin')
+
+        [(label, tooltip)] = label_quick_menu_items([item])
+
+        self.assertLessEqual(len(label), QUICK_MENU_LABEL_MAX_LENGTH)
+        self.assertIn('…', label)
+        self.assertIn(title.strip(), tooltip)
+        self.assertIn('Plugin: Live Plugin', tooltip)
+
+    def test_quick_menu_value_does_not_cross_sections(self):
+        from picard.config import ProfileConfigSection
+
+        BoolOption('setting', 'qm_shared', False, title='Core')
+        BoolOption('plugin.shared-test', 'qm_shared', False, title='Plugin')
+        self.config.setting['qm_shared'] = False
+        section = ProfileConfigSection(self.config, 'plugin.shared-test')
+        section['qm_shared'] = False
+
+        set_quick_menu_value(self.config, 'plugin.shared-test/qm_shared', True)
+        self.assertTrue(get_quick_menu_value(self.config, 'plugin.shared-test/qm_shared'))
+        self.assertFalse(self.config.setting['qm_shared'])
+        self.assertIsNone(get_quick_menu_value(self.config, 'plugin.missing/nope'))
+        set_quick_menu_value(self.config, 'plugin.missing/nope', True)
+
+        set_quick_menu_value(self.config, 'qm_shared', True)
+        self.assertTrue(self.config.setting['qm_shared'])
+        self.assertTrue(section['qm_shared'])
+
+    def test_plugin_quick_menu_value_follows_profile(self):
+        from picard.config import (
+            ProfileConfigSection,
+            SettingConfigSection,
+        )
+
+        BoolOption('plugin.profile-test', 'enabled', False, title='Enabled', in_profile=True)
+        section = ProfileConfigSection(self.config, 'plugin.profile-test')
+        ListOption.add_if_missing('profiles', 'user_profiles', [])
+        Option.add_if_missing('profiles', SettingConfigSection.SETTINGS_KEY, {})
+        self.config.profiles['user_profiles'] = []
+        section['enabled'] = True
+
+        key = 'plugin.profile-test/enabled'
+        self.config.profiles['user_profiles'] = [{'id': 'p1', 'enabled': True}]
+        self.config.profiles[SettingConfigSection.SETTINGS_KEY] = {'p1': {key: True}}
+
+        self.assertTrue(get_quick_menu_value(self.config, key))
+        set_quick_menu_value(self.config, key, False)
+        self.assertFalse(get_quick_menu_value(self.config, key))
+        with self.config.setting.no_profile():
+            self.assertTrue(section['enabled'])
+        stored = self.config.profiles[SettingConfigSection.SETTINGS_KEY]
+        self.assertFalse(stored['p1'][key])
+
+    def test_active_quick_menu_entries_skip_unavailable_plugins(self):
+        self._use_empty_quick_menu()
+        ListOption('setting', 'quick_menu_items', [])
+        BoolOption('setting', 'qm_core', False, title='Core toggle')
+        BoolOption('plugin.live', 'enabled', True, title='Enabled')
+        register_quick_menu_item(1, 'core_group', None, 'Core', Option.get('setting', 'qm_core'))
+        register_quick_menu_item(1, 'plugin_live', 'plugins', 'Live Plugin', Option.get('plugin.live', 'enabled'))
+        self.config.setting['qm_core'] = True
+        self.config.setting['quick_menu_items'] = [
+            'qm_core',
+            'plugin.live/enabled',
+            'plugin.gone/enabled',
+            12,
+        ]
+
+        entries = active_quick_menu_entries(self.config)
+        self.assertEqual(
+            entries,
+            [
+                QuickMenuEntry('qm_core', 'Core toggle', True, ''),
+                QuickMenuEntry('plugin.live/enabled', 'Enabled', True, 'Plugin: Live Plugin'),
+            ],
+        )
 
     def test_profile_override_no_collision_between_sections(self):
         """Plugin and core options with the same name must not collide in profile storage."""

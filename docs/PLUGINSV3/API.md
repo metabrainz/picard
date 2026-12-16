@@ -562,6 +562,27 @@ def enable(api):
     api.register_options_page(MyOptionsPage)
 ```
 
+#### Quick settings
+
+Boolean options registered for a plugin options page are offered in
+**Options → Quick Settings**. Users pin them to the Quick Settings menu and
+toggle them there. Give the option a `title`; without one the menu falls back
+to the option name. The menu shows that title alone when nothing else in the
+menu uses it. When the title clashes with another row, a plugin row is shown
+as `Option title (Plugin name)`. Every plugin row has a tooltip naming the
+plugin. Very long labels are shortened with an ellipsis; the plugin suffix
+is kept when the row needs it.
+
+The toggle writes through `plugin_config`, including an active profile
+override. Disabling or removing the plugin hides the toggle. The pin is kept
+and comes back when that plugin is enabled again.
+
+With the default options-page restore behavior, every boolean option in the
+plugin's config section is included, not only the names listed in `OPTIONS`.
+A boolean that is only an internal flag will show up in the picker. Keep
+those flags in `plugin_persist`, or list the user-facing options in `OPTIONS`
+and set `restore=True` on them so the section-wide set is not used.
+
 #### Numeric bounds
 
 Numeric options (int or float defaults) can declare a valid range with
