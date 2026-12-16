@@ -56,6 +56,23 @@ from .common import (
 from .coverart import CommonCoverArtTests
 
 
+# Tags MusicBrainz commonly sets with several values (PICARD-3621)
+MULTI_VALUE_TAGS = MappingProxyType(
+    {
+        'artists': ['Artist 1', 'Artist 2'],
+        'musicbrainz_artistid': [
+            '00000000-0000-0000-0000-000000000001',
+            '00000000-0000-0000-0000-000000000002',
+        ],
+        'musicbrainz_albumartistid': [
+            '00000000-0000-0000-0000-000000000001',
+            '00000000-0000-0000-0000-000000000002',
+        ],
+        'releasetype': ['album', 'soundtrack'],
+    }
+)
+
+
 # prevent unittest to run tests in those classes
 class CommonId3Tests:
     class Id3TestCase(CommonTests.TagFormatsTestCase):
@@ -644,6 +661,70 @@ class CommonId3Tests:
         def test_preserve_unchanged_tags_v23(self):
             config.setting['write_id3v23'] = True
             self.test_preserve_unchanged_tags()
+
+        # PICARD-3621: with write_id3v23 on, a multi-value tag read from an ID3v2.4 file
+        # must not mark the file as changed. The metadata box already shows no difference.
+        @skipUnlessTestfile
+        @subtest_cases(
+            'join_with,tags',
+            {
+                'joined with "/"': ('/', MULTI_VALUE_TAGS),
+                'joined with "; "': ('; ', MULTI_VALUE_TAGS),
+                'value contains separator': ('/', {**MULTI_VALUE_TAGS, 'artists': ['AC/DC', 'Artist 2']}),
+            },
+        )
+        def test_id3v23_unchanged_multi_value_tags_after_reload(self, join_with, tags):
+            filename = self.copy_of_original_testfile()
+            self.set_config_values({'write_id3v23': False})
+            save_metadata(self.format_registry, filename, Metadata(tags))
+
+            self.set_config_values({'write_id3v23': True, 'id3v23_join_with': join_with})
+            file = self.format(filename)
+            file._copy_loaded_metadata(file._load(filename))
+            file.state = File.State.NORMAL
+            file.update(signal=False)
+
+            self.assertEqual(File.State.NORMAL, file.state)
+
+        # PICARD-3621: ID3v2.3 keeps only the year of originaldate, and of a date shorter
+        # than YYYY-MM-DD. A date that only differs by that must not mark the file as changed.
+        @skipUnlessTestfile
+        @subtest_cases(
+            'tags',
+            {
+                'full originaldate': {'originaldate': '2020-05-06'},
+                'partial date': {'date': '2020-05'},
+                'full date': {'date': '2020-05-06'},
+            },
+        )
+        def test_id3v23_unchanged_dates_after_reload(self, tags):
+            filename = self.copy_of_original_testfile()
+            self.set_config_values({'write_id3v23': False})
+            save_metadata(self.format_registry, filename, Metadata(tags))
+
+            self.set_config_values({'write_id3v23': True})
+            file = self.format(filename)
+            file._copy_loaded_metadata(file._load(filename))
+            file.state = File.State.NORMAL
+            file.update(signal=False)
+
+            self.assertEqual(File.State.NORMAL, file.state)
+
+        # Guards against over-suppression: a real edit must still mark the file as changed.
+        @skipUnlessTestfile
+        def test_id3v23_changed_multi_value_tag_after_reload(self):
+            filename = self.copy_of_original_testfile()
+            self.set_config_values({'write_id3v23': False})
+            save_metadata(self.format_registry, filename, Metadata(MULTI_VALUE_TAGS))
+
+            self.set_config_values({'write_id3v23': True})
+            file = self.format(filename)
+            file._copy_loaded_metadata(file._load(filename))
+            file.state = File.State.NORMAL
+            file.metadata['artists'] = ['Artist 1', 'Artist 3']
+            file.update(signal=False)
+
+            self.assertEqual(File.State.CHANGED, file.state)
 
         @skipUnlessTestfile
         def test_replaygain_tags_case_insensitive(self):
@@ -1340,6 +1421,20 @@ class ID3FileTest(PicardTestCase):
         metadata = self.file.metadata
         metadata['date'] = '2021-04'
         self.assertEqual(['2021'], self.file.format_specific_metadata(metadata, 'date'))
+
+    def test_format_specific_metadata_v23_saved_per_value_not_joined(self):
+        # Saved as one entry or frame per value: performers as IPLS entries, with or
+        # without a role, and website as one WOAR frame per URL
+        config.setting['write_id3v23'] = True
+        metadata = self.file.metadata
+        for tag, values in (
+            ('performer', ['Alice', 'Bob']),
+            ('performer:vocals', ['Alice', 'Bob']),
+            ('website', ['https://a.example/', 'https://b.example/']),
+        ):
+            with self.subTest(tag=tag):
+                metadata[tag] = values
+                self.assertEqual(values, self.file.format_specific_metadata(metadata, tag))
 
     def test_format_specific_metadata_override_settings(self):
         settings = {
