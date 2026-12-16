@@ -34,6 +34,7 @@ from test.plugins3.helpers import (
     MockPlugin,
     MockPluginManager,
     MockPluginTagger,
+    create_test_manifest_content,
     run_cli,
 )
 
@@ -49,6 +50,7 @@ from picard.plugin3.manager import (
     PluginMetadata,
     PluginNoSourceError,
 )
+from picard.plugin3.manager.install import PluginInstaller
 from picard.plugin3.manager.update import (
     UpdateAllResult,
     UpdateResult,
@@ -605,3 +607,121 @@ class TestPluginInstall(PicardTestCase):
         self.assertIn('Using ref "v1.0.0" for all 2 plugins', stderr_text)
         stdout_text = stdout.getvalue()
         self.assertIn('Installation cancelled', stdout_text)
+
+
+class _ReinstallManager:
+    """Just enough of PluginManager for the two direct disable() paths."""
+
+    def __init__(self, plugin_dir):
+        self._plugins = []
+        self._enabled_plugins = set()
+        self.plugin_state_changed = Mock()
+        self.plugin_installed = Mock()
+        self._metadata = Mock()
+        self._registry = None
+        self._safe_remove_directory = Mock()
+        self._primary_plugin_dir = plugin_dir.parent
+
+    @property
+    def plugins(self):
+        return self._plugins
+
+    def _check_uuid_conflict(self, manifest, source_url):
+        return False, None
+
+
+class TestReinstallEmitsPluginStateChanged(PicardTestCase):
+    def _plugin_dir(self, uuid):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        plugin_dir = Path(tmp.name) / 'probe'
+        plugin_dir.mkdir()
+        (plugin_dir / 'MANIFEST.toml').write_text(
+            create_test_manifest_content(name='Probe', uuid=uuid),
+            encoding='utf-8',
+            newline='\n',
+        )
+        return plugin_dir
+
+    def _existing(self, plugin_dir, uuid, state, disable_error=None):
+        plugin = Plugin(plugin_dir.parent, plugin_dir.name, uuid=uuid)
+        plugin.state = state
+        plugin.disable = Mock(side_effect=disable_error)
+        return plugin
+
+    def _assert_signal(self, plugin, manager, emitted):
+        if emitted:
+            plugin.disable.assert_called_once()
+            manager.plugin_state_changed.emit.assert_called_once_with(plugin)
+        else:
+            plugin.disable.assert_not_called()
+            manager.plugin_state_changed.emit.assert_not_called()
+
+    def test_local_non_git_reinstall_emits_after_disable(self):
+        uuid = generate_uuid()
+        plugin_dir = self._plugin_dir(uuid)
+        manager = _ReinstallManager(plugin_dir)
+        plugin = self._existing(plugin_dir, uuid, PluginState.ENABLED)
+        manager._plugins.append(plugin)
+        manager._enabled_plugins.add(plugin.plugin_id)
+
+        PluginInstaller(manager)._install_local_non_git(plugin_dir, True, False, False)
+
+        self._assert_signal(plugin, manager, True)
+
+    def test_local_non_git_reinstall_emits_when_disable_raises(self):
+        uuid = generate_uuid()
+        plugin_dir = self._plugin_dir(uuid)
+        manager = _ReinstallManager(plugin_dir)
+        plugin = self._existing(plugin_dir, uuid, PluginState.ENABLED, RuntimeError('disable failed'))
+        manager._plugins.append(plugin)
+
+        PluginInstaller(manager)._install_local_non_git(plugin_dir, True, False, False)
+
+        self._assert_signal(plugin, manager, True)
+
+    def test_local_non_git_reinstall_skips_signal_when_already_disabled(self):
+        uuid = generate_uuid()
+        plugin_dir = self._plugin_dir(uuid)
+        manager = _ReinstallManager(plugin_dir)
+        plugin = self._existing(plugin_dir, uuid, PluginState.DISABLED)
+        manager._plugins.append(plugin)
+
+        PluginInstaller(manager)._install_local_non_git(plugin_dir, True, False, False)
+
+        self._assert_signal(plugin, manager, False)
+
+    def test_git_reinstall_emits_after_disable(self):
+        uuid = generate_uuid()
+        plugin_dir = self._plugin_dir(uuid)
+        manager = _ReinstallManager(plugin_dir)
+        plugin = self._existing(plugin_dir, uuid, PluginState.ENABLED)
+        manager._plugins.append(plugin)
+        manager._enabled_plugins.add(plugin.plugin_id)
+
+        PluginInstaller(manager)._handle_existing_plugin_reinstall(plugin_dir, 'Probe', True)
+
+        self._assert_signal(plugin, manager, True)
+        manager._safe_remove_directory.assert_called_once()
+
+    def test_git_reinstall_emits_when_disable_raises(self):
+        uuid = generate_uuid()
+        plugin_dir = self._plugin_dir(uuid)
+        manager = _ReinstallManager(plugin_dir)
+        plugin = self._existing(plugin_dir, uuid, PluginState.ENABLED, RuntimeError('disable failed'))
+        manager._plugins.append(plugin)
+
+        PluginInstaller(manager)._handle_existing_plugin_reinstall(plugin_dir, 'Probe', True)
+
+        self._assert_signal(plugin, manager, True)
+
+    def test_git_reinstall_skips_signal_when_already_disabled(self):
+        uuid = generate_uuid()
+        plugin_dir = self._plugin_dir(uuid)
+        manager = _ReinstallManager(plugin_dir)
+        plugin = self._existing(plugin_dir, uuid, PluginState.DISABLED)
+        manager._plugins.append(plugin)
+
+        PluginInstaller(manager)._handle_existing_plugin_reinstall(plugin_dir, 'Probe', True)
+
+        self._assert_signal(plugin, manager, False)
