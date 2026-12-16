@@ -79,6 +79,7 @@ def _remove_invalid_link_frames(tags):
     # ID3v2.3 with "Invalid frame ID" (PICARD-2750). Such a frame does not
     # link to anything, so drop it.
     for frame in tags.getall("LINK"):
+        # Same check as mutagen's is_valid_frame_id()
         if not (frame.frameid.isalnum() and frame.frameid.isupper()):
             log.warning("Removing invalid LINK frame: %r", frame)
             del tags[frame.HashKey]
