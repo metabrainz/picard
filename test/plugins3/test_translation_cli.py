@@ -299,6 +299,32 @@ class TestTranslationCLI(PicardTestCase):
             self.assertFalse((root / 'locale').exists())
 
     @unittest.skipUnless(translations_available, 'plugin translation maintenance requires tomlkit')
+    def test_extract_warns_about_missing_source_keys(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / 'locale').mkdir()
+            source = root / 'locale' / 'en.json'
+            existing = {'keep': 'Keep', 'removed.key': 'Removed'}
+            (root / 'plugin.py').write_text('api.tr("keep", "Keep")\n', encoding='utf-8')
+            parser = build_root_parser()
+            for flags in (['--stdout'], []):
+                with self.subTest(flags=flags):
+                    source.write_text(json.dumps(existing), encoding='utf-8')
+                    args = parser.parse_args(
+                        ['plugins', 'translations', 'extract', directory, '--format', 'json', *flags]
+                    )
+                    stdout, stderr = StringIO(), StringIO()
+                    with redirect_stdout(stdout), redirect_stderr(stderr):
+                        self.assertEqual(args.run_command(args), 0)
+                    self.assertIn('removed.key', stderr.getvalue())
+                    self.assertIn('before synchronizing', stderr.getvalue())
+                    if flags:
+                        self.assertEqual(json.loads(stdout.getvalue()), {'keep': 'Keep'})
+                        self.assertEqual(json.loads(source.read_text(encoding='utf-8')), existing)
+                    else:
+                        self.assertEqual(json.loads(source.read_text(encoding='utf-8')), {'keep': 'Keep'})
+
+    @unittest.skipUnless(translations_available, 'plugin translation maintenance requires tomlkit')
     def test_sync_malformed_locale_preserves_files(self):
         with TemporaryDirectory() as directory:
             root = Path(directory)

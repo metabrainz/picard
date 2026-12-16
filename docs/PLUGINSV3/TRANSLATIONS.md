@@ -377,6 +377,10 @@ picard-cli plugins translations extract myplugin/ --stdout
 The extraction command uses the plugin's `source_locale` from
 `MANIFEST.toml`, defaulting to English when it is not specified.
 
+If existing source translation keys are no longer extracted, the command
+warns about them. Review the warning and the changes to the source locale
+before synchronizing, as synchronization removes obsolete translation keys.
+
 ### Synchronize translations
 
 Synchronize existing locale files with the source locale:
@@ -389,7 +393,8 @@ Synchronization:
 
 - Adds missing translation keys to other locale files with empty values.
 - Removes obsolete keys that no longer exist in the source locale.
-- Preserves existing translations for keys that remain.
+- Preserves existing translations for keys that remain, along with comments
+  and key order in existing TOML locale files.
 - Updates `name_i18n`, `description_i18n`, and
   `long_description_i18n` in `MANIFEST.toml` when translated metadata
   is available.
@@ -567,6 +572,8 @@ class VariablesDialog(QDialog, Ui_VariablesDialog):
 - `api.tr("key")` generates a `?key?` placeholder.
 - `api.trn("key", "singular", "plural")` extracts a plural structure.
 - `api.trn("key")` generates placeholder plural forms.
+- Calls through an API attribute (for example, `self.api.tr()` or
+  `self.api.trn()`) are extracted as well.
 - Developers can fill in missing text manually.
 
 ### For Translators

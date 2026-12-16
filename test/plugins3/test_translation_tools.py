@@ -103,6 +103,33 @@ def enable(api):
         self.assertEqual(translations["network.error"], "Network error")
         self.assertEqual(len(translations), 1)
 
+    def test_extract_instance_api_calls(self):
+        source = '''
+PLURALS = t_("files", "{n} file", "{n} files")
+
+class Action:
+    def run(self):
+        self.api.tr("greeting", "Hello")
+        self.api.trn(*PLURALS, n=2)
+        self.api.trn("albums", "{n} album", "{n} albums", n=2)
+        self.service.api.tr("nested", "Nested API")
+        self.tr("Qt string", "Not a plugin translation")
+        self.service.tr("other", "Not a plugin translation")
+'''
+        (self.plugin_dir / 'plugin.py').write_text(source, encoding='utf-8')
+        warnings = []
+
+        self.assertEqual(
+            extract_from_code(self.plugin_dir, {}, warnings.append),
+            {
+                'greeting': 'Hello',
+                'files': {'one': '{n} file', 'other': '{n} files'},
+                'albums': {'one': '{n} album', 'other': '{n} albums'},
+                'nested': 'Nested API',
+            },
+        )
+        self.assertEqual(warnings, [])
+
     def test_preserve_existing_qt_translation(self):
         """Reuse existing Qt translation instead of replacing it."""
         source = '''
@@ -636,6 +663,23 @@ source_locale = "de_DE"
                 'farewell': '',
             },
         )
+
+    def test_sync_translation_files_preserves_toml_comments(self):
+        locale_dir = self.plugin_dir / 'locale'
+        locale_dir.mkdir()
+        (locale_dir / 'en.toml').write_text(
+            'alpha = "Alpha"\nmissing = "Missing"\nzeta = "Zeta"\n',
+            encoding='utf-8',
+        )
+        target_file = locale_dir / 'de.toml'
+        original = '# translator note\nzeta = "Zeta"  # inline note\n\n# another note\nalpha = "Alfa"\n'
+        target_file.write_text(original, encoding='utf-8')
+
+        self.assertEqual(sync_translation_files(self.plugin_dir), [target_file])
+        expected = original + 'missing = ""\n'
+        self.assertEqual(target_file.read_text(encoding='utf-8'), expected)
+        self.assertEqual(sync_translation_files(self.plugin_dir), [])
+        self.assertEqual(target_file.read_text(encoding='utf-8'), expected)
 
     def test_sync_translation_files_toml_plural(self):
         """Synchronize nested TOML plural translation structures."""

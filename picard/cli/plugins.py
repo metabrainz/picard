@@ -345,7 +345,7 @@ def _run_translation_extract(args):
     """Run plugin translation extraction without initializing the GUI."""
     output = CliOutput(color=False if is_color_disabled(args) else None)
     try:
-        # Lazy import because tomlkit is an optional dependency.
+        # Lazy import because the minimum-dependencies CI job runs without tomlkit.
         from picard.plugin3 import translations
 
         return translations.extract_plugin_translations(
@@ -368,7 +368,7 @@ def _run_translation_sync(args):
     """Run plugin translation synchronization without initializing the GUI."""
     output = CliOutput(color=False if is_color_disabled(args) else None)
     try:
-        # Lazy import because tomlkit is an optional dependency.
+        # Lazy import because the minimum-dependencies CI job runs without tomlkit.
         from picard.plugin3 import translations
 
         base_locale = (

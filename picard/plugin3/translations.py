@@ -69,9 +69,11 @@ def extract_from_code(plugin_dir, existing_translations, warn=lambda message: No
                     # Check if it's api.tr(), api.trn(), or t_()
                     if (
                         isinstance(node.func, ast.Attribute)
-                        and isinstance(node.func.value, ast.Name)
-                        and node.func.value.id == 'api'
                         and node.func.attr in {'tr', 'trn'}
+                        and (
+                            (isinstance(node.func.value, ast.Name) and node.func.value.id == 'api')
+                            or (isinstance(node.func.value, ast.Attribute) and node.func.value.attr == 'api')
+                        )
                     ):
                         extract_translation_call(node, translations, py_file, lines, t_variables, warn)
                     elif isinstance(node.func, ast.Name) and node.func.id == 't_':
@@ -513,7 +515,8 @@ def write_json(translations, output_file):
 
 
 def write_toml(translations, output_file):
-    atomic_write(output_file, tomlkit.dumps(translations, sort_keys=True))
+    # Sorting existing TOML documents can discard comments in some tomlkit versions.
+    atomic_write(output_file, tomlkit.dumps(translations, sort_keys=not Path(output_file).exists()))
 
 
 def extract_plugin_translations(plugin_dir, output_format='toml', stdout=False, *, output):
@@ -530,6 +533,12 @@ def extract_plugin_translations(plugin_dir, output_format='toml', stdout=False, 
     translations = {**extract_from_code(plugin_dir, existing, output.warning), **extract_from_manifest(plugin_dir)}
     if not translations:
         raise ValueError('No translatable strings found')
+    missing_keys = existing.keys() - translations.keys()
+    if missing_keys:
+        output.warning(
+            f'Translation keys no longer found in the extraction for {locale_file.name}: '
+            f'{", ".join(sorted(missing_keys))}. Review these keys before synchronizing translations.'
+        )
     if stdout:
         output.print(
             json.dumps(translations, indent=2, ensure_ascii=False, sort_keys=True)
