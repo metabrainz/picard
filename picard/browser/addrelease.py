@@ -32,6 +32,7 @@ from picard import (
 )
 from picard.const import BROWSER_INTEGRATION_LOCALHOST
 from picard.i18n import gettext as _
+from picard.metadata import Metadata
 from picard.util import format_time
 from picard.util.mbserver import build_submission_url
 from picard.util.webbrowser2 import open
@@ -177,7 +178,7 @@ def _get_cluster_data(cluster):
     metadata = cluster.metadata
     data = {
         'name': metadata['album'],
-        'artist_credit.names.0.artist.name': metadata['albumartist'],
+        **_artist_credit_data('artist_credit', 'artist.name', metadata, 'albumartist'),
     }
 
     _add_track_data(data, cluster.files)
@@ -189,7 +190,12 @@ def _get_file_as_release_data(file):
     metadata = file.metadata
     data = {
         'name': metadata['album'] or metadata['title'],
-        'artist_credit.names.0.artist.name': metadata['albumartist'] or metadata['artist'],
+        **_artist_credit_data(
+            'artist_credit',
+            'artist.name',
+            metadata,
+            'albumartist' if _clean_values(metadata.getall('albumartist')) else 'artist',
+        ),
     }
 
     _add_track_data(data, [file])
@@ -200,10 +206,56 @@ def _get_file_as_recording_data(file):
     metadata = file.metadata
     data = {
         'edit-recording.name': metadata['title'],
-        'edit-recording.artist_credit.names.0.artist.name': metadata['artist'],
+        **_artist_credit_data('edit-recording.artist_credit', 'artist.name', metadata, 'artist'),
         'edit-recording.length': format_time(file.metadata.length),
     }
     return data
+
+
+def _artist_credit_data(prefix: str, name_field: str, metadata: Metadata, tag: str) -> dict[str, str]:
+    """Returns seeding fields for an artist credit with one name per artist.
+
+    `tag` is 'artist' or 'albumartist'. If it holds a single credit like
+    "A feat. B" and the plural tag ('artists' / 'albumartists') lists the
+    names, the join phrases are taken from the credit. Otherwise the names
+    are joined as "A, B & C". No name at all seeds a single empty name.
+    """
+    credits = _clean_values(metadata.getall(tag))
+    names = _clean_values(metadata.getall(tag + 's'))
+    join_phrases = None
+    if len(credits) == 1 and len(names) > 1:
+        join_phrases = _split_credit(credits[0], names)
+    else:
+        names = credits or ['']
+    if join_phrases is None:
+        join_phrases = [', '] * (len(names) - 2) + [' & ', ''] if len(names) > 1 else ['']
+    data = {}
+    for i, (name, join_phrase) in enumerate(zip(names, join_phrases, strict=True)):
+        data[f'{prefix}.names.{i}.{name_field}'] = name
+        if join_phrase:
+            data[f'{prefix}.names.{i}.join_phrase'] = join_phrase
+    return data
+
+
+def _split_credit(credit: str, names: list[str]) -> list[str] | None:
+    """Returns the join phrase after each name in credit, or None if the
+    names do not appear in credit in order, starting at its beginning."""
+    if not credit.startswith(names[0]):
+        return None
+    position = len(names[0])
+    join_phrases = []
+    for name in names[1:]:
+        index = credit.find(name, position)
+        if index < 0:
+            return None
+        join_phrases.append(credit[position:index])
+        position = index + len(name)
+    join_phrases.append(credit[position:])
+    return join_phrases
+
+
+def _clean_values(values: list[str]) -> list[str]:
+    return [value.strip() for value in values if value.strip()]
 
 
 def _add_track_data(data, files):
@@ -237,7 +289,7 @@ def _add_track_data(data, files):
         elif date := PartialDate.parse(m['date']):
             release_dates.add((date, m['releasecountry']))
         data[mkey(disc_counter, track_counter, 'name')] = m['title']
-        data[mkey(disc_counter, track_counter, 'artist_credit.names.0.name')] = m['artist']
+        data.update(_artist_credit_data(mkey(disc_counter, track_counter, 'artist_credit'), 'name', m, 'artist'))
         data[mkey(disc_counter, track_counter, 'number')] = m['tracknumber'] or str(track_counter + 1)
         data[mkey(disc_counter, track_counter, 'length')] = str(m.length)
         if m['musicbrainz_recordingid']:
