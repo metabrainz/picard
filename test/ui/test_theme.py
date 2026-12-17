@@ -814,3 +814,110 @@ def test_should_use_fusion_style(force_env, is_macos, is_haiku, expected):
         patch.object(theme_mod, "IS_HAIKU", is_haiku),
     ):
         assert theme_mod._should_use_fusion_style() is expected
+
+
+@pytest.mark.parametrize(
+    ("force_env", "is_windows_11", "expected"),
+    [
+        # Windows 11 uses Qt's native windows11 style unless Fusion is forced.
+        (None, True, False),
+        ("1", True, True),
+        # Windows 10 keeps Fusion by default.
+        (None, False, True),
+    ],
+)
+def test_should_use_fusion_style_windows(force_env, is_windows_11, expected):
+    env = {} if force_env is None else {"PICARD_FORCE_FUSION": force_env}
+    with (
+        patch.dict(os.environ, env, clear=True),
+        patch.object(theme_mod, "IS_MACOS", False),
+        patch.object(theme_mod, "IS_HAIKU", False),
+        patch.object(theme_mod, "_is_windows_11", lambda: is_windows_11),
+    ):
+        assert theme_mod._should_use_fusion_style() is expected
+
+
+_HIGHLIGHT = QtGui.QColor("#0078d4")
+_HIGHLIGHTED_TEXT = QtGui.QColor("#ffffff")
+_ITEM_VIEW_STATE = QtWidgets.QStyle.StateFlag.State_Enabled | QtWidgets.QStyle.StateFlag.State_Active
+
+
+class _SubtleSelectionStyle(QtWidgets.QProxyStyle):
+    """Paints item views like Qt's windows11 style: no highlight fill for selected items."""
+
+    text_color = None
+
+    def drawPrimitive(self, element, option, painter, widget=None):
+        if element in {
+            QtWidgets.QStyle.PrimitiveElement.PE_PanelItemViewItem,
+            QtWidgets.QStyle.PrimitiveElement.PE_PanelItemViewRow,
+        }:
+            if option.backgroundBrush.style() != QtCore.Qt.BrushStyle.NoBrush:
+                painter.fillRect(option.rect, option.backgroundBrush)
+            return
+        super().drawPrimitive(element, option, painter, widget)
+
+    def drawControl(self, element, option, painter, widget=None):
+        if element == QtWidgets.QStyle.ControlElement.CE_ItemViewItem:
+            self.proxy().drawPrimitive(QtWidgets.QStyle.PrimitiveElement.PE_PanelItemViewItem, option, painter, widget)
+            self.text_color = option.palette.text().color()
+            return
+        super().drawControl(element, option, painter, widget)
+
+
+def _paint_item(element, selected, show_decoration_selected=True):
+    """Paint one item view element with Windows11OverrideStyle and return the base style and center pixel."""
+    base_style = _SubtleSelectionStyle("Fusion")
+    style = theme_mod.Windows11OverrideStyle(base_style)
+    option = QtWidgets.QStyleOptionViewItem()
+    option.rect = QtCore.QRect(0, 0, 20, 10)
+    option.state = _ITEM_VIEW_STATE
+    if selected:
+        option.state |= QtWidgets.QStyle.StateFlag.State_Selected
+    option.showDecorationSelected = show_decoration_selected
+    palette = QtGui.QPalette(QtGui.QColor("#f3f3f3"))
+    palette.setColor(QtGui.QPalette.ColorRole.Highlight, _HIGHLIGHT)
+    palette.setColor(QtGui.QPalette.ColorRole.HighlightedText, _HIGHLIGHTED_TEXT)
+    option.palette = palette
+    image = QtGui.QImage(20, 10, QtGui.QImage.Format.Format_RGB32)
+    image.fill(QtGui.QColor("#ffffff"))
+    painter = QtGui.QPainter(image)
+    if isinstance(element, QtWidgets.QStyle.ControlElement):
+        style.drawControl(element, option, painter)
+    else:
+        style.drawPrimitive(element, option, painter)
+    painter.end()
+    return base_style, image.pixelColor(10, 5)
+
+
+@pytest.mark.parametrize(
+    "element",
+    [
+        QtWidgets.QStyle.ControlElement.CE_ItemViewItem,
+        QtWidgets.QStyle.PrimitiveElement.PE_PanelItemViewItem,
+        QtWidgets.QStyle.PrimitiveElement.PE_PanelItemViewRow,
+    ],
+)
+def test_windows11_override_style_fills_selected_items_with_highlight(qapp, element):
+    """Qt's windows11 style draws a selected row like a hovered one, which is hard to see (PICARD-3628)."""
+    _base_style, pixel = _paint_item(element, selected=True)
+    assert pixel == _HIGHLIGHT
+
+
+@pytest.mark.parametrize(
+    ("element", "selected", "show_decoration_selected"),
+    [
+        (QtWidgets.QStyle.ControlElement.CE_ItemViewItem, False, True),
+        (QtWidgets.QStyle.PrimitiveElement.PE_PanelItemViewItem, False, True),
+        (QtWidgets.QStyle.PrimitiveElement.PE_PanelItemViewRow, False, True),
+        (QtWidgets.QStyle.PrimitiveElement.PE_PanelItemViewRow, True, False),
+    ],
+)
+def test_windows11_override_style_leaves_other_items_unfilled(qapp, element, selected, show_decoration_selected):
+    _base_style, pixel = _paint_item(element, selected, show_decoration_selected)
+    assert pixel == QtGui.QColor("#ffffff")
+
+
+def test_windows11_override_style_draws_selected_text_in_highlighted_text_color(qapp):
+    base_style, _pixel = _paint_item(QtWidgets.QStyle.ControlElement.CE_ItemViewItem, selected=True)
+    assert base_style.text_color == _HIGHLIGHTED_TEXT

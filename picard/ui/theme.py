@@ -48,18 +48,23 @@ from picard.ui.theme_detect import get_linux_dark_mode_strategies
 DARK_BG_COLOR = QtGui.QColor(51, 51, 51)
 
 
+def _is_windows_11() -> bool:
+    """Whether Picard runs on Windows 11 or later."""
+    return IS_WIN and QtCore.QOperatingSystemVersion.current() >= QtCore.QOperatingSystemVersion.Windows11
+
+
 def _should_use_fusion_style() -> bool:
     """Whether the Qt "Fusion" style should be applied.
 
-    Fusion is used on all platforms except macOS and Haiku, which keep their
-    native style. Setting the ``PICARD_FORCE_FUSION`` environment variable to a
-    truthy value forces Fusion everywhere (notably useful on macOS), setting
-    it to a falsy value explicitly opts-out of the Fusion style and uses
-    the system's default.
+    Fusion is used on all platforms except macOS, Haiku and Windows 11, which
+    keep their native style. Setting the ``PICARD_FORCE_FUSION`` environment
+    variable to a truthy value forces Fusion everywhere (notably useful on
+    macOS), setting it to a falsy value explicitly opts-out of the Fusion style
+    and uses the system's default.
     """
     if 'PICARD_FORCE_FUSION' in os.environ:
         return parse_bool_env('PICARD_FORCE_FUSION')
-    return not IS_MACOS and not IS_HAIKU
+    return not IS_MACOS and not IS_HAIKU and not _is_windows_11()
 
 
 # Centralized dark mode palette for Windows and Linux
@@ -182,6 +187,56 @@ class MacOverrideStyle(QtWidgets.QProxyStyle):
         if hint == QtWidgets.QStyle.StyleHint.SH_ItemView_ArrowKeysNavigateIntoChildren:
             return True
         return super().styleHint(hint, option, widget, returnData)
+
+
+def _item_view_color_group(option: QtWidgets.QStyleOption) -> QtGui.QPalette.ColorGroup:
+    """The palette color group Qt uses to paint an item in an item view."""
+    if not option.state & QtWidgets.QStyle.StateFlag.State_Enabled:
+        return QtGui.QPalette.ColorGroup.Disabled
+    if not option.state & QtWidgets.QStyle.StateFlag.State_Active:
+        return QtGui.QPalette.ColorGroup.Inactive
+    return QtGui.QPalette.ColorGroup.Active
+
+
+class Windows11OverrideStyle(QtWidgets.QProxyStyle):
+    """Fill selected items in item views with the palette's highlight color.
+
+    Qt's windows11 style paints a selected item with the same faint overlay as a
+    hovered one, which makes the selection in the album and file views hard to
+    see. Picard's own item delegates already fill selected cells with the
+    highlight color, so do the same for all items.
+    """
+
+    def drawPrimitive(self, element, option, painter, widget=None):
+        selected = bool(option.state & QtWidgets.QStyle.StateFlag.State_Selected)
+        if selected and isinstance(option, QtWidgets.QStyleOptionViewItem):
+            is_item = element == QtWidgets.QStyle.PrimitiveElement.PE_PanelItemViewItem
+            is_row = element == QtWidgets.QStyle.PrimitiveElement.PE_PanelItemViewRow
+            if is_item or (is_row and option.showDecorationSelected):
+                highlight = option.palette.brush(_item_view_color_group(option), QtGui.QPalette.ColorRole.Highlight)
+                painter.fillRect(option.rect, highlight)
+                return
+            if is_row:
+                # Skip windows11's accent bar and faint fill on the branch area.
+                option = QtWidgets.QStyleOptionViewItem(option)
+                option.state &= ~QtWidgets.QStyle.StateFlag.State_Selected
+        super().drawPrimitive(element, option, painter, widget)
+
+    def drawControl(self, element, option, painter, widget=None):
+        selected = bool(option.state & QtWidgets.QStyle.StateFlag.State_Selected)
+        if element == QtWidgets.QStyle.ControlElement.CE_ItemViewItem and selected:
+            # windows11 fills an unselected item with backgroundBrush and draws its
+            # text with the Text role, so paint the selected item that way.
+            option = QtWidgets.QStyleOptionViewItem(option)
+            group = _item_view_color_group(option)
+            option.backgroundBrush = option.palette.brush(group, QtGui.QPalette.ColorRole.Highlight)
+            palette = QtGui.QPalette(option.palette)
+            palette.setBrush(
+                QtGui.QPalette.ColorRole.Text, palette.brush(group, QtGui.QPalette.ColorRole.HighlightedText)
+            )
+            option.palette = palette
+            option.state &= ~QtWidgets.QStyle.StateFlag.State_Selected
+        super().drawControl(element, option, painter, widget)
 
 
 def _apply_palette_colors(palette: QtGui.QPalette, colors: dict) -> None:
@@ -320,7 +375,8 @@ class BaseTheme(QtCore.QObject):
         wanted_theme = UiTheme(config.setting['ui_theme'])
         self._loaded_config_theme = wanted_theme
         # Use the new fusion style from PyQt6 for a modern and consistent look
-        # across all OSes, except for macOS and Haiku.
+        # across all OSes, except for macOS, Haiku and Windows 11, which use
+        # their native style.
         #
         # The PICARD_FORCE_FUSION environment variable forces the Fusion style
         # on every platform, including macOS and Haiku. This is mainly useful on
@@ -330,6 +386,8 @@ class BaseTheme(QtCore.QObject):
             app.setStyle('Fusion')
         elif IS_MACOS:
             app.setStyle(MacOverrideStyle(app.style()))
+        elif (style := app.style()) and style.name() == 'windows11':
+            app.setStyle(Windows11OverrideStyle(style))
 
         app.setStyleSheet(
             'QGroupBox::title { /* PICARD-1206, Qt bug workaround */ }',
@@ -503,7 +561,7 @@ class BaseTheme(QtCore.QObject):
         if style is None:
             palette = QtGui.QPalette()
         elif IS_WIN and not _should_use_fusion_style():
-            # Native Windows styles (e.g. windows11 with PICARD_FORCE_FUSION=0)
+            # Native Windows styles (e.g. windows11, the default on Windows 11)
             # don't override standardPalette() and return Qt's Windows 2000
             # grey, so start from the platform palette instead.
             palette = QtGui.QPalette(app.palette())
