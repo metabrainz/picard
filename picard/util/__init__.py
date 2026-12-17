@@ -1281,7 +1281,30 @@ def iswbound(char: str) -> bool:
     return category in {'Zs', 'Sk'} or 'P' == category[0]
 
 
-def titlecase(text: str) -> str:
+def _word_spans(text: str) -> list[tuple[int, int]]:
+    """Return ``(start, end)`` character spans for words in ``text`` using titlecase boundary rules."""
+    spans: list[tuple[int, int]] = []
+    i = 0
+    length = len(text)
+    while i < length:
+        if iswbound(text[i]):
+            i += 1
+            continue
+        start = i
+        i += 1
+        while i < length:
+            ch = text[i]
+            if ch in "’'" and text[i - 1].isalpha():
+                i += 1
+            elif iswbound(ch):
+                break
+            else:
+                i += 1
+        spans.append((start, i))
+    return spans
+
+
+def titlecase(text: str, lowercase_words: Iterable[str] | None = None) -> str:
     # GPL 2.0 licensed code by Javier Kohen, Sambhav Kothari
     # from https://github.com/metabrainz/picard-plugins/blob/2.0/plugins/titlecase/titlecase.py
     """Converts text to title case following word boundary rules.
@@ -1292,6 +1315,8 @@ def titlecase(text: str) -> str:
 
     Args:
         text (str): The input text to convert to title case.
+        lowercase_words (Iterable[str] | None): Optional words to keep lowercase
+            when they appear neither as the first nor last word.
 
     Returns:
         str: The text converted to title case. Returns empty string if input is empty.
@@ -1318,7 +1343,38 @@ def titlecase(text: str) -> str:
         else:
             capital = False
         capitalized += t
-    return capitalized
+    if not lowercase_words:
+        return capitalized
+    # Inline import to break circular dependency: picard.util.textencoding imports picard.util.
+    from picard.util.textencoding import unaccent
+
+    lower_set = frozenset(unicodedata.normalize('NFC', w.strip().lower()) for w in lowercase_words if w and w.strip())
+    if not lower_set:
+        return capitalized
+    accented_unaccented = frozenset(unaccent(w) for w in lower_set if unaccent(w) != w)
+    spans = _word_spans(capitalized)
+    if len(spans) <= 2:
+        return capitalized
+    segments: list[list[tuple[int, int]]] = [[spans[0]]]
+    for span in spans[1:]:
+        between = capitalized[segments[-1][-1][1] : span[0]]
+        if any(ch in ':?!\u2014\uff1a\uff1f\uff01' for ch in between):
+            segments.append([span])
+        else:
+            segments[-1].append(span)
+    chars = list(capitalized)
+    # Process segments and spans in reverse so length-changing Unicode lowercasing cannot shift earlier offsets.
+    for segment in reversed(segments):
+        if len(segment) <= 2:
+            continue
+        for start, end in reversed(segment[1:-1]):
+            word = capitalized[start:end]
+            word_lower = unicodedata.normalize('NFC', word.lower())
+            if word_lower in lower_set or (
+                accented_unaccented and word_lower == unaccent(word_lower) and word_lower in accented_unaccented
+            ):
+                chars[start:end] = list(word.lower())
+    return ''.join(chars)
 
 
 def parse_versioning_scheme(versioning_scheme: str) -> re.Pattern | None:
