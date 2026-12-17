@@ -153,6 +153,13 @@ def enable(api):
 - Works at module/class level before `enable()` is called
 - Extractor finds and extracts all marked strings
 
+The extractor also recognizes references to marked strings through direct imports
+from other plugin files, attributes accessed through `self` or `cls`, literal dictionaries, lists, tuples,
+and `OrderedDict` instances, including values unpacked from `.items()` loops.
+These references do not produce additional extraction warnings when their values
+can be determined statically. Dynamic or ambiguous expressions may still produce
+warnings; the extractor does not execute plugin code.
+
 **Example with repetition avoided:**
 ```python
 from picard.plugin3.api import t_

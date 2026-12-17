@@ -130,6 +130,199 @@ class Action:
         )
         self.assertEqual(warnings, [])
 
+    def test_extract_imported_markers(self):
+        # The consumer is visited before the module defining the markers.
+        (self.plugin_dir / 'a_consumer.py').write_text(
+            """
+from .z_markers import MESSAGE as TITLE, COUNT
+
+def enable(api):
+    api.tr(TITLE)
+    api.trn(*COUNT, n=2)
+
+def shadow(api, TITLE):
+    api.tr(TITLE)
+
+def unknown(api):
+    api.tr(MESSAGE)
+""",
+            encoding='utf-8',
+        )
+        (self.plugin_dir / 'z_markers.py').write_text(
+            """
+MESSAGE = t_("greeting", "Hello")
+COUNT = t_("count", "One", "Many")
+""",
+            encoding='utf-8',
+        )
+        warnings = []
+        self.assertEqual(
+            extract_from_code(self.plugin_dir, {}, warnings.append),
+            {'greeting': 'Hello', 'count': {'one': 'One', 'other': 'Many'}},
+        )
+        self.assertEqual(len(warnings), 2)
+        self.assertIn('api.tr(TITLE)', warnings[0])
+        self.assertIn('api.tr(MESSAGE)', warnings[1])
+
+    def test_extract_marker_attributes(self):
+        (self.plugin_dir / 'plugin.py').write_text(
+            """
+class Action:
+    TITLE = t_("title", "Title")
+
+    def __init__(self):
+        self.TEXT = t_("text", "Text")
+
+    def run(self):
+        self.api.tr(self.TITLE)
+        self.api.tr(self.TEXT)
+
+class Other:
+    def run(self):
+        self.api.tr(self.TITLE)
+
+class Overridden:
+    TITLE = t_("other_title", "Other title")
+
+    def __init__(self):
+        self.TITLE = dynamic_key()
+
+    def run(self):
+        self.api.tr(self.TITLE)
+""",
+            encoding='utf-8',
+        )
+        warnings = []
+        self.assertEqual(
+            extract_from_code(self.plugin_dir, {}, warnings.append),
+            {'title': 'Title', 'text': 'Text', 'other_title': 'Other title'},
+        )
+        self.assertEqual(len(warnings), 2)
+        self.assertTrue(all('self.api.tr(self.TITLE)' in warning for warning in warnings))
+
+    def test_extract_marker_containers(self):
+        (self.plugin_dir / 'plugin.py').write_text(
+            """
+from collections import OrderedDict
+
+MESSAGES = {404: t_("not_found", "Not found"), 500: t_("server", "Server error")}
+ROWS = OrderedDict([
+    ("a", {"name": t_("a", "A"), "handler": dynamic_key()}),
+    ("b", {"name": t_("b", "B"), "handler": dynamic_key()}),
+])
+PLURALS = [t_("count", "One", "Many"), t_("files", "File", "Files")]
+MIXED = [t_("known", "Known"), unknown]
+
+def enable(api, key):
+    api.tr(MESSAGES[key])
+    api.tr(ROWS[key]["name"])
+    api.trn(*PLURALS[0], n=2)
+    api.tr(MIXED[0])
+    api.tr(ROWS[key]["handler"])
+    api.tr(MIXED[key])
+    api.tr(ROWS["missing"]["name"])
+    api.tr(PLURALS[:])
+""",
+            encoding='utf-8',
+        )
+        warnings = []
+        self.assertEqual(
+            extract_from_code(self.plugin_dir, {}, warnings.append),
+            {
+                'not_found': 'Not found',
+                'server': 'Server error',
+                'a': 'A',
+                'b': 'B',
+                'count': {'one': 'One', 'other': 'Many'},
+                'files': {'one': 'File', 'other': 'Files'},
+                'known': 'Known',
+            },
+        )
+        self.assertEqual(len(warnings), 4)
+        self.assertIn('api.tr(ROWS[key]["handler"])', warnings[0])
+        self.assertIn('api.tr(MIXED[key])', warnings[1])
+        self.assertIn('api.tr(ROWS["missing"]["name"])', warnings[2])
+        self.assertIn('api.tr(PLURALS[:])', warnings[3])
+
+    def test_extract_marker_mapping_iteration(self):
+        (self.plugin_dir / 'plugin.py').write_text(
+            """
+ITEMS = {
+    "a": {"name": t_("a", "A"), "handler": dynamic_key()},
+    "b": {"name": t_("b", "B"), "handler": dynamic_key()},
+}
+
+def plain(api):
+    for key, value in ITEMS.items():
+        api.tr(value["name"])
+        api.tr(value["handler"])
+        api.tr(key)
+
+def sorted_items(api):
+    for key, info in sorted(ITEMS.items(), key=lambda pair: pair[0]):
+        api.tr(info["name"])
+
+def reassigned(api):
+    for key, info in ITEMS.items():
+        info = unknown
+        api.tr(info["name"])
+
+def unknown_items(api, mapping):
+    for key, info in mapping.items():
+        api.tr(info["name"])
+""",
+            encoding='utf-8',
+        )
+        warnings = []
+        self.assertEqual(extract_from_code(self.plugin_dir, {}, warnings.append), {'a': 'A', 'b': 'B'})
+        self.assertEqual(len(warnings), 4)
+        self.assertIn('api.tr(value["handler"])', warnings[0])
+        self.assertIn('api.tr(key)', warnings[1])
+        self.assertTrue(all('api.tr(info["name"])' in warning for warning in warnings[2:]))
+
+    def test_extract_genuine_dynamic_marker_warnings(self):
+        (self.plugin_dir / 'plugin.py').write_text(
+            """
+MESSAGE = t_("message", "Message")
+UNKNOWN = t_(dynamic_key(), "Unknown")
+ROWS = {"a": t_("row", "Row")}
+
+def enable(api):
+    api.tr(UNKNOWN)
+    api.tr(dynamic_key())
+    api.tr(MESSAGE)
+    api.tr("bad_text", dynamic_text())
+
+def mutated(api):
+    ROWS["a"] = dynamic_key()
+    api.tr(ROWS["a"])
+
+def shadowed(api):
+    return [api.tr(MESSAGE) for MESSAGE in dynamic_keys()]
+""",
+            encoding='utf-8',
+        )
+        warnings = []
+        self.assertEqual(
+            extract_from_code(self.plugin_dir, {}, warnings.append),
+            {'message': 'Message', 'row': 'Row', 'bad_text': '?bad_text?'},
+        )
+        self.assertEqual(len(warnings), 6)
+        self.assertTrue(any('Cannot extract key from t_()' in warning for warning in warnings))
+        self.assertTrue(any('Cannot extract text from tr()' in warning for warning in warnings))
+
+    def test_extract_ignored_marker_import(self):
+        (self.plugin_dir / '.gitignore').write_text('ignored.py\n', encoding='utf-8')
+        (self.plugin_dir / 'ignored.py').write_text('MESSAGE = t_("ignored", "Ignored")\n', encoding='utf-8')
+        (self.plugin_dir / 'plugin.py').write_text(
+            'from .ignored import MESSAGE\napi.tr(MESSAGE)\n',
+            encoding='utf-8',
+        )
+        warnings = []
+        self.assertEqual(extract_from_code(self.plugin_dir, {}, warnings.append), {})
+        self.assertEqual(len(warnings), 1)
+        self.assertIn('api.tr(MESSAGE)', warnings[0])
+
     def test_preserve_existing_qt_translation(self):
         """Reuse existing Qt translation instead of replacing it."""
         source = '''
