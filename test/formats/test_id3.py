@@ -1478,6 +1478,8 @@ class ID3FileTest(PicardTestCase):
             "[01:01.0]<01:01.000>Test lyrics with different\n[01:01.8]<01:01.7506>digit ms",
             "[2:1.0]<2:1.0>Test lyrics with single digits\n[2:2]<2:2>or no ms",
             "[300:1.000]<300:1.000>Test lyrics with long minutes",
+            "[00:01:50]Test lyrics with colon\n[00:02:25]as separator",
+            "[00:02.01]Test lyrics without\n[00:04.02]float rounding errors",
             "Test invalid[00:00.000]input\nTest invalid[00:01.000]input",
             "Test lyrics with no timestamps",
         )
@@ -1490,6 +1492,8 @@ class ID3FileTest(PicardTestCase):
             [("Test lyrics with different\n", 61000), ("digit ms", 61750)],
             [("Test lyrics with single digits\n", 121000), ("or no ms", 122000)],
             [("Test lyrics with long minutes", (300 * 60 + 1) * 1000)],
+            [("Test lyrics with colon\n", 1500), ("as separator", 2250)],
+            [("Test lyrics without\n", 2010), ("float rounding errors", 4020)],
             [("input\nTest invalid", 0), ("input", 1000)],
             [],
         )

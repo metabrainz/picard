@@ -336,7 +336,9 @@ class ID3File(File):
         }
     )
 
-    __lrc_time_format_re = r'\d+:\d{1,2}(?:.\d+)?'
+    __lrc_fraction_separators = r'[.:]'
+    __lrc_time_format_re = r'\d+:\d{1,2}(?:' + __lrc_fraction_separators + r'\d+)?'
+    __lrc_time_parse = re.compile(r'(\d+):(\d+)(?:' + __lrc_fraction_separators + r'(\d+))?')
     __lrc_line_re_parse = re.compile(r'(\[' + __lrc_time_format_re + r'\])')
     __lrc_syllable_re_parse = re.compile(r'(<' + __lrc_time_format_re + r'>)')
     __lrc_both_re_parse = re.compile(r'(\[' + __lrc_time_format_re + r'\]|<' + __lrc_time_format_re + r'>)')
@@ -783,8 +785,14 @@ class ID3File(File):
 
         timestamp_and_lyrics = batched(self.__lrc_both_re_parse.split(text)[1:], 2)
         for timestamp, lyrics in timestamp_and_lyrics:
-            minutes, seconds = timestamp[1:-1].split(':')
-            milliseconds = int(minutes) * 60 * 1000 + int(float(seconds) * 1000)
+            timestamp = timestamp[1:-1]
+            m = self.__lrc_time_parse.match(timestamp)
+            minutes, seconds, fraction = m.groups()
+            milliseconds = int(minutes) * 60 * 1000 + int(seconds) * 1000
+            if fraction is not None:
+                # Pad or truncate the fraction to milliseconds
+                fraction = fraction[:3].ljust(3, "0")
+                milliseconds += int(fraction)
             sylt_lyrics.append((lyrics, milliseconds))
 
         # Remove frames with no lyrics and a repeating timestamp
