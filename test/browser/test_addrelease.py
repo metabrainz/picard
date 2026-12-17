@@ -203,6 +203,7 @@ class ServeFormTest(PicardTestCase):
             form,
             expected_fields={
                 'name': file.metadata['title'],
+                'artist_credit.names.0.name': file.metadata['artist'],
                 'artist_credit.names.0.artist.name': file.metadata['artist'],
             },
         )
@@ -238,8 +239,10 @@ class ServeFormTest(PicardTestCase):
                 'artist_credit.names.1.join_phrase': ' & ',
                 'artist_credit.names.2.artist.name': 'Autodidactic Studios',
                 'mediums.0.track.0.artist_credit.names.0.name': 'Lappy',
+                'mediums.0.track.0.artist_credit.names.0.artist.name': 'Lappy',
                 'mediums.0.track.0.artist_credit.names.0.join_phrase': ' & ',
                 'mediums.0.track.0.artist_credit.names.1.name': 'Diana Garnet',
+                'mediums.0.track.0.artist_credit.names.1.artist.name': 'Diana Garnet',
             },
         )
         self.assertNotIn('artist_credit.names.2.join_phrase', form)
@@ -339,8 +342,10 @@ class ServeFormTest(PicardTestCase):
         self._validate_form(
             form,
             expected_fields={
+                'artist_credit.names.0.name': 'Lappy',
                 'artist_credit.names.0.artist.name': 'Lappy',
                 'artist_credit.names.0.mbid': ARTIST_ID_A,
+                'artist_credit.names.1.name': 'Diana Garnet',
                 'artist_credit.names.1.artist.name': 'Diana Garnet',
                 'artist_credit.names.1.mbid': ARTIST_ID_B,
                 'mediums.0.track.0.artist_credit.names.0.name': 'Lappy',
@@ -371,6 +376,7 @@ class ServeFormTest(PicardTestCase):
                 'artist': ARTIST_ID_A,
                 'tport': '8000',
                 'edit-recording.name': 'A Song',
+                'edit-recording.artist_credit.names.0.name': 'The Artist',
                 'edit-recording.artist_credit.names.0.artist.name': 'The Artist',
                 'edit-recording.length': '1:42',
             },
@@ -511,6 +517,9 @@ class ArtistCreditDataTest(PicardTestCase):
         },
     )
     def test_artist_credit_data(self, tag, tags, expected):
+        # Each name is seeded as the credited name and as the artist name to search for
+        artist_names = {k.replace('.name', '.artist.name'): v for k, v in expected.items() if k.endswith('.name')}
         self.assertEqual(
-            _artist_credit_data('ac', 'name', Metadata(tags), tag), {f'ac.{k}': v for k, v in expected.items()}
+            _artist_credit_data('ac', Metadata(tags), tag),
+            {f'ac.{k}': v for k, v in {**expected, **artist_names}.items()},
         )
