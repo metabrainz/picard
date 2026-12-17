@@ -32,6 +32,7 @@ from unittest.mock import (
 from PyQt6 import (
     QtCore,
     QtGui,
+    QtWidgets,
 )
 
 import pytest
@@ -492,6 +493,46 @@ def test_get_system_theme_uses_style_hints_color_scheme(monkeypatch):
     app = _AppWithStyle(live_dark=True, standard_palette=_make_light_standard_palette())
 
     assert theme.get_system_theme(app) == theme_mod.UiTheme.LIGHT
+
+
+def test_apply_light_theme_native_windows_style_uses_platform_palette(monkeypatch, qapp):
+    """Without Fusion, QStyle.standardPalette() is Qt's Windows 2000 grey (#d4d0c8).
+
+    With PICARD_FORCE_FUSION=0 on Windows, Qt uses its native windows11 style,
+    which does not provide its own standard palette. The light theme must start
+    from the platform palette instead, or the UI turns classic grey.
+    """
+    monkeypatch.setattr(theme_mod, "IS_WIN", True)
+    monkeypatch.setattr(theme_mod, "_should_use_fusion_style", lambda: False)
+    windows_style_palette = QtWidgets.QStyleFactory.create("Windows").standardPalette()
+    app = _AppWithStyle(live_dark=False, standard_palette=windows_style_palette)
+    app.setPalette(QtGui.QPalette(QtGui.QColor("#f0f0f0")))
+
+    theme_mod.GenericTheme().apply_theme(app, theme_mod.UiTheme.LIGHT)
+
+    window = app.palette().color(QtGui.QPalette.ColorGroup.Active, QtGui.QPalette.ColorRole.Window)
+    assert window.name() == "#f0f0f0"
+
+
+def test_apply_light_theme_native_windows_style_after_dark_keeps_platform_palette(monkeypatch, qapp):
+    """Switching light, dark, light keeps the platform palette as the light base.
+
+    After the first apply_theme(), app.palette() is Picard's own palette, so it
+    can't serve as the platform palette on later theme switches.
+    """
+    monkeypatch.setattr(theme_mod, "IS_WIN", True)
+    monkeypatch.setattr(theme_mod, "_should_use_fusion_style", lambda: False)
+    windows_style_palette = QtWidgets.QStyleFactory.create("Windows").standardPalette()
+    app = _AppWithStyle(live_dark=False, standard_palette=windows_style_palette)
+    app.setPalette(QtGui.QPalette(QtGui.QColor("#f3f3f3")))
+    theme = theme_mod.GenericTheme()
+
+    theme.apply_theme(app, theme_mod.UiTheme.LIGHT)
+    theme.apply_theme(app, theme_mod.UiTheme.DARK)
+    theme.apply_theme(app, theme_mod.UiTheme.LIGHT)
+
+    window = app.palette().color(QtGui.QPalette.ColorGroup.Active, QtGui.QPalette.ColorRole.Window)
+    assert window.name() == "#f3f3f3"
 
 
 def test_get_system_theme_ignores_color_scheme_polluted_by_apply_theme(monkeypatch):
