@@ -153,6 +153,7 @@ class RenamingOptionsPage(OptionsPage):
         if path:
             path = os.path.normpath(path)
             self.ui.move_files_to.setText(path)
+            self._update_examples()
 
 
 register_options_page(RenamingOptionsPage)
