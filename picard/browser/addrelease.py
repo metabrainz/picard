@@ -256,7 +256,8 @@ def _artist_credit_data(prefix: str, name_field: str, metadata: Metadata, tag: s
 def _artist_mbids(metadata: Metadata, tag: str, names: list[str]) -> list[str]:
     """Returns the artist MBIDs for `names` from 'musicbrainz_artistid' or
     'musicbrainz_albumartistid', or an empty list unless there is exactly one
-    valid MBID per name."""
+    valid MBID per name. MBIDs are paired with names by position, assuming
+    the ID tag lists the artists in the same order as `names`."""
     mbids = _clean_values(metadata.getall(f'musicbrainz_{tag}id'))
     if names != [''] and len(mbids) == len(names) and all(mbid_validate(mbid) for mbid in mbids):
         return mbids
