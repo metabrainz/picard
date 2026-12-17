@@ -500,7 +500,15 @@ class BaseTheme(QtCore.QObject):
         set_color_scheme(ui_theme.to_color_scheme())
         # Get a fresh base palette from the style (preferred) or create a new one
         style = app.style()
-        palette = style.standardPalette() if style else QtGui.QPalette()
+        if style is None:
+            palette = QtGui.QPalette()
+        elif IS_WIN and not _should_use_fusion_style():
+            # Native Windows styles (e.g. windows11 with PICARD_FORCE_FUSION=0)
+            # don't override standardPalette() and return Qt's Windows 2000
+            # grey, so start from the platform palette instead.
+            palette = QtGui.QPalette(app.palette())
+        else:
+            palette = style.standardPalette()
         if ui_theme == UiTheme.DARK:
             apply_dark_theme_to_palette(palette)
         else:
