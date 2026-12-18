@@ -37,7 +37,7 @@ from picard.file import File
 class ScanCommandTest(EngineCommandTestCase):
     def setUp(self):
         super().setUp()
-        self.set_config_values(setting={'fingerprinting_system': 'acoustid'})
+        self.set_config_values(setting={'fingerprinting_system': 'acoustid', 'acoustid_apikey': 'a-user-key'})
 
     def _add_unclustered(self, name):
         f = File(name)
@@ -50,6 +50,18 @@ class ScanCommandTest(EngineCommandTestCase):
         self._add_unclustered('a.flac')
         result = dispatch(self.session, self.reg, 'scan')
         self.assertFalse(result.ok)
+
+    def test_scan_without_apikey_fails(self):
+        self.set_config_values(setting={'acoustid_apikey': ''})
+        self._add_unclustered('a.flac')
+        with (
+            patch.object(File, 'can_analyze', True),
+            patch.object(self.wks, 'analyze') as mock_analyze,
+        ):
+            result = dispatch(self.session, self.reg, 'scan')
+        self.assertFalse(result.ok)
+        self.assertIn('API key', result.error)
+        mock_analyze.assert_not_called()
 
     def test_scan_no_analyzable_files_is_ok_empty(self):
         # A fresh File has no audio, so can_analyze is False.

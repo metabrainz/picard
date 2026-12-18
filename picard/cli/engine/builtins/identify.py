@@ -44,6 +44,7 @@ from picard.cli.engine.result import (
     EngineResult,
 )
 from picard.cluster import Cluster
+from picard.const import PICARD_URLS
 from picard.file import File
 from picard.track import Track
 from picard.util.mbentity import parse_mb_entity
@@ -497,7 +498,7 @@ def _cmd_scan(session: EngineSession, args: dict[str, Any]) -> EngineResult:
     that are in no cluster. Each file is fingerprinted and looked up on AcoustID, and
     a confident match moves it onto its track. Each file is reported as identified,
     with its album, or no_match. AcoustID must be the fingerprinting system
-    ('option get fingerprinting_system').
+    ('option get fingerprinting_system'), and a user API key must be set.
 
     Example:
       scan f*
@@ -506,6 +507,12 @@ def _cmd_scan(session: EngineSession, args: dict[str, Any]) -> EngineResult:
     if not wks.use_acoustid:
         return EngineResult.failure(
             "scan: AcoustID fingerprinting is not enabled (set the fingerprinting system to AcoustID)"
+        )
+    if not config.get_config().setting['acoustid_apikey']:
+        # Without a key every lookup fails, which would be reported as no_match for each file.
+        return EngineResult.failure(
+            f"scan: AcoustID lookups need a user API key, get one at {PICARD_URLS['acoustid_apikey']}"
+            " and set it in the AcoustID options (acoustid_apikey)"
         )
 
     selector = args.get('selector') or 'f*'

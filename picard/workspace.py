@@ -137,6 +137,9 @@ class Workspace:
     user feedback goes through the notification/view facades, not the GUI.
     """
 
+    # Whether the lack of an AcoustID user API key was reported, until a key is seen.
+    _apikey_missing_reported: bool = False
+
     def __init__(self):
         # ClusterList/UnclusteredFiles are imported here, not at module level,
         # to break a circular import: picard.cluster imports picard.file, and
@@ -898,6 +901,21 @@ class Workspace:
         """
         if not self.use_acoustid:
             return
+        if not get_config().setting['acoustid_apikey']:
+            # AcoustID requires a user API key for lookups. Without one nothing
+            # is started, whatever asked for it (the Scan action, a remote command,
+            # or a file added with 'analyze_new_files', which comes here for each
+            # file): say it once, until a key is set, not for each file.
+            if not self._apikey_missing_reported:
+                self._apikey_missing_reported = True
+                notifier().status_message(
+                    N_('AcoustID lookups need a user API key: set "acoustid_apikey"'),
+                    echo=log.error,
+                )
+            else:
+                log.debug("AcoustID lookups need a user API key, nothing analyzed")
+            return
+        self._apikey_missing_reported = False
         # Imported here to avoid the file <-> workspace import cycle.
         from picard.file import File
 
