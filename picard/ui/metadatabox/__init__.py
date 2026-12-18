@@ -399,6 +399,15 @@ class MetadataBox(QtWidgets.QTableWidget):
                 return super().edit(index, trigger, event)
         return False
 
+    def event(self, event):
+        # Claim Delete so no shortcut takes it from us, not even the native
+        # macOS menu, which ignores shortcut contexts. MainWindow.keyPressEvent()
+        # then removes the selected tags (PICARD-1754).
+        if event.type() == QtCore.QEvent.Type.ShortcutOverride and event.matches(QtGui.QKeySequence.StandardKey.Delete):
+            event.accept()
+            return True
+        return super().event(event)
+
     def keyPressEvent(self, event):
         if event.matches(QtGui.QKeySequence.StandardKey.Copy):
             self._copy_value()
