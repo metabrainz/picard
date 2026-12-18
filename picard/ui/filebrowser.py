@@ -240,3 +240,4 @@ class FileBrowser(QtWidgets.QTreeView):
             config = get_config()
             path = self.model().filePath(indexes[0])
             config.setting['starting_directory_path'] = self._get_destination_from_path(path)
+            config.setting['starting_directory'] = True
