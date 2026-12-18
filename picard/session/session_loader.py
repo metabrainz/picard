@@ -47,7 +47,6 @@ from picard.const.defaults import (
     INTERNAL_TAG_PREFIX,
 )
 from picard.i18n import gettext as _
-from picard.metadata import Metadata
 from picard.services import services
 from picard.session.constants import (
     RESTORABLE_CONFIG_KEYS,
@@ -492,12 +491,7 @@ class AlbumManager:
             self._tagger.albums[album_id] = album
             workspace_events().album_added.emit(album)
 
-        album.loaded = False
-        album.metadata.clear()
-        album.genres.clear()
-        album._new_metadata = Metadata()
-        album._new_tracks = []
-        album._pending_tasks.clear()
+        album.reset_loading_state()
         album.add_task('session_restore', TaskType.CRITICAL, f'Session restore for {album_id}')
 
         with suppress(KeyError, TypeError, ValueError):
