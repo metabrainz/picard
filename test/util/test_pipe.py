@@ -19,9 +19,11 @@
 
 
 import concurrent.futures
+import contextlib
 import os
 from platform import python_version
 import stat
+import threading
 import time
 import unittest
 from unittest.mock import patch
@@ -99,7 +101,10 @@ class TestUnixPipeCreateRace(PicardTestCase):
             real_mkfifo(path)
             return real_mkfifo(*args, **kwargs)  # path now exists: raises FileExistsError
 
-        with patch.object(pipe.os, 'mkfifo', side_effect=competitor_creates_fifo_first):
+        with (
+            patch.object(pipe.UnixPipe, 'TIMEOUT_SECS_CONCURRENT_WRITE', 0.1),
+            patch.object(pipe.os, 'mkfifo', side_effect=competitor_creates_fifo_first),
+        ):
             pipe_handler = pipe.Pipe(self.NAME, self.VERSION, forced_path=path)
         # nothing reads the FIFO, so stop()'s sentinel write only times out
         pipe_handler.TIMEOUT_SECS_WRITE = 0.1
@@ -108,6 +113,131 @@ class TestUnixPipeCreateRace(PicardTestCase):
         self.assertFalse(pipe_handler.is_pipe_owner)
         self.assertEqual(pipe_handler.path, path)
         self.assertTrue(stat.S_ISFIFO(os.lstat(path).st_mode))
+
+    def _run_concurrent(self, on_mkfifo=None, *, args=('/tmp/song.flac',), timeout=None, assume_fifo=False, patches=()):
+        path = os.path.join(self.mktmpdir(), 'pipe')
+        real_mkfifo = os.mkfifo
+
+        def mkfifo_side_effect(*mk_args, **mk_kwargs):
+            if on_mkfifo is None:
+                real_mkfifo(path)
+                return real_mkfifo(*mk_args, **mk_kwargs)
+            return on_mkfifo(path, real_mkfifo)
+
+        with contextlib.ExitStack() as stack:
+            if timeout is not None:
+                stack.enter_context(patch.object(pipe.UnixPipe, 'TIMEOUT_SECS_CONCURRENT_WRITE', timeout))
+            if assume_fifo:
+                stack.enter_context(patch.object(pipe.UnixPipe, '_is_fifo', return_value=True))
+            stack.enter_context(patch.object(pipe.os, 'mkfifo', side_effect=mkfifo_side_effect))
+            for ctx in patches:
+                stack.enter_context(ctx)
+            mock_warn = stack.enter_context(patch.object(pipe.log, 'warning'))
+            pipe_handler = pipe.Pipe(self.NAME, self.VERSION, args=args, forced_path=path)
+        pipe_handler.TIMEOUT_SECS_WRITE = 0.1
+        self.addCleanup(pipe_handler.stop)
+        warnings = [call.args[0] % call.args[1:] for call in mock_warn.call_args_list]
+        return pipe_handler, path, warnings
+
+    def test_concurrent_instance_forwards_args_when_reader_starts_later(self):
+        # PICARD-3622: the winning instance created the FIFO right before
+        # os.mkfifo() and only starts reading shortly afterwards.
+        received = []
+        reader_error = []
+        reader = None
+
+        def start_delayed_reader(path, real_mkfifo):
+            nonlocal reader
+            real_mkfifo(path)
+
+            def read():
+                try:
+                    time.sleep(0.15)
+                    with open(path, 'r') as fifo:
+                        received.extend(x for x in fifo.read().split(pipe.Pipe.MESSAGE_TO_IGNORE) if x)
+                except Exception as exc:
+                    reader_error.append(exc)
+
+            reader = threading.Thread(target=read, daemon=True)
+            reader.start()
+            raise FileExistsError(path)
+
+        args = ['/tmp/first.flac', '/tmp/second.flac']
+        pipe_handler, _, _ = self._run_concurrent(start_delayed_reader, args=args)
+        reader.join(timeout=2.0)
+
+        self.assertFalse(reader.is_alive())
+        self.assertEqual(reader_error, [])
+        self.assertFalse(pipe_handler.is_pipe_owner)
+        self.assertEqual(received, args)
+
+    def test_concurrent_instance_timeout_logs_warning_without_reading(self):
+        with patch.object(pipe.UnixPipe, 'read_from_pipe') as mock_read:
+            pipe_handler, _, warnings = self._run_concurrent(timeout=0.15)
+
+        self.assertFalse(pipe_handler.is_pipe_owner)
+        mock_read.assert_not_called()
+        self.assertTrue(any('arguments not passed on' in msg for msg in warnings))
+
+    def test_concurrent_instance_skips_regular_file_replacement(self):
+        def swap_regular_file(path, _):
+            with open(path, 'w') as f:
+                f.write('keep')
+            raise FileExistsError(path)
+
+        pipe_handler, path, warnings = self._run_concurrent(swap_regular_file, assume_fifo=True)
+
+        self.assertFalse(pipe_handler.is_pipe_owner)
+        self.assertTrue(any('arguments not passed on' in msg for msg in warnings))
+        with open(path, 'r') as f:
+            self.assertEqual(f.read(), 'keep')
+
+    def test_concurrent_instance_handles_removed_fifo(self):
+        def vanish(path, _):
+            raise FileExistsError(path)
+
+        pipe_handler, path, warnings = self._run_concurrent(vanish, assume_fifo=True)
+
+        self.assertFalse(pipe_handler.is_pipe_owner)
+        self.assertFalse(os.path.exists(path))
+        self.assertTrue(any('arguments not passed on' in msg for msg in warnings))
+
+    def test_concurrent_instance_handles_unencodable_args(self):
+        pipe_handler, _, warnings = self._run_concurrent(
+            args=['/tmp/café.flac'],
+            patches=(patch.object(pipe.locale, 'getpreferredencoding', return_value='ascii'),),
+        )
+
+        self.assertFalse(pipe_handler.is_pipe_owner)
+        self.assertTrue(any("Couldn't encode arguments" in msg for msg in warnings))
+        self.assertTrue(any('arguments not passed on' in msg for msg in warnings))
+
+    def test_concurrent_instance_skips_symlink_replacement(self):
+        def swap_symlink(path, real_mkfifo):
+            target = os.path.join(os.path.dirname(path), 'other_pipe')
+            real_mkfifo(target)
+            os.symlink(target, path)
+            raise FileExistsError(path)
+
+        pipe_handler, _, warnings = self._run_concurrent(swap_symlink, assume_fifo=True)
+
+        self.assertFalse(pipe_handler.is_pipe_owner)
+        self.assertTrue(any("Couldn't open concurrent pipe" in msg for msg in warnings))
+        self.assertTrue(any('arguments not passed on' in msg for msg in warnings))
+
+    def test_concurrent_instance_handles_broken_pipe(self):
+        def open_closed_pipe(*args, **kwargs):
+            rfd, wfd = os.pipe()
+            os.close(rfd)
+            return wfd
+
+        pipe_handler, _, warnings = self._run_concurrent(
+            patches=(patch.object(pipe.os, 'open', side_effect=open_closed_pipe),),
+        )
+
+        self.assertFalse(pipe_handler.is_pipe_owner)
+        self.assertTrue(any("Couldn't write to concurrent pipe" in msg for msg in warnings))
+        self.assertTrue(any('arguments not passed on' in msg for msg in warnings))
 
     def _create_with_competitors(self, before_each_mkfifo):
         # Simulates what other instances do right before each os.mkfifo() call:
@@ -130,7 +260,10 @@ class TestUnixPipeCreateRace(PicardTestCase):
                 raise FileExistsError(path)
             return real_mkfifo(*args, **kwargs)
 
-        with patch.object(pipe.os, 'mkfifo', side_effect=competitors):
+        with (
+            patch.object(pipe.UnixPipe, 'TIMEOUT_SECS_CONCURRENT_WRITE', 0.1),
+            patch.object(pipe.os, 'mkfifo', side_effect=competitors),
+        ):
             pipe_handler = pipe.Pipe(self.NAME, self.VERSION, forced_path=path)
         # nothing reads the FIFO, so stop()'s sentinel write only times out
         pipe_handler.TIMEOUT_SECS_WRITE = 0.1
