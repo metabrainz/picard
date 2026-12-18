@@ -712,12 +712,17 @@ class ID3File(File):
             v1 = 0
 
         if config.setting['write_id3v23']:
-            tags.update_to_v23()
+            self._update_to_v23(tags, filename)
             separator = config.setting['id3v23_join_with']
             tags.save(filename, v2_version=3, v1=v1, v23_sep=separator)
         else:
             tags.update_to_v24()
             tags.save(filename, v2_version=4, v1=v1)
+
+    @staticmethod
+    def _update_to_v23(tags, filename):
+        for frame in compatid3.update_to_v23(tags):
+            log.warning("Removing invalid LINK frame from %r: %r", filename, frame)
 
     def format_specific_metadata(self, metadata, tag, settings=None):
         if not settings:
@@ -1226,7 +1231,7 @@ class NonCompatID3File(ID3File):
     def _save_tags(self, tags, filename):
         config = get_config()
         if config.setting['write_id3v23']:
-            compatid3.update_to_v23(tags)
+            self._update_to_v23(tags, filename)
             separator = config.setting['id3v23_join_with']
             tags.save(filename, v2_version=3, v23_sep=separator)
         else:

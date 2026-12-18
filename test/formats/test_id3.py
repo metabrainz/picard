@@ -27,7 +27,9 @@
 # along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
+import io
 import os.path
+import struct
 from types import MappingProxyType
 from unittest.mock import patch
 
@@ -657,6 +659,25 @@ class CommonId3Tests:
             self.assertEqual(loaded_metadata.getall('albumartists'), ['Artist1', 'Artist2'])
             raw_metadata = load_raw(self.filename)
             self.assertIn('TXXX:ALBUMARTISTS', raw_metadata)
+
+        @skipUnlessTestfile
+        def test_remove_invalid_link_frame_v23(self):
+            # PICARD-2750: a LINK frame without a valid frame ID can't be
+            # converted to ID3v2.3, so it is removed with a warning naming the file.
+            config.setting['write_id3v23'] = True
+            # mutagen refuses to create such a frame, so parse it from a raw tag
+            link = b'LINK' + struct.pack('>I', 30) + b'\x00\x00' + b'\x00http://archive.org/details/x\x00'
+            raw_tag = b'ID3\x04\x00\x00' + bytes([0, 0, 0, len(link)]) + link
+            invalid_link = mutagen.id3.ID3(fileobj=io.BytesIO(raw_tag)).getall('LINK')[0]
+            self._add_raw_frames(invalid_link)
+            metadata = Metadata(self.tags)
+            with self.assertLogs('main', level='WARNING') as logs:
+                save_metadata(self.format_registry, self.filename, metadata)
+            self.assertEqual(len(logs.output), 1)
+            self.assertIn(repr(self.filename), logs.output[0])
+            raw_metadata = load_raw(self.filename)
+            self.assertEqual(raw_metadata.tags.version[:2], (2, 3))
+            self.assertEqual(raw_metadata.tags.getall('LINK'), [])
 
         def test_preserve_unchanged_tags_v23(self):
             config.setting['write_id3v23'] = True

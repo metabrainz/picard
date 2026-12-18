@@ -56,15 +56,33 @@ class CompatID3(ID3):
         super().__init__(*args, **kwargs)
 
     def update_to_v23(self):
-        update_to_v23(self)
+        return update_to_v23(self)
 
 
 def update_to_v23(tags):
+    """Convert tags to ID3v2.3 and return the invalid LINK frames removed."""
     # leave TSOP, TSOA and TSOT even though they are officially defined
     # only in ID3v2.4, because most applications use them also in ID3v2.3
     frames = []
     for key in {"TSOP", "TSOA", "TSOT", "TSST"}:
         frames.extend(tags.getall(key))
+    removed = _remove_invalid_link_frames(tags)
     ID3.update_to_v23(tags)
     for frame in frames:
         tags.add(frame)
+    return removed
+
+
+def _remove_invalid_link_frames(tags):
+    # Some files have a LINK frame without the linked frame ID, e.g. a null
+    # byte followed by a URL. Mutagen reads it, but fails converting it to
+    # ID3v2.3 with "Invalid frame ID" (PICARD-2750). Such a frame does not
+    # link to anything, so drop it. The caller logs the removed frames, since
+    # only it knows the filename.
+    removed = []
+    for frame in tags.getall("LINK"):
+        # Same check as mutagen's is_valid_frame_id()
+        if not (frame.frameid.isalnum() and frame.frameid.isupper()):
+            del tags[frame.HashKey]
+            removed.append(frame)
+    return removed
