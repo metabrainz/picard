@@ -162,7 +162,8 @@ def test_session_loader_unset_restoring_flag_when_idle_all_done(
     workspace_provider.restoring_session = True
     session_loader.tagger.webservice.num_pending_web_requests = 0
 
-    session_loader._unset_restoring_flag_when_idle()
+    with patch.object(session_loader, "deleteLater"):
+        session_loader._unset_restoring_flag_when_idle()
 
     # Should unset the flag
     assert workspace_provider.restoring_session is False

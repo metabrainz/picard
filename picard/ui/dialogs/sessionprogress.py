@@ -77,6 +77,7 @@ class SessionProgressDialog(QtWidgets.QProgressDialog):
         """Mark the operation finished and close the dialog."""
         self._finished = True
         self.close()
+        self.deleteLater()
 
     def reject(self) -> None:
         if self._finished:

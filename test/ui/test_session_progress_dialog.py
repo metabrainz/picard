@@ -50,6 +50,7 @@ def test_session_progress_dialog_indeterminate_and_progress(qapp) -> None:
     assert dialog.maximum() == 0
     assert dialog.labelText() == "Finalizing…"
     dialog.finish()
+    qapp.processEvents()
 
 
 def test_session_progress_dialog_cancel_defers_close_until_finish(qapp) -> None:
@@ -69,6 +70,7 @@ def test_session_progress_dialog_cancel_defers_close_until_finish(qapp) -> None:
     event2 = QtGui.QCloseEvent()
     dialog.closeEvent(event2)
     assert event2.isAccepted()
+    qapp.processEvents()
 
 
 def test_mainwindow_close_event_ignored_during_session_op() -> None:
