@@ -87,6 +87,13 @@ def _create_options_action(parent):
     return action
 
 
+@add_action(MainAction.SHOW_PLUGIN_MANAGER)
+def _create_show_plugin_manager_action(parent):
+    action = create_qaction(_("&Plugin manager…"), parent=parent)
+    action.triggered.connect(lambda: parent.show_options(page='plugins'))
+    return action
+
+
 @add_action(MainAction.SHOW_SCRIPT_EDITOR)
 def _create_show_script_editor_action(parent):
     action = create_qaction(_("&Edit scripts…"), parent=parent)
