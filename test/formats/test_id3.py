@@ -1272,6 +1272,32 @@ class MP3Test(CommonId3Tests.Id3TestCase):
     )
     unexpected_info = ('~video',)
 
+    def _assert_syncedlyrics_after_title_edit(self, lyrics, expected):
+        self._add_raw_frames(mutagen.id3.SYLT(encoding=3, lang='eng', format=2, type=1, desc='', text=lyrics))
+        metadata = load_metadata(self.format_registry, self.filename)
+        self.assertIn('syncedlyrics:eng', metadata)
+        metadata['title'] = 'Updated title'
+        loaded_metadata = save_and_load_metadata(self.format_registry, self.filename, metadata)
+
+        frames = load_raw(self.filename).tags.getall('SYLT')
+        self.assertEqual(len(frames), 1)
+        self.assertEqual(frames[0].text, expected)
+        self.assertEqual(loaded_metadata['title'], 'Updated title')
+
+    @skipUnlessTestfile
+    def test_syncedlyrics_duplicate_timestamps_do_not_prevent_save(self):
+        self._assert_syncedlyrics_after_title_edit(
+            [('', 1000), ('First', 1000), ('', 2000), ('Second', 2000)],
+            [('First', 1000), ('Second', 2000)],
+        )
+
+    @skipUnlessTestfile
+    def test_syncedlyrics_duplicate_timestamps_preserve_text(self):
+        self._assert_syncedlyrics_after_title_edit(
+            [('', 1000), ('First', 1000), ('', 2000), ('Second', 2000), ('Third', 2000)],
+            [('First', 1000), ('Second', 2000), ('Third', 2000)],
+        )
+
     @skipUnlessTestfile
     def test_remove_apev2(self):
         # Add APEv2 tags
@@ -1467,6 +1493,13 @@ class ID3FileTest(PicardTestCase):
             with self.subTest(sylt=sylt):
                 lrc = self.file._parse_sylt_text(sylt, 2)
                 self.assertEqual(lrc, correct_lrc)
+
+    def test_syncedlyrics_keeps_distinct_empty_timestamps(self):
+        lrc = '<00:01.000><00:01.000>First<00:02.000><00:03.000>Second<00:04.000>'
+        self.assertEqual(
+            self.file._parse_lrc_text(lrc),
+            [('First', 1000), ('', 2000), ('Second', 3000), ('', 4000)],
+        )
 
     def test_syncedlyrics_converting_to_sylt(self):
         lrcs = (

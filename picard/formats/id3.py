@@ -788,10 +788,11 @@ class ID3File(File):
             sylt_lyrics.append((lyrics, milliseconds))
 
         # Remove frames with no lyrics and a repeating timestamp
-        for i, frame in enumerate(sylt_lyrics[:-1]):
-            if not frame[0] and frame[1] == sylt_lyrics[i + 1][1]:
-                sylt_lyrics.pop(i)
-        return sylt_lyrics
+        return [
+            frame
+            for i, frame in enumerate(sylt_lyrics)
+            if frame[0] or i + 1 == len(sylt_lyrics) or frame[1] != sylt_lyrics[i + 1][1]
+        ]
 
     def _save_track_disc_movement_numbers(self, tags, metadata):
         """Save track, disc, and movement numbers to tags."""
