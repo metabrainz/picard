@@ -44,13 +44,14 @@ with version information, options, file locations, and metadata overrides.
 """
 
 import gzip
+import io
 from pathlib import Path
 from typing import Any
 
 from picard.session.constants import SessionConstants
 from picard.session.session_exporter import SessionExporter
 from picard.session.session_loader import SessionLoader
-from picard.util import atomic_write
+from picard.util import atomic_write_stream
 
 
 def export_session(tagger: Any) -> dict[str, Any]:
@@ -106,12 +107,20 @@ def save_session_to_path(tagger: Any, path: str | Path) -> None:
     # Local import to avoid module-level dependency during static analysis
     import yaml
 
+    dumper = getattr(yaml, 'CSafeDumper', yaml.SafeDumper)
     data = export_session(tagger)
 
-    yaml_text = yaml.dump(data, default_flow_style=False, allow_unicode=True, sort_keys=False)
-    compressed = gzip.compress(yaml_text.encode("utf-8"))
-
-    atomic_write(p, compressed)
+    with atomic_write_stream(p) as raw_fh:
+        with gzip.GzipFile(fileobj=raw_fh, mode='wb') as gz_fh:
+            with io.TextIOWrapper(gz_fh, encoding='utf-8') as text_fh:
+                yaml.dump(
+                    data,
+                    stream=text_fh,
+                    Dumper=dumper,
+                    default_flow_style=False,
+                    allow_unicode=True,
+                    sort_keys=False,
+                )
 
 
 def load_session_from_path(tagger: Any, path: str | Path) -> None:

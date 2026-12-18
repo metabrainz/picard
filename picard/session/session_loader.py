@@ -28,6 +28,7 @@ breaking down the complex loading logic into focused, manageable components.
 from contextlib import suppress
 from dataclasses import dataclass
 import gzip
+import io
 from pathlib import Path
 from typing import (
     TYPE_CHECKING,
@@ -65,6 +66,9 @@ from picard.workspace_events import workspace_events
 
 if TYPE_CHECKING:
     from picard.tagger import Tagger
+
+
+_YAML_LOADER = getattr(yaml, 'CSafeLoader', yaml.SafeLoader)
 
 
 class ProgressReporter(Protocol):
@@ -156,10 +160,16 @@ class SessionFileReader:
             If the file cannot be parsed as YAML.
         """
         p = Path(path)
-        raw = p.read_bytes()
-        is_gzip = len(raw) >= 2 and raw[0] == 0x1F and raw[1] == 0x8B
-        payload = gzip.decompress(raw) if is_gzip else raw
-        return yaml.safe_load(payload.decode("utf-8"))
+        with p.open('rb') as raw_fh:
+            magic = raw_fh.read(2)
+            raw_fh.seek(0)
+            is_gzip = magic == b'\x1f\x8b'
+            if is_gzip:
+                with gzip.GzipFile(fileobj=raw_fh, mode='rb') as gz_fh:
+                    with io.TextIOWrapper(gz_fh, encoding='utf-8') as text_fh:
+                        return yaml.load(text_fh, Loader=_YAML_LOADER)
+            with io.TextIOWrapper(raw_fh, encoding='utf-8') as text_fh:
+                return yaml.load(text_fh, Loader=_YAML_LOADER)
 
 
 class ConfigurationManager:
@@ -626,32 +636,36 @@ class SessionLoader(QtCore.QObject):
         apply overrides/metadata → restore UI.
         """
         ctx = self._build_context(Path(path))
+        try:
+            # Preload albums from embedded cache if available
+            if self._mb_cache:
+                self._progress.emit("preload_cache", details={'albums': len(self._mb_cache)})
+                self._albums.preload_from_cache(self._mb_cache, ctx.grouped_items)
 
-        # Preload albums from embedded cache if available
-        if self._mb_cache:
-            self._progress.emit("preload_cache", details={'albums': len(self._mb_cache)})
-            self._albums.preload_from_cache(self._mb_cache, ctx.grouped_items)
+            # Emit progress and ensure needed albums are present
+            self._progress.emit("load_items", details={'files': self._compute_total_files(ctx.grouped_items)})
+            self._albums.load_needed_albums(ctx.grouped_items, self._mb_cache)
 
-        # Emit progress and ensure needed albums are present
-        self._progress.emit("load_items", details={'files': self._compute_total_files(ctx.grouped_items)})
-        self._albums.load_needed_albums(ctx.grouped_items, self._mb_cache)
+            # Place files into their destinations (unclustered, clusters, albums, NAT)
+            self._load_grouped_items(ctx.grouped_items)
 
-        # Place files into their destinations (unclustered, clusters, albums, NAT)
-        self._load_grouped_items(ctx.grouped_items)
+            # Unmatched albums without items
+            self._albums.load_unmatched_albums(ctx.data.get('unmatched_albums', []), self._mb_cache)
 
-        # Unmatched albums without items
-        self._albums.load_unmatched_albums(ctx.data.get('unmatched_albums', []), self._mb_cache)
+            # Apply overrides and deferred file metadata
+            self._progress.emit("apply_overrides")
+            self._overrides.apply(ctx.data, self._mb_cache)
+            if ctx.metadata_map:
+                self._schedule_metadata_application(ctx.metadata_map)
 
-        # Apply overrides and deferred file metadata
-        self._progress.emit("apply_overrides")
-        self._overrides.apply(ctx.data, self._mb_cache)
-        if ctx.metadata_map:
-            self._schedule_metadata_application(ctx.metadata_map)
-
-        # Finalize UI state
-        self._progress.emit("finalize")
-        expanded = set(ctx.data.get('expanded_albums', []))
-        self._ui_state.apply_expansions_later(expanded)
+            # Finalize UI state
+            self._progress.emit("finalize")
+            expanded = set(ctx.data.get('expanded_albums', []))
+            self._ui_state.apply_expansions_later(expanded)
+        finally:
+            # Release parsed mb_cache so SessionLoader (parented to Tagger)
+            # does not pin full release JSON dicts in RAM after restore.
+            self._mb_cache.clear()
 
     # --- Internal pipeline helpers --------------------------------------------------
 
@@ -761,6 +775,7 @@ class SessionLoader(QtCore.QObject):
         if wks.pending_files_count == 0 and not services().webservice.num_pending_web_requests:
             wks.restoring_session = False
             self._progress.emit('restored')
+            self.deleteLater()
         else:
             QtCore.QTimer.singleShot(SessionConstants.DEFAULT_RETRY_DELAY_MS, self._unset_restoring_flag_when_idle)
 

@@ -71,3 +71,26 @@ def test_session_file_reader_gzip(tmp_path: Path) -> None:
     data = reader.read(gz_path)
 
     assert data == session_data
+
+
+def test_session_file_reader_empty_file(tmp_path: Path) -> None:
+    """Return None for an empty session file."""
+    session_file = tmp_path / "empty.mbps"
+    session_file.write_bytes(b"")
+
+    reader = SessionFileReader()
+    assert reader.read(session_file) is None
+
+
+def test_session_file_reader_unicode_gzip(tmp_path: Path) -> None:
+    """Read UTF-8 Unicode content from a gzipped session file."""
+    import gzip as _gzip
+
+    session_data = {'version': 1, 'items': [{'file_path': '/music/日本語/café.flac'}]}
+    text = yaml.dump(session_data, default_flow_style=False, allow_unicode=True)
+    gz_path = tmp_path / "unicode.mbps.gz"
+    with _gzip.GzipFile(gz_path, 'wb') as fh:
+        fh.write(text.encode("utf-8"))
+
+    reader = SessionFileReader()
+    assert reader.read(gz_path) == session_data

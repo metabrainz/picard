@@ -337,3 +337,28 @@ def test_apply_saved_metadata_if_any_mixed_states(mock_retry_until: Mock) -> Non
 
     # Should retry for file2 (pending) and file3 (failed)
     mock_retry_until.assert_called_once()
+
+
+@patch("picard.session.metadata_handler.retry_until")
+def test_apply_tag_deltas_drops_errored_and_removed_files(mock_retry_until: Mock) -> None:
+    """Files in ERROR or REMOVED state must not be retried forever."""
+    tagger_mock = Mock()
+    error_file = Mock(spec=File)
+    error_file.state = File.State.ERROR
+    removed_file = Mock(spec=File)
+    removed_file.state = File.State.REMOVED
+
+    files = {
+        "/test/error.mp3": error_file,
+        "/test/removed.mp3": removed_file,
+    }
+    tagger_mock.files.get.side_effect = files.get
+
+    deltas = {
+        Path("/test/error.mp3"): {'title': ["New Title"]},
+        Path("/test/removed.mp3"): {'title': ["Other Title"]},
+    }
+
+    MetadataHandler.apply_tag_deltas_if_any(tagger_mock, deltas)
+
+    mock_retry_until.assert_not_called()

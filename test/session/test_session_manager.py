@@ -406,3 +406,20 @@ def test_save_session_to_path_atomic_write_rename_failure_cleanup(mock_export_se
 
     # Verify the final file doesn't exist (since rename failed)
     assert not expected_file.exists()
+
+
+@patch("picard.session.session_manager.export_session")
+def test_save_session_to_path_preserves_existing_on_dump_error(mock_export_session: Mock, tmp_path: Path) -> None:
+    """Test that serialization failures leave existing session files intact with no temp leftovers."""
+    mock_export_session.return_value = {'version': 1, 'items': []}
+
+    tagger_mock = Mock()
+    session_file = tmp_path / "test_session.mbps.gz"
+    session_file.write_bytes(b"existing-content")
+
+    with patch("yaml.dump", side_effect=yaml.YAMLError("dump failed")):
+        with pytest.raises(yaml.YAMLError, match="dump failed"):
+            save_session_to_path(tagger_mock, session_file)
+
+    assert session_file.read_bytes() == b"existing-content"
+    assert list(tmp_path.iterdir()) == [session_file]
