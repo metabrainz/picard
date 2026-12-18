@@ -25,7 +25,10 @@ This module handles exporting current session data to a dictionary format,
 separating the export logic from other session management concerns.
 """
 
+import copy
 from dataclasses import dataclass
+import gzip
+import json
 from pathlib import Path
 from typing import Any
 
@@ -49,6 +52,24 @@ from picard.session.types import (
     TagOverrideMap,
     UnmatchedAlbums,
 )
+from picard.util.datahash import DataHash
+
+
+@dataclass
+class SessionExportSnapshot:
+    """Main-thread snapshot ready for worker-thread serialization.
+
+    Attributes
+    ----------
+    data : dict[str, Any]
+        Plain-Python session dictionary without inflated ``mb_cache`` entries.
+    mb_cache_sources : dict[str, DataHash | dict[str, Any]]
+        Strong references to album ``DataHash`` objects (read lazily on the
+        worker thread) or deep-copied live release nodes.
+    """
+
+    data: dict[str, Any]
+    mb_cache_sources: dict[str, DataHash | dict[str, Any]]
 
 
 @dataclass
@@ -105,8 +126,13 @@ class SessionExporter:
         The function captures manual metadata overrides made in the UI.
         Unmatched albums are preserved so they can be restored even when no files are matched to them.
         """
+        snapshot = self.collect_export_snapshot(tagger)
+        return self.materialize_snapshot(snapshot)
+
+    def collect_export_snapshot(self, tagger: Any) -> SessionExportSnapshot:
+        """Collect a main-thread session snapshot without decompressing DataHash blobs."""
         config = get_config()
-        session_data = {
+        session_data: dict[str, Any] = {
             'version': SessionConstants.SESSION_FORMAT_VERSION,
             'options': self._export_options(config),
             'items': [],
@@ -132,39 +158,58 @@ class SessionExporter:
         if metadata_result.unmatched_albums:
             session_data['unmatched_albums'] = metadata_result.unmatched_albums
 
-        # Optionally export MB data cache per album
-        include_mb = config.setting['session_include_mb_data']
-
-        if include_mb:
-            session_data['mb_cache'] = self._export_mb_cache(tagger)
+        # Capture DataHash refs (or copied nodes) without disk I/O on the GUI thread
+        mb_cache_sources: dict[str, DataHash | dict[str, Any]] = {}
+        if config.setting['session_include_mb_data']:
+            mb_cache_sources = self._collect_mb_cache_sources(tagger)
 
         # Export UI state (expanded albums)
         expanded_albums = self._export_expanded_albums(tagger)
         if expanded_albums:
             session_data['expanded_albums'] = expanded_albums
 
-        return session_data
+        return SessionExportSnapshot(data=session_data, mb_cache_sources=mb_cache_sources)
 
-    def _export_mb_cache(self, tagger: Any) -> MbReleaseCache:
-        """Export MB release data for currently loaded albums.
+    @staticmethod
+    def materialize_snapshot(snapshot: SessionExportSnapshot) -> dict[str, Any]:
+        """Inflate deferred ``mb_cache_sources`` into ``snapshot.data['mb_cache']``.
 
-        Parameters
-        ----------
-        tagger : Any
-            The Picard tagger instance.
-
-        Returns
-        -------
-        dict[str, Any]
-            Mapping of album MBID to release data node.
+        Safe to run on a worker thread because it only reads immutable
+        ``DataHash`` backing files (held alive by ``snapshot``) and copied dicts.
         """
         cache: MbReleaseCache = {}
+        sources = snapshot.mb_cache_sources
+        for album_id in list(sources):
+            source = sources.pop(album_id)
+            if isinstance(source, DataHash):
+                try:
+                    raw = source.data()
+                except OSError:
+                    continue
+                cache[album_id] = json.loads(gzip.decompress(raw).decode('utf-8'))
+            elif source:
+                cache[album_id] = source
+        snapshot.data['mb_cache'] = cache
+        return snapshot.data
+
+    def _collect_mb_cache_sources(self, tagger: Any) -> dict[str, DataHash | dict[str, Any]]:
+        """Collect MB release cache sources without decoding DataHash files."""
+        sources: dict[str, DataHash | dict[str, Any]] = {}
         for album_id, album in getattr(tagger, 'albums', {}).items():
-            # Prefer cached node saved after tracks were loaded; fall back to live node if still present
+            dh = getattr(album, '_release_node_cache_datahash', None)
+            if isinstance(dh, DataHash):
+                sources[album_id] = dh
+                continue
+            # Fallback for live nodes still in memory or stub albums in tests
             node = getattr(album, '_release_node_cache', None) or getattr(album, '_release_node', None)
             if node:
-                cache[album_id] = node
-        return cache
+                sources[album_id] = copy.deepcopy(node)
+        return sources
+
+    def _export_mb_cache(self, tagger: Any) -> MbReleaseCache:
+        """Export MB release data for currently loaded albums."""
+        sources = self._collect_mb_cache_sources(tagger)
+        return self.materialize_snapshot(SessionExportSnapshot(data={}, mb_cache_sources=sources))['mb_cache']
 
     def _export_expanded_albums(self, tagger: Any) -> list[str]:
         """Export UI expansion state for albums in album view.

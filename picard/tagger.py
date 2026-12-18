@@ -163,6 +163,7 @@ from picard.session.constants import SessionConstants
 from picard.session.session_manager import (
     load_session_from_path,
     save_session_to_path,
+    save_session_to_path_async,
 )
 from picard.track import (
     Track,
@@ -826,13 +827,21 @@ class Tagger(WorkspaceHost, QtWidgets.QApplication):
 
     def run(self):
         # Setup autosave if configured
+        self._session_autosave_in_progress = False
         config = get_config()
         interval_min = int(config.setting['session_autosave_interval_min'])
         if interval_min > 0:
             self._session_autosave_timer = QtCore.QTimer(self)
             self._session_autosave_timer.setInterval(max(1, interval_min) * 60 * 1000)
 
+            def _autosave_done(result=None, error=None):
+                self._session_autosave_in_progress = False
+                if error is not None:
+                    log.debug("Autosave failed: %s", error)
+
             def _autosave():
+                if self._session_autosave_in_progress or self.stopping:
+                    return
                 path = config.persist['session_autosave_path'] or None
                 if not path:
                     path = config.persist['last_session_path'] or None
@@ -840,9 +849,13 @@ class Tagger(WorkspaceHost, QtWidgets.QApplication):
                     path = str(Path(sessions_folder()) / ("autosave" + SessionConstants.SESSION_FILE_EXTENSION))
                     config.persist['session_autosave_path'] = path
 
-                with contextlib.suppress(OSError, PermissionError, FileNotFoundError, ValueError, OverflowError):
-                    # Best effort autosave; do not crash programme
-                    save_session_to_path(self, path)
+                self._session_autosave_in_progress = True
+                try:
+                    # Best effort autosave; keep GUI thread responsive
+                    save_session_to_path_async(self, path, on_complete=_autosave_done)
+                except (OSError, PermissionError, FileNotFoundError, ValueError, OverflowError) as e:
+                    self._session_autosave_in_progress = False
+                    log.debug("Autosave snapshot failed: %s", e)
 
             self._session_autosave_timer.timeout.connect(_autosave)
             self._session_autosave_timer.start()

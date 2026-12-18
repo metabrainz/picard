@@ -33,7 +33,10 @@ import PyQt6.QtCore
 import picard.config as picard_config
 from picard.metadata import Metadata
 from picard.services import set_services_provider
-from picard.session.session_loader import SessionLoader
+from picard.session.session_loader import (
+    SessionLoader,
+    prepare_load_context,
+)
 from picard.workspace import (
     Workspace,
     set_workspace_provider,
@@ -415,3 +418,39 @@ def test_session_loader_deletes_later_when_idle(
 
     assert workspace_provider.restoring_session is False
     mock_delete_later.assert_called_once()
+
+
+def test_prepare_load_context_rejects_non_mapping(tmp_path: Path) -> None:
+    bad = tmp_path / "list.mbps"
+    bad.write_text("- not-a-mapping\n", encoding="utf-8")
+
+    with pytest.raises(ValueError, match="expected a mapping"):
+        prepare_load_context(bad)
+
+
+def test_load_from_path_does_not_clear_workspace_on_parse_error(tmp_path: Path, cfg_options) -> None:
+    bad = tmp_path / "corrupt.mbps"
+    bad.write_text("invalid: [\n", encoding="utf-8")
+
+    tagger = MockQtTagger()
+    loader = SessionLoader(tagger)  # type: ignore
+
+    with pytest.raises(yaml.YAMLError):
+        loader.load_from_path(bad)
+
+    tagger.clear_session.assert_not_called()
+
+
+def test_load_from_context_restores_and_clears_mb_cache(tmp_path: Path, mock_single_shot, cfg_options) -> None:
+    cfg = picard_config.get_config()
+    cfg.setting['session_include_mb_data'] = True
+    cfg.setting['session_no_mb_requests_on_load'] = True
+    cfg.setting['session_safe_restore'] = False
+
+    loader, album_mock, path = _make_cached_album_loader(tmp_path, "album-123")
+    ctx = prepare_load_context(path)
+    loader.load_from_context(ctx)
+
+    loader.tagger.clear_session.assert_called_once()
+    assert loader.loaded_albums['album-123'] is album_mock
+    assert loader._mb_cache == {}

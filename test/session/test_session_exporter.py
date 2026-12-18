@@ -20,6 +20,8 @@
 
 """Tests for session exporter."""
 
+import gzip
+import json
 from pathlib import Path
 from unittest.mock import (
     Mock,
@@ -30,16 +32,21 @@ from picard.album import (
     Album,
     NatAlbum,
 )
+import picard.config as picard_config
 from picard.file import File
 from picard.metadata import Metadata
 from picard.session.constants import SessionConstants
 from picard.session.metadata_handler import MetadataHandler
 from picard.session.session_data import SessionItemLocation
-from picard.session.session_exporter import SessionExporter
+from picard.session.session_exporter import (
+    SessionExporter,
+    SessionExportSnapshot,
+)
 from picard.session.session_loader import (
     ItemGrouper,
     OverrideApplicator,
 )
+from picard.util.datahash import DataHash
 
 import pytest
 
@@ -525,3 +532,76 @@ def test_session_exporter_export_metadata_overrides_excludes_internal_tags(
 
     assert data['album_track_overrides'] == {}
     assert data['unmatched_albums'] == [album_mock.id]
+
+
+def test_collect_export_snapshot_defers_datahash_read(session_exporter: SessionExporter, cfg_options) -> None:
+    """Snapshot holds DataHash without decompressing it until materialize_snapshot runs."""
+    picard_config.get_config().setting['session_include_mb_data'] = True
+
+    release_node = {'id': 'album-dh', 'title': 'Deferred Album'}
+    blob = gzip.compress(json.dumps(release_node).encode('utf-8'))
+    dh = DataHash(blob, prefix='picard-test-', suffix='.json.gz')
+
+    album_mock = Mock(spec=Album)
+    album_mock.id = 'album-dh'
+    album_mock.metadata = Metadata()
+    album_mock.orig_metadata = Metadata()
+    album_mock.tracks = []
+    album_mock.ui_item = None
+    album_mock._release_node_cache_datahash = dh
+
+    tagger_mock = Mock()
+    tagger_mock.iter_all_files.return_value = []
+    tagger_mock.albums = {'album-dh': album_mock}
+
+    with patch.object(DataHash, 'data', wraps=dh.data) as mock_data:
+        snapshot = session_exporter.collect_export_snapshot(tagger_mock)
+        # Main thread must not read/decompress the DataHash backing file
+        mock_data.assert_not_called()
+        assert snapshot.mb_cache_sources['album-dh'] is dh
+
+        materialized = SessionExporter.materialize_snapshot(snapshot)
+        mock_data.assert_called_once()
+        assert materialized['mb_cache']['album-dh'] == release_node
+        assert snapshot.mb_cache_sources == {}
+
+
+def test_materialize_snapshot_ignores_missing_datahash_file(session_exporter: SessionExporter, cfg_options) -> None:
+    """Missing DataHash temp file during worker materialization is skipped safely."""
+    blob = gzip.compress(json.dumps({'id': 'gone'}).encode('utf-8'))
+    dh = DataHash(blob, prefix='picard-test-', suffix='.json.gz')
+    snapshot = SessionExportSnapshot(
+        data={'version': 1, 'mb_cache': {}},
+        mb_cache_sources={'gone': dh},
+    )
+
+    with patch.object(DataHash, 'data', side_effect=OSError("missing")):
+        result = SessionExporter.materialize_snapshot(snapshot)
+
+    assert result['mb_cache'] == {}
+
+
+def test_collect_export_snapshot_copies_live_release_node(session_exporter: SessionExporter, cfg_options) -> None:
+    """Mutating a live _release_node after snapshot collection must not alter the snapshot."""
+    picard_config.get_config().setting['session_include_mb_data'] = True
+
+    live_node = {'id': 'album-live', 'title': 'Original'}
+    album_mock = Mock(spec=Album)
+    album_mock.id = 'album-live'
+    album_mock.metadata = Metadata()
+    album_mock.orig_metadata = Metadata()
+    album_mock.tracks = []
+    album_mock.ui_item = None
+    album_mock._release_node_cache_datahash = None
+    album_mock._release_node_cache = None
+    album_mock._release_node = live_node
+
+    tagger_mock = Mock()
+    tagger_mock.iter_all_files.return_value = []
+    tagger_mock.albums = {'album-live': album_mock}
+
+    snapshot = session_exporter.collect_export_snapshot(tagger_mock)
+    live_node['title'] = 'Mutated'
+
+    materialized = SessionExporter.materialize_snapshot(snapshot)
+    assert materialized['mb_cache']['album-live']['title'] == 'Original'

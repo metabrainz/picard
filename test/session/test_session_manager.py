@@ -30,10 +30,13 @@ from unittest.mock import (
 import yaml
 
 from picard.session.constants import SessionConstants
+from picard.session.session_exporter import SessionExportSnapshot
 from picard.session.session_manager import (
     export_session,
     load_session_from_path,
+    load_session_from_path_async,
     save_session_to_path,
+    save_session_to_path_async,
 )
 
 import pytest
@@ -423,3 +426,139 @@ def test_save_session_to_path_preserves_existing_on_dump_error(mock_export_sessi
 
     assert session_file.read_bytes() == b"existing-content"
     assert list(tmp_path.iterdir()) == [session_file]
+
+
+def test_save_session_to_path_async_runs_serialization_in_task(tmp_path: Path) -> None:
+    """save_session_to_path_async collects snapshot up front and writes in run_task."""
+    tagger_mock = Mock()
+    target = tmp_path / "async_session"
+    snapshot = SessionExportSnapshot(
+        data={'version': 1, 'items': [], 'mb_cache': {}},
+        mb_cache_sources={},
+    )
+    callbacks = []
+
+    def fake_run_task(func, next_func=None, **kwargs):
+        # Verify caller-side snapshot was already collected before thread dispatch
+        res = func()
+        if next_func:
+            next_func(result=res, error=None)
+
+    with (
+        patch("picard.session.session_manager.SessionExporter") as mock_exporter_cls,
+        patch("picard.session.session_manager.thread.run_task", side_effect=fake_run_task) as mock_run_task,
+    ):
+        mock_exporter_cls.return_value.collect_export_snapshot.return_value = snapshot
+        mock_exporter_cls.materialize_snapshot.return_value = {'version': 1, 'items': []}
+
+        save_session_to_path_async(
+            tagger_mock,
+            target,
+            on_complete=lambda result=None, error=None: callbacks.append((result, error)),
+        )
+
+    mock_run_task.assert_called_once()
+    expected = tmp_path / "async_session.mbps.gz"
+    assert expected.exists()
+    assert callbacks == [(expected, None)]
+
+
+def test_save_session_to_path_async_propagates_worker_error(tmp_path: Path) -> None:
+    """Worker exceptions during async save are passed to on_complete without replacing existing file."""
+    tagger_mock = Mock()
+    target = tmp_path / "async_fail.mbps.gz"
+    target.write_bytes(b"original")
+    snapshot = SessionExportSnapshot(data={'version': 1, 'items': [], 'mb_cache': {}}, mb_cache_sources={})
+    callbacks = []
+
+    def fake_run_task(func, next_func=None, **kwargs):
+        try:
+            res = func()
+        except BaseException as exc:
+            if next_func:
+                next_func(result=None, error=exc)
+        else:
+            if next_func:
+                next_func(result=res, error=None)
+
+    with (
+        patch("picard.session.session_manager.SessionExporter") as mock_exporter_cls,
+        patch("picard.session.session_manager.thread.run_task", side_effect=fake_run_task),
+        patch("yaml.dump", side_effect=yaml.YAMLError("boom")),
+    ):
+        mock_exporter_cls.return_value.collect_export_snapshot.return_value = snapshot
+        mock_exporter_cls.materialize_snapshot.return_value = {'version': 1, 'items': []}
+
+        save_session_to_path_async(
+            tagger_mock,
+            target,
+            on_complete=lambda result=None, error=None: callbacks.append((result, error)),
+        )
+
+    assert len(callbacks) == 1
+    assert callbacks[0][0] is None
+    assert isinstance(callbacks[0][1], yaml.YAMLError)
+    assert target.read_bytes() == b"original"
+
+
+def test_load_session_from_path_async_preserves_workspace_on_error(tmp_path: Path) -> None:
+    """A worker read/parse failure must not construct SessionLoader or clear the workspace."""
+    tagger_mock = Mock()
+    bad_file = tmp_path / "bad.mbps"
+    bad_file.write_text("bad: [", encoding="utf-8")
+    callbacks = []
+
+    def fake_run_task(func, next_func=None, **kwargs):
+        try:
+            res = func()
+        except BaseException as exc:
+            if next_func:
+                next_func(result=None, error=exc)
+        else:
+            if next_func:
+                next_func(result=res, error=None)
+
+    with (
+        patch("picard.session.session_manager.SessionLoader") as mock_loader_cls,
+        patch("picard.session.session_manager.thread.run_task", side_effect=fake_run_task),
+    ):
+        load_session_from_path_async(
+            tagger_mock,
+            bad_file,
+            on_complete=lambda result=None, error=None: callbacks.append((result, error)),
+        )
+
+    mock_loader_cls.assert_not_called()
+    tagger_mock.clear_session.assert_not_called()
+    assert len(callbacks) == 1
+    assert callbacks[0][0] is None
+    assert isinstance(callbacks[0][1], yaml.YAMLError)
+
+
+def test_load_session_from_path_async_success(tmp_path: Path) -> None:
+    """Async load parses on worker and calls load_from_context + finalize_loading on main thread."""
+    tagger_mock = Mock()
+    session_file = tmp_path / "valid.mbps"
+    session_file.write_text(yaml.safe_dump({'version': 1, 'items': []}), encoding="utf-8")
+    callbacks = []
+
+    def fake_run_task(func, next_func=None, **kwargs):
+        res = func()
+        if next_func:
+            next_func(result=res, error=None)
+
+    with (
+        patch("picard.session.session_manager.SessionLoader") as mock_loader_cls,
+        patch("picard.session.session_manager.thread.run_task", side_effect=fake_run_task),
+    ):
+        mock_loader = mock_loader_cls.return_value
+        load_session_from_path_async(
+            tagger_mock,
+            session_file,
+            on_complete=lambda result=None, error=None: callbacks.append((result, error)),
+        )
+
+    mock_loader_cls.assert_called_once_with(tagger_mock)
+    mock_loader.load_from_context.assert_called_once()
+    mock_loader.finalize_loading.assert_called_once()
+    assert callbacks == [(session_file, None)]

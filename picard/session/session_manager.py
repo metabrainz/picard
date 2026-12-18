@@ -43,6 +43,7 @@ Session files use the .mbps.gz extension and contain gzip-compressed YAML data
 with version information, options, file locations, and metadata overrides.
 """
 
+from collections.abc import Callable
 import gzip
 import io
 from pathlib import Path
@@ -50,8 +51,40 @@ from typing import Any
 
 from picard.session.constants import SessionConstants
 from picard.session.session_exporter import SessionExporter
-from picard.session.session_loader import SessionLoader
-from picard.util import atomic_write_stream
+from picard.session.session_loader import (
+    SessionLoadContext,
+    SessionLoader,
+    prepare_load_context,
+)
+from picard.util import (
+    atomic_write_stream,
+    thread,
+)
+
+
+def _normalize_session_path(path: str | Path) -> Path:
+    p = Path(path)
+    if not str(p).lower().endswith(SessionConstants.SESSION_FILE_EXTENSION):
+        p = Path(str(p) + SessionConstants.SESSION_FILE_EXTENSION)
+    return p
+
+
+def _write_session_data_to_path(path: Path, data: dict[str, Any]) -> None:
+    # Local import to avoid module-level dependency during static analysis
+    import yaml
+
+    dumper = getattr(yaml, 'CSafeDumper', yaml.SafeDumper)
+    with atomic_write_stream(path) as raw_fh:
+        with gzip.GzipFile(fileobj=raw_fh, mode='wb') as gz_fh:
+            with io.TextIOWrapper(gz_fh, encoding='utf-8') as text_fh:
+                yaml.dump(
+                    data,
+                    stream=text_fh,
+                    Dumper=dumper,
+                    default_flow_style=False,
+                    allow_unicode=True,
+                    sort_keys=False,
+                )
 
 
 def export_session(tagger: Any) -> dict[str, Any]:
@@ -100,27 +133,34 @@ def save_session_to_path(tagger: Any, path: str | Path) -> None:
     file already exists, it will be overwritten. The write operation is atomic
     to prevent file corruption in case of crashes.
     """
-    p = Path(path)
-    if not str(p).lower().endswith(SessionConstants.SESSION_FILE_EXTENSION):
-        p = Path(str(p) + SessionConstants.SESSION_FILE_EXTENSION)
-
-    # Local import to avoid module-level dependency during static analysis
-    import yaml
-
-    dumper = getattr(yaml, 'CSafeDumper', yaml.SafeDumper)
+    p = _normalize_session_path(path)
     data = export_session(tagger)
+    _write_session_data_to_path(p, data)
 
-    with atomic_write_stream(p) as raw_fh:
-        with gzip.GzipFile(fileobj=raw_fh, mode='wb') as gz_fh:
-            with io.TextIOWrapper(gz_fh, encoding='utf-8') as text_fh:
-                yaml.dump(
-                    data,
-                    stream=text_fh,
-                    Dumper=dumper,
-                    default_flow_style=False,
-                    allow_unicode=True,
-                    sort_keys=False,
-                )
+
+def save_session_to_path_async(
+    tagger: Any,
+    path: str | Path,
+    on_complete: Callable[..., Any] | None = None,
+) -> None:
+    """Snapshot on the main thread and serialize/write on a background worker.
+
+    ``on_complete`` is invoked on the main thread with ``result=Path`` on
+    success or ``error=BaseException`` on failure.
+    """
+    p = _normalize_session_path(path)
+    snapshot = SessionExporter().collect_export_snapshot(tagger)
+
+    def _worker() -> Path:
+        data = SessionExporter.materialize_snapshot(snapshot)
+        _write_session_data_to_path(p, data)
+        return p
+
+    def _done(result: Path | None = None, error: BaseException | None = None) -> None:
+        if on_complete is not None:
+            on_complete(result=result, error=error)
+
+    thread.run_task(_worker, _done)
 
 
 def load_session_from_path(tagger: Any, path: str | Path) -> None:
@@ -148,3 +188,37 @@ def load_session_from_path(tagger: Any, path: str | Path) -> None:
     loader = SessionLoader(tagger)
     loader.load_from_path(path)
     loader.finalize_loading()
+
+
+def load_session_from_path_async(
+    tagger: Any,
+    path: str | Path,
+    on_complete: Callable[..., Any] | None = None,
+) -> None:
+    """Read, validate, and group a session file on a worker, then restore on main thread.
+
+    If reading or parsing fails, the existing workspace is left untouched and
+    ``on_complete`` receives ``error=<exception>``.
+    """
+    p = Path(path)
+
+    def _worker() -> SessionLoadContext:
+        return prepare_load_context(p)
+
+    def _done(result: SessionLoadContext | None = None, error: BaseException | None = None) -> None:
+        if error is not None or result is None:
+            if on_complete is not None:
+                on_complete(result=None, error=error)
+            return
+        try:
+            loader = SessionLoader(tagger)
+            loader.load_from_context(result)
+            loader.finalize_loading()
+        except Exception as exc:
+            if on_complete is not None:
+                on_complete(result=None, error=exc)
+        else:
+            if on_complete is not None:
+                on_complete(result=p, error=None)
+
+    thread.run_task(_worker, _done)
