@@ -16,7 +16,7 @@ msgstr ""
 "Project-Id-Version: MusicBrainz\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
 "POT-Creation-Date: 2026-12-07 15:52+0100\n"
-"PO-Revision-Date: 2026-12-08 19:13+0000\n"
+"PO-Revision-Date: 2026-12-18 23:13+0000\n"
 "Last-Translator: BáthoryPéter <bathory86p@gmail.com>\n"
 "Language-Team: Hungarian <https://translations.metabrainz.org/projects/"
 "picard/3/app/hu/>\n"
@@ -25,7 +25,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 2026.12.1\n"
+"X-Generator: Weblate 2026.12.2\n"
 "Generated-By: Babel 2.9.1\n"
 
 #: picard/album.py:227
@@ -770,119 +770,108 @@ msgstr "Meglévő fájlok felülírása"
 
 #: picard/options.py:465
 msgid "Standalone recordings name"
-msgstr ""
+msgstr "Önálló felvételek neve"
 
 #: picard/options.py:470
 msgid "Network cache size (bytes)"
-msgstr ""
+msgstr "Hálózati gyorsítótár mérete (bájt)"
 
 #: picard/options.py:477
 msgid "Request timeout (seconds)"
-msgstr ""
+msgstr "Kérés időtúllépése (másodperc)"
 
 #: picard/options.py:481
 msgid "Use only my genres"
-msgstr ""
+msgstr "Csak a saját műfajaimat használja"
 
 #: picard/options.py:482
 msgid "Enable \"now playing\" notifications"
-msgstr ""
+msgstr "„Most játszott” értesítés engedélyezése"
 
 #: picard/options.py:484
 msgid "Plugins execution order"
-msgstr ""
+msgstr "Bővítmények végrehajtási sorrendje"
 
 #: picard/options.py:486 picard/ui/forms/ui_options_metadata.py:203
 msgid "Prefer sort names in Latin script"
-msgstr ""
+msgstr "Nevek latin betűs rendezésének előnyben részesítése"
 
 #: picard/options.py:487
 msgid "Preferred release countries"
-msgstr ""
+msgstr "Előnyben részesített megjelenési országok"
 
 #: picard/options.py:488
 msgid "Preferred medium formats"
-msgstr ""
+msgstr "Előnyben részesített hanghordozó formátumok"
 
 #: picard/options.py:489
 msgid "Preferred release types"
-msgstr ""
+msgstr "Előnyben részesített kiadás fajták"
 
 #: picard/options.py:490
-#, fuzzy
-#| msgid "Embed cover images into tags"
 msgid "Keep embedded images"
-msgstr "Borítókép beágyazása a cimkékbe"
+msgstr "Beágyazott képek megőrzése"
 
 #: picard/options.py:491
 msgid "Preserve timestamps"
-msgstr ""
+msgstr "Időbélyegek megőrzése"
 
 #: picard/options.py:492
 msgid "Preserved tags list"
-msgstr ""
+msgstr "Megőrzött címkék listája"
 
 #: picard/options.py:493
 msgid "Proxy password"
-msgstr ""
+msgstr "Proxy jelszó"
 
 #: picard/options.py:494
 msgid "Proxy server address"
-msgstr ""
+msgstr "Proxykiszolgáló címe"
 
 #: picard/options.py:499
 msgid "Proxy server port"
-msgstr ""
+msgstr "Proxykiszolgáló portja"
 
 #: picard/options.py:504
 msgid "Type of proxy server"
-msgstr ""
+msgstr "Proxykiszolgáló típusa"
 
 #: picard/options.py:505
 msgid "Proxy username"
-msgstr ""
+msgstr "Proxy felhasználónév"
 
 #: picard/options.py:510
-#, fuzzy
-#| msgid "MusicBrainz Server"
 msgid "Maximum MusicBrainz query items"
-msgstr "MusicBrainz kiszolgáló"
+msgstr "MusicBrainz-lekérdezések maximális száma"
 
 #: picard/options.py:517
-#, fuzzy
 msgid "Quick Menu options"
-msgstr "&Beállítások"
+msgstr "Gyorsmenü beállítások"
 
 #: picard/options.py:519
-#, fuzzy
-#| msgid "Enable track ratings"
 msgid "Email for saving ratings"
-msgstr "Zeneszámok értékelésének engedélyezése"
+msgstr "E-mail az értékelések mentéséhez"
 
 #: picard/options.py:521 picard/ui/forms/ui_options_cdlookup.py:53
 #: picard/ui/forms/ui_options_cdlookup_select.py:59
 msgid "Read ISRCs from CD"
-msgstr ""
+msgstr "ISRC-k beolvasása CD-ről"
 
 #: picard/options.py:522
 msgid "Include sub-folders when adding files"
-msgstr ""
+msgstr "Fájlok hozzáadásakor az almappákat is vegye figyelembe"
 
 #: picard/options.py:523 picard/ui/forms/ui_options_metadata.py:205
 msgid "Use release relationships"
-msgstr ""
+msgstr "Kiadási kapcsolatok használata"
 
 #: picard/options.py:524
-#, fuzzy
-#| msgid "Remove APEv2 tags from AAC files"
 msgid "Remove APEv2 tags from AAC"
-msgstr "APEv2 cimkék eltávolítása AAC fájlokból"
+msgstr "APEv2-címkék eltávolítása az AAC-fájlokból"
 
 #: picard/options.py:525
-#, fuzzy
-#| msgid "Remove APEv2 tags from AC3 files"
 msgid "Remove APEv2 tags from AC3"
-msgstr "APEv2 cimkék eltávolítása AC3 fájlokból"
+msgstr "APEv2-címkék eltávolítása az AC3-ból"
 
 #: picard/options.py:526
 #, fuzzy
@@ -892,159 +881,127 @@ msgstr "APEv2 cimkék eltávolítása MP3 fájlokból"
 
 #: picard/options.py:531 picard/ui/forms/ui_options_general.py:139
 msgid "Remove complete albums after saving"
-msgstr ""
+msgstr "Mentés után az egész album eltávolítása"
 
 #: picard/options.py:534
-#, fuzzy
-#| msgid "Remove ID3 tags from FLAC files"
 msgid "Remove ID3 tags from FLAC"
 msgstr "ID3-cimkék törlése FLAC-fájlokból"
 
 #: picard/options.py:535
-#, fuzzy
-#| msgid "Embed cover images into tags"
 msgid "Remove images from tags"
-msgstr "Borítókép beágyazása a cimkékbe"
+msgstr "Képek eltávolítása a címkékből"
 
 #: picard/options.py:536
-#, fuzzy
-#| msgid "Remove ID3 tags from FLAC files"
 msgid "Remove RIFF INFO tags from WAVE"
-msgstr "ID3-cimkék törlése FLAC-fájlokból"
+msgstr "RIFF INFO címkék eltávolítása a WAVE fájlból"
 
 #: picard/options.py:537
-#, fuzzy
 msgid "Rename files"
-msgstr "&Fájlok átnevezése"
+msgstr "Fájlok átnevezése"
 
 #: picard/options.py:542
 msgid "Directory separators character"
-msgstr ""
+msgstr "Könyvtárelválasztó karakter"
 
 #: picard/options.py:546 picard/ui/forms/ui_options_renaming_compat.py:99
 msgid "Replace spaces with underscores"
-msgstr ""
+msgstr "Szóközöket cserélje aláhúzójelekre"
 
 #: picard/options.py:548
-#, fuzzy
-#| msgid "AcoustID Fingerprint"
 msgid "Save AcoustID fingerprints"
-msgstr "AcoustID ujjenyomat"
+msgstr "AcoustID-ujjlenyomatok mentése"
 
 #: picard/options.py:549
 msgid "Overwrite existing image files"
-msgstr ""
+msgstr "Meglévő képfájlok felülírása"
 
 #: picard/options.py:550
-#, fuzzy
-#| msgid "Save cover images as separate files"
 msgid "Save images as separate files"
-msgstr "Borítóképek mentése külön fájlba"
+msgstr "Képek mentése külön fájlokba"
 
 #: picard/options.py:551
-#, fuzzy
-#| msgid "Embed cover images into tags"
 msgid "Embed images into tags"
-msgstr "Borítókép beágyazása a cimkékbe"
+msgstr "Kép beágyazása a cimkékbe"
 
 #: picard/options.py:552
 msgid "Save only one front image"
-msgstr ""
+msgstr "Csak egy előlapi képet mentsen el"
 
 #: picard/options.py:553
 msgid "Translation script exceptions"
-msgstr ""
+msgstr "Fordítási szkript kivételek"
 
 #: picard/options.py:554
 msgid "Server address"
 msgstr "Szervercím"
 
 #: picard/options.py:555
-#, fuzzy
 msgid "Port"
-msgstr "Port:"
+msgstr "Port"
 
 #: picard/options.py:560
 msgid "Auto-save interval"
-msgstr ""
+msgstr "Automatikus mentés gyakorisága"
 
 #: picard/options.py:570
 msgid "Backup session on unexpected exit"
-msgstr ""
+msgstr "Munkamenet biztonsági mentése váratlan kilépésnél"
 
 #: picard/options.py:577
-#, fuzzy
-#| msgid "Delete empty directories"
 msgid "Sessions directory"
-msgstr "Üres mappák törlése"
+msgstr "Munkamenetek könyvtára"
 
 #: picard/options.py:584
-#, fuzzy
-#| msgid "MusicBrainz Picard"
 msgid "Include MusicBrainz data"
-msgstr "MusicBrainz Picard"
+msgstr "MusicBrainz-adatok beágyazása"
 
 #: picard/options.py:591
 msgid "Start with last saved session"
-msgstr ""
+msgstr "Indítás az utoljára mentett munkamenettel"
 
 #: picard/options.py:598
-#, fuzzy
-#| msgid "MusicBrainz Server"
 msgid "No MusicBrainz requests on restore"
-msgstr "MusicBrainz kiszolgáló"
+msgstr "Visszaállításkor ne indítson MusicBrainz-lekérdezéseket"
 
 #: picard/options.py:605 picard/ui/forms/ui_options_advanced_sessions.py:123
 msgid "No auto-matching on load"
-msgstr ""
+msgstr "Betöltéskor ne végezzen automatikus megfeleltetést"
 
 #: picard/options.py:608
-#, fuzzy
-#| msgid "Save cover images as separate files"
 msgid "Show cover art details in view"
-msgstr "Borítóképek mentése külön fájlba"
+msgstr "Borítókép adatainak megjelenítése a nézetben"
 
 #: picard/options.py:609
-#, fuzzy
-#| msgid "Show &hidden files"
 msgid "Show cover art dimensions"
-msgstr "&Rejtett fájlok megjelenítése"
+msgstr "Borítókép dimenzióinak megjelenítése"
 
 #: picard/options.py:610
-#, fuzzy
-#| msgid "Show &hidden files"
 msgid "Show cover art file size"
-msgstr "&Rejtett fájlok megjelenítése"
+msgstr "Borítókép fájlméretének megjelenítése"
 
 #: picard/options.py:611
-#, fuzzy
-#| msgid "Embed cover images into tags"
 msgid "Show cover art MIME type"
-msgstr "Borítókép beágyazása a cimkékbe"
+msgstr "Borítókép MIME-típusának megjelenítése"
 
 #: picard/options.py:612
-#, fuzzy
-#| msgid "Embed cover images into tags"
 msgid "Show cover art type"
-msgstr "Borítókép beágyazása a cimkékbe"
+msgstr "Borítókép típusának megjelenítése"
 
 #: picard/options.py:613 picard/ui/forms/ui_options_interface.py:108
 msgid "Show icons in menus"
-msgstr ""
+msgstr "Ikonok megjelenítése a menüben"
 
 #: picard/options.py:618
-#, fuzzy
-#| msgid "Translate artist names"
 msgid "Standardize artist names"
-msgstr "Előadónevek fordítása"
+msgstr "Előadók nevének szabványosítása"
 
 #: picard/options.py:621 picard/ui/forms/ui_options_metadata.py:201
 msgid "Use standardized instrument credits"
-msgstr ""
+msgstr "Szabványosított hangszeres előadók használata"
 
 #: picard/options.py:622 picard/ui/forms/ui_options_metadata.py:202
 msgid "Use standardized vocal credits"
-msgstr ""
+msgstr "Szabványosított énekes előadók használata"
 
 #: picard/options.py:623
 msgid "Begin browsing in a specific directory"
