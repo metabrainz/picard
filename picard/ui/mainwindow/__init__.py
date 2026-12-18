@@ -169,7 +169,10 @@ from picard.ui.logview import (
     HistoryView,
     LogView,
 )
-from picard.ui.mainwindow.actions import create_actions
+from picard.ui.mainwindow.actions import (
+    create_actions,
+    show_remove_shortcut_while_open,
+)
 from picard.ui.metadatabox import MetadataBox
 from picard.ui.newuserdialog import NewUserDialog
 from picard.ui.options.dialog import OptionsDialog
@@ -1054,6 +1057,7 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
             menu = self.menuBar().addMenu(menu_title)
             menu.setSeparatorsCollapsible(True)
             menu_builder(menu, self.action_map, *args)
+            return menu
 
         add_menu(
             _("&File"),
@@ -1079,7 +1083,7 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
             MainAction.EXIT,
         )
 
-        add_menu(
+        edit_menu = add_menu(
             _("&Edit"),
             MainAction.CUT,
             MainAction.PASTE,
@@ -1087,6 +1091,7 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
             MainAction.VIEW_INFO,
             MainAction.REMOVE,
         )
+        show_remove_shortcut_while_open(edit_menu, self.action_map[MainAction.REMOVE])
 
         add_menu(
             _("&View"),
