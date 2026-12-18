@@ -123,6 +123,25 @@ class ServiceCommandTest(EngineCommandTestCase):
         self.assertFalse(result.ok)
         self.assertEqual('', get_config().setting['acoustid_apikey'])
 
+    def test_an_empty_key_never_replaces_the_one_that_is_set(self):
+        get_config().setting['acoustid_apikey'] = _KEY
+        lines = (
+            "service login acoustid ''",
+            'service login acoustid ""',
+            "service login acoustid '   '",
+            'service login acoustid',
+        )
+        for line in lines:
+            with self.subTest(line=line):
+                result = self.run_command(line)
+                self.assertFalse(result.ok)
+                self.assertEqual(_KEY, get_config().setting['acoustid_apikey'])
+        for secret in ('', '   ', None):
+            with self.subTest(secret=secret):
+                result = dispatch(self.session, self.reg, 'service login acoustid', secrets={'secret': secret})
+                self.assertFalse(result.ok)
+                self.assertEqual(_KEY, get_config().setting['acoustid_apikey'])
+
     def test_login_with_a_key_with_spaces_is_refused(self):
         result = self.run_command('service login acoustid abc def')
         self.assertFalse(result.ok)
