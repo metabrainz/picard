@@ -34,216 +34,69 @@ from picard.plugin3.validator import is_valid_locale
 import tomlkit
 
 
-def _marker_value(node):
-    """Describe literal t_() references and containers, without executing code."""
-    if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
-        if node.func.id == 't_' and node.args and get_string_value(node.args[0]):
-            return True
-        if node.func.id == 'OrderedDict' and len(node.args) == 1 and not node.keywords:
-            pairs = node.args[0]
-            if isinstance(pairs, (ast.List, ast.Tuple)) and all(
-                isinstance(pair, (ast.List, ast.Tuple)) and len(pair.elts) == 2 for pair in pairs.elts
-            ):
-                return _marker_mapping((pair.elts[0], pair.elts[1]) for pair in pairs.elts)
-    if isinstance(node, ast.Dict):
-        return _marker_mapping(zip(node.keys, node.values, strict=True))
-    if isinstance(node, (ast.List, ast.Tuple)):
-        return tuple(_marker_value(value) for value in node.elts)
+def _reference_name(node):
+    """Return the name underlying a starred, indexed or attribute reference."""
+    while isinstance(node, (ast.Starred, ast.Subscript)):
+        node = node.value
+    if isinstance(node, ast.Name):
+        return node.id
+    if isinstance(node, ast.Attribute):
+        return node.attr
     return None
 
 
-def _marker_mapping(pairs):
-    result = {}
-    for key, value in pairs:
-        if not isinstance(key, ast.Constant) or not isinstance(key.value, (str, int)):
-            return None
-        result[key.value] = _marker_value(value)
-    return result
+def _contains_marker(value):
+    """Recognize t_() calls and literal containers holding them."""
+    if isinstance(value, (ast.Dict, ast.List, ast.Tuple, ast.Set)):
+        return any(_contains_marker(child) for child in ast.iter_child_nodes(value))
+    if isinstance(value, ast.Call):
+        name = _reference_name(value.func)
+        if isinstance(value.func, ast.Name) and name == 't_':
+            return bool(value.args and get_string_value(value.args[0]))
+        if name == 'OrderedDict':
+            return any(_contains_marker(arg) for arg in value.args)
+    return False
 
 
-def _select_marker_values(values, key=None):
-    """Resolve a container index; unknown indices must consider every value."""
-    for value in values:
-        if isinstance(key, ast.Slice):
-            yield None
-        elif isinstance(value, dict):
-            if isinstance(key, ast.Constant):
-                yield value.get(key.value) if isinstance(key.value, (str, int)) else None
-            else:
-                yield from value.values() or (None,)
-        elif isinstance(value, tuple):
-            if isinstance(key, ast.Constant):
-                index = key.value
-                yield value[index] if isinstance(index, int) and -len(value) <= index < len(value) else None
-            else:
-                yield from value or (None,)
-        else:
-            yield None
-
-
-class _TranslationReferences:
-    """Best-effort static lookup for already extracted t_() references.
-
-    Keep bindings separate by scope and module. Unknown values (including mixed
-    container fields) still produce warnings. This is not a Python evaluator.
-    """
-
-    _SCOPES = (
-        ast.Module,
-        ast.ClassDef,
-        ast.FunctionDef,
-        ast.AsyncFunctionDef,
-        ast.Lambda,
-        ast.ListComp,
-        ast.SetComp,
-        ast.DictComp,
-        ast.GeneratorExp,
-    )
-
-    def __init__(self, tree):
-        self.parents = {child: node for node in ast.walk(tree) for child in ast.iter_child_nodes(node)}
-        self.bindings = {}
-        self.attributes = {}
-        self.imports = []
+def _collect_marker_names(files):
+    # This is deliberately a plugin-wide heuristic, not Python name resolution.
+    # Warnings are advisory: favor avoiding noise over tracking scopes and mutations.
+    names = set()
+    for _, _, tree in files:
         for node in ast.walk(tree):
-            if isinstance(node, (ast.Assign, ast.AnnAssign, ast.AugAssign, ast.NamedExpr)):
-                targets = node.targets if isinstance(node, ast.Assign) else (node.target,)
-                value = None if isinstance(node, ast.AugAssign) else _marker_value(node.value)
-                for target in targets:
-                    if isinstance(target, ast.Name):
-                        self._bind(node, target.id, value)
-                    elif (
-                        isinstance(target, ast.Attribute)
-                        and isinstance(target.value, ast.Name)
-                        and target.value.id in {'self', 'cls'}
-                    ):
-                        for scope in self._scopes(node):
-                            if isinstance(scope, ast.ClassDef):
-                                self.attributes.setdefault(scope, {}).setdefault(target.attr, []).append(value)
-                                break
-                    else:
-                        # Destructuring and mutations aren't statically resolved.
-                        if isinstance(target, ast.Subscript):
-                            root = target.value
-                            while isinstance(root, ast.Subscript):
-                                root = root.value
-                            if isinstance(root, ast.Name):
-                                self._bind(node, root.id, None)
-                        for name in ast.walk(target):
-                            if isinstance(name, ast.Name) and isinstance(name.ctx, ast.Store):
-                                self._bind(node, name.id, None)
-            elif isinstance(node, ast.arg):
-                self._bind(node, node.arg, None)
-            elif isinstance(node, (ast.For, ast.AsyncFor, ast.comprehension)):
-                for name in ast.walk(node.target):
-                    if isinstance(name, ast.Name) and isinstance(name.ctx, ast.Store):
-                        self._bind(node, name.id, None)
-            elif isinstance(node, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
-                self._bind(self.parents[node], node.name, None)
-            elif isinstance(node, ast.ImportFrom):
-                self.imports.append(node)
-            elif isinstance(node, ast.Import):
-                for alias in node.names:
-                    self._bind(node, alias.asname or alias.name.split('.')[0], None)
+            if isinstance(node, (ast.Assign, ast.AnnAssign)) and _contains_marker(node.value):
+                targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+                names.update(name for target in targets if (name := _reference_name(target)))
 
-    def _ancestors(self, node):
-        while node is not None:
-            yield node
-            node = self.parents.get(node)
-
-    def _scopes(self, node):
-        return (ancestor for ancestor in self._ancestors(node) if isinstance(ancestor, self._SCOPES))
-
-    def _bind(self, node, name, value):
-        scope = next(self._scopes(node))
-        self.bindings.setdefault(scope, {}).setdefault(name, []).append(value)
-
-    def resolve_imports(self, package, modules):
-        """Resolve direct imports of markers from other scanned plugin files."""
-        for node in self.imports:
-            parts = tuple(node.module.split('.')) if node.module else ()
-            if node.level:
-                if node.level > len(package) + 1:
-                    source = None
-                else:
-                    source = modules.get(package[: len(package) - node.level + 1] + parts)
-            else:
-                source = modules.get(parts)
-            for alias in node.names:
-                values = source.get(alias.name, (None,)) if source is not None else (None,)
-                for value in values:
-                    self._bind(node, alias.asname or alias.name, value)
-
-    def _loop_values(self, node, name):
-        """Recognize values unpacked from mapping.items(), including sorted()."""
-        # A loop variable which is also assigned elsewhere in its scope is
-        # ambiguous, even when the iterator itself is known.
-        scope = next(self._scopes(node))
-        if len(self.bindings.get(scope, {}).get(name, ())) != 1:
-            return None
-        child = node
-        for parent in self._ancestors(self.parents.get(node)):
-            if isinstance(parent, self._SCOPES):
-                break
-            if isinstance(parent, (ast.For, ast.AsyncFor)) and child in parent.body:
-                target = parent.target
-                if (
-                    isinstance(target, (ast.Tuple, ast.List))
-                    and len(target.elts) == 2
-                    and isinstance(target.elts[1], ast.Name)
-                    and target.elts[1].id == name
-                ):
-                    iterator = parent.iter
-                    if (
-                        isinstance(iterator, ast.Call)
-                        and isinstance(iterator.func, ast.Name)
-                        and iterator.func.id == 'sorted'
-                        and iterator.args
-                    ):
-                        iterator = iterator.args[0]
-                    if (
-                        isinstance(iterator, ast.Call)
-                        and isinstance(iterator.func, ast.Attribute)
-                        and iterator.func.attr == 'items'
-                        and not iterator.args
-                        and not iterator.keywords
-                    ):
-                        values = self._values(iterator.func.value)
-                        return tuple(
-                            item
-                            for value in values
-                            for item in (value.values() if isinstance(value, dict) else (None,))
-                        )
-                    return (None,)
-            child = parent
-        return None
-
-    def _values(self, node):
-        if isinstance(node, ast.Starred):
-            return self._values(node.value)
-        if isinstance(node, ast.Subscript):
-            return tuple(_select_marker_values(self._values(node.value), node.slice))
-        if isinstance(node, ast.Name):
-            loop_values = self._loop_values(node, node.id)
-            if loop_values is not None:
-                return loop_values
-            for index, scope in enumerate(self._scopes(node)):
-                # Methods don't close over names defined in the class body.
-                if index and isinstance(scope, ast.ClassDef):
+    # Also recognize loop variables over marked containers, including sorted(mapping.items()).
+    loop_names = set()
+    for _, _, tree in files:
+        for node in ast.walk(tree):
+            if not isinstance(node, (ast.For, ast.AsyncFor, ast.comprehension)):
+                continue
+            iterator = node.iter
+            target = node.target
+            if isinstance(iterator, ast.Call) and _reference_name(iterator.func) == 'sorted' and iterator.args:
+                iterator = iterator.args[0]
+            if isinstance(iterator, ast.Call) and isinstance(iterator.func, ast.Attribute):
+                if iterator.func.attr not in {'items', 'values'}:
                     continue
-                if node.id in self.bindings.get(scope, {}):
-                    return self.bindings[scope][node.id]
-        if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name) and node.value.id in {'self', 'cls'}:
-            for scope in self._scopes(node):
-                if isinstance(scope, ast.ClassDef):
-                    values = self.bindings.get(scope, {}).get(node.attr, [])
-                    attributes = self.attributes.get(scope, {}).get(node.attr, [])
-                    return values + attributes or (None,)
-        return (None,)
-
-    def is_marker(self, node):
-        values = self._values(node)
-        return bool(values) and all(value is True for value in values)
+                if (
+                    iterator.func.attr == 'items'
+                    and isinstance(target, (ast.Tuple, ast.List))
+                    and len(target.elts) == 2
+                ):
+                    target = target.elts[1]
+                iterator = iterator.func.value
+            if _reference_name(iterator) in names:
+                loop_names.update(
+                    name
+                    for child in ast.walk(target)
+                    if isinstance(child, (ast.Name, ast.Attribute))
+                    and isinstance(child.ctx, ast.Store)
+                    and (name := _reference_name(child))
+                )
+    return names | loop_names
 
 
 def extract_from_code(plugin_dir, existing_translations, warn=lambda message: None):
@@ -253,7 +106,6 @@ def extract_from_code(plugin_dir, existing_translations, warn=lambda message: No
 
     plugin_dir = Path(plugin_dir)
     files = []
-    modules = {}
     for py_file in iter_python_files(plugin_dir, gitignore_patterns):
         if is_ignored(py_file, plugin_dir, gitignore_patterns):
             continue
@@ -265,17 +117,11 @@ def extract_from_code(plugin_dir, existing_translations, warn=lambda message: No
         except (SyntaxError, UnicodeError, OSError) as e:
             raise ValueError(f"Failed to parse {py_file}: {e}") from e
 
-        references = _TranslationReferences(tree)
-        module = py_file.relative_to(plugin_dir).with_suffix('').parts
-        package = module[:-1]
-        if module[-1] == '__init__':
-            module = package
-        modules[module] = {name: tuple(values) for name, values in references.bindings.get(tree, {}).items()}
-        files.append((py_file, lines, tree, references, package))
+        files.append((py_file, lines, tree))
 
-    # All files have to be inspected before resolving imports between them.
-    for py_file, lines, tree, references, package in files:
-        references.resolve_imports(package, modules)
+    # Collect names across all files before extracting calls.
+    marker_names = _collect_marker_names(files)
+    for py_file, lines, tree in files:
         for node in ast.walk(tree):
             if isinstance(node, ast.Call):
                 if (
@@ -286,9 +132,9 @@ def extract_from_code(plugin_dir, existing_translations, warn=lambda message: No
                         or (isinstance(node.func.value, ast.Attribute) and node.func.value.attr == 'api')
                     )
                 ):
-                    extract_translation_call(node, translations, py_file, lines, references, warn)
+                    extract_translation_call(node, translations, py_file, lines, marker_names, warn)
                 elif isinstance(node.func, ast.Name) and node.func.id == 't_':
-                    extract_translation_call(node, translations, py_file, lines, references, warn)
+                    extract_translation_call(node, translations, py_file, lines, marker_names, warn)
                 elif isinstance(node.func, ast.Name) and node.func.id == '_translate':
                     extract_qt_translation_call(node, translations, existing_translations)
 
@@ -360,7 +206,7 @@ def iter_python_files(plugin_dir, patterns):
         yield from (root / name for name in sorted(files) if name.endswith('.py'))
 
 
-def extract_translation_call(node, translations, py_file, lines, references, warn):
+def extract_translation_call(node, translations, py_file, lines, marker_names, warn):
     """Extract key and text from tr(), trn(), or t_() call."""
     if not node.args:
         return
@@ -381,7 +227,7 @@ def extract_translation_call(node, translations, py_file, lines, references, war
     key = get_string_value(node.args[0])
     if not key:
         # A previously extracted t_() reference needs no additional warning.
-        if func_name in {'tr', 'trn'} and references.is_marker(node.args[0]):
+        if func_name in {'tr', 'trn'} and _reference_name(node.args[0]) in marker_names:
             return
         warn_at(f"Cannot extract key from {func_name}() call")
         return
