@@ -48,6 +48,7 @@
 from functools import partial
 
 from PyQt6 import (
+    QtCore,
     QtGui,
     QtWidgets,
 )
@@ -236,6 +237,13 @@ def _create_remove_action(parent):
     action = create_qaction(_("&Remove"), icontheme.lookup('list-remove'), parent)
     action.setStatusTip(_("Remove selected files/albums"))
     action.setEnabled(False)
+    # The shortcut is only shown in menus (WidgetShortcut).
+    # Delete itself is handled by MainWindow.keyPressEvent(),
+    # which removes tags when the metadata box has focus (PICARD-1754).
+    # The metadata box also claims Delete through ShortcutOverride, because
+    # the native macOS menu bar ignores shortcut contexts.
+    action.setShortcut(QtGui.QKeySequence(QtGui.QKeySequence.StandardKey.Delete))
+    action.setShortcutContext(QtCore.Qt.ShortcutContext.WidgetShortcut)
     action.triggered.connect(parent.remove_selected_objects)
     return action
 
