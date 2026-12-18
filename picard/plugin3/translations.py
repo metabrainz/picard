@@ -34,54 +34,109 @@ from picard.plugin3.validator import is_valid_locale
 import tomlkit
 
 
+def _reference_name(node):
+    """Return the name underlying a starred, indexed or attribute reference."""
+    while isinstance(node, (ast.Starred, ast.Subscript)):
+        node = node.value
+    if isinstance(node, ast.Name):
+        return node.id
+    if isinstance(node, ast.Attribute):
+        return node.attr
+    return None
+
+
+def _contains_marker(value):
+    """Recognize t_() calls and literal containers holding them."""
+    if isinstance(value, (ast.Dict, ast.List, ast.Tuple, ast.Set)):
+        return any(_contains_marker(child) for child in ast.iter_child_nodes(value))
+    if isinstance(value, ast.Call):
+        name = _reference_name(value.func)
+        if isinstance(value.func, ast.Name) and name == 't_':
+            return bool(value.args and get_string_value(value.args[0]))
+        if name == 'OrderedDict':
+            return any(_contains_marker(arg) for arg in value.args)
+    return False
+
+
+def _collect_marker_names(files):
+    # This is deliberately a plugin-wide heuristic, not Python name resolution.
+    # Warnings are advisory: favor avoiding noise over tracking scopes and mutations.
+    names = set()
+    for _, _, tree in files:
+        for node in ast.walk(tree):
+            if isinstance(node, (ast.Assign, ast.AnnAssign)) and _contains_marker(node.value):
+                targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+                names.update(name for target in targets if (name := _reference_name(target)))
+
+    # Also recognize loop variables over marked containers, including sorted(mapping.items()).
+    loop_names = set()
+    for _, _, tree in files:
+        for node in ast.walk(tree):
+            if not isinstance(node, (ast.For, ast.AsyncFor, ast.comprehension)):
+                continue
+            iterator = node.iter
+            target = node.target
+            if isinstance(iterator, ast.Call) and _reference_name(iterator.func) == 'sorted' and iterator.args:
+                iterator = iterator.args[0]
+            if isinstance(iterator, ast.Call) and isinstance(iterator.func, ast.Attribute):
+                if iterator.func.attr not in {'items', 'values'}:
+                    continue
+                if (
+                    iterator.func.attr == 'items'
+                    and isinstance(target, (ast.Tuple, ast.List))
+                    and len(target.elts) == 2
+                ):
+                    target = target.elts[1]
+                iterator = iterator.func.value
+            if _reference_name(iterator) in names:
+                loop_names.update(
+                    name
+                    for child in ast.walk(target)
+                    if isinstance(child, (ast.Name, ast.Attribute))
+                    and isinstance(child.ctx, ast.Store)
+                    and (name := _reference_name(child))
+                )
+    return names | loop_names
+
+
 def extract_from_code(plugin_dir, existing_translations, warn=lambda message: None):
     """Extract tr() and trn() calls from Python files."""
     translations = {}
     gitignore_patterns = read_gitignore(plugin_dir)
 
     plugin_dir = Path(plugin_dir)
+    files = []
     for py_file in iter_python_files(plugin_dir, gitignore_patterns):
         if is_ignored(py_file, plugin_dir, gitignore_patterns):
             continue
 
         try:
-            with open(py_file, encoding='utf-8') as f:
-                content = f.read()
-
+            content = py_file.read_text(encoding='utf-8')
             lines = content.split('\n')
             tree = ast.parse(content, filename=str(py_file))
-
-            # Track variables assigned from t_() calls
-            t_variables = set()
-            for node in ast.walk(tree):
-                if isinstance(node, ast.Assign):
-                    # Check if right side is t_() call
-                    if isinstance(node.value, ast.Call) and isinstance(node.value.func, ast.Name):
-                        if node.value.func.id == 't_':
-                            # Track all target variable names
-                            for target in node.targets:
-                                if isinstance(target, ast.Name):
-                                    t_variables.add(target.id)
-
-            # Extract translations
-            for node in ast.walk(tree):
-                if isinstance(node, ast.Call):
-                    # Check if it's api.tr(), api.trn(), or t_()
-                    if (
-                        isinstance(node.func, ast.Attribute)
-                        and node.func.attr in {'tr', 'trn'}
-                        and (
-                            (isinstance(node.func.value, ast.Name) and node.func.value.id == 'api')
-                            or (isinstance(node.func.value, ast.Attribute) and node.func.value.attr == 'api')
-                        )
-                    ):
-                        extract_translation_call(node, translations, py_file, lines, t_variables, warn)
-                    elif isinstance(node.func, ast.Name) and node.func.id == 't_':
-                        extract_translation_call(node, translations, py_file, lines, t_variables, warn)
-                    elif isinstance(node.func, ast.Name) and node.func.id == '_translate':
-                        extract_qt_translation_call(node, translations, existing_translations)
         except (SyntaxError, UnicodeError, OSError) as e:
             raise ValueError(f"Failed to parse {py_file}: {e}") from e
+
+        files.append((py_file, lines, tree))
+
+    # Collect names across all files before extracting calls.
+    marker_names = _collect_marker_names(files)
+    for py_file, lines, tree in files:
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Call):
+                if (
+                    isinstance(node.func, ast.Attribute)
+                    and node.func.attr in {'tr', 'trn'}
+                    and (
+                        (isinstance(node.func.value, ast.Name) and node.func.value.id == 'api')
+                        or (isinstance(node.func.value, ast.Attribute) and node.func.value.attr == 'api')
+                    )
+                ):
+                    extract_translation_call(node, translations, py_file, lines, marker_names, warn)
+                elif isinstance(node.func, ast.Name) and node.func.id == 't_':
+                    extract_translation_call(node, translations, py_file, lines, marker_names, warn)
+                elif isinstance(node.func, ast.Name) and node.func.id == '_translate':
+                    extract_qt_translation_call(node, translations, existing_translations)
 
     return translations
 
@@ -151,7 +206,7 @@ def iter_python_files(plugin_dir, patterns):
         yield from (root / name for name in sorted(files) if name.endswith('.py'))
 
 
-def extract_translation_call(node, translations, py_file, lines, t_variables, warn):
+def extract_translation_call(node, translations, py_file, lines, marker_names, warn):
     """Extract key and text from tr(), trn(), or t_() call."""
     if not node.args:
         return
@@ -171,16 +226,9 @@ def extract_translation_call(node, translations, py_file, lines, t_variables, wa
     # First arg is the key
     key = get_string_value(node.args[0])
     if not key:
-        # Check if it's a variable from t_() - if so, skip warning
-        if func_name in {'tr', 'trn'}:
-            first_arg = node.args[0]
-            # Handle direct variable: api.tr(ERROR_MSG)
-            if isinstance(first_arg, ast.Name) and first_arg.id in t_variables:
-                return  # Variable from t_(), already extracted
-            # Handle unpacked variable: api.trn(*FILE_COUNT, n=5)
-            if isinstance(first_arg, ast.Starred) and isinstance(first_arg.value, ast.Name):
-                if first_arg.value.id in t_variables:
-                    return  # Unpacked variable from t_(), already extracted
+        # A previously extracted t_() reference needs no additional warning.
+        if func_name in {'tr', 'trn'} and _reference_name(node.args[0]) in marker_names:
+            return
         warn_at(f"Cannot extract key from {func_name}() call")
         return
 

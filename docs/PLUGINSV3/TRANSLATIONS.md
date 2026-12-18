@@ -153,6 +153,13 @@ def enable(api):
 - Works at module/class level before `enable()` is called
 - Extractor finds and extracts all marked strings
 
+To reduce unnecessary warnings, the extractor collects names of variables,
+attributes and literal containers holding `t_()` markers across plugin files.
+It also recognizes loop variables over those containers. This is a heuristic:
+names are matched without resolving imports, scopes or mutations, so some
+dynamic references may not produce warnings. Extraction itself is unchanged;
+the extractor does not execute plugin code.
+
 **Example with repetition avoided:**
 ```python
 from picard.plugin3.api import t_
