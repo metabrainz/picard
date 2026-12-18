@@ -35,6 +35,7 @@ A line that starts with ``!`` is run by the shell of the system, as it is, excep
 
 from argparse import ArgumentParser
 from contextlib import contextmanager
+import getpass
 import json
 import os
 import re
@@ -50,6 +51,7 @@ from picard.cli.engine.completion import ShellCompleter
 from picard.cli.engine.dispatch import (
     dispatch,
     find_command,
+    split_command_name,
     split_line,
 )
 from picard.cli.engine.render import render_result
@@ -124,14 +126,44 @@ def _last_lines(lines: list[str], length: int) -> list[str]:
     return lines[-length:] if length else []
 
 
-def _holds_secret(line: str) -> bool:
-    """Whether ``line`` holds what must not be written to the history file.
+def _secret_of(line: str, registry) -> 'tuple[list[str], int] | None':
+    """The words of ``line`` and the index of the one that holds a secret, or None if none does.
 
-    ``login <address>`` is given the address the browser was sent to, which has
-    the authorization code of the login in it.
+    A command declares the arg that holds a secret (``EngineCommand.secret``):
+    ``service login`` is given an API key, or the address the browser was sent
+    to, which has the authorization code of a login in it. The line is split as the
+    dispatcher does it, so that a quoted command word (``"service" login ...``) is the
+    same command; a line that cannot be split (a quote left open, say) is split
+    on its spaces, as it cannot be run but may hold a secret.
     """
-    words = line.split(None, 1)
-    return len(words) == 2 and words[0] == 'login'
+    if registry is None:
+        return None
+    try:
+        words = split_line(line)
+    except ValueError:
+        words = line.split()
+    name, rest = split_command_name(words, registry)
+    command = registry.get(name)
+    if command is None or not command.secret:
+        return None
+    index = command.args.index(command.secret)
+    if len(rest) <= index:
+        return None
+    return words, len(words) - len(rest) + index
+
+
+def _holds_secret(line: str, registry=None) -> bool:
+    """Whether ``line`` holds what must not be written to the history file."""
+    return _secret_of(line, registry) is not None
+
+
+def _without_secret(line: str, registry=None) -> str:
+    """``line`` with the secret it gives replaced by ``***``, for what is written to a program or a log."""
+    found = _secret_of(line, registry)
+    if found is None:
+        return line
+    words, index = found
+    return ' '.join([*words[:index], '***'])
 
 
 class History:
@@ -146,10 +178,12 @@ class History:
     memory, the file is read and written here.
     """
 
-    def __init__(self, readline, path: str, length: int = _HISTORY_SIZE):
+    def __init__(self, readline, path: str, length: int = _HISTORY_SIZE, registry=None):
         self._readline = readline
         self._path = path
         self._length = length
+        # Tells which lines hold a secret (see _holds_secret); without it none does.
+        self._registry = registry
         self._last: str | None = None
         # The lines of this session, the ones to append to the file.
         self._added = 0
@@ -167,7 +201,7 @@ class History:
 
     def remember(self, line: str) -> None:
         """Keep ``line`` in the history, unless it is empty, starts with a space, is the last one again, or holds a secret."""
-        if not line.strip() or line[0].isspace() or line == self._last or _holds_secret(line):
+        if not line.strip() or line[0].isspace() or line == self._last or _holds_secret(line, self._registry):
             return
         self._readline.add_history(line)
         self._last = line
@@ -268,7 +302,7 @@ def _setup_readline(registry, session) -> 'History | None':
         readline.parse_and_bind('bind ^I rl_complete')
     else:
         readline.parse_and_bind('tab: complete')
-    return History(readline, shell_history_file(), _history_size())
+    return History(readline, shell_history_file(), _history_size(), registry)
 
 
 class ShellSubcommand(Subcommand):
@@ -312,6 +346,22 @@ def _needs_confirmation(command, session) -> bool:
 def _prompt(output) -> str:
     """The prompt, colored by the output; readline needs the escapes marked as zero-width to keep the line aligned."""
     return _ANSI_ESCAPE.sub(lambda match: f'\001{match.group()}\002', output.d_input_prompt(_PROMPT))
+
+
+def _ask_secret(prompt: str) -> 'str | None':
+    """Ask for a secret on the terminal, without echo; an empty one at EOF or if Ctrl-C is pressed."""
+    try:
+        return getpass.getpass(prompt)
+    except (EOFError, KeyboardInterrupt):
+        return ''
+
+
+def _ask_no_secret(prompt: str) -> 'str | None':
+    """Do not ask: for a frontend where there is no one to ask.
+
+    The command then fails, and its error says how to give the secret.
+    """
+    return None
 
 
 def _ask_yes_no_never(question: str) -> bool:
@@ -406,6 +456,7 @@ def run_repl(
     confirm=_ask_yes_no,
     run_system=run_system_command,
     status=None,
+    read_secret=_ask_no_secret,
 ) -> None:
     """Run the read-dispatch-render loop.
 
@@ -463,6 +514,15 @@ def run_repl(
         try:
             with BusyIndicator(output, message=busy_message):
                 result = dispatch(session, registry, line)
+            if result.ask_secret and command is not None and command.secret:
+                # Asked outside of the busy indicator, which would write over the question.
+                secret = read_secret(result.ask_secret)
+                if secret is not None and not secret:
+                    output.warning("cancelled")
+                    continue
+                if secret:
+                    with BusyIndicator(output, message=busy_message):
+                        result = dispatch(session, registry, line, secrets={command.secret: secret})
         except KeyboardInterrupt:
             # Ctrl-C during a running command (e.g. a lookup pumping the event
             # loop) aborts that command and returns to the prompt.
@@ -495,7 +555,9 @@ def run_json_repl(session, registry, read_line, write_to, confirm=_ask_yes_no_ne
 
     def emit(line: str, result: EngineResult) -> None:
         # ASCII only, so that the output is valid whatever the encoding of the stream.
-        text = json.dumps({'line': line, **result.to_dict()}, default=str)
+        # The line is given back so that an answer can be told from the others, but
+        # not with the secret it gives: the output may be kept by whoever reads it.
+        text = json.dumps({'line': _without_secret(line, registry), **result.to_dict()}, default=str)
         write_to.write(text + '\n')
         write_to.flush()
 
@@ -634,7 +696,7 @@ def _run_shell(args):
     status = ShellStatus()
     set_notifier_sink(status)
     try:
-        run_repl(session, registry, output, read_line, confirm=confirm, status=status)
+        run_repl(session, registry, output, read_line, confirm=confirm, status=status, read_secret=_ask_secret)
     finally:
         if history is not None:
             history.save()

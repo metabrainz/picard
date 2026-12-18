@@ -512,7 +512,7 @@ def _cmd_scan(session: EngineSession, args: dict[str, Any]) -> EngineResult:
         # Without a key every lookup fails, which would be reported as no_match for each file.
         return EngineResult.failure(
             f"scan: AcoustID lookups need a user API key, get one at {PICARD_URLS['acoustid_apikey']}"
-            " and set it in the AcoustID options (acoustid_apikey)"
+            " and give it with 'service login acoustid'"
         )
 
     selector = args.get('selector') or 'f*'

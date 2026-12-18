@@ -52,12 +52,13 @@ managed with `picard-cli plugins`, the shell has no plugin command yet.
 | `url <sel\|mbid>...` | print the address of the MusicBrainz page of objects (release, recording, collection, or the tag lookup of a file or cluster that is not matched), on the server of the configuration; a MusicBrainz reference is accepted as well as an object |
 | `open <sel\|mbid>...` | the same, and open the pages in a web browser (at most `open_max` at once, see `shell get`); if none can be started the addresses are shown |
 | `refresh [sel]` | load the selected albums (and standalone recordings) again from MusicBrainz, like the Refresh action of the GUI (all the albums without a selector) |
-| `scan [sel]` | identify files by AcoustID fingerprint |
+| `scan [sel]` | identify files by AcoustID fingerprint (needs an AcoustID user API key: see `service login`) |
 | `album load <mbid\|url>` | load a release as an empty album; the reference may be a bare MBID, `release:<mbid>` or a MusicBrainz release URL |
 | `album versions <album>` | list the other releases of the release group of an album, as the "Other versions" menu of the GUI does and in the same order (as many tracks as the album first, then the preferred countries and formats); each gets a `v` handle and the one the album is now is marked; requested from MusicBrainz the first time |
 | `album switch <version>` / `album switch <album> <version\|mbid>` | switch an album to another release of its release group (`v2`, `a1.v2` — which say the album, so it can be left out — an MBID, `release:<mbid>` or a URL); the files are matched again to its tracks. The album keeps its handle unless that release is already loaded: the files go to that album, which is reported |
-| `login [address]` | log in to MusicBrainz: `login` prints the address to open and, once Picard is authorized in the browser, finishes the login; `login <address>` finishes it with the address of the redirect when the browser is on another machine (see Account below) |
-| `logout` | log out and revoke the authorization on MusicBrainz, for every Picard that uses it (destructive) |
+| `service ls` | the external services (MusicBrainz, AcoustID, ListenBrainz and those of the enabled plugins) and what Picard has for each: `logged_in`, `key_set`, or `not_logged_in` / `no_key` (with the page where to get a key); a key is never shown |
+| `service login <service> [secret]` | give Picard access to a service in the way it has. MusicBrainz is an OAuth login: `service login musicbrainz` prints the address to open and, once Picard is authorized in the browser, finishes the login; `service login musicbrainz <address>` finishes it with the address of the redirect when the browser is on another machine (see MusicBrainz login below). A service with an API key takes the key, which the console asks for without echo if the line has none (see Services below) |
+| `service logout <service>` | take the access back: on MusicBrainz revoke the authorization, for every Picard that uses it; for a service with an API key forget the key (destructive) |
 | `collection ls` | the release collections of the user (needs a login), with a `k` handle each, their size and the albums of the working set that are in them |
 | `collection add <k> <albums>` | add the releases of albums to a collection |
 | `collection rm <k> <albums>` | remove the releases of albums from a collection |
@@ -112,13 +113,14 @@ that any frontend can show it; the quit and exit of the console are its own.
 
 Besides the commands, the console has a few things of its own: `quit` and
 `exit` (or Ctrl-D) leave, Ctrl-C cancels the line being typed or the command
-that runs, and a command declared destructive (`save`, `trash`, `logout`, `option save`, `confirm save`) is
+that runs, and a command declared destructive (`save`, `trash`, `service logout`, `option save`, `confirm save`) is
 confirmed first (`confirm off save` turns the one of `save` off for the session,
 `confirm save` keeps it). The up and down keys recall the lines typed, also those of the
 previous sessions: as in a shell, the history is kept in a file, readable by
 the user only, and an empty line, a line typed twice in a row and a line that
-starts with a space are not kept, and neither is `login <address>`, which holds the
-authorization code of the login.
+starts with a space are not kept, and neither is a line that gives a secret: the address of
+`service login musicbrainz <address>`, which holds the authorization code of the login, or the
+key of `service login <service> <key>`.
 Several consoles can run at once: as bash does with `histappend`, each one adds
 the lines of its session to the file when it ends (under a lock, except on
 Windows), and the file is then cut to its size, so the lines of the others are
@@ -164,7 +166,7 @@ end of the input; the status of the process says nothing about the commands, rea
 
 What differs from the console:
 
-- A destructive command (`save`, `trash`, `logout`, `option save`, `confirm save`) is
+- A destructive command (`save`, `trash`, `service logout`, `option save`, `confirm save`) is
   refused with an error, as there is no one to ask, unless the global option `--yes`
   is given, before the command (`picard-cli --yes shell --json`; `shell --json --yes`
   is an error), or its confirmation is off (`confirm off save` in the session, or the configuration).
@@ -207,8 +209,8 @@ SSH gives the authentication, the encryption and the access control, and the
 console works as it does locally: completion, history, `!` commands and Ctrl-C.
 Paths given to `file add` are paths on that machine. Run the shell inside `tmux`
 or `screen` on the NAS to keep the working set (and its handles) when the
-connection drops, and to attach to it again from another host. `login` works
-over SSH, see Account.
+connection drops, and to attach to it again from another host. The login on
+MusicBrainz works over SSH, see MusicBrainz login.
 
 ### Tags
 
@@ -260,21 +262,21 @@ with `~` (those are variables of the scripts); `rm` takes patterns, and leaves
 the tags that cannot be removed (the length and the file path). A file whose
 format cannot hold a tag is left alone and reported as `unsupported`.
 
-### Account
+### MusicBrainz login
 
-`login` and `logout` give the shell the account of MusicBrainz, which the
-collections need (`collection ls`, `add` and `rm`, which also need the option
-`enable_user_collections`, on by default).
+`service login musicbrainz` and `service logout musicbrainz` give the shell the
+account of MusicBrainz, which the collections need (`collection ls`, `add` and
+`rm`, which also need the option `enable_user_collections`, on by default).
 
 MusicBrainz ends a login by sending the browser back to Picard on the loopback
 address (`http://127.0.0.1:<port>/auth`, a port of the range of the browser
-integration); it no longer shows a code to copy. `login` listens there, for
+integration); it no longer shows a code to copy. The login listens there, for
 that redirect only, and prints the address to open. Once Picard is authorized
-in the browser, `login` again finishes the login and reports the user name.
-When the browser runs on another machine (the shell is used over ssh), the
-redirect cannot reach the shell and the browser shows an error page: its
-address holds the code, and `login <address>` finishes the login with it.
-Forwarding the port over ssh works too.
+in the browser, `service login musicbrainz` again finishes the login and
+reports the user name. When the browser runs on another machine (the shell is
+used over ssh), the redirect cannot reach the shell and the browser shows an
+error page: its address holds the code, and `service login musicbrainz <address>`
+finishes the login with it. Forwarding the port over ssh works too.
 
 - The tokens are stored in the configuration, as the GUI does. So logging in
   from the shell logs in every Picard that uses the same configuration, and a
@@ -283,8 +285,8 @@ Forwarding the port over ssh works too.
   (`picard-cli -c ...`) to keep them apart.
 - The login has to be finished in the same shell session that printed the
   address: the secrets that bind them (PKCE, and the state) are kept in memory.
-- `logout` revokes the whole authorization on MusicBrainz, so every Picard that
-  uses it is logged out. The console asks to confirm.
+- `service logout musicbrainz` revokes the whole authorization on MusicBrainz, so
+  every Picard that uses it is logged out. The console asks to confirm.
 - With the GUI and the shell running on one configuration at the same time,
   MusicBrainz may issue a new refresh token on each use, so one process can
   invalidate the token of the other; a refresh that is rejected logs the user
@@ -297,8 +299,36 @@ Forwarding the port over ssh works too.
 - Without a login, a request that needs one goes on without the user's data
   instead of waiting for a login nobody can give.
 
+### Services
+
+A service lists the ways of giving Picard access to it (an OAuth login, an API
+key), and `service login <service>` gives it access in the first one, the one the
+service prefers: MusicBrainz is an OAuth login (see MusicBrainz login), and
+AcoustID and ListenBrainz take an API key. The shell can log in to MusicBrainz
+only: another OAuth service is reported as not available. `service logout`
+takes the access back.
+
+An API key is stored in the configuration at once, as the GUI does in its
+options, so the GUI uses it as it is, and a key given in the GUI is used here.
+`scan` needs one for AcoustID (a user API key, from
+<https://acoustid.org/api-key>): without it, `scan` fails at once instead of
+reporting `no_match` for every file.
+
+- Without a key on the line, the console asks for it and does not show what is
+  typed, so the key stays off the screen and out of the history. A key given on
+  the line is kept out of the history too, but not off the terminal. A program
+  that drives the shell (`--json`) cannot be asked: it gives the key on the line.
+- A command that needs a secret it was not given fails with `ask_secret` set
+  (the question to ask), and the command that declares the arg of the secret
+  (`secret=`) is run again by the console with the answer. `ask_secret` is not
+  part of `to_dict()`: a program gets the error, which says how to give the key.
+- `service ls` says, for each way of giving access, whether Picard has it, and
+  never shows a key. A service of a plugin is listed while the plugin is enabled.
+- A service with several ways is given access in the first; `service ls` lists
+  them all. A way to choose another can be added when a service has two.
+
 Possible improvements: finishing the login as soon as the browser comes back,
-without a second `login`; the device authorization flow of OAuth, made for
+without a second `service login musicbrainz`; the device authorization flow of OAuth, made for
 machines without a browser, if MusicBrainz offers it; tokens kept for the session
 only, so that a login does not touch the configuration; and retrying a refresh
 with the token another process stored, before forgetting it.
@@ -535,9 +565,9 @@ Home: `picard/cli/engine/`; the console is `picard/cli/shell.py` with
    The modules group them by what they act on: `listing` (`ls`, `tree`),
    `files` (`file add`, `save`, `move`, `remove`, `trash`), `identify`
    (`cluster`, `cluster lookup`, `match`, `lookup`, `scan`, `album load`),
-   `versions` (`album versions`, `album switch`), `account` (`login`,
-   `logout`), `usercollections` (`collection ls`, `add`, `rm`), `metadata`,
-   `option`, `disc`.
+   `versions` (`album versions`, `album switch`), `service` (`service ls`,
+   `service login`, `service logout`; `account` has the login on MusicBrainz they run), `usercollections`
+   (`collection ls`, `add`, `rm`), `metadata`, `option`, `disc`.
    `helpers` has what they share, and importing the package declares them all
    in one registry.
 

@@ -14,14 +14,15 @@
 # You should have received a copy of the GNU General Public License
 # along with this program; if not, see <https://www.gnu.org/licenses/>.
 
-"""The commands on the MusicBrainz account: ``login`` and ``logout``.
+"""The login on MusicBrainz, which ``service login`` and ``service logout`` run for MusicBrainz.
 
 MusicBrainz sends the browser back to Picard at the end of a login, on the
-loopback address. ``login`` listens there (as the browser integration of the
+loopback address. The login listens there (as the browser integration of the
 GUI does) and prints the address to open; once Picard is authorized in the
-browser, ``login`` again finishes it. When the browser runs on another machine
-(over ssh) the redirect cannot reach Picard: the page fails to load, and its
-address, given to ``login <address>``, finishes the login just the same.
+browser, running ``service login musicbrainz`` again finishes it. When the
+browser runs on another machine (over ssh) the redirect cannot reach Picard: the
+page fails to load, and its address, given to ``service login musicbrainz
+<address>``, finishes the login just the same.
 
 The tokens are kept in the configuration, as the GUI does, so a login of the
 GUI is used as it is, and the other way round.
@@ -37,11 +38,9 @@ from picard import (
 from picard.browser.ports import port_range
 from picard.cli.engine.builtins.helpers import (
     TIMEOUT_SHORT,
-    arg_joined,
     drain,
     join_notes,
 )
-from picard.cli.engine.builtins.registry import command
 from picard.cli.engine.commands import EngineSession
 from picard.cli.engine.result import (
     EngineItemResult,
@@ -53,9 +52,9 @@ from picard.oauth import OAuthInvalidStateError
 
 
 class _PendingLogin:
-    """A login begun by ``login`` and not finished yet: the address to open, and what receives the redirect.
+    """A login begun and not finished yet: the address to open, and what receives the redirect.
 
-    The address is kept, so that running ``login`` again gives the same one
+    The address is kept, so that running the login again gives the same one
     rather than beginning another login.
     """
 
@@ -91,10 +90,10 @@ def _account_item(status: str, **data: Any) -> EngineItemResult:
     return EngineItemResult(handle='', status=status, data=data)
 
 
-def _waiting(url: str, notes: list[str] | None = None) -> EngineResult:
+def _waiting(url: str, notes: list[str] | None, invocation: str) -> EngineResult:
     message = (
-        "open this address and authorize Picard, then run 'login' again; if the browser "
-        "could not reach Picard (another machine), give the address it shows: login <address>"
+        f"open this address and authorize Picard, then run '{invocation}' again; if the browser "
+        f"could not reach Picard (another machine), give the address it shows: {invocation} <address>"
     )
     return EngineResult(
         items=[_account_item('authorization_required', url=url)],
@@ -109,13 +108,15 @@ def _redirect_in(text: str) -> oauth_redirect.LoginRedirect | None:
     return oauth_redirect.parse_login_redirect(query)
 
 
-def _finish(session: EngineSession, redirect: oauth_redirect.LoginRedirect) -> EngineResult:
+def _finish(session: EngineSession, redirect: oauth_redirect.LoginRedirect, invocation: str) -> EngineResult:
     """Finish the pending login with ``redirect``, and say how it went."""
     try:
         oauth_redirect.finish_login_redirect(redirect)
     except OAuthInvalidStateError:
         return EngineResult(
-            items=[_account_item('login_failed', error="this is not the address of the login begun with 'login'")]
+            items=[
+                _account_item('login_failed', error=f"this is not the address of the login begun with '{invocation}'")
+            ]
         )
     notes: list[str] = []
     drain(session, TIMEOUT_SHORT, notes, doing="finishing the login")
@@ -136,50 +137,27 @@ def _report(message: str = '') -> EngineResult:
     )
 
 
-@command(
-    'login',
-    usage='login [address]',
-    help="Log in to MusicBrainz.",
-    args=('address',),
-    arg_kinds=('',),
-)
-def _cmd_login(session: EngineSession, args: dict[str, Any]) -> EngineResult:
-    """Log in to MusicBrainz, to use the collections.
+def login_musicbrainz(session: EngineSession, address: 'str | None', invocation: str) -> EngineResult:
+    """Begin the login on MusicBrainz, or finish it with ``address``, the one the browser was sent to.
 
-    'login' prints an address: open it in a browser and authorize Picard there.
-    MusicBrainz then sends the browser back to Picard; run 'login' again to finish.
-
-    If the browser runs on another machine (Picard is used over ssh, say), it
-    cannot reach Picard and shows an error page instead. Copy the address of that
-    page, which starts with http://127.0.0.1, and give it: 'login <address>'. Use
-    quotes if your shell needs them. It has to be the same session.
-
-    The tokens are stored in the configuration, as the GUI does: logging in here
-    logs in every Picard that uses the same configuration, and a login made by the
-    GUI is used as it is. 'logout' revokes them for all of them.
-
-    The result is logged_in (with the name of the user), authorization_required
-    (with the address to open), login_failed or timeout.
-
-    Examples:
-      login
-      login 'http://127.0.0.1:8000/auth?code=...&state=...'
+    ``invocation`` is how the user ran it, which the messages tell to run again.
     """
-    text = arg_joined(args.get('address'))
-    if text:
-        redirect = _redirect_in(text)
+    if address:
+        redirect = _redirect_in(address)
         if redirect is None:
-            return EngineResult.failure("login: not the address the browser was sent to (it has a code and a state)")
+            return EngineResult.failure(
+                f"{invocation}: not the address the browser was sent to (it has a code and a state)"
+            )
         if _pending.url is None:
-            return EngineResult.failure("login: no login begun in this session; run 'login' first")
-        return _finish(session, redirect)
+            return EngineResult.failure(f"{invocation}: no login begun in this session; run '{invocation}' first")
+        return _finish(session, redirect, invocation)
 
     oauth_manager = metabrainz_oauth_manager()
     if oauth_manager.is_logged_in():
         _pending.end()
         return EngineResult(items=[_account_item('logged_in', username=oauth_manager.username)])
     if _pending.url is None:
-        return _waiting(_pending.start())
+        return _waiting(_pending.start(), None, invocation)
     # If the browser came back, the receiver completes the login on the main
     # thread: let it run (the shell does not while it waits for a command).
     notes: list[str] = []
@@ -187,23 +165,11 @@ def _cmd_login(session: EngineSession, args: dict[str, Any]) -> EngineResult:
     if _pending.outcome:
         return _report(join_notes(notes))
     # The browser has not come back yet.
-    return _waiting(_pending.url, notes)
+    return _waiting(_pending.url, notes, invocation)
 
 
-@command(
-    'logout',
-    usage='logout',
-    help="Log out of MusicBrainz.",
-    destructive=True,
-)
-def _cmd_logout(session: EngineSession, args: dict[str, Any]) -> EngineResult:
-    """Log out of MusicBrainz.
-
-    The authorization is revoked on MusicBrainz, so every Picard that uses it is
-    logged out, the GUI included: that is why the console asks to confirm.
-
-    The result is logged_out, not_logged_in, logout_failed or timeout.
-    """
+def logout_musicbrainz(session: EngineSession) -> EngineResult:
+    """Revoke the authorization on MusicBrainz, and forget the tokens."""
     if not metabrainz_oauth_manager().is_authorized():
         return EngineResult(items=[_account_item('not_logged_in')])
 

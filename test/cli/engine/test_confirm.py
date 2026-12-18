@@ -30,7 +30,7 @@ from picard.config import get_config
 
 
 # The keys of the destructive built-in commands, sorted.
-ALL_KEYS = ['confirm_save', 'logout', 'option_save', 'save', 'trash']
+ALL_KEYS = ['confirm_save', 'option_save', 'save', 'service_logout', 'trash']
 
 
 class _ConfirmTestBase(EngineCommandTestCase):
@@ -115,7 +115,7 @@ class ConfirmLsTest(_ConfirmTestBase):
         [
             ('confirm ls save', [], [('save', 'on')]),
             ('confirm ls trash', ['trash'], [('trash', 'off')]),
-            ('confirm ls logout trash', ['trash'], [('logout', 'on'), ('trash', 'off')]),
+            ('confirm ls service_logout trash', ['trash'], [('service_logout', 'on'), ('trash', 'off')]),
         ],
     )
     def test_lists_only_the_keys_given(self, line, saved_off, expected):
@@ -137,7 +137,7 @@ class ConfirmOnOffTest(_ConfirmTestBase):
 
     def test_turns_several_keys(self):
         self.run_command('confirm off save trash')
-        self.assertEqual(['off', 'off', 'on'], [self.state(key) for key in ('save', 'trash', 'logout')])
+        self.assertEqual(['off', 'off', 'on'], [self.state(key) for key in ('save', 'trash', 'service_logout')])
 
     @subtest_cases("verb,state", [('off', 'off'), ('on', 'on')])
     def test_turns_all_of_them(self, verb, state):

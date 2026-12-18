@@ -24,7 +24,8 @@ A command is declared where it is implemented, with the ``command`` decorator
 of :mod:`~picard.cli.engine.builtins.registry`. The modules of this package
 group them by what they act on:
 
-- :mod:`~picard.cli.engine.builtins.account`: ``login``, ``logout``
+- :mod:`~picard.cli.engine.builtins.service`: ``service ls``, ``service login``, ``service logout``
+  (:mod:`~picard.cli.engine.builtins.account` has the login on MusicBrainz, which they run)
 - :mod:`~picard.cli.engine.builtins.usercollections`: ``collection ls``, ``collection add``, ``collection rm``
 - :mod:`~picard.cli.engine.builtins.listing`: ``ls``, ``tree``
 - :mod:`~picard.cli.engine.builtins.browse`: ``url``, ``open``
@@ -43,7 +44,6 @@ modules declares the commands, and :func:`register_builtins` populates a registr
 with them; both frontends call it so they share one vocabulary.
 """
 
-import picard.cli.engine.builtins.account  # noqa: F401
 import picard.cli.engine.builtins.browse  # noqa: F401
 import picard.cli.engine.builtins.confirm  # noqa: F401
 import picard.cli.engine.builtins.console  # noqa: F401
@@ -55,6 +55,7 @@ import picard.cli.engine.builtins.listing  # noqa: F401
 import picard.cli.engine.builtins.metadata  # noqa: F401
 import picard.cli.engine.builtins.option  # noqa: F401
 from picard.cli.engine.builtins.registry import BUILTIN_COMMANDS
+import picard.cli.engine.builtins.service  # noqa: F401
 import picard.cli.engine.builtins.usercollections  # noqa: F401
 import picard.cli.engine.builtins.versions  # noqa: F401
 from picard.cli.engine.commands import (
