@@ -184,7 +184,7 @@ def _get_cluster_data(cluster):
     metadata = cluster.metadata
     data = {
         'name': metadata['album'],
-        **_artist_credit_data('artist_credit', 'artist.name', metadata, 'albumartist'),
+        **_artist_credit_data('artist_credit', metadata, 'albumartist'),
     }
 
     _add_track_data(data, cluster.files)
@@ -198,7 +198,6 @@ def _get_file_as_release_data(file):
         'name': metadata['album'] or metadata['title'],
         **_artist_credit_data(
             'artist_credit',
-            'artist.name',
             metadata,
             'albumartist' if _clean_values(metadata.getall('albumartist')) else 'artist',
         ),
@@ -210,7 +209,7 @@ def _get_file_as_release_data(file):
 
 def _get_file_as_recording_data(file):
     metadata = file.metadata
-    artist_credit = _artist_credit_data('edit-recording.artist_credit', 'artist.name', metadata, 'artist')
+    artist_credit = _artist_credit_data('edit-recording.artist_credit', metadata, 'artist')
     # The recording form has no MBID field in its artist credit (MBS-14038),
     # only the 'artist' parameter, which links a single artist
     mbids = [artist_credit.pop(name) for name in list(artist_credit) if name.endswith('.mbid')]
@@ -224,7 +223,7 @@ def _get_file_as_recording_data(file):
     return data
 
 
-def _artist_credit_data(prefix: str, name_field: str, metadata: Metadata, tag: str) -> dict[str, str]:
+def _artist_credit_data(prefix: str, metadata: Metadata, tag: str) -> dict[str, str]:
     """Returns seeding fields for an artist credit with one name per artist.
 
     `tag` is 'artist' or 'albumartist'. If it holds a single credit like
@@ -245,7 +244,10 @@ def _artist_credit_data(prefix: str, name_field: str, metadata: Metadata, tag: s
     mbids = _artist_mbids(metadata, tag, names)
     data = {}
     for i, (name, join_phrase) in enumerate(zip(names, join_phrases, strict=True)):
-        data[f'{prefix}.names.{i}.{name_field}'] = name
+        # Without 'name' the credit falls back to the artist's current name
+        # once the artist is linked; 'artist.name' prefills the artist search
+        data[f'{prefix}.names.{i}.name'] = name
+        data[f'{prefix}.names.{i}.artist.name'] = name
         if mbids:
             data[f'{prefix}.names.{i}.mbid'] = mbids[i]
         if join_phrase:
@@ -316,7 +318,7 @@ def _add_track_data(data, files):
         elif date := PartialDate.parse(m['date']):
             release_dates.add((date, m['releasecountry']))
         data[mkey(disc_counter, track_counter, 'name')] = m['title']
-        data.update(_artist_credit_data(mkey(disc_counter, track_counter, 'artist_credit'), 'name', m, 'artist'))
+        data.update(_artist_credit_data(mkey(disc_counter, track_counter, 'artist_credit'), m, 'artist'))
         data[mkey(disc_counter, track_counter, 'number')] = m['tracknumber'] or str(track_counter + 1)
         data[mkey(disc_counter, track_counter, 'length')] = str(m.length)
         if m['musicbrainz_recordingid']:
