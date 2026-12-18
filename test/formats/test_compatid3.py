@@ -41,14 +41,18 @@ class UpdateToV23Test(PicardTestCase):
             f.write(b"ID3\x04\x00\x00" + bytes([0, 0, 0, len(link)]) + link)
         tags = compatid3.CompatID3(filename)
         self.assertEqual(len(tags.getall("LINK")), 1)
-        tags.update_to_v23()
+        removed = tags.update_to_v23()
+        self.assertEqual([frame.url for frame in removed], ["p://archive.org/details/x"])
         self.assertEqual(tags.getall("LINK"), [])
         tags.save(filename, v2_version=3)
+        tags = compatid3.CompatID3(filename)
+        self.assertEqual(tags.version[:2], (2, 3))
+        self.assertEqual(tags.getall("LINK"), [])
 
     def test_keep_valid_link_frame(self):
         tags = compatid3.CompatID3()
         tags.add(id3.LINK(frameid="WXXX", url="http://example.com"))
-        tags.update_to_v23()
+        self.assertEqual(tags.update_to_v23(), [])
         self.assertEqual(tags.getall("LINK")[0].frameid, "WXXX")
 
     def test_keep_some_v24_tag(self):
