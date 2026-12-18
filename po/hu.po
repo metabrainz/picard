@@ -16,7 +16,7 @@ msgstr ""
 "Project-Id-Version: MusicBrainz\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
 "POT-Creation-Date: 2025-01-09 09:10+0100\n"
-"PO-Revision-Date: 2026-12-08 16:13+0000\n"
+"PO-Revision-Date: 2026-12-18 23:13+0000\n"
 "Last-Translator: BáthoryPéter <bathory86p@gmail.com>\n"
 "Language-Team: Hungarian <https://translations.metabrainz.org/projects/"
 "picard/2/app/hu/>\n"
@@ -25,7 +25,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 2026.12.1\n"
+"X-Generator: Weblate 2026.12.2\n"
 "Generated-By: Babel 2.9.1\n"
 
 #: picard/album.py:150
@@ -254,9 +254,8 @@ msgid "Server address"
 msgstr "Szervercím"
 
 #: picard/profile.py:49
-#, fuzzy
 msgid "Port"
-msgstr "Port:"
+msgstr "Port"
 
 #: picard/profile.py:50 picard/ui/ui_options_general.py:208
 msgid "Automatically scan all new files"
@@ -305,7 +304,7 @@ msgstr ""
 
 #: picard/profile.py:67
 msgid "Translation script exceptions"
-msgstr ""
+msgstr "Fordítási szkript kivételek"
 
 #: picard/profile.py:68 picard/ui/ui_options_metadata.py:134
 msgid "Use standardized artist names"
@@ -321,7 +320,7 @@ msgstr ""
 
 #: picard/profile.py:71 picard/ui/ui_options_metadata.py:137
 msgid "Use release relationships"
-msgstr ""
+msgstr "Kiadási kapcsolatok használata"
 
 #: picard/profile.py:72
 #, fuzzy
@@ -339,19 +338,19 @@ msgstr ""
 
 #: picard/profile.py:75
 msgid "Standalone recordings name"
-msgstr ""
+msgstr "Önálló felvételek neve"
 
 #: picard/profile.py:78 picard/ui/ui_options_releases.py:110
 msgid "Preferred release types"
-msgstr ""
+msgstr "Előnyben részesített kiadás fajták"
 
 #: picard/profile.py:79 picard/ui/ui_options_releases.py:111
 msgid "Preferred release countries"
-msgstr ""
+msgstr "Előnyben részesített megjelenési országok"
 
 #: picard/profile.py:80 picard/ui/ui_options_releases.py:116
 msgid "Preferred medium formats"
-msgstr ""
+msgstr "Előnyben részesített hanghordozó formátumok"
 
 #: picard/profile.py:83 picard/ui/ui_options_genres.py:119
 msgid "Use genres from MusicBrainz"
@@ -359,7 +358,7 @@ msgstr ""
 
 #: picard/profile.py:86 picard/ui/ui_options_genres.py:120
 msgid "Use only my genres"
-msgstr ""
+msgstr "Csak a saját műfajaimat használja"
 
 #: picard/profile.py:87
 msgid "Use album artist genres"
@@ -431,7 +430,7 @@ msgstr ""
 
 #: picard/profile.py:114
 msgid "Preserved tags list"
-msgstr ""
+msgstr "Megőrzött címkék listája"
 
 #: picard/profile.py:117
 msgid "ID3v2 version to write"
@@ -503,7 +502,7 @@ msgstr "Képek fájlneve"
 
 #: picard/profile.py:145
 msgid "Overwrite existing image files"
-msgstr ""
+msgstr "Meglévő képfájlok felülírása"
 
 #: picard/profile.py:146 picard/ui/ui_options_cover.py:100
 msgid "Save only a single front image as separate file"
@@ -543,9 +542,8 @@ msgid "Delete empty directories"
 msgstr "Üres könyvtárak törlése"
 
 #: picard/profile.py:161
-#, fuzzy
 msgid "Rename files"
-msgstr "&Fájlok átnevezése"
+msgstr "Fájlok átnevezése"
 
 #: picard/profile.py:162
 msgid "Selected file naming script"
@@ -570,7 +568,7 @@ msgstr ""
 
 #: picard/profile.py:169 picard/ui/ui_options_renaming_compat.py:93
 msgid "Replace spaces with underscores"
-msgstr ""
+msgstr "Szóközöket cserélje aláhúzójelekre"
 
 #: picard/profile.py:170
 msgid "Replacement character to use for directory separators"
@@ -598,7 +596,7 @@ msgstr "Szövegcimkék megjelenítése ikonok alatt"
 
 #: picard/profile.py:187 picard/ui/ui_options_interface.py:120
 msgid "Show icons in menus"
-msgstr ""
+msgstr "Ikonok megjelenítése a menüben"
 
 #: picard/profile.py:188
 #, fuzzy
@@ -716,19 +714,19 @@ msgstr ""
 
 #: picard/profile.py:240
 msgid "Proxy server address"
-msgstr ""
+msgstr "Proxykiszolgáló címe"
 
 #: picard/profile.py:241
 msgid "Proxy server port"
-msgstr ""
+msgstr "Proxykiszolgáló portja"
 
 #: picard/profile.py:242
 msgid "Proxy username"
-msgstr ""
+msgstr "Proxy felhasználónév"
 
 #: picard/profile.py:243
 msgid "Proxy password"
-msgstr ""
+msgstr "Proxy jelszó"
 
 #: picard/profile.py:244
 msgid "Request timeout in seconds"
