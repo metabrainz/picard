@@ -47,6 +47,7 @@ from collections.abc import Callable
 import gzip
 import io
 from pathlib import Path
+import threading
 from typing import Any
 
 from picard.session.constants import SessionConstants
@@ -54,6 +55,7 @@ from picard.session.session_exporter import SessionExporter
 from picard.session.session_loader import (
     SessionLoadContext,
     SessionLoader,
+    SessionOperationCancelled,
     prepare_load_context,
 )
 from picard.util import (
@@ -69,7 +71,11 @@ def _normalize_session_path(path: str | Path) -> Path:
     return p
 
 
-def _write_session_data_to_path(path: Path, data: dict[str, Any]) -> None:
+def _write_session_data_to_path(
+    path: Path,
+    data: dict[str, Any],
+    cancel_event: threading.Event | None = None,
+) -> None:
     # Local import to avoid module-level dependency during static analysis
     import yaml
 
@@ -85,6 +91,8 @@ def _write_session_data_to_path(path: Path, data: dict[str, Any]) -> None:
                     allow_unicode=True,
                     sort_keys=False,
                 )
+        if cancel_event is not None and cancel_event.is_set():
+            raise SessionOperationCancelled()
 
 
 def export_session(tagger: Any) -> dict[str, Any]:
@@ -142,18 +150,25 @@ def save_session_to_path_async(
     tagger: Any,
     path: str | Path,
     on_complete: Callable[..., Any] | None = None,
+    cancel_event: threading.Event | None = None,
 ) -> None:
     """Snapshot on the main thread and serialize/write on a background worker.
 
     ``on_complete`` is invoked on the main thread with ``result=Path`` on
-    success or ``error=BaseException`` on failure.
+    success or ``error=BaseException`` on failure. If ``cancel_event`` is set
+    before the atomic replace, the target file is left untouched and
+    ``SessionOperationCancelled`` is reported.
     """
     p = _normalize_session_path(path)
     snapshot = SessionExporter().collect_export_snapshot(tagger)
 
     def _worker() -> Path:
+        if cancel_event is not None and cancel_event.is_set():
+            raise SessionOperationCancelled()
         data = SessionExporter.materialize_snapshot(snapshot)
-        _write_session_data_to_path(p, data)
+        if cancel_event is not None and cancel_event.is_set():
+            raise SessionOperationCancelled()
+        _write_session_data_to_path(p, data, cancel_event=cancel_event)
         return p
 
     def _done(result: Path | None = None, error: BaseException | None = None) -> None:
@@ -194,31 +209,56 @@ def load_session_from_path_async(
     tagger: Any,
     path: str | Path,
     on_complete: Callable[..., Any] | None = None,
+    on_progress: Callable[[str, int, int], Any] | None = None,
+    batched: bool = False,
+    cancel_event: threading.Event | None = None,
 ) -> None:
     """Read, validate, and group a session file on a worker, then restore on main thread.
 
     If reading or parsing fails, the existing workspace is left untouched and
-    ``on_complete`` receives ``error=<exception>``.
+    ``on_complete`` receives ``error=<exception>``. When ``batched=True``, cached
+    albums are preloaded incrementally across event-loop ticks.
     """
     p = Path(path)
 
     def _worker() -> SessionLoadContext:
-        return prepare_load_context(p)
+        return prepare_load_context(p, cancel_event=cancel_event)
 
     def _done(result: SessionLoadContext | None = None, error: BaseException | None = None) -> None:
         if error is not None or result is None:
             if on_complete is not None:
                 on_complete(result=None, error=error)
             return
+        if cancel_event is not None and cancel_event.is_set():
+            if on_complete is not None:
+                on_complete(result=None, error=SessionOperationCancelled())
+            return
         try:
             loader = SessionLoader(tagger)
-            loader.load_from_context(result)
-            loader.finalize_loading()
+            if batched:
+
+                def _batched_done(error: BaseException | None = None) -> None:
+                    if error is not None:
+                        if on_complete is not None:
+                            on_complete(result=None, error=error)
+                        return
+                    loader.finalize_loading()
+                    if on_complete is not None:
+                        on_complete(result=p, error=None)
+
+                loader.load_from_context_batched(
+                    result,
+                    on_progress=on_progress,
+                    on_complete=_batched_done,
+                    cancel_event=cancel_event,
+                )
+            else:
+                loader.load_from_context(result)
+                loader.finalize_loading()
+                if on_complete is not None:
+                    on_complete(result=p, error=None)
         except Exception as exc:
             if on_complete is not None:
                 on_complete(result=None, error=exc)
-        else:
-            if on_complete is not None:
-                on_complete(result=p, error=None)
 
     thread.run_task(_worker, _done)

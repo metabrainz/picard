@@ -21,7 +21,11 @@
 """Tests for AlbumManager."""
 
 from pathlib import Path
-from unittest.mock import Mock
+import threading
+from unittest.mock import (
+    Mock,
+    patch,
+)
 
 from picard.album import Album
 from picard.session.session_data import (
@@ -159,3 +163,108 @@ def test_album_manager_load_album_with_strategy_suppressed_no_cache() -> None:
 
     album = manager.load_album_with_strategy('album-x', cached_node=None)
     assert album is None
+
+
+def test_preload_from_cache_pops_consumed_entries() -> None:
+    tagger = Mock()
+    existing_album = Mock(spec=Album)
+    tagger.albums = {'album-1': existing_album}
+    ui_state = UIStateManager(tagger, default_delay_ms=10)
+    manager = AlbumManager(tagger, ui_state)
+    manager.configure(suppress_network=True, saved_expanded_albums=None)
+
+    grouped = GroupedItems(unclustered=[], by_cluster={}, by_album={'album-1': AlbumItems([], [])}, nat_items=[])
+    mb_cache = {'album-1': {'id': 'album-1'}}
+
+    manager.preload_from_cache(mb_cache, grouped)
+
+    assert 'album-1' in manager.loaded_albums
+    assert mb_cache == {}
+
+
+def test_preload_from_cache_batched_reports_progress_and_completes() -> None:
+    tagger = Mock()
+    a1 = Mock(spec=Album)
+    a2 = Mock(spec=Album)
+    tagger.albums = {'a1': a1, 'a2': a2}
+    ui_state = UIStateManager(tagger, default_delay_ms=10)
+    manager = AlbumManager(tagger, ui_state)
+    manager.configure(suppress_network=True, saved_expanded_albums=None)
+
+    grouped = GroupedItems(unclustered=[], by_cluster={}, by_album={}, nat_items=[])
+    mb_cache = {'a1': {'id': 'a1'}, 'a2': {'id': 'a2'}}
+    progress = []
+    completed = []
+
+    def fake_process_in_batches(items, process_func, label, time_budget=None, on_complete=None):
+        for item in list(items):
+            process_func(item)
+        if on_complete:
+            on_complete()
+
+    with patch('picard.session.session_loader.thread.process_in_batches', side_effect=fake_process_in_batches):
+        manager.preload_from_cache_batched(
+            mb_cache,
+            grouped,
+            on_progress=lambda done, total: progress.append((done, total)),
+            on_complete=lambda: completed.append(True),
+        )
+
+    assert progress == [(1, 2), (2, 2)]
+    assert completed == [True]
+    assert set(manager.loaded_albums.keys()) == {'a1', 'a2'}
+    assert mb_cache == {}
+
+
+def test_preload_from_cache_batched_empty_calls_on_complete() -> None:
+    tagger = Mock()
+    tagger.albums = {}
+    ui_state = UIStateManager(tagger, default_delay_ms=10)
+    manager = AlbumManager(tagger, ui_state)
+    manager.configure(suppress_network=True, saved_expanded_albums=None)
+
+    grouped = GroupedItems(unclustered=[], by_cluster={}, by_album={}, nat_items=[])
+    completed = []
+
+    manager.preload_from_cache_batched({}, grouped, on_complete=lambda: completed.append(True))
+
+    assert completed == [True]
+
+
+def test_preload_from_cache_batched_stops_on_cancel() -> None:
+    tagger = Mock()
+    a1 = Mock(spec=Album)
+    a2 = Mock(spec=Album)
+    tagger.albums = {'a1': a1, 'a2': a2}
+    ui_state = UIStateManager(tagger, default_delay_ms=10)
+    manager = AlbumManager(tagger, ui_state)
+    manager.configure(suppress_network=True, saved_expanded_albums=None)
+
+    grouped = GroupedItems(unclustered=[], by_cluster={}, by_album={}, nat_items=[])
+    mb_cache = {'a1': {'id': 'a1'}, 'a2': {'id': 'a2'}}
+    cancel_event = threading.Event()
+    completed = []
+
+    def fake_process_in_batches(items, process_func, label, time_budget=None, on_complete=None):
+        count = 0
+        while count < len(items):
+            count += 1
+            process_func(items[count - 1])
+        del items[:count]
+        if on_complete:
+            on_complete()
+
+    def on_progress(done, total):
+        cancel_event.set()
+
+    with patch('picard.session.session_loader.thread.process_in_batches', side_effect=fake_process_in_batches):
+        manager.preload_from_cache_batched(
+            mb_cache,
+            grouped,
+            on_progress=on_progress,
+            on_complete=lambda: completed.append(True),
+            cancel_event=cancel_event,
+        )
+
+    assert len(manager.loaded_albums) == 1
+    assert completed == [True]

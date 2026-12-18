@@ -22,6 +22,7 @@
 
 import gzip
 from pathlib import Path
+import threading
 from unittest.mock import (
     Mock,
     patch,
@@ -32,6 +33,8 @@ import yaml
 from picard.session.constants import SessionConstants
 from picard.session.session_exporter import SessionExportSnapshot
 from picard.session.session_manager import (
+    SessionOperationCancelled,
+    _write_session_data_to_path,
     export_session,
     load_session_from_path,
     load_session_from_path_async,
@@ -562,3 +565,122 @@ def test_load_session_from_path_async_success(tmp_path: Path) -> None:
     mock_loader.load_from_context.assert_called_once()
     mock_loader.finalize_loading.assert_called_once()
     assert callbacks == [(session_file, None)]
+
+
+def test_load_session_from_path_async_batched(tmp_path: Path) -> None:
+    """When batched=True, async load delegates to load_from_context_batched."""
+    tagger_mock = Mock()
+    session_file = tmp_path / "valid_batched.mbps"
+    session_file.write_text(yaml.safe_dump({'version': 1, 'items': []}), encoding="utf-8")
+    callbacks = []
+
+    def fake_run_task(func, next_func=None, **kwargs):
+        res = func()
+        if next_func:
+            next_func(result=res, error=None)
+
+    with (
+        patch("picard.session.session_manager.SessionLoader") as mock_loader_cls,
+        patch("picard.session.session_manager.thread.run_task", side_effect=fake_run_task),
+    ):
+        mock_loader = mock_loader_cls.return_value
+
+        def fake_batched(ctx, on_progress=None, on_complete=None, cancel_event=None):
+            if on_complete:
+                on_complete(error=None)
+
+        mock_loader.load_from_context_batched.side_effect = fake_batched
+        load_session_from_path_async(
+            tagger_mock,
+            session_file,
+            on_complete=lambda result=None, error=None: callbacks.append((result, error)),
+            batched=True,
+        )
+
+    mock_loader.load_from_context_batched.assert_called_once()
+    mock_loader.finalize_loading.assert_called_once()
+    assert callbacks == [(session_file, None)]
+
+
+def test_save_session_to_path_async_cancelled_preserves_target(tmp_path: Path) -> None:
+    target = tmp_path / "existing.mbps.gz"
+    target.write_bytes(b"original")
+    cancel_event = threading.Event()
+    cancel_event.set()
+    callbacks = []
+
+    def fake_run_task(func, next_func=None, **kwargs):
+        try:
+            res = func()
+        except Exception as exc:
+            if next_func:
+                next_func(result=None, error=exc)
+        else:
+            if next_func:
+                next_func(result=res, error=None)
+
+    with (
+        patch("picard.session.session_manager.SessionExporter") as mock_exporter_cls,
+        patch("picard.session.session_manager.thread.run_task", side_effect=fake_run_task),
+    ):
+        mock_exporter_cls.return_value.collect_export_snapshot.return_value = Mock()
+        save_session_to_path_async(
+            Mock(),
+            target,
+            on_complete=lambda result=None, error=None: callbacks.append((result, error)),
+            cancel_event=cancel_event,
+        )
+
+    assert len(callbacks) == 1
+    assert callbacks[0][0] is None
+    assert isinstance(callbacks[0][1], SessionOperationCancelled)
+    assert target.read_bytes() == b"original"
+
+
+def test_write_session_data_to_path_cancelled_preserves_target(tmp_path: Path) -> None:
+    target = tmp_path / "existing.mbps.gz"
+    target.write_bytes(b"original")
+    cancel_event = threading.Event()
+    cancel_event.set()
+
+    with pytest.raises(SessionOperationCancelled):
+        _write_session_data_to_path(target, {'version': 1, 'items': []}, cancel_event=cancel_event)
+
+    assert target.read_bytes() == b"original"
+    assert list(tmp_path.iterdir()) == [target]
+
+
+def test_load_session_from_path_async_cancelled_preserves_workspace(tmp_path: Path) -> None:
+    tagger_mock = Mock()
+    session_file = tmp_path / "valid_cancel.mbps"
+    session_file.write_text(yaml.safe_dump({'version': 1, 'items': []}), encoding="utf-8")
+    cancel_event = threading.Event()
+    cancel_event.set()
+    callbacks = []
+
+    def fake_run_task(func, next_func=None, **kwargs):
+        try:
+            res = func()
+        except Exception as exc:
+            if next_func:
+                next_func(result=None, error=exc)
+        else:
+            if next_func:
+                next_func(result=res, error=None)
+
+    with (
+        patch("picard.session.session_manager.SessionLoader") as mock_loader_cls,
+        patch("picard.session.session_manager.thread.run_task", side_effect=fake_run_task),
+    ):
+        load_session_from_path_async(
+            tagger_mock,
+            session_file,
+            on_complete=lambda result=None, error=None: callbacks.append((result, error)),
+            batched=True,
+            cancel_event=cancel_event,
+        )
+
+    mock_loader_cls.assert_not_called()
+    assert len(callbacks) == 1
+    assert callbacks[0][0] is None
+    assert isinstance(callbacks[0][1], SessionOperationCancelled)

@@ -53,8 +53,6 @@ from functools import partial
 import os.path
 from pathlib import Path
 
-import yaml
-
 from PyQt6 import (
     QtCore,
     QtGui,
@@ -113,7 +111,11 @@ from picard.script import (
     iter_unknown_script_functions,
 )
 from picard.session.constants import SessionConstants
-from picard.session.session_manager import save_session_to_path
+from picard.session.session_manager import (
+    SessionOperationCancelled,
+    load_session_from_path_async,
+    save_session_to_path_async,
+)
 from picard.track import Track
 from picard.util import (
     IgnoreUpdatesContext,
@@ -150,6 +152,7 @@ from picard.ui import (
 )
 from picard.ui.aboutdialog import AboutDialog
 from picard.ui.coverartbox import CoverArtBox
+from picard.ui.dialogs.sessionprogress import SessionProgressDialog
 from picard.ui.enums import MainAction
 from picard.ui.filebrowser import FileBrowser
 from picard.ui.filter import Filter
@@ -269,6 +272,7 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
         self.tagger = tagger_instance()
         self._is_wayland = self.tagger.is_wayland
         self.selected_objects = []
+        self._session_op_in_progress = False
         self.ignore_selection_changes = IgnoreUpdatesContext(on_exit=self._selection_changes_resumed)
 
         self._suspend_while_loading_funcs = []
@@ -541,6 +545,9 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
         super().showEvent(event)
 
     def closeEvent(self, event):
+        if self._session_op_in_progress:
+            event.ignore()
+            return
         if not self.show_quit_confirmation():
             event.ignore()
             return
@@ -635,18 +642,7 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
         config = get_config()
         path = config.persist['last_session_path'] or ''
         if path:
-            try:
-                save_session_to_path(self.tagger, path)
-
-                # Ensure the known path remains persisted explicitly
-                config.persist['last_session_path'] = path
-                self.set_statusbar_message(N_('Session saved to "%(path)s"'), {'path': path})
-                self._add_to_recent_sessions(path)
-            except (OSError, PermissionError, FileNotFoundError, ValueError, OverflowError) as e:
-                QtWidgets.QMessageBox.critical(self, _("Failed to save session"), str(e))
-                return False
-            else:
-                return True
+            return self._run_async_session_save(path, wait=True)
 
         # Fallback to prompting for a path
         return bool(self.save_session_as())
@@ -1556,6 +1552,118 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
         timestamp = datetime.datetime.now().strftime("%Y%m%d%H%M%S")
         return f"session_{timestamp}"
 
+    def _run_async_session_save(self, path: str | Path, *, wait: bool = False) -> bool:
+        """Save session asynchronously while displaying a modal progress dialog."""
+        if self._session_op_in_progress:
+            return False
+
+        config = get_config()
+        dialog = SessionProgressDialog(_("Saving Session"), _("Saving session…"), self)
+        self._session_op_in_progress = True
+        dialog.show()
+
+        loop = QtCore.QEventLoop() if wait else None
+        done = False
+        outcome = False
+
+        def _done(result=None, error=None) -> None:
+            nonlocal done, outcome
+            done = True
+            self._session_op_in_progress = False
+            dialog.finish()
+            if isinstance(error, SessionOperationCancelled):
+                self.set_statusbar_message(N_("Session save cancelled"))
+                outcome = False
+            elif error is not None:
+                QtWidgets.QMessageBox.critical(self, _("Failed to save session"), str(error))
+                outcome = False
+            else:
+                config.persist['last_session_path'] = path
+                self.set_statusbar_message(N_('Session saved to "%(path)s"'), {'path': path})
+                self._add_to_recent_sessions(path)
+                outcome = True
+            if loop is not None:
+                loop.quit()
+
+        try:
+            save_session_to_path_async(
+                self.tagger,
+                path,
+                on_complete=_done,
+                cancel_event=dialog.cancel_event,
+            )
+        except Exception as exc:
+            _done(result=None, error=exc)
+            return outcome
+
+        if loop is not None and not done:
+            loop.exec()
+        return outcome
+
+    def _run_async_session_load(
+        self,
+        path: str | Path,
+        *,
+        remove_from_recent_on_missing: bool = False,
+    ) -> None:
+        """Load session asynchronously and restore albums in batches with progress."""
+        if self._session_op_in_progress:
+            return
+
+        dialog = SessionProgressDialog(
+            _("Loading Session"),
+            _('Loading session from "%(path)s" …') % {'path': path},
+            self,
+        )
+        self._session_op_in_progress = True
+        self.set_statusbar_message(N_('Loading session from "%(path)s" …'), {'path': path})
+        dialog.show()
+
+        def _on_progress(stage: str, done: int, total: int) -> None:
+            if stage == 'preload_cache' and total > 0:
+                dialog.set_progress(
+                    done,
+                    total,
+                    _("Restoring albums ({done}/{total})…").format(done=done, total=total),
+                )
+
+        def _done(result=None, error=None) -> None:
+            self._session_op_in_progress = False
+            dialog.finish()
+            if isinstance(error, SessionOperationCancelled):
+                self.set_statusbar_message(N_("Session load cancelled"))
+            elif isinstance(error, FileNotFoundError):
+                show_session_not_found_dialog(self, path)
+                if remove_from_recent_on_missing:
+                    self._remove_from_recent_sessions(path)
+            elif error is not None:
+                log.debug(f"Error loading session from {path}: {error}")
+                QtWidgets.QMessageBox.critical(
+                    self,
+                    _("Failed to load session"),
+                    _('Could not load session from "%(path)s":\n\n%(error)s')
+                    % {"path": str(path), "error": str(error)},
+                )
+            else:
+                config = get_config()
+                config.persist['last_session_path'] = path
+                self.set_statusbar_message(N_('Session loaded from "%(path)s"'), {'path': path})
+                self._add_to_recent_sessions(path)
+                # Sessions restore rename/move settings and can activate a naming script.
+                self.tagger.warn_about_unknown_script_functions()
+
+        try:
+            load_session_from_path_async(
+                self.tagger,
+                path,
+                on_complete=_done,
+                on_progress=_on_progress,
+                batched=True,
+                cancel_event=dialog.cancel_event,
+            )
+        except Exception as exc:
+            _done(result=None, error=exc)
+
     def quick_save_session(self) -> bool:
         """Save to known path or delegate to Save As if unknown.
 
@@ -1599,16 +1707,7 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
             ),
         )
         if path:
-            try:
-                save_session_to_path(self.tagger, path)
-                config.persist['last_session_path'] = path
-            except (OSError, PermissionError, FileNotFoundError, ValueError, OverflowError) as e:
-                QtWidgets.QMessageBox.critical(self, _("Failed to save session"), str(e))
-                return False
-            else:
-                self.set_statusbar_message(N_('Session saved to "%(path)s"'), {'path': path})
-                self._add_to_recent_sessions(path)
-                return True
+            return self._run_async_session_save(path, wait=True)
         return False
 
     def load_session(self):
@@ -1632,52 +1731,14 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
         )
         if path:
             path = resolve_fs_path(path)
-            # Initial progress feedback before heavy load
-            self.set_statusbar_message(N_('Loading session from "%(path)s" …'), {'path': path})
-            try:
-                self.tagger.load_session_from_path(path)
-            except FileNotFoundError:
-                show_session_not_found_dialog(self, path)
-                return
-            except (OSError, PermissionError, yaml.YAMLError, KeyError) as e:
-                log.debug(f"Error loading session from {path}: {e}")
-                QtWidgets.QMessageBox.critical(
-                    self,
-                    _("Failed to load session"),
-                    _('Could not load session from "%(path)s":\n\n%(error)s') % {"path": str(path), "error": str(e)},
-                )
-                return
-            else:
-                config.persist['last_session_path'] = path
-                self.set_statusbar_message(N_('Session loaded from "%(path)s"'), {'path': path})
-                # Track in recent sessions
-                self._add_to_recent_sessions(path)
+            self._run_async_session_load(path)
 
     def _load_session_from_recent(self, path):
         # Ask whether to save/close current session before loading a new one
         if not self.show_close_session_confirmation():
             return
 
-        self.set_statusbar_message(N_('Loading session from "%(path)s" …'), {'path': path})
-        try:
-            self.tagger.load_session_from_path(path)
-        except FileNotFoundError:
-            show_session_not_found_dialog(self, path)
-            self._remove_from_recent_sessions(path)
-            return
-        except (OSError, PermissionError, yaml.YAMLError, KeyError) as e:
-            log.debug(f"Error loading session from {path}: {e}")
-            QtWidgets.QMessageBox.critical(
-                self,
-                _("Failed to load session"),
-                _('Could not load session from "%(path)s":\n\n%(error)s') % {"path": str(path), "error": str(e)},
-            )
-            return
-        else:
-            config = get_config()
-            config.persist['last_session_path'] = path
-            self.set_statusbar_message(N_('Session loaded from "%(path)s"'), {'path': path})
-            self._add_to_recent_sessions(path)
+        self._run_async_session_load(path, remove_from_recent_on_missing=True)
 
     def close_session(self):
         # Use dedicated confirmation for closing sessions (save / don't save / cancel)
