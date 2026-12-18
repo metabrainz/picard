@@ -126,6 +126,7 @@ from picard.util.filenaming import (
     make_save_path,
     make_short_filename,
     move_ensure_casing,
+    replace_extension,
 )
 from picard.util.imagelist import ImageList
 from picard.util.scripttofilename import script_to_filename_with_metadata
@@ -603,6 +604,8 @@ class File(MetadataItem):
         # Rename files
         if config.setting['rename_files'] or config.setting['move_files']:
             new_filename = self._rename(old_filename, metadata, config.setting)
+            # Rename companion files (lyrics, etc.) together with the audio file
+            self._move_companion_files(old_filename, new_filename, config)
         # Move extra files (images, playlists, etc.)
         self._move_additional_files(old_filename, new_filename, config)
         # Delete empty directories
@@ -870,6 +873,39 @@ class File(MetadataItem):
         counters = Counter()
         for image in metadata.images.to_be_saved_to_files(previous_images=self.orig_metadata.images):
             image.save(dirname, metadata, counters)
+
+    @staticmethod
+    def _companion_extensions(config):
+        """Returns the configured companion file extensions, lower case and with a leading dot."""
+        extensions = set()
+        for ext in config.setting['companion_file_extensions']:
+            ext = ext.strip().lower()
+            if ext:
+                extensions.add(ext if ext.startswith('.') else '.' + ext)
+        return extensions
+
+    def _move_companion_files(self, old_filename, new_filename, config):
+        """Rename and move companion files, like lyrics, together with the audio file.
+
+        Works like the WavPack correction file handling: for each configured
+        extension only the one file next to the audio file is checked."""
+        if old_filename == new_filename:
+            return
+        for ext in self._companion_extensions(config):
+            self._move_or_rename_companion(old_filename, new_filename, ext)
+
+    @staticmethod
+    def _move_or_rename_companion(old_filename, new_filename, ext):
+        companion_filename = replace_extension(old_filename, ext)
+        if not os.path.isfile(companion_filename):
+            return
+        companion_new_filename = replace_extension(new_filename, ext)
+        companion_new_filename = get_available_filename(companion_new_filename, companion_filename)
+        log.debug('Moving companion file %r => %r', companion_filename, companion_new_filename)
+        try:
+            move_ensure_casing(companion_filename, companion_new_filename)
+        except OSError as why:
+            log.error('Failed to move companion file %r: %s', companion_filename, why)
 
     def _move_additional_files(self, old_filename, new_filename, config):
         """Move extra files, like images, playlists…"""
