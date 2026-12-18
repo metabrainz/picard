@@ -386,7 +386,9 @@ def test_track_mover_moves_ready_files_and_keeps_pending(track_mover: TrackMover
     file_pending = Mock(spec=File)
     file_pending.state = File.State.PENDING
 
-    files = {"/test/f1.mp3": file_ready, "/test/f2.mp3": file_pending}
+    path1 = Path("/test/f1.mp3")
+    path2 = Path("/test/f2.mp3")
+    files = {str(path1): file_ready, str(path2): file_pending}
     track_mover.tagger.files.get.side_effect = files.get
 
     captured = {}
@@ -402,7 +404,7 @@ def test_track_mover_moves_ready_files_and_keeps_pending(track_mover: TrackMover
     with patch("picard.session.track_mover.retry_until", side_effect=fake_retry_until) as mock_retry:
         track_mover.move_files_to_tracks(
             mock_album,
-            [(Path("/test/f1.mp3"), "rec-1"), (Path("/test/f2.mp3"), "rec-2")],
+            [(path1, "rec-1"), (path2, "rec-2")],
         )
 
     mock_retry.assert_called_once()
@@ -431,10 +433,13 @@ def test_track_mover_drops_missing_track_and_errored_or_removed_files(
     normal_file = Mock(spec=File)
     normal_file.state = File.State.NORMAL
 
+    err_path = Path("/test/err.mp3")
+    rm_path = Path("/test/rm.mp3")
+    no_track_path = Path("/test/no_track.mp3")
     files = {
-        "/test/err.mp3": error_file,
-        "/test/rm.mp3": removed_file,
-        "/test/no_track.mp3": normal_file,
+        str(err_path): error_file,
+        str(rm_path): removed_file,
+        str(no_track_path): normal_file,
     }
     track_mover.tagger.files.get.side_effect = files.get
 
@@ -442,9 +447,9 @@ def test_track_mover_drops_missing_track_and_errored_or_removed_files(
         track_mover.move_files_to_tracks(
             mock_album,
             [
-                (Path("/test/err.mp3"), "rec-1"),
-                (Path("/test/rm.mp3"), "rec-1"),
-                (Path("/test/no_track.mp3"), "missing-rec"),
+                (err_path, "rec-1"),
+                (rm_path, "rec-1"),
+                (no_track_path, "missing-rec"),
             ],
         )
 

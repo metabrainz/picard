@@ -348,15 +348,17 @@ def test_apply_tag_deltas_drops_errored_and_removed_files(mock_retry_until: Mock
     removed_file = Mock(spec=File)
     removed_file.state = File.State.REMOVED
 
+    error_path = Path("/test/error.mp3")
+    removed_path = Path("/test/removed.mp3")
     files = {
-        "/test/error.mp3": error_file,
-        "/test/removed.mp3": removed_file,
+        str(error_path): error_file,
+        str(removed_path): removed_file,
     }
     tagger_mock.files.get.side_effect = files.get
 
     deltas = {
-        Path("/test/error.mp3"): {'title': ["New Title"]},
-        Path("/test/removed.mp3"): {'title': ["Other Title"]},
+        error_path: {'title': ["New Title"]},
+        removed_path: {'title': ["Other Title"]},
     }
 
     MetadataHandler.apply_tag_deltas_if_any(tagger_mock, deltas)
