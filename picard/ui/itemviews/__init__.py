@@ -639,10 +639,14 @@ class TreeItem(QtWidgets.QTreeWidgetItem):
 
         if this_column.sort_type == ColumnSortType.SORTKEY:
             sortkey = this_column.sortkey(self.obj)
-        elif this_column.sort_type == ColumnSortType.NAT:
-            sortkey = sort_key(self.text(column), numeric=True)
         else:
-            sortkey = sort_key(self.text(column))
+            # Ignore direction marks, such as the one put before the counters of an
+            # album title: they would sort after letters (PICARD-2309).
+            text = self.text(column).replace('\u200e', '').replace('\u200f', '')
+            if this_column.sort_type == ColumnSortType.NAT:
+                sortkey = sort_key(text, numeric=True)
+            else:
+                sortkey = sort_key(text)
         self._sortkeys[column] = sortkey
         return sortkey
 
