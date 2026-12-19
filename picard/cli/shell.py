@@ -126,6 +126,21 @@ def _last_lines(lines: list[str], length: int) -> list[str]:
     return lines[-length:] if length else []
 
 
+def _split_unfinished(line: str) -> list[str]:
+    """The words of ``line``, closing the quote it leaves open, if it does."""
+    try:
+        return split_line(line)
+    except ValueError:
+        pass
+    for quote in ('"', "'"):
+        try:
+            return split_line(line + quote)
+        except ValueError:
+            continue
+    # An escape at the end, say: the spaces are all there is to go by.
+    return line.split()
+
+
 def _secret_of(line: str, registry) -> 'tuple[list[str], int] | None':
     """The words of ``line`` and the index of the one that holds a secret, or None if none does.
 
@@ -134,14 +149,11 @@ def _secret_of(line: str, registry) -> 'tuple[list[str], int] | None':
     to, which has the authorization code of a login in it. The line is split as the
     dispatcher does it, so that a quoted command word (``"service" login ...``) is the
     same command; a line that cannot be split (a quote left open, say) is split
-    on its spaces, as it cannot be run but may hold a secret.
+    as if the quote were closed at its end, as it cannot be run but may hold a secret.
     """
     if registry is None:
         return None
-    try:
-        words = split_line(line)
-    except ValueError:
-        words = line.split()
+    words = _split_unfinished(line)
     name, rest = split_command_name(words, registry)
     command = registry.get(name)
     if command is None or not command.secret:

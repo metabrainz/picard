@@ -813,6 +813,9 @@ class WithoutSecretTest(PicardTestCase):
             'service login musicbrainz http://127.0.0.1/auth?code=abc&state=x': 'service login musicbrainz ***',
             'service "login" musicbrainz http://127.0.0.1/auth?code=abc': 'service login musicbrainz ***',
             'service login acoustid "a1b2': 'service login acoustid ***',
+            'service login acoustid \'a1b2': 'service login acoustid ***',
+            '"service" login acoustid "a1b2': 'service login acoustid ***',
+            "'service' 'login' acoustid 'a1b2 c3": 'service login acoustid ***',
         }
         for line, expected in cases.items():
             with self.subTest(line=line):
