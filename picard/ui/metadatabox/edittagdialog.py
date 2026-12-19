@@ -9,6 +9,7 @@
 # Copyright (C) 2019-2022, 2024, 2026 Philipp Wolfer
 # Copyright (C) 2023 certuna
 # Copyright (C) 2025 Bob Swift
+# Copyright (C) 2026 Luis Ortega
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -24,7 +25,7 @@
 # along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from PyQt6 import (
     QtCore,
@@ -45,7 +46,7 @@ from picard.util.qt import temporary_disconnect
 
 from picard.ui import PicardDialog
 from picard.ui.forms.ui_edittagdialog import Ui_EditTagDialog
-from picard.ui.metadatabox.replaceinvaluesdialog import ReplaceInValuesDialog
+from picard.ui.metadatabox.replaceinvaluesdialog import CLEARED, ReplaceInValuesDialog
 from picard.ui.util import keep_cursor_after_removal
 
 
@@ -186,6 +187,7 @@ class ReplaceInValues:
     search: str
     replacement: str
     index: int | None = None  # source position in the original list; None = every value
+    original_text: str = field(default="", compare=False)
 
     def resolve(self, original):
         """Return the values this row expands to, given an object's original values.
@@ -200,6 +202,21 @@ class ReplaceInValues:
             candidates = []
         results = (v.replace(self.search, self.replacement) for v in candidates)
         return [v for v in results if v]
+
+    def display_text(self):
+        """Return the text to display for this replacement."""
+        return _("Replacing: '%s'") % self.search
+
+
+class IndexedValue(str):
+    """A tag value that remembers its position in the files' original values."""
+
+    original_index = None
+
+    def __new__(cls, text, original_index):
+        obj = super().__new__(cls, text)
+        obj.original_index = original_index
+        return obj
 
 
 class EditTagDialog(PicardDialog):
@@ -224,7 +241,6 @@ class EditTagDialog(PicardDialog):
         self._setup_tag_combobox()
         self._setup_value_list()
         self._connect_signals()
-        self.ui.replace_in_values.setEnabled(self.multiple_files_selected())
 
     def _setup_tag_combobox(self):
         """Set up the tag name combobox with supported tags."""
@@ -284,25 +300,62 @@ class EditTagDialog(PicardDialog):
         """
         self.add_or_edit_value()
 
+    def _clear_replace(self, item, instruction):
+        self.value_list.blockSignals(True)
+        try:
+            item.setText(instruction.original_text)
+            item.setData(UserRole, None)
+            if instruction.index is not None:
+                item.setData(OriginalIndexRole, instruction.index)
+            item.setFlags(
+                QtCore.Qt.ItemFlag.ItemIsSelectable
+                | QtCore.Qt.ItemFlag.ItemIsEnabled
+                | QtCore.Qt.ItemFlag.ItemIsEditable
+                | QtCore.Qt.ItemFlag.ItemIsDragEnabled
+            )
+        finally:
+            self.value_list.blockSignals(False)
+
+        if self.is_grouped:
+            # The row shows the grouped placeholder, which isn't a valid tag value.
+            # Return to the untouched state so nothing gets saved for this tag.
+            self.modified_tags.pop(self.tag, None)
+            self._set_item_style(item)
+        else:
+            row = self.value_list.row(item)
+            value = item.text()
+            if instruction.index is not None:
+                value = IndexedValue(value, instruction.index)
+            self._current_tag_values()[row] = value
+        self.value_selection_changed()
+
     def replace_in_values_clicked(self):
         """Open the replace in values dialog."""
         item = self.value_list.currentItem()
         if item is None:
             return
 
-        dialog = ReplaceInValuesDialog(self)
+        index = item.data(OriginalIndexRole)
+        if index is None and not self.is_grouped:
+            return
 
         instruction = item.data(UserRole)
-        if isinstance(instruction, ReplaceInValues):
-            dialog.ui.replace_text.setText(instruction.search)
-            dialog.ui.with_text.setText(instruction.replacement)
+        existing = instruction if isinstance(instruction, ReplaceInValues) else None
 
-        if dialog.exec() == QtWidgets.QDialog.DialogCode.Accepted:
-            replace_value = dialog.ui.replace_text.text()
-            with_value = dialog.ui.with_text.text()
-            index = item.data(OriginalIndexRole)  # None if the row has no original position
-            item.setData(UserRole, ReplaceInValues(replace_value, with_value, index))
-            item.setText(_("Replacing: '%s'") % replace_value)
+        dialog = ReplaceInValuesDialog(self, existing)
+        result = dialog.exec()
+
+        if result == CLEARED:
+            self._clear_replace(item, instruction)
+        elif result == QtWidgets.QDialog.DialogCode.Accepted:
+            original = existing.original_text if existing else item.text()
+            new_instruction = ReplaceInValues(
+                dialog.ui.replace_text.text(), dialog.ui.with_text.text(), index, original
+            )
+            item.setData(UserRole, new_instruction)
+            item.setText(new_instruction.display_text())
+            item.setFlags(item.flags() & ~QtCore.Qt.ItemFlag.ItemIsEditable)
+            self.value_selection_changed()
 
     def edit_value(self):
         """Start editing the currently selected value in the list."""
@@ -312,8 +365,11 @@ class EditTagDialog(PicardDialog):
             # when already in edit mode.
             if self.value_list.isPersistentEditorOpen(item):
                 return
+            # Do not edit a replace row
+            if isinstance(item.data(UserRole), ReplaceInValues):
+                return
             self.value_list.editItem(item)
-            item.setData(QtCore.Qt.ItemDataRole.UserRole, None)
+            item.setData(UserRole, None)
 
     def add_value(self):
         """Add a new empty value to the value list and start editing it."""
@@ -357,7 +413,10 @@ class EditTagDialog(PicardDialog):
 
     def _row_value(self, item):
         instruction = item.data(UserRole)
-        return instruction if isinstance(instruction, ReplaceInValues) else item.text()
+        if isinstance(instruction, ReplaceInValues):
+            return instruction
+        idx = item.data(OriginalIndexRole)
+        return IndexedValue(item.text(), idx) if idx is not None else item.text()
 
     def on_rows_removed(self, parent, first, last):
         for row in range(first, last + 1):
@@ -508,6 +567,12 @@ class EditTagDialog(PicardDialog):
         Returns:
             QListWidgetItem: Configured list item
         """
+        if isinstance(value, ReplaceInValues):
+            item = QtWidgets.QListWidgetItem(value.display_text())
+            item.setData(UserRole, value)
+            item.setFlags(item.flags() & ~QtCore.Qt.ItemFlag.ItemIsEditable)
+            return item
+
         item = QtWidgets.QListWidgetItem(value)
         item.setFlags(
             QtCore.Qt.ItemFlag.ItemIsSelectable
@@ -530,8 +595,13 @@ class EditTagDialog(PicardDialog):
         from_originals = self.tag not in self.modified_tags and not self.is_grouped
         for i, value in enumerate(values):
             item = self._create_value_item(value)
-            if from_originals:
+            if isinstance(value, ReplaceInValues):
+                if value.index is not None:
+                    item.setData(OriginalIndexRole, value.index)
+            elif from_originals:
                 item.setData(OriginalIndexRole, i)
+            elif getattr(value, "original_index", None) is not None:
+                item.setData(OriginalIndexRole, value.original_index)
             self.value_list.addItem(item)
 
     def value_edited(self, item):
@@ -542,10 +612,10 @@ class EditTagDialog(PicardDialog):
         """
         row = self.value_list.row(item)
         value = item.text()
-        data = item.data(QtCore.Qt.ItemDataRole.UserRole)
+        data = item.data(UserRole)
 
         if row == 0 and self.is_grouped:
-            if data:
+            if isinstance(data, ReplaceInValues):
                 self.modified_tags[self.tag] = [data]
                 self._group(True)
             else:
@@ -553,10 +623,13 @@ class EditTagDialog(PicardDialog):
                 self._group(False)
             self._set_item_style(item)
         else:
-            if data:
+            if isinstance(data, ReplaceInValues):
                 self._current_tag_values()[row] = data
             else:
+                item.setData(OriginalIndexRole, None)
                 self._current_tag_values()[row] = value
+            self.value_selection_changed()
+
             # add tags to the completer model once they get values
             cm = self.completer.model()
             if self.tag not in cm.stringList():
@@ -564,32 +637,40 @@ class EditTagDialog(PicardDialog):
                 cm.setData(cm.index(0, 0), self.tag)
                 cm.sort(0)
 
-    def _update_button_states(self, enabled):
+    def _update_button_states(self, enabled, is_replace=False, has_index=False):
         """Update the state of value-related action buttons.
 
         Args:
             enabled: Whether items should be enabled (boolean)
         """
-        self.ui.edit_value.setEnabled(enabled)
+        self.ui.edit_value.setEnabled(enabled and not is_replace)
         self.ui.remove_value.setEnabled(enabled)
         self.ui.move_value_up.setEnabled(enabled)
         self.ui.move_value_down.setEnabled(enabled)
+        self.ui.replace_in_values.setEnabled(
+            self.multiple_files_selected() and enabled and (self.is_grouped or has_index)
+        )
 
     def value_selection_changed(self):
         """Handle changes to the value list selection."""
         enabled = bool(self.value_list.selectedItems())
-        self._update_button_states(enabled)
+        items = self.value_list.selectedItems()
+        is_replace = enabled and any(isinstance(i.data(UserRole), ReplaceInValues) for i in items)
+        has_index = enabled and all(i.data(OriginalIndexRole) is not None for i in items)
+        self._update_button_states(enabled, is_replace, has_index)
 
     def _current_tag_values(self):
         """Get or create the list of modified values for the current tag.
 
-        Returns:
-            List of modified tag values, with at least one empty string if no values exist
+        Values copied from the originals are IndexedValue instances, so each
+        remembers its position in the files' original values.
         """
-        return self.modified_tags.setdefault(
-            self.tag,
-            list(self.metadata_box.tag_diff.new[self.tag]),
-        )
+        if self.tag not in self.modified_tags:
+            originals = list(self.metadata_box.tag_diff.new[self.tag])
+            if not self.is_grouped:
+                originals = [IndexedValue(v, i) for i, v in enumerate(originals)]
+            self.modified_tags[self.tag] = originals
+        return self.modified_tags[self.tag]
 
     def _current_tag_is_transient(self):
         """Check if the current tag is a custom tag that can be removed from

@@ -18,7 +18,7 @@ class Ui_EditTagDialog(object):
     def setupUi(self, EditTagDialog):
         EditTagDialog.setObjectName("EditTagDialog")
         EditTagDialog.setWindowModality(QtCore.Qt.WindowModality.WindowModal)
-        EditTagDialog.resize(400, 307)
+        EditTagDialog.resize(400, 250)
         EditTagDialog.setFocusPolicy(QtCore.Qt.FocusPolicy.StrongFocus)
         self.verticalLayout_2 = QtWidgets.QVBoxLayout(EditTagDialog)
         self.verticalLayout_2.setObjectName("verticalLayout_2")

@@ -10,11 +10,11 @@
     <x>0</x>
     <y>0</y>
     <width>400</width>
-    <height>307</height>
+    <height>250</height>
    </rect>
   </property>
   <property name="focusPolicy">
-   <enum>Qt::FocusPolicy::StrongFocus</enum>
+   <enum>Qt::StrongFocus</enum>
   </property>
   <property name="windowTitle">
    <string>Edit Tag</string>
@@ -32,16 +32,16 @@
      <item>
       <widget class="QListWidget" name="value_list">
        <property name="focusPolicy">
-        <enum>Qt::FocusPolicy::StrongFocus</enum>
+        <enum>Qt::StrongFocus</enum>
        </property>
        <property name="tabKeyNavigation">
         <bool>false</bool>
        </property>
        <property name="dragDropMode">
-        <enum>QAbstractItemView::DragDropMode::InternalMove</enum>
+        <enum>QAbstractItemView::InternalMove</enum>
        </property>
        <property name="movement">
-        <enum>QListView::Movement::Free</enum>
+        <enum>QListView::Free</enum>
        </property>
       </widget>
      </item>
@@ -129,10 +129,10 @@
        <item>
         <spacer name="verticalSpacer_2">
          <property name="orientation">
-          <enum>Qt::Orientation::Vertical</enum>
+          <enum>Qt::Vertical</enum>
          </property>
          <property name="sizeType">
-          <enum>QSizePolicy::Policy::Maximum</enum>
+          <enum>QSizePolicy::Maximum</enum>
          </property>
          <property name="sizeHint" stdset="0">
           <size>
@@ -154,7 +154,8 @@
           <string/>
          </property>
          <property name="icon">
-          <iconset theme=":/images/16x16/go-up.png"/>
+          <iconset theme=":/images/16x16/go-up.png">
+           <normaloff>.</normaloff>.</iconset>
          </property>
         </widget>
        </item>
@@ -170,14 +171,15 @@
           <string/>
          </property>
          <property name="icon">
-          <iconset theme=":/images/16x16/go-down.png"/>
+          <iconset theme=":/images/16x16/go-down.png">
+           <normaloff>.</normaloff>.</iconset>
          </property>
         </widget>
        </item>
        <item>
         <spacer name="verticalSpacer">
          <property name="orientation">
-          <enum>Qt::Orientation::Vertical</enum>
+          <enum>Qt::Vertical</enum>
          </property>
          <property name="sizeHint" stdset="0">
           <size>
@@ -206,10 +208,10 @@
       </size>
      </property>
      <property name="orientation">
-      <enum>Qt::Orientation::Horizontal</enum>
+      <enum>Qt::Horizontal</enum>
      </property>
      <property name="standardButtons">
-      <set>QDialogButtonBox::StandardButton::Cancel|QDialogButtonBox::StandardButton::Ok</set>
+      <set>QDialogButtonBox::Cancel|QDialogButtonBox::Ok</set>
      </property>
     </widget>
    </item>
