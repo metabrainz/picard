@@ -241,6 +241,9 @@ class File(MetadataItem):
     DATE_SANITIZATION_TOGGLEABLE: bool = False
 
     EXTENSIONS: tuple[str, ...] = tuple()
+    # Format specific companion files, moved and renamed with the audio file
+    # in addition to the configured companion_file_extensions.
+    COMPANION_EXTENSIONS: tuple[str, ...] = tuple()
 
     class State(Enum):
         UNDEFINED = -1
@@ -876,33 +879,62 @@ class File(MetadataItem):
 
     @staticmethod
     def _companion_extensions(config):
-        """Returns the configured companion file extensions, lower case and with a leading dot."""
-        extensions = set()
+        """Returns the configured companion file extensions, each with a single leading dot.
+
+        The casing is kept, so on case sensitive file systems .LRC can be
+        configured to match song.LRC."""
+        extensions = []
         for ext in config.setting['companion_file_extensions']:
-            ext = ext.strip().lower()
-            if ext:
-                extensions.add(ext if ext.startswith('.') else '.' + ext)
+            ext = ext.strip().lstrip('.')
+            if ext and '.' + ext not in extensions:
+                extensions.append('.' + ext)
         return extensions
+
+    def _companion_files_moves(self, old_filename, new_filename, config):
+        """Yields (old path, new path) for every possible companion file.
+
+        Format specific companions (e.g. WavPack .wvc) replace the extension.
+        Configured companions are checked both with the extension replaced
+        (song.lrc) and appended to the full file name (song.mp3.asd)."""
+        for ext in self.COMPANION_EXTENSIONS:
+            yield replace_extension(old_filename, ext), replace_extension(new_filename, ext)
+        for ext in self._companion_extensions(config):
+            yield replace_extension(old_filename, ext), replace_extension(new_filename, ext)
+            yield old_filename + ext, new_filename + ext
 
     def _move_companion_files(self, old_filename, new_filename, config):
         """Rename and move companion files, like lyrics, together with the audio file.
 
-        Works like the WavPack correction file handling: for each configured
-        extension only the one file next to the audio file is checked."""
+        The new name always follows the audio file's new name, so the pair
+        stays together. Only the exact file names are checked, there is no
+        directory scan."""
         if old_filename == new_filename:
             return
-        for ext in self._companion_extensions(config):
-            self._move_or_rename_companion(old_filename, new_filename, ext)
+        overwrite = config.setting['move_overwrite_existing_files']
+        for companion_filename, companion_new_filename in self._companion_files_moves(
+            old_filename, new_filename, config
+        ):
+            self._move_companion_file(old_filename, companion_filename, companion_new_filename, overwrite)
 
     @staticmethod
-    def _move_or_rename_companion(old_filename, new_filename, ext):
-        companion_filename = replace_extension(old_filename, ext)
-        if not os.path.isfile(companion_filename):
+    def _move_companion_file(old_filename, companion_filename, companion_new_filename, overwrite):
+        # Never treat the audio file itself as its own companion (e.g. '.mp3' configured)
+        if os.path.normcase(companion_filename) == os.path.normcase(old_filename):
             return
-        companion_new_filename = replace_extension(new_filename, ext)
-        companion_new_filename = get_available_filename(companion_new_filename, companion_filename)
-        log.debug('Moving companion file %r => %r', companion_filename, companion_new_filename)
         try:
+            if not os.path.isfile(companion_filename):
+                return
+            # Like the audio file and the additional files: without overwrite an
+            # existing file is kept. Picking another name like "song (1).lrc"
+            # would break the pairing with the audio file.
+            if (
+                not overwrite
+                and os.path.exists(companion_new_filename)
+                and not samefile(companion_filename, companion_new_filename)
+            ):
+                log.warning("File %r already exists, not moving %r", companion_new_filename, companion_filename)
+                return
+            log.debug('Moving companion file %r => %r', companion_filename, companion_new_filename)
             move_ensure_casing(companion_filename, companion_new_filename)
         except OSError as why:
             log.error('Failed to move companion file %r: %s', companion_filename, why)
