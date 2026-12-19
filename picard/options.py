@@ -247,6 +247,7 @@ BoolOption('setting', 'check_for_updates', False, title=N_("Check for program up
 BoolOption('setting', 'check_rtd_updates', False, title=N_("Check for documentation updates"), in_profile=True)
 BoolOption('setting', 'clear_existing_tags', False, title=N_("Clear existing tags"), in_profile=True)
 BoolOption('setting', 'cluster_new_files', False, title=N_("Automatically cluster all new files"), in_profile=True)
+ListOption('setting', 'companion_file_extensions', ['.lrc'], title=N_("Companion file extensions"), in_profile=True)
 ListOption('setting', 'compare_ignore_tags', [], title=N_("Tags to ignore for comparison"), in_profile=True)
 BoolOption('setting', 'completeness_ignore_data', False, title=N_("Completeness ignore: Data tracks"), in_profile=True)
 BoolOption(

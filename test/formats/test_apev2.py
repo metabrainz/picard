@@ -253,6 +253,45 @@ class WavPackTest(CommonApeTests.ApeTestCase):
         self.assertTrue(os.path.isfile(target_file_wv))
         self.assertTrue(os.path.isfile(target_file_wvc))
 
+    def _save_with_existing_wvc_target(self, overwrite):
+        config.setting['move_overwrite_existing_files'] = overwrite
+        source_file_wvc = self.filename + 'c'
+        with open(source_file_wvc, 'w') as f:
+            f.write('new')
+        f = self.format_registry.open(self.filename)
+        f._copy_loaded_metadata(f._load(self.filename))
+        f.metadata['title'] = 'renamed_' + os.path.basename(self.filename)
+        # Another correction file already sits at the target name
+        existing_wvc = f.make_filename(self.filename, f.metadata) + 'c'
+        with open(existing_wvc, 'w') as wvc:
+            wvc.write('old')
+        self.addCleanup(os.unlink, existing_wvc)
+        target_file_wv = f._save_and_rename(self.filename, f.metadata)
+        self.addCleanup(os.unlink, target_file_wv)
+        return source_file_wvc, target_file_wv, existing_wvc
+
+    @staticmethod
+    def _read(path):
+        with open(path) as f:
+            return f.read()
+
+    @skipUnlessTestfile
+    def test_save_wavpack_correction_file_existing_target_kept(self):
+        source_file_wvc, target_file_wv, existing_wvc = self._save_with_existing_wvc_target(overwrite=False)
+        self.addCleanup(os.unlink, source_file_wvc)
+        # The audio file got the target name, the existing correction file is
+        # kept and ours stays where it was instead of getting a "(1)" name
+        self.assertEqual(existing_wvc, target_file_wv + 'c')
+        self.assertEqual('old', self._read(existing_wvc))
+        self.assertEqual('new', self._read(source_file_wvc))
+
+    @skipUnlessTestfile
+    def test_save_wavpack_correction_file_existing_target_overwritten(self):
+        source_file_wvc, target_file_wv, existing_wvc = self._save_with_existing_wvc_target(overwrite=True)
+        self.assertEqual(existing_wvc, target_file_wv + 'c')
+        self.assertFalse(os.path.exists(source_file_wvc))
+        self.assertEqual('new', self._read(existing_wvc))
+
 
 class MusepackSV7Test(CommonApeTests.ApeTestCase):
     testfile = 'test-sv7.mpc'
