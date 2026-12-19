@@ -68,7 +68,9 @@ from collections.abc import (
     Sequence,
 )
 from contextlib import (
+    AbstractContextManager,
     contextmanager,
+    nullcontext,
     suppress,
 )
 from datetime import (
@@ -1347,16 +1349,27 @@ def parse_versioning_scheme(versioning_scheme: str) -> re.Pattern | None:
         return None
 
 
-def atomic_write(path: str, data: bytes) -> None:
-    """Write bytes atomically to the given path.
+@contextmanager
+def atomic_write_stream(
+    path: str | Path,
+    before_replace: Callable[[], None] | None = None,
+    commit_lock: AbstractContextManager[Any] | None = None,
+):
+    """Open a temporary binary file in the target directory and replace atomically on exit.
 
-    Writes to a temporary file in the destination directory and replaces
-    the target file to ensure atomicity. On failure, cleans up the
-    temporary file and re-raises the exception.
+    On any exception inside the ``with`` block (or on rename failure), the
+    temporary file is removed and the exception is re-raised so the existing
+    target file remains intact.
 
     Args:
         path: Target file path (str or Path)
-        data: Bytes to write
+        before_replace: Optional check invoked immediately before replacing
+            ``path`` (while holding ``commit_lock``, if provided).
+        commit_lock: Optional context manager held around ``before_replace``
+            and the final atomic replace.
+
+    Yields:
+        A writable binary file object.
     """
     p = Path(path)
     p.parent.mkdir(parents=True, exist_ok=True)
@@ -1370,13 +1383,31 @@ def atomic_write(path: str, data: bytes) -> None:
             delete=False,
         ) as f:
             temp_path = Path(f.name)
-            f.write(data)
-        temp_path.replace(p)
-    except (OSError, PermissionError):
+            yield f
+        with commit_lock if commit_lock is not None else nullcontext():
+            if before_replace is not None:
+                before_replace()
+            temp_path.replace(p)
+    except BaseException:
         if temp_path and temp_path.exists():
             with suppress(OSError, PermissionError):
                 temp_path.unlink()
         raise
+
+
+def atomic_write(path: str | Path, data: bytes) -> None:
+    """Write bytes atomically to the given path.
+
+    Writes to a temporary file in the destination directory and replaces
+    the target file to ensure atomicity. On failure, cleans up the
+    temporary file and re-raises the exception.
+
+    Args:
+        path: Target file path (str or Path)
+        data: Bytes to write
+    """
+    with atomic_write_stream(path) as f:
+        f.write(data)
 
 
 @contextmanager

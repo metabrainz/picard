@@ -43,14 +43,103 @@ Session files use the .mbps.gz extension and contain gzip-compressed YAML data
 with version information, options, file locations, and metadata overrides.
 """
 
+from collections.abc import Callable
 import gzip
+import io
+import os
 from pathlib import Path
+import threading
 from typing import Any
 
 from picard.session.constants import SessionConstants
 from picard.session.session_exporter import SessionExporter
-from picard.session.session_loader import SessionLoader
-from picard.util import atomic_write
+from picard.session.session_loader import (
+    SessionLoadContext,
+    SessionLoader,
+    SessionOperationCancelled,
+    prepare_load_context,
+)
+from picard.util import (
+    atomic_write_stream,
+    thread,
+)
+from picard.workspace import workspace
+
+
+_save_lock = threading.Lock()
+_save_generations: dict[str, int] = {}
+
+
+def _save_path_key(path: Path) -> str:
+    return os.path.normcase(str(path.resolve()))
+
+
+def _next_save_generation(path_key: str) -> int:
+    with _save_lock:
+        gen = _save_generations.get(path_key, 0) + 1
+        _save_generations[path_key] = gen
+        return gen
+
+
+def _check_save_generation(path_key: str, generation: int) -> None:
+    if _save_generations.get(path_key) != generation:
+        raise SessionOperationCancelled("Superseded by a newer save")
+
+
+def _normalize_session_path(path: str | Path) -> Path:
+    p = Path(path)
+    if not str(p).lower().endswith(SessionConstants.SESSION_FILE_EXTENSION):
+        p = Path(str(p) + SessionConstants.SESSION_FILE_EXTENSION)
+    return p
+
+
+def _write_session_data_to_path(
+    path: Path,
+    data: dict[str, Any],
+    cancel_event: threading.Event | None = None,
+    generation: int | None = None,
+    path_key: str | None = None,
+) -> None:
+    # Local import to avoid module-level dependency during static analysis
+    import yaml
+
+    def _before_replace() -> None:
+        if cancel_event is not None and cancel_event.is_set():
+            raise SessionOperationCancelled()
+        if generation is not None and path_key is not None:
+            _check_save_generation(path_key, generation)
+
+    dumper = getattr(yaml, 'CSafeDumper', yaml.SafeDumper)
+    commit_lock = _save_lock if generation is not None and path_key is not None else None
+    with atomic_write_stream(path, before_replace=_before_replace, commit_lock=commit_lock) as raw_fh:
+        try:
+            with gzip.GzipFile(fileobj=raw_fh, mode='wb') as gz_fh:
+                with io.TextIOWrapper(gz_fh, encoding='utf-8', newline='\n') as text_fh:
+                    yaml.dump(
+                        data,
+                        stream=text_fh,
+                        Dumper=dumper,
+                        default_flow_style=False,
+                        allow_unicode=True,
+                        sort_keys=False,
+                    )
+        except UnicodeEncodeError:
+            if dumper is yaml.SafeDumper:
+                raise
+            # CSafeDumper rejects surrogateescape paths (non-UTF-8 Linux filenames);
+            # retry with SafeDumper, which escapes them as \uDCxx sequences.
+            raw_fh.seek(0)
+            raw_fh.truncate()
+            with gzip.GzipFile(fileobj=raw_fh, mode='wb') as gz_fh:
+                with io.TextIOWrapper(gz_fh, encoding='utf-8', newline='\n') as text_fh:
+                    yaml.dump(
+                        data,
+                        stream=text_fh,
+                        Dumper=yaml.SafeDumper,
+                        default_flow_style=False,
+                        allow_unicode=True,
+                        sort_keys=False,
+                    )
 
 
 def export_session(tagger: Any) -> dict[str, Any]:
@@ -99,19 +188,56 @@ def save_session_to_path(tagger: Any, path: str | Path) -> None:
     file already exists, it will be overwritten. The write operation is atomic
     to prevent file corruption in case of crashes.
     """
-    p = Path(path)
-    if not str(p).lower().endswith(SessionConstants.SESSION_FILE_EXTENSION):
-        p = Path(str(p) + SessionConstants.SESSION_FILE_EXTENSION)
-
-    # Local import to avoid module-level dependency during static analysis
-    import yaml
-
+    p = _normalize_session_path(path)
+    path_key = _save_path_key(p)
+    generation = _next_save_generation(path_key)
     data = export_session(tagger)
+    _write_session_data_to_path(p, data, generation=generation, path_key=path_key)
 
-    yaml_text = yaml.dump(data, default_flow_style=False, allow_unicode=True, sort_keys=False)
-    compressed = gzip.compress(yaml_text.encode("utf-8"))
 
-    atomic_write(p, compressed)
+def save_session_to_path_async(
+    tagger: Any,
+    path: str | Path,
+    on_complete: Callable[..., Any] | None = None,
+    cancel_event: threading.Event | None = None,
+) -> None:
+    """Snapshot on the main thread and serialize/write on a background worker.
+
+    ``on_complete`` is invoked on the main thread with ``result=Path`` on
+    success or ``error=BaseException`` on failure. If ``cancel_event`` is set
+    or a newer save for the same path starts before the atomic replace, the
+    target file is left untouched and ``SessionOperationCancelled`` is reported.
+    """
+    p = _normalize_session_path(path)
+    path_key = _save_path_key(p)
+    generation = _next_save_generation(path_key)
+    snapshot = SessionExporter().collect_export_snapshot(tagger)
+
+    def _is_superseded() -> bool:
+        with _save_lock:
+            return _save_generations.get(path_key) != generation
+
+    def _worker() -> Path:
+        if cancel_event is not None and cancel_event.is_set():
+            raise SessionOperationCancelled()
+        if _is_superseded():
+            raise SessionOperationCancelled("Superseded by a newer save")
+        data = SessionExporter.materialize_snapshot(snapshot)
+        if cancel_event is not None and cancel_event.is_set():
+            raise SessionOperationCancelled()
+        if _is_superseded():
+            raise SessionOperationCancelled("Superseded by a newer save")
+        _write_session_data_to_path(p, data, cancel_event=cancel_event, generation=generation, path_key=path_key)
+        return p
+
+    def _done(result: Path | None = None, error: BaseException | None = None) -> None:
+        # Release DataHash references on the main thread so DataHash.__del__()
+        # never touches periodictouch's QTimer/global set from a worker thread.
+        snapshot.mb_cache_sources.clear()
+        if on_complete is not None:
+            on_complete(result=result, error=error)
+
+    thread.run_task(_worker, _done)
 
 
 def load_session_from_path(tagger: Any, path: str | Path) -> None:
@@ -139,3 +265,69 @@ def load_session_from_path(tagger: Any, path: str | Path) -> None:
     loader = SessionLoader(tagger)
     loader.load_from_path(path)
     loader.finalize_loading()
+
+
+def load_session_from_path_async(
+    tagger: Any,
+    path: str | Path,
+    on_complete: Callable[..., Any] | None = None,
+    on_progress: Callable[[str, int, int], Any] | None = None,
+    batched: bool = False,
+    cancel_event: threading.Event | None = None,
+) -> None:
+    """Read, validate, and group a session file on a worker, then restore on main thread.
+
+    If reading or parsing fails, the existing workspace is left untouched and
+    ``on_complete`` receives ``error=<exception>``. When ``batched=True``, cached
+    albums are preloaded incrementally across event-loop ticks.
+    """
+    p = Path(path)
+
+    def _worker() -> SessionLoadContext:
+        return prepare_load_context(p, cancel_event=cancel_event)
+
+    def _cleanup_failed_loader(loader: SessionLoader) -> None:
+        workspace().restoring_session = False
+        loader.loaded_albums.clear()
+        loader.deleteLater()
+
+    def _done(result: SessionLoadContext | None = None, error: BaseException | None = None) -> None:
+        if error is not None or result is None:
+            if on_complete is not None:
+                on_complete(result=None, error=error)
+            return
+        if cancel_event is not None and cancel_event.is_set():
+            if on_complete is not None:
+                on_complete(result=None, error=SessionOperationCancelled())
+            return
+        loader = SessionLoader(tagger)
+        try:
+            if batched:
+
+                def _batched_done(error: BaseException | None = None) -> None:
+                    if error is not None:
+                        _cleanup_failed_loader(loader)
+                        if on_complete is not None:
+                            on_complete(result=None, error=error)
+                        return
+                    loader.finalize_loading()
+                    if on_complete is not None:
+                        on_complete(result=p, error=None)
+
+                loader.load_from_context_batched(
+                    result,
+                    on_progress=on_progress,
+                    on_complete=_batched_done,
+                    cancel_event=cancel_event,
+                )
+            else:
+                loader.load_from_context(result)
+                loader.finalize_loading()
+                if on_complete is not None:
+                    on_complete(result=p, error=None)
+        except Exception as exc:
+            _cleanup_failed_loader(loader)
+            if on_complete is not None:
+                on_complete(result=None, error=exc)
+
+    thread.run_task(_worker, _done)
