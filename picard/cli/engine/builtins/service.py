@@ -146,7 +146,7 @@ def _give_key(session: EngineSession, service: ExternalService, credential: ApiK
             ask_secret=f"{title} API key{f' (get one at {url})' if url else ''}: ",
         )
     if any(char.isspace() for char in key):
-        return EngineResult.failure("service login: a key has no spaces (quote it if it has some)")
+        return EngineResult.failure("service login: a key cannot contain spaces")
 
     with session.persistent_options(credential.option):
         credential.section()[credential.option] = key

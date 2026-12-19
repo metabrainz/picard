@@ -153,6 +153,7 @@ class ServiceCommandTest(EngineCommandTestCase):
     def test_login_with_a_key_with_spaces_is_refused(self):
         result = self.run_command('service login acoustid abc def')
         self.assertFalse(result.ok)
+        self.assertEqual('service login: a key cannot contain spaces', result.error)
         self.assertFalse(result.ask_secret)
         self.assertEqual('', get_config().setting['acoustid_apikey'])
 
