@@ -137,6 +137,9 @@ class Workspace:
     user feedback goes through the notification/view facades, not the GUI.
     """
 
+    # Whether the lack of an AcoustID user API key was reported, until a key is seen.
+    _apikey_missing_reported: bool = False
+
     def __init__(self):
         # ClusterList/UnclusteredFiles are imported here, not at module level,
         # to break a circular import: picard.cluster imports picard.file, and
@@ -898,19 +901,43 @@ class Workspace:
         """
         if not self.use_acoustid:
             return
+        has_key = bool(get_config().setting['acoustid_apikey'])
+        if has_key:
+            self._apikey_missing_reported = False
+        files = [file for file in iter_files_from_objects(objs) if file.can_analyze]
+        if not files:
+            return
+        if not has_key:
+            # AcoustID requires a user API key for lookups. Without one nothing
+            # is started, whatever asked for it (the Scan action, a remote command,
+            # or a file added with 'analyze_new_files', which comes here for each
+            # file): say it once, until a key is set, not for each file. Nothing
+            # is said if there was nothing to analyze.
+            if not self._apikey_missing_reported:
+                self._apikey_missing_reported = True
+                notifier().status_message(
+                    N_(
+                        'AcoustID lookups need a user API key: set it in the Fingerprinting options, '
+                        'or with "service login acoustid" in the console'
+                    ),
+                    echo=log.error,
+                )
+            else:
+                log.debug("AcoustID lookups need a user API key, nothing analyzed")
+            return
+
         # Imported here to avoid the file <-> workspace import cycle.
         from picard.file import File
 
         flashed = False
         acoustid_client = services().acoustid_client
-        for file in iter_files_from_objects(objs):
-            if file.can_analyze:
-                if not flashed:
-                    # Result appears asynchronously; acknowledge the action once.
-                    notifier().flash_busy()
-                    flashed = True
-                file.set_pending()
-                acoustid_client.analyze(file, partial(file._lookup_finished, File.LookupType.ACOUSTID))
+        for file in files:
+            if not flashed:
+                # Result appears asynchronously; acknowledge the action once.
+                notifier().flash_busy()
+                flashed = True
+            file.set_pending()
+            acoustid_client.analyze(file, partial(file._lookup_finished, File.LookupType.ACOUSTID))
 
     def generate_fingerprints(self, objs: Iterable[IterableFiles]) -> None:
         """Compute AcoustID fingerprints for files without matching them.

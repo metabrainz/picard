@@ -26,6 +26,7 @@ from test.picardtestcase import (
     set_hidden_attribute,
 )
 
+from picard import log
 from picard.album import Album
 from picard.cluster import (
     Cluster,
@@ -248,6 +249,10 @@ class WorkspaceAnalyzeFlashTest(PicardTestCase):
     enabled and there is something to analyze.
     """
 
+    def setUp(self):
+        super().setUp()
+        self.set_config_values(setting={'acoustid_apikey': 'a-user-key'})
+
     def test_analyze_flashes_once_for_batch(self):
         wks = MagicMock(spec=Workspace)
         wks.use_acoustid = True
@@ -282,6 +287,75 @@ class WorkspaceAnalyzeFlashTest(PicardTestCase):
         ):
             Workspace.analyze(wks, object())
             mock_notifier.return_value.flash_busy.assert_not_called()
+
+
+class WorkspaceAnalyzeApiKeyTest(PicardTestCase):
+    """AcoustID needs a user API key for lookups: without one analyze() starts
+    nothing, and says so once, not for each call (analyze_new_files calls it for
+    each file added)."""
+
+    def setUp(self):
+        super().setUp()
+        self.set_config_values(setting={'acoustid_apikey': ''})
+        self.wks = MagicMock(spec=Workspace)
+        self.wks.use_acoustid = True
+        self.wks._apikey_missing_reported = False
+        self.file = MagicMock(can_analyze=True)
+
+    def _analyze(self, files=None):
+        files = [self.file] if files is None else files
+        with (
+            patch('picard.workspace.notifier') as mock_notifier,
+            patch('picard.workspace.services') as mock_services,
+            patch('picard.workspace.iter_files_from_objects', return_value=iter(files)),
+        ):
+            Workspace.analyze(self.wks, object())
+        return mock_notifier.return_value, mock_services.return_value.acoustid_client
+
+    def test_nothing_is_started_without_a_key(self):
+        notifier, client = self._analyze()
+        self.file.set_pending.assert_not_called()
+        client.analyze.assert_not_called()
+        notifier.flash_busy.assert_not_called()
+
+    def test_nothing_is_said_when_there_is_nothing_to_analyze(self):
+        for files in ([], [MagicMock(can_analyze=False)]):
+            with self.subTest(files=len(files)):
+                notifier, _client = self._analyze(files)
+                notifier.status_message.assert_not_called()
+                self.assertFalse(self.wks._apikey_missing_reported)
+
+    def test_it_is_said_once(self):
+        messages = []
+        for _ in range(3):
+            notifier, _client = self._analyze()
+            messages.extend(notifier.status_message.call_args_list)
+        self.assertEqual(1, len(messages))
+        self.assertIn('user API key', messages[0].args[0])
+        self.assertIs(log.error, messages[0].kwargs['echo'])
+
+    def test_it_is_said_again_once_a_key_was_set_and_removed(self):
+        notifier, _client = self._analyze()
+        self.assertEqual(1, notifier.status_message.call_count)
+        self.set_config_values(setting={'acoustid_apikey': 'a-user-key'})
+        _notifier, client = self._analyze()
+        client.analyze.assert_called_once()
+        self.assertFalse(self.wks._apikey_missing_reported)
+        self.set_config_values(setting={'acoustid_apikey': ''})
+        notifier, _client = self._analyze()
+        self.assertEqual(1, notifier.status_message.call_count)
+
+    def test_nothing_is_said_when_acoustid_is_not_used(self):
+        self.wks.use_acoustid = False
+        notifier, client = self._analyze()
+        notifier.status_message.assert_not_called()
+        client.analyze.assert_not_called()
+
+    def test_a_key_lets_the_files_through(self):
+        self.set_config_values(setting={'acoustid_apikey': 'a-user-key'})
+        notifier, client = self._analyze([self.file, MagicMock(can_analyze=True)])
+        self.assertEqual(2, client.analyze.call_count)
+        notifier.status_message.assert_not_called()
 
 
 class WorkspaceLoadMbidTest(PicardTestCase):

@@ -35,6 +35,7 @@ from collections.abc import (
     Iterator,
     Sequence,
 )
+from contextlib import AbstractContextManager
 from dataclasses import (
     dataclass,
     field,
@@ -135,6 +136,13 @@ class EngineSession(Protocol):
         """Write the options set in this session (or just ``names``) to the configuration."""
         ...
 
+    def persistent_options(self, *names: str) -> AbstractContextManager[None]:
+        """Write to the configuration, bypassing the session's values, for what is done inside.
+
+        A session value of ``names`` is forgotten, so that what is written is in effect.
+        """
+        ...
+
     def remint(self, kind: str) -> int:
         """Mint the handles of ``kind`` (``f``, ``c``, ...) from 1 again if none is left; return how many are."""
         ...
@@ -213,7 +221,8 @@ class EngineCommand:
     # Completion hint per positional arg, parallel to ``args``: one of
     # 'path' (filesystem path), 'device' (CD/DVD drive), 'selector' (handle
     # selector / wildcard), 'handle' (a single handle), 'tag' (tag name),
-    # 'option' (option name), 'option-value' (value of the option named by the
+    # 'option' (option name), 'service' (identifier of an external service),
+    # 'option-value' (value of the option named by the
     # previous word), 'setting' (setting of the console), 'handle-kind' (prefix
     # of handles), 'confirmation' (key of a confirmation, and 'confirmation-all'
     # which also offers 'all'), 'history' (what 'shell history' does), or ''
@@ -228,8 +237,15 @@ class EngineCommand:
     # The key of the confirmation of a destructive command, which ``confirm``
     # turns on or off: the name of the command, with underscores, when left empty.
     confirm_key: str = ''
+    # The name of the arg (one of ``args``) that holds a secret, such as an API
+    # key or the address of a login: a console does not keep a line that gives
+    # it in its history. A command that needs it and was not given it returns
+    # ``EngineResult.ask_secret`` for a console to ask for it without echo.
+    secret: str = ''
 
     def __post_init__(self):
+        if self.secret and self.secret not in self.args:
+            raise ValueError(f"the secret of {self.name!r} is not one of its args: {self.secret!r}")
         if not self.destructive:
             return
         if not self.confirm_key:
@@ -283,6 +299,7 @@ class EngineCommandRegistry:
         arg_kinds: tuple[str, ...] = (),
         destructive: bool = False,
         confirm_key: str = '',
+        secret: str = '',
     ) -> Callable[[CommandFunc], CommandFunc]:
         """Return a decorator declaring the decorated function as the command ``name``.
 
@@ -312,6 +329,7 @@ class EngineCommandRegistry:
                     arg_kinds=arg_kinds,
                     destructive=destructive,
                     confirm_key=confirm_key,
+                    secret=secret,
                 )
             )
             return run

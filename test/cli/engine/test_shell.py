@@ -46,16 +46,19 @@ from picard.cli.output import CliOutput
 from picard.cli.shell import (
     History,
     ShellSubcommand,
+    _ask_secret,
     _history_size,
     _needs_confirmation,
     _prompt,
     _run_json_shell,
     _run_shell,
+    _without_secret,
     run_json_repl,
     run_repl,
     run_system_command,
 )
 from picard.cli.status import ShellStatus
+from picard.config import get_config
 from picard.const.sys import IS_WIN
 from picard.workspace import workspace
 
@@ -196,6 +199,93 @@ class RunReplTest(PicardTestCase):
         run_repl(self.session, self.reg, self.out, self._lines('save a1', 'quit'), confirm=_must_not_ask)
         self.assertNotIn('cancelled', self.buf.getvalue())
 
+    def test_a_secret_the_command_asks_for_is_read_and_the_command_run_again(self):
+        self.set_config_values(setting={'acoustid_apikey': ''})
+        questions = []
+
+        def read_secret(question):
+            questions.append(question)
+            return 'a1b2c3'
+
+        run_repl(
+            self.session, self.reg, self.out, self._lines('service login acoustid', 'quit'), read_secret=read_secret
+        )
+        self.assertEqual(1, len(questions))
+        self.assertIn('AcoustID API key', questions[0])
+        self.assertEqual('a1b2c3', get_config().setting['acoustid_apikey'])
+        self.assertIn('key_set', self.buf.getvalue())
+        self.assertNotIn('a1b2c3', self.buf.getvalue())
+
+    def test_a_secret_is_not_asked_when_the_line_gives_it(self):
+        self.set_config_values(setting={'acoustid_apikey': ''})
+
+        def read_secret(question):
+            raise AssertionError("must not ask")
+
+        run_repl(
+            self.session,
+            self.reg,
+            self.out,
+            self._lines('service login acoustid a1b2c3', 'quit'),
+            read_secret=read_secret,
+        )
+        self.assertEqual('a1b2c3', get_config().setting['acoustid_apikey'])
+
+    def test_no_secret_given_cancels_the_command(self):
+        self.set_config_values(setting={'acoustid_apikey': ''})
+        run_repl(
+            self.session,
+            self.reg,
+            self.out,
+            self._lines('service login acoustid', 'quit'),
+            read_secret=lambda question: '',
+        )
+        self.assertEqual('', get_config().setting['acoustid_apikey'])
+        self.assertIn('cancelled', self.buf.getvalue())
+
+    def test_an_answer_of_spaces_is_cancelled(self):
+        self.set_config_values(setting={'acoustid_apikey': ''})
+        run_repl(
+            self.session,
+            self.reg,
+            self.out,
+            self._lines('service login acoustid', 'quit'),
+            read_secret=lambda question: '   ',
+        )
+        self.assertEqual('', get_config().setting['acoustid_apikey'])
+        self.assertIn('cancelled', self.buf.getvalue())
+
+    def test_an_empty_answer_leaves_the_key_that_is_set(self):
+        for answer in ('', '   ', None):
+            with self.subTest(answer=answer):
+                self.set_config_values(setting={'acoustid_apikey': 'a1b2c3'})
+                run_repl(
+                    self.session,
+                    self.reg,
+                    self.out,
+                    self._lines('service login acoustid', 'quit'),
+                    read_secret=lambda question, answer=answer: answer,
+                )
+                self.assertEqual('a1b2c3', get_config().setting['acoustid_apikey'])
+
+    def test_the_failure_is_shown_when_there_is_no_one_to_ask(self):
+        self.set_config_values(setting={'acoustid_apikey': ''})
+        run_repl(self.session, self.reg, self.out, self._lines('service login acoustid', 'quit'))
+        self.assertEqual('', get_config().setting['acoustid_apikey'])
+        self.assertIn('service login acoustid <key>', self.buf.getvalue())
+
+    def test_a_command_that_does_not_declare_a_secret_is_not_asked_for_one(self):
+        def asks(session, args):
+            return EngineResult.failure("needs it", ask_secret="secret? ")
+
+        self.reg.register(EngineCommand(name='asks', run=asks))
+
+        def read_secret(question):
+            raise AssertionError("must not ask")
+
+        run_repl(self.session, self.reg, self.out, self._lines('asks', 'quit'), read_secret=read_secret)
+        self.assertIn('needs it', self.buf.getvalue())
+
     def test_needs_confirmation(self):
         cases = (
             # destructive, confirm_key, keys turned off, expected
@@ -269,6 +359,22 @@ class RunJsonReplTest(PicardTestCase):
     def _objects(self, text):
         # One JSON object per line, and nothing else.
         return [json.loads(line) for line in text.splitlines()]
+
+    def test_the_secret_a_line_gives_is_not_given_back(self):
+        self.set_config_values(setting={'acoustid_apikey': ''})
+        text = self._run('service login acoustid a1b2c3', 'service login acoustid')
+        first, second = self._objects(text)
+        self.assertEqual('service login acoustid ***', first['line'])
+        self.assertEqual('service login acoustid', second['line'])
+        self.assertNotIn('a1b2c3', text)
+        self.assertEqual('a1b2c3', get_config().setting['acoustid_apikey'])
+
+    def test_a_program_that_does_not_give_the_key_is_told_how(self):
+        self.set_config_values(setting={'acoustid_apikey': ''})
+        (answer,) = self._objects(self._run('service login acoustid'))
+        self.assertFalse(answer['ok'])
+        self.assertIn('service login acoustid <key>', answer['error'])
+        self.assertNotIn('ask_secret', answer)
 
     def test_one_object_per_command(self):
         objects = self._objects(self._run('ls', 'ls a1', 'quit'))
@@ -694,12 +800,54 @@ class _FakeReadline:
         del self.lines[index]
 
 
+class WithoutSecretTest(PicardTestCase):
+    def setUp(self):
+        super().setUp()
+        self.reg = EngineCommandRegistry()
+        register_builtins(self.reg)
+
+    def test_the_secret_is_replaced(self):
+        cases = {
+            'service login acoustid a1b2c3': 'service login acoustid ***',
+            "service  login  acoustid 'a b c'": 'service login acoustid ***',
+            'service login musicbrainz http://127.0.0.1/auth?code=abc&state=x': 'service login musicbrainz ***',
+            'service "login" musicbrainz http://127.0.0.1/auth?code=abc': 'service login musicbrainz ***',
+            'service login acoustid "a1b2': 'service login acoustid ***',
+            'service login acoustid \'a1b2': 'service login acoustid ***',
+            '"service" login acoustid "a1b2': 'service login acoustid ***',
+            "'service' 'login' acoustid 'a1b2 c3": 'service login acoustid ***',
+        }
+        for line, expected in cases.items():
+            with self.subTest(line=line):
+                self.assertEqual(expected, _without_secret(line, self.reg))
+
+    def test_a_line_without_a_secret_is_left_as_it_is(self):
+        for line in ('service login acoustid', 'service ls', 'login', 'ls  f*', 'bogus'):
+            with self.subTest(line=line):
+                self.assertEqual(line, _without_secret(line, self.reg))
+        self.assertEqual('service login x abc', _without_secret('service login x abc', None))
+
+
+class AskSecretTest(PicardTestCase):
+    def test_the_secret_is_read_without_echo(self):
+        with patch('picard.cli.shell.getpass.getpass', return_value='a1b2c3') as getpass:
+            self.assertEqual('a1b2c3', _ask_secret('Key: '))
+        getpass.assert_called_once_with('Key: ')
+
+    def test_no_secret_at_eof_or_ctrl_c(self):
+        for error in (EOFError, KeyboardInterrupt):
+            with self.subTest(error=error.__name__), patch('picard.cli.shell.getpass.getpass', side_effect=error):
+                self.assertEqual('', _ask_secret('Key: '))
+
+
 class HistoryTest(PicardTestCase):
     def setUp(self):
         super().setUp()
         self.path = os.path.join(self.mktmpdir(), 'shell_history')
         self.readline = _FakeReadline()
-        self.history = History(self.readline, self.path, length=50)
+        registry = EngineCommandRegistry()
+        register_builtins(registry)
+        self.history = History(self.readline, self.path, length=50, registry=registry)
 
     def test_the_lines_are_added_by_the_history(self):
         self.assertFalse(self.readline.auto)
@@ -758,10 +906,39 @@ class HistoryTest(PicardTestCase):
 
     def test_a_login_with_the_address_of_the_browser_is_not_kept(self):
         # The address holds the code the browser got from MusicBrainz.
-        for line in ("login 'http://127.0.0.1:8000/auth?code=abc&state=xyz'", 'login http://127.0.0.1/auth?code=abc'):
+        for line in (
+            "service login musicbrainz 'http://127.0.0.1:8000/auth?code=abc&state=xyz'",
+            'service login musicbrainz http://127.0.0.1/auth?code=abc',
+        ):
             self.history.remember(line)
-        self.history.remember('login')
-        self.assertEqual(['login'], self.readline.lines)
+        self.history.remember('service login musicbrainz')
+        self.assertEqual(['service login musicbrainz'], self.readline.lines)
+
+    def test_a_key_given_to_a_service_is_not_kept(self):
+        for line in (
+            'service login acoustid abc123',
+            "service login acoustid 'abc 123'",
+            'service login acoustid "abc',
+        ):
+            self.history.remember(line)
+        for line in ('service login acoustid', 'service login', 'service ls'):
+            self.history.remember(line)
+        self.assertEqual(['service login acoustid', 'service login', 'service ls'], self.readline.lines)
+
+    def test_a_quoted_command_word_is_the_same_command(self):
+        # The dispatcher takes the quotes off: this runs as 'service login <service> <secret>'.
+        for line in (
+            'service "login" musicbrainz http://127.0.0.1/auth?code=abc',
+            "'service' login acoustid abc123",
+            'service "login" acoustid abc',
+        ):
+            self.history.remember(line)
+        self.assertEqual([], self.readline.lines)
+
+    def test_without_a_registry_no_line_holds_a_secret(self):
+        history = History(_FakeReadline(), self.path, registry=None)
+        history.remember('service login musicbrainz http://127.0.0.1/auth?code=abc')
+        self.assertEqual(['service login musicbrainz http://127.0.0.1/auth?code=abc'], history.lines())
 
     def _file_lines(self):
         with open(self.path, encoding='utf-8', newline='\n') as f:

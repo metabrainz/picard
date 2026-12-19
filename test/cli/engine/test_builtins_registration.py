@@ -41,8 +41,6 @@ EXPECTED = {
     'disc read-tags',
     'file add',
     'help',
-    'login',
-    'logout',
     'lookup',
     'ls',
     'match',
@@ -62,6 +60,9 @@ EXPECTED = {
     'remove',
     'save',
     'scan',
+    'service login',
+    'service logout',
+    'service ls',
     'shell get',
     'shell history',
     'shell remint',
@@ -71,7 +72,7 @@ EXPECTED = {
     'url',
 }
 
-DESTRUCTIVE = {'confirm save', 'logout', 'option save', 'save', 'trash'}
+DESTRUCTIVE = {'confirm save', 'option save', 'save', 'service logout', 'trash'}
 
 
 class BuiltinCommandsTest(PicardTestCase):

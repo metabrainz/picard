@@ -66,6 +66,12 @@ class EngineResult:
       it is NOT the data channel — put structured detail in items/data).
     - ``ok``: whether the command succeeded overall; ``error`` describes a
       failure.
+    - ``ask_secret``: set with a failure when the command needs a secret it was
+      not given (an API key): the question to ask for it. A console asks for it
+      without echo and runs the command again with the secret (see
+      ``EngineCommand.secret``); a frontend that cannot ask reports ``error``,
+      which says how to give the secret. It is not part of ``to_dict()``, as
+      nothing but a console that asks reads it.
     """
 
     ok: bool = True
@@ -75,6 +81,7 @@ class EngineResult:
     mints: list[str] = field(default_factory=list)
     message: str = ''
     error: str = ''
+    ask_secret: str = ''
 
     @classmethod
     def failure(cls, error: str, **kwargs: Any) -> 'EngineResult':

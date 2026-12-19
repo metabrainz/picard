@@ -34,6 +34,7 @@ from collections.abc import (
     Iterable,
     Sequence,
 )
+from contextlib import AbstractContextManager
 from typing import Any
 from weakref import WeakKeyDictionary
 
@@ -252,6 +253,10 @@ class LocalEngineSession:
     def save_options(self, names: 'list[str] | None' = None) -> list[dict[str, Any]]:
         """Write the options set in this session (or just ``names``) to the configuration."""
         return self._options.save(names)
+
+    def persistent_options(self, *names: str) -> AbstractContextManager[None]:
+        """Write to the configuration, bypassing the session's values, for what is done inside."""
+        return self._options.persistent(*names)
 
     def path_of(self, handle: str) -> 'str | None':
         """Where the entity of ``handle`` currently sits, as a selector path, or None."""
