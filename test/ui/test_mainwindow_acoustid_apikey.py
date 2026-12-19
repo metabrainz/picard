@@ -22,6 +22,8 @@ from unittest.mock import (
     Mock,
 )
 
+from PyQt6 import QtWidgets
+
 import pytest
 
 import picard.ui.mainwindow as mainwindow_mod
@@ -128,3 +130,32 @@ def test_submit_with_key(window, config):
 
     window.tagger.acoustid_manager.submit.assert_called_once_with()
     window._show_acoustid_apikey_info.assert_not_called()
+
+
+def _click_on_exec(monkeypatch, choose):
+    """Make ``QMessageBox.exec()`` return as if the button that ``choose(box)`` gives was clicked."""
+    shown = {}
+
+    def exec_(box):
+        shown['box'] = box
+        choose(box).click()
+        return 0
+
+    monkeypatch.setattr(QtWidgets.QMessageBox, 'exec', exec_)
+    return shown
+
+
+def test_apikey_info_returns_true_when_the_options_are_chosen(qapp, monkeypatch):
+    shown = _click_on_exec(
+        monkeypatch, lambda box: next(b for b in box.buttons() if b.text() == "Open AcoustID options")
+    )
+
+    assert MainWindow._show_acoustid_apikey_info(None, "A title", "Some text") is True
+    assert shown['box'].windowTitle() == "A title"
+    assert shown['box'].text() == "Some text"
+
+
+def test_apikey_info_returns_false_when_cancelled(qapp, monkeypatch):
+    _click_on_exec(monkeypatch, lambda box: box.button(QtWidgets.QMessageBox.StandardButton.Cancel))
+
+    assert MainWindow._show_acoustid_apikey_info(None, "A title", "Some text") is False
