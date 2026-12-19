@@ -21,7 +21,6 @@
 """Tests for session manager."""
 
 import gzip
-import os
 from pathlib import Path
 import threading
 from unittest.mock import (
@@ -809,7 +808,9 @@ def test_write_session_data_to_path_unicode_and_lf_newlines(tmp_path: Path) -> N
 def test_write_and_read_surrogateescape_filename_roundtrip(tmp_path: Path) -> None:
     """Non-UTF-8 surrogateescape filenames fall back to SafeDumper/SafeLoader cleanly."""
     target = tmp_path / "surrogate.mbps.gz"
-    bad_path = os.fsdecode(b'/music/bad_\xff.mp3')
+    # Use a literal surrogateescape code point instead of os.fsdecode(b'...\xff'),
+    # which raises UnicodeDecodeError on Windows (PEP 529 strict UTF-8).
+    bad_path = '/music/bad_\udcff.mp3'
     payload = {'version': 1, 'items': [{'file_path': bad_path}]}
 
     _write_session_data_to_path(target, payload)
