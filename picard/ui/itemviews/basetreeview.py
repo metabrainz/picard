@@ -144,12 +144,45 @@ def _build_other_versions_actions(releases_menu, album, alternative_versions):
 
 
 def _add_other_versions(releases_menu, album, action_loading):
+    if album.release_group.load_error:
+        # Say so instead of showing an empty list; reopening the menu asks again.
+        action_loading.setText(_("Could not load other versions"))
+        return
     if album.release_group.versions_count is not None:
         releases_menu.setTitle(_("&Other versions (%d)") % album.release_group.versions_count)
 
     actions = _build_other_versions_actions(releases_menu, album, alternative_versions(album))
     releases_menu.insertActions(action_loading, actions)
     releases_menu.removeAction(action_loading)
+
+
+def _load_other_versions(releases_menu, album, before, webservice):
+    action_loading = QtGui.QAction(_("Loading…"), parent=releases_menu)
+    action_loading.setDisabled(True)
+    action_other_versions_separator = QtGui.QAction(parent=releases_menu)
+    action_other_versions_separator.setSeparator(True)
+    releases_menu.insertActions(before, [action_loading, action_other_versions_separator])
+
+    # A failed request (e.g. a timeout) leaves the release group loaded but
+    # without versions: ask again instead of showing an empty list.
+    if album.release_group.loaded and not album.release_group.load_error:
+        _add_other_versions(releases_menu, album, action_loading)
+    else:
+        # If the menu is destroyed before the async version lookup
+        # completes, disarm the callback and abort the pending
+        # request so its captured objects are freed immediately.
+        versions_request = None
+
+        def _abort_versions_request():
+            if versions_request is not None:
+                webservice.abort_task(versions_request)
+
+        callback = cancel_on_destroyed(
+            releases_menu,
+            partial(_add_other_versions, releases_menu, album, action_loading),
+            on_destroyed=_abort_versions_request,
+        )
+        versions_request = album.release_group.load_versions(callback)
 
 
 class BaseTreeView(QtWidgets.QTreeWidget):
@@ -322,30 +355,7 @@ class BaseTreeView(QtWidgets.QTreeWidget):
 
             album = obj
             if len(self.selectedItems()) == 1 and album.release_group:
-                action_loading = QtGui.QAction(_("Loading…"), parent=releases_menu)
-                action_loading.setDisabled(True)
-                action_other_versions_separator = QtGui.QAction(parent=releases_menu)
-                action_other_versions_separator.setSeparator(True)
-                releases_menu.insertActions(action_more_details, [action_loading, action_other_versions_separator])
-
-                if album.release_group.loaded:
-                    _add_other_versions(releases_menu, album, action_loading)
-                else:
-                    # If the menu is destroyed before the async version lookup
-                    # completes, disarm the callback and abort the pending
-                    # request so its captured objects are freed immediately.
-                    versions_request = None
-
-                    def _abort_versions_request():
-                        if versions_request is not None:
-                            self.tagger.webservice.abort_task(versions_request)
-
-                    callback = cancel_on_destroyed(
-                        releases_menu,
-                        partial(_add_other_versions, releases_menu, album, action_loading),
-                        on_destroyed=_abort_versions_request,
-                    )
-                    versions_request = album.release_group.load_versions(callback)
+                _load_other_versions(releases_menu, album, action_more_details, self.tagger.webservice)
                 releases_menu.setEnabled(True)
 
         if config.setting['enable_ratings'] and len(self.window.selected_objects) == 1 and isinstance(obj, Track):
