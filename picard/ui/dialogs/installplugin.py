@@ -37,6 +37,7 @@ from picard.plugin3.installable import (
     RegistryInstallablePlugin,
     UrlInstallablePlugin,
 )
+from picard.plugin3.manager import PluginSignatureError
 from picard.plugin3.registry import RegistryPlugin
 
 from picard.ui import PicardDialog
@@ -427,8 +428,21 @@ class InstallPluginDialog(PicardDialog):
             self.plugin_table.insertRow(row)
 
             # Trust level column
-            trust_item = QtWidgets.QTableWidgetItem(trust_badges.get(registry_plugin.trust_level, '?'))
-            trust_item.setToolTip(trust_tooltips.get(registry_plugin.trust_level, registry_plugin.trust_level))
+            trust_text = trust_badges.get(registry_plugin.trust_level, '?')
+            trust_tooltip = trust_tooltips.get(registry_plugin.trust_level, registry_plugin.trust_level)
+            if registry_plugin.signing_keys:
+                # Mark signed plugins; a lock with a pen denotes a required
+                # signature, a plain key denotes an optional (warn-only) one.
+                if registry_plugin.require_signature:
+                    trust_text += ' 🔏'
+                    trust_tooltip += '\n' + _(
+                        "Signature required: checked against the registry's keys on install and update"
+                    )
+                else:
+                    trust_text += ' 🔑'
+                    trust_tooltip += '\n' + _("Signed: checked against the registry's keys on install and update")
+            trust_item = QtWidgets.QTableWidgetItem(trust_text)
+            trust_item.setToolTip(trust_tooltip)
             trust_item.setTextAlignment(QtCore.Qt.AlignmentFlag.AlignCenter)
             trust_item.setData(QtCore.Qt.ItemDataRole.UserRole, plugin)
             self.plugin_table.setItem(row, 0, trust_item)
@@ -719,7 +733,7 @@ class InstallPluginDialog(PicardDialog):
         ref = confirm_dialog.selected_ref.shortname if confirm_dialog.selected_ref else None
         self._proceed_with_install(url, ref, plugin, current_tab, no_git=no_git)
 
-    def _proceed_with_install(self, url, ref, plugin, current_tab, no_git=False):
+    def _proceed_with_install(self, url, ref, plugin, current_tab, no_git=False, allow_unverified=False):
         # Use versioning scheme for registry plugins when no ref specified
         if current_tab == TAB_REGISTRY and ref is None:
             # Get original plugin data for versioning scheme
@@ -735,13 +749,26 @@ class InstallPluginDialog(PicardDialog):
         self.progress_bar.setValue(0)
 
         # Remember the plugin being installed so a failure dialog can offer a
-        # plugin-specific "report this issue" link when the info is available.
+        # plugin-specific "report this issue" link when the info is available,
+        # and so an "install anyway" retry can reuse the same parameters.
         self._installing_plugin = plugin
+        self._install_params = {
+            'url': url,
+            'ref': ref,
+            'plugin': plugin,
+            'current_tab': current_tab,
+            'no_git': no_git,
+        }
 
         # Start async installation
         async_manager = AsyncPluginManager(self.plugin_manager)
         async_manager.install_plugin(
-            url=url, ref=ref, no_git=no_git, progress_callback=self._on_progress, callback=self._on_complete
+            url=url,
+            ref=ref,
+            no_git=no_git,
+            allow_unverified=allow_unverified,
+            progress_callback=self._on_progress,
+            callback=self._on_complete,
         )
 
     def _not_enabled_reason(self, plugin_id):
@@ -770,6 +797,9 @@ class InstallPluginDialog(PicardDialog):
                 )
             # No need to re-enable UI, we're closing the dialog
             QtCore.QTimer.singleShot(1000, self.accept)  # Close after 1 second
+        elif isinstance(result.error, PluginSignatureError) and self._offer_install_unverified(result.error):
+            # Retrying with the override; the dialog stays as it is
+            return
         else:
             self.status_label.setText(_("Installation failed"))
             error_msg = str(result.error) if result.error else _("Unknown error")
@@ -782,3 +812,30 @@ class InstallPluginDialog(PicardDialog):
             )
             # Re-enable UI
             self._enable_ui_after_installation()
+
+    def _offer_install_unverified(self, error):
+        """Offer to install anyway when a required signature is merely unverifiable.
+
+        A wrong, missing or unsupported signature is never overridable, only the
+        case where the verifier tool is unavailable is.
+
+        Returns:
+            True if the user accepted and the installation was restarted.
+        """
+        if error.reason != 'unverifiable' or not getattr(self, '_install_params', None):
+            return False
+        answer = QtWidgets.QMessageBox.warning(
+            self,
+            _("Signature Could Not Be Verified"),
+            _(
+                "%s\n\nInstall the required verifier tool to verify the signature, "
+                "or install without verification at your own risk."
+            )
+            % str(error),
+            QtWidgets.QMessageBox.StandardButton.Yes | QtWidgets.QMessageBox.StandardButton.No,
+            QtWidgets.QMessageBox.StandardButton.No,
+        )
+        if answer != QtWidgets.QMessageBox.StandardButton.Yes:
+            return False
+        self._proceed_with_install(**self._install_params, allow_unverified=True)
+        return True

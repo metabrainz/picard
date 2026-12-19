@@ -1,0 +1,239 @@
+# Picard, the next-generation MusicBrainz tagger
+#
+# Copyright (C) 2026 Laurent Monin
+#
+# This program is free software; you can redistribute it and/or
+# modify it under the terms of the GNU General Public License
+# as published by the Free Software Foundation; either version 2
+# of the License, or (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
+
+
+from pathlib import Path
+from unittest.mock import (
+    MagicMock,
+    Mock,
+    patch,
+)
+
+from test.picardtestcase import PicardTestCase
+
+from picard.plugin3.manager.errors import PluginSignatureError
+from picard.plugin3.manager.install import PluginInstaller
+from picard.plugin3.signature import VerifyResult
+
+
+def _registry_plugin(signing_keys=None, require_signature=False):
+    rp = Mock()
+    rp.signing_keys = signing_keys or []
+    rp.require_signature = require_signature
+    return rp
+
+
+class TestInstallerSignatureEnforcement(PicardTestCase):
+    def setUp(self):
+        super().setUp()
+        self.manager = Mock()
+        self.registry = Mock()
+        self.manager._registry = self.registry
+        self.installer = PluginInstaller(self.manager)
+        self.temp_path = Path('/tmp/does-not-matter')
+
+    def _run(self, verify_result=None, extracted=(b'sig', b'payload'), allow_unverified=False):
+        """Call _verify_signature with get_signature/verify patched."""
+        fake_repo = MagicMock()
+        fake_repo.get_signature.return_value = extracted
+        fake_backend = MagicMock()
+        fake_backend.create_repository.return_value.__enter__.return_value = fake_repo
+
+        with (
+            patch('picard.plugin3.manager.install.git_backend', return_value=fake_backend),
+            patch('picard.plugin3.manager.install.verify_signature', return_value=verify_result) as mock_verify,
+        ):
+            self.installer._verify_signature(
+                self.temp_path, 'deadbeef', 'https://example/p.git', 'uuid-1', allow_unverified=allow_unverified
+            )
+        return mock_verify
+
+    def test_no_registry_entry_is_noop(self):
+        self.registry.find_plugin.return_value = None
+        # Should not raise and should not attempt verification.
+        self._run(verify_result=VerifyResult.NO_MATCH)
+
+    def test_no_signing_keys_is_noop(self):
+        self.registry.find_plugin.return_value = _registry_plugin(signing_keys=[])
+        self._run(verify_result=VerifyResult.NO_MATCH)
+
+    def test_verified_passes(self):
+        self.registry.find_plugin.return_value = _registry_plugin(
+            signing_keys=['ssh-ed25519 AAAA'], require_signature=True
+        )
+        self._run(verify_result=VerifyResult.VERIFIED)  # no raise
+
+    def test_not_required_warns_but_allows_on_no_match(self):
+        self.registry.find_plugin.return_value = _registry_plugin(
+            signing_keys=['ssh-ed25519 AAAA'], require_signature=False
+        )
+        self._run(verify_result=VerifyResult.NO_MATCH)  # no raise
+
+    def test_not_required_warns_but_allows_on_unsigned(self):
+        self.registry.find_plugin.return_value = _registry_plugin(
+            signing_keys=['ssh-ed25519 AAAA'], require_signature=False
+        )
+        self._run(verify_result=VerifyResult.UNSIGNED, extracted=None)  # no raise
+
+    def test_required_refuses_on_no_match(self):
+        self.registry.find_plugin.return_value = _registry_plugin(
+            signing_keys=['ssh-ed25519 AAAA'], require_signature=True
+        )
+        with self.assertRaises(PluginSignatureError) as ctx:
+            self._run(verify_result=VerifyResult.NO_MATCH)
+        self.assertEqual(ctx.exception.reason, 'no_match')
+
+    def test_required_refuses_on_unsigned(self):
+        self.registry.find_plugin.return_value = _registry_plugin(
+            signing_keys=['ssh-ed25519 AAAA'], require_signature=True
+        )
+        with self.assertRaises(PluginSignatureError) as ctx:
+            self._run(verify_result=VerifyResult.UNSIGNED, extracted=None)
+        self.assertEqual(ctx.exception.reason, 'unsigned')
+
+    def test_required_refuses_on_unverifiable_without_override(self):
+        self.registry.find_plugin.return_value = _registry_plugin(
+            signing_keys=['ssh-ed25519 AAAA'], require_signature=True
+        )
+        with self.assertRaises(PluginSignatureError) as ctx:
+            self._run(verify_result=VerifyResult.UNVERIFIABLE)
+        self.assertEqual(ctx.exception.reason, 'unverifiable')
+
+    def test_required_allows_unverifiable_with_override(self):
+        self.registry.find_plugin.return_value = _registry_plugin(
+            signing_keys=['ssh-ed25519 AAAA'], require_signature=True
+        )
+        # allow_unverified only bypasses the 'unverifiable' case: no raise.
+        self._run(verify_result=VerifyResult.UNVERIFIABLE, allow_unverified=True)
+
+    def test_override_does_not_bypass_no_match(self):
+        self.registry.find_plugin.return_value = _registry_plugin(
+            signing_keys=['ssh-ed25519 AAAA'], require_signature=True
+        )
+        # Even with the override, a wrong/missing signature is never allowed.
+        with self.assertRaises(PluginSignatureError):
+            self._run(verify_result=VerifyResult.NO_MATCH, allow_unverified=True)
+
+    def test_registry_entry_looked_up_by_url_first(self):
+        # A repository declaring another plugin's UUID must not select that
+        # plugin's (key-less) policy over the policy of the URL being fetched.
+        url_entry = _registry_plugin(signing_keys=['ssh-ed25519 AAAA'], require_signature=True)
+        uuid_entry = _registry_plugin(signing_keys=[], require_signature=False)
+        self.registry.find_plugin.side_effect = lambda uuid=None, url=None: url_entry if url else uuid_entry
+        with self.assertRaises(PluginSignatureError):
+            self._run(verify_result=VerifyResult.NO_MATCH)
+
+    def test_lookup_falls_back_to_uuid(self):
+        entry = _registry_plugin(signing_keys=['ssh-ed25519 AAAA'], require_signature=True)
+        self.registry.find_plugin.side_effect = lambda uuid=None, url=None: entry if uuid else None
+        with self.assertRaises(PluginSignatureError):
+            self._run(verify_result=VerifyResult.NO_MATCH)
+
+    def test_registry_lookup_failure_warns_and_allows(self):
+        self.registry.find_plugin.side_effect = RuntimeError('registry broken')
+        with patch('picard.plugin3.manager.install.log') as mock_log:
+            self._run(verify_result=VerifyResult.NO_MATCH)
+        mock_log.warning.assert_called_once()
+        self.assertIn('registry lookup failed', mock_log.warning.call_args[0][0])
+
+    def test_required_refuses_unsupported_even_with_override(self):
+        self.registry.find_plugin.return_value = _registry_plugin(
+            signing_keys=['ssh-ed25519 AAAA'], require_signature=True
+        )
+        with self.assertRaises(PluginSignatureError) as ctx:
+            self._run(verify_result=VerifyResult.UNSUPPORTED, allow_unverified=True)
+        self.assertEqual(ctx.exception.reason, 'unsupported')
+
+    def _signature_lookups(self, tag):
+        """Run a verification and return the revs whose signature was looked up."""
+        self.registry.find_plugin.return_value = _registry_plugin(
+            signing_keys=['ssh-ed25519 AAAA'], require_signature=True
+        )
+        fake_repo = MagicMock()
+        fake_repo.get_signature.return_value = (b'sig', b'payload')
+        fake_backend = MagicMock()
+        fake_backend.create_repository.return_value.__enter__.return_value = fake_repo
+        with (
+            patch('picard.plugin3.manager.install.git_backend', return_value=fake_backend),
+            patch('picard.plugin3.manager.install.verify_signature', return_value=VerifyResult.VERIFIED),
+        ):
+            self.installer._verify_signature(self.temp_path, 'deadbeef', 'https://example/p.git', 'uuid-1', tag=tag)
+        return [c.args[0] for c in fake_repo.get_signature.call_args_list]
+
+    def test_tag_is_checked_in_preference_to_commit(self):
+        # The backend falls back to the commit's signature for an unsigned tag.
+        self.assertEqual(self._signature_lookups(tag='v1'), ['v1'])
+
+    def test_commit_is_checked_without_tag(self):
+        self.assertEqual(self._signature_lookups(tag=None), ['deadbeef'])
+
+
+class TestInstallCommonSignatureWiring(PicardTestCase):
+    """_install_common must verify before anything is moved into place."""
+
+    def setUp(self):
+        super().setUp()
+        self.manager = MagicMock()
+        self.manager._preserve_original_ref_if_needed.side_effect = lambda url, ref, reinstall: ref
+        self.manager._primary_plugin_dir = Path('/tmp/plugins')
+        self.installer = PluginInstaller(self.manager)
+        self.temp_path = Path('/tmp/.tmp-plugin')
+        self.source = MagicMock(resolved_ref='v1', resolved_ref_type='tag')
+        manifest = MagicMock(uuid='uuid-1')
+        manifest.name = 'Plugin'
+
+        patches = [
+            patch.object(self.installer, '_sync_plugin_source', return_value=(self.temp_path, self.source, 'abc')),
+            patch.object(self.installer, '_check_blacklist'),
+            patch.object(self.installer, '_check_uuid_conflict'),
+            patch.object(self.installer, '_check_already_installed'),
+            patch.object(self.installer, '_finalize_installation'),
+            patch.object(self.installer, '_create_and_register_plugin'),
+            patch('picard.plugin3.manager.install.get_plugin_directory_name', return_value='plugin'),
+            patch('picard.plugin3.manager.install.PluginValidation.read_and_validate_manifest', return_value=manifest),
+        ]
+        for p in patches:
+            p.start()
+            self.addCleanup(p.stop)
+
+    def _install(self, **kwargs):
+        return self.installer._install_common('https://example/p.git', None, False, False, False, False, **kwargs)
+
+    def test_verification_runs_before_finalize(self):
+        order = []
+        with (
+            patch.object(self.installer, '_verify_signature', side_effect=lambda *a, **k: order.append('verify')),
+            patch.object(self.installer, '_finalize_installation', side_effect=lambda *a, **k: order.append('final')),
+        ):
+            self._install(allow_unverified=True)
+        self.assertEqual(order, ['verify', 'final'])
+
+    def test_verification_receives_tag_and_override(self):
+        with patch.object(self.installer, '_verify_signature') as verify:
+            self._install(allow_unverified=True)
+        verify.assert_called_once_with(
+            self.temp_path, 'abc', 'https://example/p.git', 'uuid-1', allow_unverified=True, tag='v1'
+        )
+
+    def test_refusal_cleans_up_and_skips_finalize(self):
+        with patch.object(
+            self.installer, '_verify_signature', side_effect=PluginSignatureError('https://example/p.git', 'unsigned')
+        ):
+            with self.assertRaises(PluginSignatureError):
+                self._install()
+        self.installer._finalize_installation.assert_not_called()
+        self.manager._safe_remove_directory.assert_called_once()

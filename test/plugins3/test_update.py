@@ -39,12 +39,16 @@ from picard.git.factory import git_backend
 from picard.plugin3.manager import PluginManager
 from picard.plugin3.manager.errors import (
     PluginCommitPinnedError,
+    PluginSignatureError,
 )
 from picard.plugin3.manager.update import (
     PluginUpdater,
     UpdateCheck,
 )
-from picard.plugin3.plugin import Plugin
+from picard.plugin3.plugin import (
+    Plugin,
+    PluginSourceGit,
+)
 from picard.plugin3.plugin_metadata import PluginMetadata
 from picard.plugin3.ref_item import RefItem
 
@@ -59,6 +63,9 @@ license = "GPL-2.0-or-later"
 license_url = "https://www.gnu.org/licenses/gpl-2.0.html"
 version = "{version}"
 """
+
+
+PLUGIN_UUID = '8a2f4b6c-1d3e-4f5a-9b7c-0e1d2c3b4a59'
 
 
 def _create_plugin_repo(tmpdir, version="1.0.0", plugin_id="test-plugin"):
@@ -798,3 +805,98 @@ class TestCheckUpdates(PicardTestCase):
         calls = self.updater._check_single_plugin_update.call_args_list
         plugin_ids = [c[0][0].plugin_id for c in calls]
         self.assertNotIn('plugin2', plugin_ids)
+
+
+class TestUpdateSignatureEnforcement(PicardTestCase):
+    """Updates and ref switches must not leave unverified code in place."""
+
+    def setUp(self):
+        super().setUp()
+        skip_if_no_git_backend()
+        self.updater = _create_updater()
+        self.tmpdir = tempfile.mkdtemp()
+        self.repo_path = Path(self.tmpdir) / 'test-plugin'
+        manifest = MANIFEST_TOML.format(version='1.0.0').replace('test-uuid-1234', PLUGIN_UUID)
+        self.old_commit = create_git_repo_with_backend(self.repo_path, {'MANIFEST.toml': manifest, '__init__.py': ''})
+        (self.repo_path / 'new_file.py').write_text('# new version\n')
+        self.new_commit = backend_add_and_commit(self.repo_path, 'Second commit')
+        self.plugin = Plugin(self.repo_path.parent, 'test-plugin')
+        self.updater.manager._plugins = [self.plugin]
+
+    def tearDown(self):
+        shutil.rmtree(self.tmpdir, ignore_errors=True)
+        super().tearDown()
+
+    def _head(self):
+        with git_backend().create_repository(self.repo_path) as repo:
+            return str(repo.get_head_target())
+
+    def test_enforce_passes_args_to_verifier(self):
+        self.updater.manager._verify_signature = Mock()
+        self.updater._enforce_signature(self.plugin, self.old_commit, self.new_commit, 'https://x/p.git', 'uuid-1')
+        self.updater.manager._verify_signature.assert_called_once_with(
+            self.repo_path, self.new_commit, 'https://x/p.git', 'uuid-1', tag=None
+        )
+
+    def test_enforce_rolls_back_on_signature_error(self):
+        self.updater.manager._verify_signature = Mock(side_effect=PluginSignatureError('https://x/p.git', 'no_match'))
+        with self.assertRaises(PluginSignatureError):
+            self.updater._enforce_signature(self.plugin, self.old_commit, self.new_commit, 'https://x/p.git', 'u')
+        self.assertEqual(self._head(), self.old_commit)
+
+    def test_enforce_keeps_new_commit_when_verified(self):
+        self.updater.manager._verify_signature = Mock()
+        self.updater._enforce_signature(self.plugin, self.old_commit, self.new_commit, 'https://x/p.git', 'u')
+        self.assertEqual(self._head(), self.new_commit)
+
+    def test_enforce_removes_plugin_when_rollback_fails(self):
+        self.updater.manager._verify_signature = Mock(side_effect=PluginSignatureError('https://x/p.git', 'unsigned'))
+        self.updater.manager._rollback_plugin_to_commit = Mock(side_effect=RuntimeError('boom'))
+        with self.assertRaises(PluginSignatureError):
+            self.updater._enforce_signature(self.plugin, self.old_commit, self.new_commit, 'https://x/p.git', 'u')
+        # Unverified code must not stay on disk or in the plugin list
+        self.assertFalse(self.repo_path.exists())
+        self.assertNotIn(self.plugin, self.updater.manager._plugins)
+
+    def test_update_plugin_rolls_back_unverified_update(self):
+        metadata = PluginMetadata(
+            name='test-plugin', url='https://x/p.git', ref='main', commit=self.old_commit, uuid=PLUGIN_UUID
+        )
+        self.updater.manager._metadata.save_plugin_metadata(metadata)
+        self.updater.manager._registry.is_blacklisted = Mock(return_value=(False, None))
+        self.updater.manager._verify_signature = Mock(side_effect=PluginSignatureError('https://x/p.git', 'no_match'))
+        self.plugin.read_manifest()
+
+        with (
+            patch.object(PluginUpdater, '_check_dirty_working_dir'),
+            patch.object(PluginUpdater, '_check_commit_pinned', return_value='branch'),
+            patch.object(PluginSourceGit, 'update', return_value=(self.old_commit, self.new_commit)),
+        ):
+            # Simulate the checkout of the new commit done by source.update()
+            with git_backend().create_repository(self.repo_path) as repo:
+                repo.reset_hard(self.new_commit)
+            with self.assertRaises(PluginSignatureError):
+                self.updater.update_plugin(self.plugin)
+
+        self.assertEqual(self._head(), self.old_commit)
+        self.assertEqual(self.updater.manager._metadata.get_plugin_metadata(PLUGIN_UUID).commit, self.old_commit)
+
+    def test_switch_ref_rolls_back_unverified_switch(self):
+        metadata = PluginMetadata(
+            name='test-plugin', url='https://x/p.git', ref='main', commit=self.old_commit, uuid=PLUGIN_UUID
+        )
+        self.updater.manager._metadata.save_plugin_metadata(metadata)
+        self.updater.manager._verify_signature = Mock(side_effect=PluginSignatureError('https://x/p.git', 'unsigned'))
+        self.plugin.read_manifest()
+
+        def fake_switch(plugin, ref, discard_changes):
+            with git_backend().create_repository(self.repo_path) as repo:
+                repo.reset_hard(self.new_commit)
+            return Mock(), Mock(), self.old_commit, self.new_commit
+
+        with patch('picard.plugin3.manager.update.GitOperations.switch_ref', side_effect=fake_switch):
+            with self.assertRaises(PluginSignatureError):
+                self.updater.switch_ref(self.plugin, 'other')
+
+        self.assertEqual(self._head(), self.old_commit)
+        self.assertEqual(self.updater.manager._metadata.get_plugin_metadata(PLUGIN_UUID).commit, self.old_commit)
