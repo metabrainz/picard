@@ -827,11 +827,15 @@ class File(MetadataItem):
 
         new_dirname = os.path.dirname(new_filename)
         os.makedirs(new_dirname, exist_ok=True)
-        if not settings['move_overwrite_existing_files']:
-            new_filename = get_available_filename(new_filename, old_filename)
+        new_filename = self._get_rename_destination(old_filename, new_filename, settings)
         log.debug("Moving file %r => %r", old_filename, new_filename)
         self._move_with_retry(old_filename, new_filename)
         return new_filename
+
+    def _get_rename_destination(self, old_filename, new_filename, settings):
+        if settings['move_overwrite_existing_files']:
+            return new_filename
+        return get_available_filename(new_filename, old_filename)
 
     def _move_with_retry(self, old_filename: str, new_filename: str) -> None:
         """Move a file, retrying on PermissionError (Windows).

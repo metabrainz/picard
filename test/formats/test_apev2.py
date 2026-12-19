@@ -239,6 +239,133 @@ class WavPackTest(CommonApeTests.ApeTestCase):
         self.assertTrue(os.path.isfile(target_file_wv))
         self.assertTrue(os.path.isfile(target_file_wvc))
 
+    def _check_wavpack_destination(
+        self,
+        existing_files,
+        expected_suffix,
+        *,
+        overwrite=False,
+        with_correction=True,
+        move_files=True,
+    ):
+        from pathlib import Path
+
+        source_wv = Path(self.filename)
+        original_audio = source_wv.read_bytes()
+        source_wvc = source_wv.with_suffix('.wvc')
+
+        if move_files:
+            destination = Path(self.mktmpdir())
+            title = 'Song'
+        else:
+            destination = source_wv.parent
+            title = source_wv.stem + '_renamed'
+
+        config.setting['move_files'] = move_files
+        config.setting['move_files_to'] = str(destination)
+        config.setting['move_additional_files'] = False
+        config.setting['move_overwrite_existing_files'] = overwrite
+
+        if with_correction:
+            source_wvc.write_bytes(b'correct companion')
+            self.addCleanup(source_wvc.unlink, missing_ok=True)
+
+        for suffix, contents in existing_files.items():
+            existing = destination / (title + suffix)
+            existing.write_bytes(contents)
+            self.addCleanup(existing.unlink, missing_ok=True)
+
+        expected_wv = destination / (title + expected_suffix + '.wv')
+        expected_wvc = expected_wv.with_suffix('.wvc')
+        self.addCleanup(expected_wv.unlink, missing_ok=True)
+        self.addCleanup(expected_wvc.unlink, missing_ok=True)
+
+        f = self.format_registry.open(self.filename)
+        f._copy_loaded_metadata(f._load(self.filename))
+        f.metadata['title'] = title
+
+        target_wv = Path(f._save_and_rename(self.filename, f.metadata))
+        target_wvc = target_wv.with_suffix('.wvc')
+
+        self.addCleanup(target_wv.unlink, missing_ok=True)
+        self.addCleanup(target_wvc.unlink, missing_ok=True)
+
+        self.assertEqual(target_wv.resolve(), expected_wv.resolve())
+        self.assertEqual(target_wv.read_bytes(), original_audio)
+        self.assertFalse(source_wv.exists())
+        self.assertFalse(source_wvc.exists())
+
+        if with_correction:
+            self.assertEqual(target_wvc.read_bytes(), b'correct companion')
+        else:
+            self.assertFalse(target_wvc.exists())
+
+        for suffix, contents in existing_files.items():
+            existing = destination / (title + suffix)
+            if existing != expected_wv:
+                self.assertEqual(existing.read_bytes(), contents)
+
+    @skipUnlessTestfile
+    def test_save_wavpack_correction_file_destination_collision(self):
+        self._check_wavpack_destination(
+            {'.wvc': b'unrelated companion'},
+            ' (1)',
+        )
+
+    @skipUnlessTestfile
+    def test_save_wavpack_correction_file_audio_collision(self):
+        self._check_wavpack_destination(
+            {'.wv': b'existing audio'},
+            ' (1)',
+        )
+
+    @skipUnlessTestfile
+    def test_save_wavpack_correction_file_multiple_collisions(self):
+        self._check_wavpack_destination(
+            {
+                '.wvc': b'unrelated companion',
+                ' (1).wv': b'existing audio',
+                ' (2).wvc': b'another companion',
+            },
+            ' (3)',
+        )
+
+    @skipUnlessTestfile
+    def test_save_wavpack_correction_file_overwrite_collision(self):
+        self._check_wavpack_destination(
+            {
+                '.wv': b'existing audio',
+                '.wvc': b'existing companion',
+                ' (1).wv': b'another audio',
+            },
+            ' (2)',
+            overwrite=True,
+        )
+
+    @skipUnlessTestfile
+    def test_save_wavpack_correction_file_overwrite_without_collision(self):
+        self._check_wavpack_destination(
+            {'.wv': b'existing audio'},
+            '',
+            overwrite=True,
+        )
+
+    @skipUnlessTestfile
+    def test_save_wavpack_without_source_correction_file(self):
+        self._check_wavpack_destination(
+            {'.wvc': b'unrelated companion'},
+            ' (1)',
+            with_correction=False,
+        )
+
+    @skipUnlessTestfile
+    def test_save_wavpack_correction_file_rename_only_collision(self):
+        self._check_wavpack_destination(
+            {'.wvc': b'unrelated companion'},
+            ' (1)',
+            move_files=False,
+        )
+
     @skipUnlessTestfile
     def test_save_wavpack_correction_file_with_move_additional_files(self):
         config.setting['move_files'] = True
