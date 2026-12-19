@@ -167,17 +167,27 @@ class SessionFileReader:
         yaml.YAMLError
             If the file cannot be parsed as YAML.
         """
+
+        def _load_file(file_path: Path, loader: Any) -> dict[str, Any]:
+            with file_path.open('rb') as raw_fh:
+                is_gzip = raw_fh.read(2) == b'\x1f\x8b'
+                raw_fh.seek(0)
+                if is_gzip:
+                    with gzip.GzipFile(fileobj=raw_fh, mode='rb') as gz_fh:
+                        with io.TextIOWrapper(gz_fh, encoding='utf-8') as text_fh:
+                            return yaml.load(text_fh, Loader=loader)
+                with io.TextIOWrapper(raw_fh, encoding='utf-8') as text_fh:
+                    return yaml.load(text_fh, Loader=loader)
+
         p = Path(path)
-        with p.open('rb') as raw_fh:
-            magic = raw_fh.read(2)
-            raw_fh.seek(0)
-            is_gzip = magic == b'\x1f\x8b'
-            if is_gzip:
-                with gzip.GzipFile(fileobj=raw_fh, mode='rb') as gz_fh:
-                    with io.TextIOWrapper(gz_fh, encoding='utf-8') as text_fh:
-                        return yaml.load(text_fh, Loader=_YAML_LOADER)
-            with io.TextIOWrapper(raw_fh, encoding='utf-8') as text_fh:
-                return yaml.load(text_fh, Loader=_YAML_LOADER)
+        try:
+            return _load_file(p, _YAML_LOADER)
+        except yaml.YAMLError:
+            if _YAML_LOADER is yaml.SafeLoader:
+                raise
+            # CSafeLoader rejects surrogateescape \uDCxx escapes emitted by SafeDumper;
+            # retry with SafeLoader for backward compatibility with older session files.
+            return _load_file(p, yaml.SafeLoader)
 
 
 class ConfigurationManager:
@@ -437,6 +447,7 @@ class AlbumManager:
         on_progress: Callable[[int, int], Any] | None = None,
         on_complete: Callable[[], Any] | None = None,
         cancel_event: threading.Event | None = None,
+        on_error: Callable[[BaseException], Any] | None = None,
     ) -> None:
         """Preload albums from embedded MB cache incrementally across event-loop ticks."""
         needed_album_ids = set(grouped_items.by_album.keys()) | set(mb_cache.keys())
@@ -448,22 +459,37 @@ class AlbumManager:
             return
 
         done = 0
+        first_error: BaseException | None = None
 
         def _step(album_id: str) -> None:
-            nonlocal done
+            nonlocal done, first_error
             if cancel_event is not None and cancel_event.is_set():
                 album_ids.clear()
                 return
-            self._preload_single_album(album_id, mb_cache)
-            done += 1
-            if on_progress is not None:
-                on_progress(done, total)
+            try:
+                self._preload_single_album(album_id, mb_cache)
+                done += 1
+                if on_progress is not None:
+                    on_progress(done, total)
+            except Exception as exc:
+                first_error = exc
+                album_ids.clear()
+
+        def _done() -> None:
+            if first_error is not None:
+                if on_error is not None:
+                    on_error(first_error)
+                elif on_complete is not None:
+                    on_complete()
+                return
+            if on_complete is not None:
+                on_complete()
 
         thread.process_in_batches(
             album_ids,
             _step,
             "Session album preload",
-            on_complete=on_complete,
+            on_complete=_done,
         )
 
     def load_needed_albums(self, grouped_items: GroupedItems, mb_cache: dict[str, Any]) -> None:
@@ -728,16 +754,24 @@ class SessionLoader(QtCore.QObject):
         Suspends expensive view updates for the duration of the restore and
         preloads cached albums in time-budgeted batches so the event loop stays
         responsive. ``on_complete`` is invoked once with ``None`` on success or
-        the raised exception on failure.
+        the raised exception on failure. Cancelling before start leaves the
+        existing session intact; cancelling mid-preload clears the partial
+        restore and restores the previous ``RESTORABLE_CONFIG_KEYS`` values.
         """
         if cancel_event is not None and cancel_event.is_set():
             if on_complete is not None:
                 on_complete(SessionOperationCancelled())
             return
 
+        config = get_config()
+        previous_options = {key: config.setting[key] for key in RESTORABLE_CONFIG_KEYS}
         vu = view_updates()
         vu.suspend_while_loading_enter()
         finished = False
+
+        def _restore_previous_options() -> None:
+            for key, value in previous_options.items():
+                config.setting[key] = value
 
         def _finish(error: BaseException | None = None) -> None:
             nonlocal finished
@@ -753,6 +787,7 @@ class SessionLoader(QtCore.QObject):
             try:
                 if cancel_event is not None and cancel_event.is_set():
                     self.tagger.clear_session()
+                    _restore_previous_options()
                     workspace().restoring_session = False
                     _finish(SessionOperationCancelled())
                     return
@@ -790,6 +825,7 @@ class SessionLoader(QtCore.QObject):
                     on_progress=_preload_progress,
                     on_complete=_after_preload,
                     cancel_event=cancel_event,
+                    on_error=_finish,
                 )
             else:
                 _after_preload()

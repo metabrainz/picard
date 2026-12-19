@@ -75,10 +75,10 @@ class TrackMover:
         if not track_specs:
             return
 
-        rec_to_track = {t.id: t for t in album.tracks}
         pending: list[tuple[Path, str]] = list(track_specs)
 
         def _drain_ready() -> bool:
+            rec_to_track = {t.id: t for t in album.tracks}
             remaining: list[tuple[Path, str]] = []
             for fpath, recording_id in pending:
                 track = rec_to_track.get(recording_id)
@@ -97,9 +97,7 @@ class TrackMover:
         def _noop() -> None:
             return
 
-        if _drain_ready():
-            return
-
+        # retry_until() invokes _drain_ready() synchronously on attempt 1.
         retry_until(
             condition_fn=_drain_ready,
             action_fn=_noop,

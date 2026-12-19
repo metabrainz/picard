@@ -191,3 +191,40 @@ def test_mainwindow_session_op_reentrancy_guard(qapp) -> None:
         MainWindow._run_async_session_load(win, "/tmp/a.mbps.gz")
 
     mock_dialog.assert_not_called()
+
+
+def test_session_progress_dialog_cancel_button_stays_visible_until_finish(qapp) -> None:
+    """Clicking Cancel must keep the modal dialog visible until finish() is called."""
+    dialog = SessionProgressDialog("Loading Session", "Restoring albums…")
+    dialog.show()
+    qapp.processEvents()
+
+    dialog._cancel_button.click()
+    qapp.processEvents()
+
+    assert dialog.isVisible() is True
+    assert dialog.windowModality() == QtCore.Qt.WindowModality.ApplicationModal
+    assert dialog.cancel_event.is_set()
+    assert not dialog._cancel_button.isEnabled()
+
+    dialog.finish()
+    assert dialog.isVisible() is False
+    qapp.processEvents()
+
+
+def test_mainwindow_suspend_while_loading_is_refcounted() -> None:
+    """Nested enter/exit calls keep sorting and filtering suspended until the outermost exit."""
+    win = Mock(spec=MainWindow)
+    events = []
+    win._suspend_while_loading_depth = 0
+    win._suspend_while_loading_funcs = [
+        Mock(on_enter=lambda: events.append('enter'), on_exit=lambda: events.append('exit'))
+    ]
+
+    MainWindow.suspend_while_loading_enter(win)
+    MainWindow.suspend_while_loading_enter(win)
+    MainWindow.suspend_while_loading_exit(win)
+    assert events == ['enter']
+
+    MainWindow.suspend_while_loading_exit(win)
+    assert events == ['enter', 'exit']

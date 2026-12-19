@@ -22,6 +22,7 @@
 
 from pathlib import Path
 import threading
+import time
 from unittest.mock import (
     Mock,
     patch,
@@ -473,7 +474,9 @@ def test_load_from_context_batched_chains_preload_and_suspends_updates(
     progress = []
     mock_vu = Mock()
 
-    def fake_preload_batched(mb_cache, grouped_items, on_progress=None, on_complete=None, cancel_event=None):
+    def fake_preload_batched(
+        mb_cache, grouped_items, on_progress=None, on_complete=None, cancel_event=None, on_error=None
+    ):
         events.append('preload')
         if on_progress:
             on_progress(1, 1)
@@ -577,14 +580,18 @@ def test_load_from_context_batched_cancelled_mid_preload(tmp_path: Path, mock_si
     cfg.setting['session_include_mb_data'] = True
     cfg.setting['session_no_mb_requests_on_load'] = True
     cfg.setting['session_safe_restore'] = False
+    cfg.setting['rename_files'] = False
 
     loader, _album_mock, path = _make_cached_album_loader(tmp_path, "album-123")
     ctx = prepare_load_context(path)
+    ctx.data['options'] = {'rename_files': True}
     cancel_event = threading.Event()
     mock_vu = Mock()
     errors = []
 
-    def fake_preload_batched(mb_cache, grouped_items, on_progress=None, on_complete=None, cancel_event=None):
+    def fake_preload_batched(
+        mb_cache, grouped_items, on_progress=None, on_complete=None, cancel_event=None, on_error=None
+    ):
         cancel_event.set()
         if on_complete:
             on_complete()
@@ -601,7 +608,128 @@ def test_load_from_context_batched_cancelled_mid_preload(tmp_path: Path, mock_si
 
     assert len(errors) == 1
     assert isinstance(errors[0], SessionOperationCancelled)
+    assert cfg.setting['rename_files'] is False
     assert loader.tagger.clear_session.call_count == 2
+    mock_vu.suspend_while_loading_enter.assert_called_once()
+    mock_vu.suspend_while_loading_exit.assert_called_once()
+    assert loader._mb_cache == {}
+
+
+def test_load_from_context_batched_cleans_up_on_later_batch_error(tmp_path: Path, cfg_options) -> None:
+    """An exception raised in a deferred batch must still finish, exit suspend, and clear mb_cache."""
+    cfg = picard_config.get_config()
+    cfg.setting['session_include_mb_data'] = True
+    cfg.setting['session_no_mb_requests_on_load'] = True
+    cfg.setting['session_safe_restore'] = False
+
+    tagger = MockQtTagger()
+    loader = SessionLoader(tagger)  # type: ignore
+    path = _write_session(
+        tmp_path,
+        {
+            'version': 1,
+            'options': {},
+            'items': [],
+            'mb_cache': {'a1': {'id': 'a1'}, 'a2': {'id': 'a2'}},
+        },
+    )
+    ctx = prepare_load_context(path)
+    mock_vu = Mock()
+    errors = []
+    deferred_callbacks = []
+    calls = 0
+
+    def flaky_preload(album_id, cache):
+        nonlocal calls
+        calls += 1
+        cache.pop(album_id, None)
+        if calls == 2:
+            raise RuntimeError("deferred boom")
+
+    def fake_process_in_batches(items, process_func, label, time_budget=None, on_complete=None):
+        # Run first item synchronously, defer the rest like a second QTimer tick
+        process_func(items[0])
+        del items[:1]
+
+        def run_second_batch():
+            count = 0
+            while count < len(items):
+                count += 1
+                process_func(items[count - 1])
+            del items[:count]
+            if on_complete:
+                on_complete()
+
+        deferred_callbacks.append(run_second_batch)
+
+    with (
+        patch('picard.session.session_loader.view_updates', return_value=mock_vu),
+        patch.object(loader._albums, '_preload_single_album', side_effect=flaky_preload),
+        patch('picard.session.session_loader.thread.process_in_batches', side_effect=fake_process_in_batches),
+    ):
+        loader.load_from_context_batched(ctx, on_complete=lambda err=None: errors.append(err))
+        # Simulate the second event-loop batch outside load_from_context_batched's try/except
+        deferred_callbacks[0]()
+
+    assert len(errors) == 1
+    assert isinstance(errors[0], RuntimeError)
+    assert str(errors[0]) == "deferred boom"
+    mock_vu.suspend_while_loading_enter.assert_called_once()
+    mock_vu.suspend_while_loading_exit.assert_called_once()
+    assert loader._mb_cache == {}
+
+
+def test_load_from_context_batched_real_multi_batch_error_cleans_up(qapp, tmp_path: Path, cfg_options) -> None:
+    """Real multi-batch QTimer execution catches a later-batch error and runs cleanup."""
+    cfg = picard_config.get_config()
+    cfg.setting['session_include_mb_data'] = True
+    cfg.setting['session_no_mb_requests_on_load'] = True
+    cfg.setting['session_safe_restore'] = False
+
+    tagger = MockQtTagger()
+    loader = SessionLoader(tagger)  # type: ignore
+    path = _write_session(
+        tmp_path,
+        {
+            'version': 1,
+            'options': {},
+            'items': [],
+            'mb_cache': {'a1': {'id': 'a1'}, 'a2': {'id': 'a2'}},
+        },
+    )
+    ctx = prepare_load_context(path)
+    mock_vu = Mock()
+    errors = []
+    calls = 0
+    loop = PyQt6.QtCore.QEventLoop()
+
+    def flaky_preload(album_id, cache):
+        nonlocal calls
+        calls += 1
+        cache.pop(album_id, None)
+        if calls == 1:
+            # Force the real process_in_batches() 50ms budget to expire after batch 1
+            time.sleep(0.06)
+        else:
+            raise RuntimeError("real batch 2 boom")
+
+    def on_done(err=None):
+        errors.append(err)
+        loop.quit()
+
+    with (
+        patch('picard.session.session_loader.view_updates', return_value=mock_vu),
+        patch.object(loader._albums, '_preload_single_album', side_effect=flaky_preload),
+    ):
+        loader.load_from_context_batched(ctx, on_complete=on_done)
+        if not errors:
+            PyQt6.QtCore.QTimer.singleShot(2000, loop.quit)
+            loop.exec()
+
+    assert calls == 2
+    assert len(errors) == 1
+    assert isinstance(errors[0], RuntimeError)
+    assert str(errors[0]) == "real batch 2 boom"
     mock_vu.suspend_while_loading_enter.assert_called_once()
     mock_vu.suspend_while_loading_exit.assert_called_once()
     assert loader._mb_cache == {}

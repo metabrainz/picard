@@ -268,3 +268,51 @@ def test_preload_from_cache_batched_stops_on_cancel() -> None:
 
     assert len(manager.loaded_albums) == 1
     assert completed == [True]
+
+
+def test_preload_from_cache_batched_reports_error_from_later_batch() -> None:
+    """Exceptions raised in any batch must stop remaining items and invoke on_error."""
+    tagger = Mock()
+    tagger.albums = {'a1': Mock(spec=Album), 'a2': Mock(spec=Album), 'a3': Mock(spec=Album)}
+    ui_state = UIStateManager(tagger, default_delay_ms=10)
+    manager = AlbumManager(tagger, ui_state)
+    manager.configure(suppress_network=True, saved_expanded_albums=None)
+
+    grouped = GroupedItems(unclustered=[], by_cluster={}, by_album={}, nat_items=[])
+    mb_cache = {'a1': {'id': 'a1'}, 'a2': {'id': 'a2'}, 'a3': {'id': 'a3'}}
+    completed = []
+    errors = []
+    calls = 0
+
+    def flaky_preload(album_id, cache):
+        nonlocal calls
+        calls += 1
+        cache.pop(album_id, None)
+        if calls == 2:
+            raise RuntimeError("batch 2 boom")
+
+    def fake_process_in_batches(items, process_func, label, time_budget=None, on_complete=None):
+        count = 0
+        while count < len(items):
+            count += 1
+            process_func(items[count - 1])
+        del items[:count]
+        if on_complete:
+            on_complete()
+
+    with (
+        patch.object(manager, '_preload_single_album', side_effect=flaky_preload),
+        patch('picard.session.session_loader.thread.process_in_batches', side_effect=fake_process_in_batches),
+    ):
+        manager.preload_from_cache_batched(
+            mb_cache,
+            grouped,
+            on_complete=lambda: completed.append(True),
+            on_error=lambda exc: errors.append(exc),
+        )
+
+    assert calls == 2
+    assert completed == []
+    assert len(errors) == 1
+    assert isinstance(errors[0], RuntimeError)
+    assert str(errors[0]) == "batch 2 boom"

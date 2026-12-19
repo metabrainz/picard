@@ -21,6 +21,7 @@
 """Tests for session manager."""
 
 import gzip
+import os
 from pathlib import Path
 import threading
 from unittest.mock import (
@@ -32,6 +33,7 @@ import yaml
 
 from picard.session.constants import SessionConstants
 from picard.session.session_exporter import SessionExportSnapshot
+from picard.session.session_loader import SessionFileReader
 from picard.session.session_manager import (
     SessionOperationCancelled,
     _write_session_data_to_path,
@@ -683,4 +685,207 @@ def test_load_session_from_path_async_cancelled_preserves_workspace(tmp_path: Pa
     mock_loader_cls.assert_not_called()
     assert len(callbacks) == 1
     assert callbacks[0][0] is None
+    assert isinstance(callbacks[0][1], SessionOperationCancelled)
+
+
+def test_save_session_to_path_async_superseded_save_does_not_overwrite(tmp_path: Path) -> None:
+    """An older in-flight async save must not overwrite a newer save completing first."""
+    target = tmp_path / "shared.mbps.gz"
+    queued = []
+    callbacks = []
+
+    def queue_run_task(func, next_func=None, **kwargs):
+        queued.append((func, next_func))
+
+    def finish_task(idx: int) -> None:
+        func, next_func = queued[idx]
+        try:
+            res = func()
+        except BaseException as exc:
+            if next_func:
+                next_func(result=None, error=exc)
+        else:
+            if next_func:
+                next_func(result=res, error=None)
+
+    snap_old = SessionExportSnapshot(data={'version': 1, 'items': [{'file_path': 'old'}]}, mb_cache_sources={})
+    snap_new = SessionExportSnapshot(data={'version': 1, 'items': [{'file_path': 'new'}]}, mb_cache_sources={})
+
+    with (
+        patch("picard.session.session_manager.SessionExporter") as mock_exporter_cls,
+        patch("picard.session.session_manager.thread.run_task", side_effect=queue_run_task),
+    ):
+        mock_exporter_cls.materialize_snapshot.side_effect = lambda snap: snap.data
+        mock_exporter_cls.return_value.collect_export_snapshot.side_effect = [snap_old, snap_new]
+
+        save_session_to_path_async(
+            Mock(),
+            target,
+            on_complete=lambda result=None, error=None: callbacks.append(('old', result, error)),
+        )
+        save_session_to_path_async(
+            Mock(),
+            target,
+            on_complete=lambda result=None, error=None: callbacks.append(('new', result, error)),
+        )
+
+        # Complete newer save first, then older save
+        finish_task(1)
+        finish_task(0)
+
+    with gzip.GzipFile(target, 'rb') as fh:
+        saved = yaml.safe_load(fh.read().decode('utf-8'))
+
+    assert saved['items'] == [{'file_path': 'new'}]
+    assert list(tmp_path.iterdir()) == [target]
+    assert callbacks[0] == ('new', target, None)
+    assert callbacks[1][0] == 'old'
+    assert callbacks[1][1] is None
+    assert isinstance(callbacks[1][2], SessionOperationCancelled)
+
+
+def test_save_session_to_path_sync_supersedes_inflight_async_save(tmp_path: Path) -> None:
+    """A synchronous save must also prevent an older in-flight async save from overwriting it."""
+    target = tmp_path / "shared_sync.mbps.gz"
+    queued = []
+    callbacks = []
+
+    def queue_run_task(func, next_func=None, **kwargs):
+        queued.append((func, next_func))
+
+    snap_old = SessionExportSnapshot(data={'version': 1, 'items': [{'file_path': 'old'}]}, mb_cache_sources={})
+
+    with (
+        patch("picard.session.session_manager.SessionExporter") as mock_exporter_cls,
+        patch(
+            "picard.session.session_manager.export_session",
+            return_value={'version': 1, 'items': [{'file_path': 'sync'}]},
+        ),
+        patch("picard.session.session_manager.thread.run_task", side_effect=queue_run_task),
+    ):
+        mock_exporter_cls.materialize_snapshot.side_effect = lambda snap: snap.data
+        mock_exporter_cls.return_value.collect_export_snapshot.return_value = snap_old
+
+        save_session_to_path_async(
+            Mock(),
+            target,
+            on_complete=lambda result=None, error=None: callbacks.append((result, error)),
+        )
+        save_session_to_path(Mock(), target)
+
+        func, next_func = queued[0]
+        try:
+            res = func()
+        except BaseException as exc:
+            if next_func:
+                next_func(result=None, error=exc)
+        else:
+            if next_func:
+                next_func(result=res, error=None)
+
+    with gzip.GzipFile(target, 'rb') as fh:
+        saved = yaml.safe_load(fh.read().decode('utf-8'))
+
+    assert saved['items'] == [{'file_path': 'sync'}]
+    assert len(callbacks) == 1
+    assert callbacks[0][0] is None
+    assert isinstance(callbacks[0][1], SessionOperationCancelled)
+
+
+def test_write_session_data_to_path_unicode_and_lf_newlines(tmp_path: Path) -> None:
+    """Save-side YAML/gzip preserves Unicode and uses LF newlines across platforms."""
+    target = tmp_path / "unicode_lf.mbps.gz"
+    payload = {'version': 1, 'items': [{'file_path': '/music/日本語/café.flac'}]}
+
+    _write_session_data_to_path(target, payload)
+
+    raw_bytes = gzip.decompress(target.read_bytes())
+    assert b'\r\n' not in raw_bytes
+    assert b'\n' in raw_bytes
+    loaded = yaml.safe_load(raw_bytes.decode('utf-8'))
+    assert loaded == payload
+
+
+def test_write_and_read_surrogateescape_filename_roundtrip(tmp_path: Path) -> None:
+    """Non-UTF-8 surrogateescape filenames fall back to SafeDumper/SafeLoader cleanly."""
+    target = tmp_path / "surrogate.mbps.gz"
+    bad_path = os.fsdecode(b'/music/bad_\xff.mp3')
+    payload = {'version': 1, 'items': [{'file_path': bad_path}]}
+
+    _write_session_data_to_path(target, payload)
+    loaded = SessionFileReader().read(target)
+
+    assert loaded == payload
+
+
+def test_save_session_to_path_async_clears_snapshot_sources_on_main_thread(tmp_path: Path) -> None:
+    """Worker thread must keep snapshot.mb_cache_sources intact; _done clears them on main thread."""
+    target = tmp_path / "snapshot_ref.mbps.gz"
+    sentinel = {'id': 'album-1'}
+    snapshot = SessionExportSnapshot(
+        data={'version': 1, 'items': [], 'mb_cache': {}},
+        mb_cache_sources={'album-1': sentinel},
+    )
+    callbacks = []
+    seen_after_worker = {}
+
+    def fake_run_task(func, next_func=None, **kwargs):
+        res = func()
+        seen_after_worker['sources'] = dict(snapshot.mb_cache_sources)
+        if next_func:
+            next_func(result=res, error=None)
+
+    with (
+        patch("picard.session.session_manager.SessionExporter") as mock_exporter_cls,
+        patch("picard.session.session_manager.thread.run_task", side_effect=fake_run_task),
+    ):
+        mock_exporter_cls.return_value.collect_export_snapshot.return_value = snapshot
+        mock_exporter_cls.materialize_snapshot.return_value = {'version': 1, 'items': [], 'mb_cache': {}}
+
+        save_session_to_path_async(
+            Mock(),
+            target,
+            on_complete=lambda result=None, error=None: callbacks.append((result, error)),
+        )
+
+    assert seen_after_worker['sources'] == {'album-1': sentinel}
+    assert snapshot.mb_cache_sources == {}
+    assert callbacks == [(target, None)]
+
+
+def test_load_session_from_path_async_batched_error_cleans_up_loader(tmp_path: Path) -> None:
+    """Failed or cancelled batched load must clear loaded_albums, deleteLater(), and unset restoring_session."""
+    tagger_mock = Mock()
+    session_file = tmp_path / "fail_batched.mbps"
+    session_file.write_text(yaml.safe_dump({'version': 1, 'items': []}), encoding="utf-8")
+    callbacks = []
+    fake_workspace = Mock()
+    fake_workspace.restoring_session = True
+
+    def fake_run_task(func, next_func=None, **kwargs):
+        res = func()
+        if next_func:
+            next_func(result=res, error=None)
+
+    with (
+        patch("picard.session.session_manager.workspace", return_value=fake_workspace),
+        patch("picard.session.session_manager.SessionLoader") as mock_loader_cls,
+        patch("picard.session.session_manager.thread.run_task", side_effect=fake_run_task),
+    ):
+        mock_loader = mock_loader_cls.return_value
+        mock_loader.load_from_context_batched.side_effect = (
+            lambda ctx, on_progress=None, on_complete=None, cancel_event=None: on_complete(SessionOperationCancelled())
+        )
+        load_session_from_path_async(
+            tagger_mock,
+            session_file,
+            on_complete=lambda result=None, error=None: callbacks.append((result, error)),
+            batched=True,
+        )
+
+    assert fake_workspace.restoring_session is False
+    mock_loader.loaded_albums.clear.assert_called_once()
+    mock_loader.deleteLater.assert_called_once()
+    mock_loader.finalize_loading.assert_not_called()
+    assert len(callbacks) == 1
     assert isinstance(callbacks[0][1], SessionOperationCancelled)

@@ -825,6 +825,35 @@ class Tagger(WorkspaceHost, QtWidgets.QApplication):
             self.load_to_picard(self._to_load)
         del self._to_load
 
+    def _autosave_done(self, result=None, error=None) -> None:
+        self._session_autosave_in_progress = False
+        if error is not None:
+            log.debug("Autosave failed: %s", error)
+
+    def _autosave_session(self) -> None:
+        if self._session_autosave_in_progress or self.stopping:
+            return
+        if getattr(self.window, '_session_op_in_progress', False):
+            return
+        if getattr(self._workspace, 'restoring_session', False):
+            return
+
+        config = get_config()
+        path = config.persist['session_autosave_path'] or None
+        if not path:
+            path = config.persist['last_session_path'] or None
+        if not path:
+            path = str(Path(sessions_folder()) / ("autosave" + SessionConstants.SESSION_FILE_EXTENSION))
+            config.persist['session_autosave_path'] = path
+
+        self._session_autosave_in_progress = True
+        try:
+            # Best effort autosave; keep GUI thread responsive
+            save_session_to_path_async(self, path, on_complete=self._autosave_done)
+        except Exception as e:
+            self._session_autosave_in_progress = False
+            log.debug("Autosave snapshot failed: %s", e)
+
     def run(self):
         # Setup autosave if configured
         self._session_autosave_in_progress = False
@@ -833,31 +862,7 @@ class Tagger(WorkspaceHost, QtWidgets.QApplication):
         if interval_min > 0:
             self._session_autosave_timer = QtCore.QTimer(self)
             self._session_autosave_timer.setInterval(max(1, interval_min) * 60 * 1000)
-
-            def _autosave_done(result=None, error=None):
-                self._session_autosave_in_progress = False
-                if error is not None:
-                    log.debug("Autosave failed: %s", error)
-
-            def _autosave():
-                if self._session_autosave_in_progress or self.stopping:
-                    return
-                path = config.persist['session_autosave_path'] or None
-                if not path:
-                    path = config.persist['last_session_path'] or None
-                if not path:
-                    path = str(Path(sessions_folder()) / ("autosave" + SessionConstants.SESSION_FILE_EXTENSION))
-                    config.persist['session_autosave_path'] = path
-
-                self._session_autosave_in_progress = True
-                try:
-                    # Best effort autosave; keep GUI thread responsive
-                    save_session_to_path_async(self, path, on_complete=_autosave_done)
-                except (OSError, PermissionError, FileNotFoundError, ValueError, OverflowError) as e:
-                    self._session_autosave_in_progress = False
-                    log.debug("Autosave snapshot failed: %s", e)
-
-            self._session_autosave_timer.timeout.connect(_autosave)
+            self._session_autosave_timer.timeout.connect(self._autosave_session)
             self._session_autosave_timer.start()
 
         self.update_browser_integration()

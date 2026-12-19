@@ -443,7 +443,7 @@ def test_track_mover_drops_missing_track_and_errored_or_removed_files(
     }
     track_mover.tagger.files.get.side_effect = files.get
 
-    with patch("picard.session.track_mover.retry_until") as mock_retry:
+    with patch("picard.session.track_mover.retry_until", side_effect=lambda *a, **kw: None) as mock_retry:
         track_mover.move_files_to_tracks(
             mock_album,
             [
@@ -453,8 +453,10 @@ def test_track_mover_drops_missing_track_and_errored_or_removed_files(
             ],
         )
 
-    # All resolved/dropped immediately — no retry timer scheduled
-    mock_retry.assert_not_called()
+    # First synchronous attempt drains everything immediately without scheduling a timer
+    mock_retry.assert_called_once()
+    condition_fn = mock_retry.call_args.kwargs['condition_fn']
+    assert condition_fn() is True
     error_file.move.assert_not_called()
     removed_file.move.assert_not_called()
     normal_file.move.assert_not_called()
@@ -474,3 +476,34 @@ def test_track_mover_move_file_to_nat_stops_on_error_or_removed(track_mover: Tra
         track_mover.move_file_to_nat(Path("/test/err.mp3"), "rec-1")
 
     track_mover.tagger.move_file_to_nat.assert_not_called()
+
+
+def test_track_mover_refreshes_track_mapping_when_album_updates(track_mover: TrackMover, mock_album: Mock) -> None:
+    """Pending files must move to the current Track object after album.tracks is refreshed."""
+    old_track = Mock()
+    old_track.id = "rec-1"
+    new_track = Mock()
+    new_track.id = "rec-1"
+    mock_album.tracks = [old_track]
+    mock_album.run_when_loaded.side_effect = lambda cb: cb()
+
+    file_pending = Mock(spec=File)
+    file_pending.state = File.State.PENDING
+    fpath = Path("/test/f1.mp3")
+    files = {str(fpath): file_pending}
+    track_mover.tagger.files.get.side_effect = files.get
+
+    captured = {}
+
+    def fake_retry_until(condition_fn, action_fn, delay_ms, max_attempts=None):
+        captured['condition_fn'] = condition_fn
+        assert condition_fn() is False
+
+    with patch("picard.session.track_mover.retry_until", side_effect=fake_retry_until):
+        track_mover.move_files_to_tracks(mock_album, [(fpath, "rec-1")])
+
+    # Simulate an album refresh replacing Track instances
+    mock_album.tracks = [new_track]
+    file_pending.state = File.State.NORMAL
+    assert captured['condition_fn']() is True
+    file_pending.move.assert_called_once_with(new_track)

@@ -27,51 +27,84 @@ from PyQt6 import (
 from picard.i18n import gettext as _
 
 
-class SessionProgressDialog(QtWidgets.QProgressDialog):
+class SessionProgressDialog(QtWidgets.QDialog):
     """Application-modal progress dialog with safe cancellation for session I/O.
 
-    Starts in indeterminate (busy) mode for background YAML/gzip work and can
-    switch to determinate progress while cached albums are restored on the main
-    thread. Clicking Cancel (or pressing Escape) sets ``cancel_event`` and waits
-    for the operation callback to call :meth:`finish` before closing.
+    Uses ``QDialog`` directly instead of ``QProgressDialog`` because Qt hides
+    ``QProgressDialog`` immediately when Cancel is clicked (notably on macOS),
+    dropping modal protection before async cancellation completes.
     """
 
+    canceled = QtCore.pyqtSignal()
+
     def __init__(self, title: str, label: str, parent: QtWidgets.QWidget | None = None) -> None:
-        super().__init__(label, None, 0, 0, parent)
+        super().__init__(parent)
         self.cancel_event = threading.Event()
         self._finished = False
 
         self.setWindowTitle(title)
         self.setWindowModality(QtCore.Qt.WindowModality.ApplicationModal)
-        self.setMinimumDuration(0)
-        self.setAutoClose(False)
-        self.setAutoReset(False)
         self.setMinimumWidth(360)
 
+        layout = QtWidgets.QVBoxLayout(self)
+        self._label = QtWidgets.QLabel(label, self)
+        self._progress_bar = QtWidgets.QProgressBar(self)
+        self._progress_bar.setRange(0, 0)
         self._cancel_button = QtWidgets.QPushButton(_("Cancel"), self)
-        self.setCancelButton(self._cancel_button)
-        self.canceled.connect(self.cancel_operation)
+        self._cancel_button.clicked.connect(self.cancel_operation)
+
+        button_row = QtWidgets.QHBoxLayout()
+        button_row.addStretch(1)
+        button_row.addWidget(self._cancel_button)
+
+        layout.addWidget(self._label)
+        layout.addWidget(self._progress_bar)
+        layout.addLayout(button_row)
+
+    def labelText(self) -> str:
+        return self._label.text()
+
+    def setLabelText(self, label: str) -> None:
+        self._label.setText(label)
+
+    def minimum(self) -> int:
+        return self._progress_bar.minimum()
+
+    def maximum(self) -> int:
+        return self._progress_bar.maximum()
+
+    def value(self) -> int:
+        return self._progress_bar.value()
+
+    def setRange(self, minimum: int, maximum: int) -> None:
+        self._progress_bar.setRange(minimum, maximum)
+
+    def setValue(self, value: int) -> None:
+        self._progress_bar.setValue(value)
 
     def set_indeterminate(self, label: str | None = None) -> None:
         """Switch the progress bar to busy/indeterminate mode."""
         if label is not None:
             self.setLabelText(label)
-        self.setRange(0, 0)
+        if self.minimum() != 0 or self.maximum() != 0:
+            self.setRange(0, 0)
 
     def set_progress(self, done: int, total: int, label: str | None = None) -> None:
         """Switch to determinate progress and update the current count."""
         if label is not None:
             self.setLabelText(label)
-        self.setRange(0, total)
+        if self.minimum() != 0 or self.maximum() != total:
+            self.setRange(0, total)
         self.setValue(done)
 
     def cancel_operation(self) -> None:
-        """Request cooperative cancellation and disable repeat clicks."""
+        """Request cooperative cancellation while keeping the dialog modal."""
         if self.cancel_event.is_set():
             return
         self.cancel_event.set()
         self.setLabelText(_("Cancelling…"))
         self._cancel_button.setEnabled(False)
+        self.canceled.emit()
 
     def finish(self) -> None:
         """Mark the operation finished and close the dialog."""

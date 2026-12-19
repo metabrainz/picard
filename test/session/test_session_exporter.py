@@ -563,7 +563,11 @@ def test_collect_export_snapshot_defers_datahash_read(session_exporter: SessionE
         materialized = SessionExporter.materialize_snapshot(snapshot)
         mock_data.assert_called_once()
         assert materialized['mb_cache']['album-dh'] == release_node
-        assert snapshot.mb_cache_sources == {}
+        assert snapshot.mb_cache_sources['album-dh'] is dh
+
+        # Calling materialize_snapshot again must be idempotent
+        second = SessionExporter.materialize_snapshot(snapshot)
+        assert second['mb_cache']['album-dh'] == release_node
 
 
 def test_materialize_snapshot_ignores_missing_datahash_file(session_exporter: SessionExporter, cfg_options) -> None:

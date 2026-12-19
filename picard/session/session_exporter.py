@@ -175,12 +175,12 @@ class SessionExporter:
         """Inflate deferred ``mb_cache_sources`` into ``snapshot.data['mb_cache']``.
 
         Safe to run on a worker thread because it only reads immutable
-        ``DataHash`` backing files (held alive by ``snapshot``) and copied dicts.
+        ``DataHash`` backing files (without dropping references, so
+        ``DataHash.__del__`` stays on the main thread) and copied dicts.
+        Idempotent: does not mutate ``snapshot.mb_cache_sources``.
         """
         cache: MbReleaseCache = {}
-        sources = snapshot.mb_cache_sources
-        for album_id in list(sources):
-            source = sources.pop(album_id)
+        for album_id, source in snapshot.mb_cache_sources.items():
             if isinstance(source, DataHash):
                 try:
                     raw = source.data()
