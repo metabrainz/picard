@@ -23,7 +23,10 @@ from PyQt6 import QtCore
 
 import pytest
 
-from picard.ui.itemviews.basetreeview import _build_other_versions_actions
+from picard.ui.itemviews.basetreeview import (
+    _build_other_versions_actions,
+    _load_other_versions,
+)
 
 
 def _version(release_id, name, extra=''):
@@ -77,3 +80,39 @@ def test_choosing_a_version_switches_the_album_to_it(qapp, album):
     album.switch_release_version.assert_called_once()
     # The signal may pass the checked state along; the release ID comes first.
     assert album.switch_release_version.call_args.args[0] == 'a'
+
+
+def _menu_texts(menu):
+    return [action.text() for action in menu.actions()]
+
+
+@pytest.fixture
+def menu(qapp):
+    from PyQt6 import QtWidgets
+
+    menu = QtWidgets.QMenu()
+    yield menu, menu.addAction('Show more details')
+    menu.deleteLater()
+
+
+def test_versions_already_loaded_are_shown_without_a_new_request(menu, album, monkeypatch):
+    releases_menu, more_details = menu
+    album.release_group.loaded = True
+    album.release_group.load_error = None
+    album.release_group.versions_count = 1
+    monkeypatch.setattr(
+        'picard.ui.itemviews.basetreeview.alternative_versions', lambda album: [((0, 0, 0), _version('b', 'B'))]
+    )
+    _load_other_versions(releases_menu, album, more_details, MagicMock())
+    album.release_group.load_versions.assert_not_called()
+    assert _menu_texts(releases_menu) == ['Tracks / Year', 'B', '', 'Show more details']
+
+
+def test_versions_are_requested_again_after_a_failed_request(menu, album):
+    # PICARD-2810: a timeout must not be remembered as an empty list of versions.
+    releases_menu, more_details = menu
+    album.release_group.loaded = True
+    album.release_group.load_error = 'Operation canceled'
+    _load_other_versions(releases_menu, album, more_details, MagicMock())
+    album.release_group.load_versions.assert_called_once()
+    assert _menu_texts(releases_menu) == ['Loading…', '', 'Show more details']
