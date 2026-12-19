@@ -15,7 +15,7 @@ msgstr ""
 "Project-Id-Version: MusicBrainz\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
 "POT-Creation-Date: 2026-12-07 15:52+0100\n"
-"PO-Revision-Date: 2026-11-25 08:13+0000\n"
+"PO-Revision-Date: 2026-12-19 23:00+0000\n"
 "Last-Translator: Marc Riera <marc@marcriera.cat>\n"
 "Language-Team: Catalan <https://translations.metabrainz.org/projects/picard/"
 "3/app/ca/>\n"
@@ -24,7 +24,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 2026.11.2\n"
+"X-Generator: Weblate 2026.12.2\n"
 "Generated-By: Babel 2.9.1\n"
 
 #: picard/album.py:227
@@ -1645,29 +1645,23 @@ msgstr "No s'ha pogut analitzar el registre d'extracció «%s»"
 
 #: picard/extension_points/script_functions.py:82
 msgid "Assignment"
-msgstr ""
+msgstr "Assignació"
 
 #: picard/extension_points/script_functions.py:83
-#, fuzzy
-#| msgid "TextLabel"
 msgid "Text"
-msgstr "Etiqueta de text"
+msgstr "Text"
 
 #: picard/extension_points/script_functions.py:84
-#, fuzzy
-#| msgid "Value"
 msgid "Multi-Value"
-msgstr "Valor"
+msgstr "Multivalor"
 
 #: picard/extension_points/script_functions.py:85
 msgid "Mathematical"
-msgstr ""
+msgstr "Matemàtica"
 
 #: picard/extension_points/script_functions.py:86
-#, fuzzy
-#| msgid "Configuration file:"
 msgid "Conditional"
-msgstr "Fitxer de configuració:"
+msgstr "Condicional"
 
 #: picard/extension_points/script_functions.py:87
 #: picard/ui/widgets/plugindetailswidget.py:130
@@ -1677,7 +1671,7 @@ msgstr "Informació"
 
 #: picard/extension_points/script_functions.py:88
 msgid "Loop"
-msgstr ""
+msgstr "Bucle"
 
 #: picard/extension_points/script_functions.py:89 picard/ui/columns.py:57
 #: picard/ui/forms/ui_options_interface.py:111
@@ -1695,11 +1689,9 @@ msgid "Category: {category}"
 msgstr ""
 
 #: picard/extension_points/script_functions.py:208
-#, fuzzy
-#| msgid "Examples:"
 msgid "Example:"
 msgid_plural "Examples:"
-msgstr[0] "Exemples:"
+msgstr[0] "Exemple:"
 msgstr[1] "Exemples:"
 
 #: picard/formats/apev2.py:112
@@ -1879,24 +1871,16 @@ msgid "`new` and `old` are variable names, written without percent signs (%)."
 msgstr ""
 
 #: picard/script/functions.py:88
-#, fuzzy
-#| msgid ""
-#| "Gets the element at `index` from the multi-value tag `name`. A literal "
-#| "value\n"
-#| "    representing a multi-value can be substituted for `name`, using the\n"
-#| "    separator (or \"; \" if not passed) to coerce the value into a "
-#| "proper\n"
-#| "    multi-valued tag."
 msgid ""
 "`multi` is a multi-value, usually a variable written as `%name%`. A literal "
 "value representing a multi-value can be used instead: it is split on "
 "`separator` (or a semicolon followed by a space, \"; \", if not passed) to "
 "make a proper multi-value."
 msgstr ""
-"Obtén l'element a `index` de l'etiqueta multivalor `nom`. Es pot fer servir\n"
-"    un multivalor directament en comptes de `nom`, amb `separador`\n"
-"    (o «; » si no s'indica) per a processar el valor com una etiqueta "
-"multivalor correcta."
+"`multi` és un element multivalor, normalment una variable escrita com a "
+"`%name%`. En el seu lloc, es pot utilitzar un valor literal que representi "
+"un element umtulavor: es divideix amb `separador` (o un punt i coma seguit "
+"d'un espai, «; », si no s'indica) per a crear un element multivalor correcte."
 
 #: picard/script/functions.py:93
 msgid ""
@@ -1963,23 +1947,7 @@ msgid "**Only works in File Naming scripts.**"
 msgstr "&Scripts de nom dels fitxers"
 
 #: picard/script/functions.py:140
-#, fuzzy, python-format
-#| msgid ""
-#| "Returns the current date and time in the specified `format`, which is "
-#| "based on\n"
-#| "    the standard Python `strftime` [format codes](https://strftime.org/). "
-#| "If no\n"
-#| "    `format` is specified the date/time will be returned in the form\n"
-#| "    `2020-02-05 14:26:32`.\n"
-#| "Note: Platform-specific formatting codes should be avoided to help ensure "
-#| "the\n"
-#| "    portability of scripts across the different platforms.  These codes "
-#| "include:\n"
-#| "    remove zero-padding (e.g. `%-d` and `%-m` on Linux or macOS, and "
-#| "their\n"
-#| "    equivalent `%#d` and `%#m` on Windows); element length specifiers "
-#| "(e.g.\n"
-#| "    `%3Y`); and hanging '%' at the end of the format string."
+#, python-format
 msgid ""
 "Note: Platform-specific formatting codes should be avoided to help ensure "
 "the\n"
@@ -1988,21 +1956,15 @@ msgid ""
 "equivalent `%#d` and `%#m` on Windows); element length specifiers (e.g.\n"
 "`%3Y`); and hanging '%' at the end of the format string."
 msgstr ""
-"Retorna la data i l'hora actuals en el `format` especificat, que es basa en "
-"els [codis de format](https://strftime.org/)\n"
-"    del mòdul `strftime` de la biblioteca estàndard de Python. Si no "
-"s'especifica\n"
-"    `format`, la data i hora es retornen en el format `2020-02-05 "
-"14:26:32`.\n"
 "Nota: Eviteu els codis de format específics d'algunes plataformes per a "
 "garantir\n"
-"    la portabilitat dels scripts entre plataformes.  Alguns d'aquests codis "
+"la portabilitat dels scripts entre plataformes. Alguns d'aquests codis "
 "inclouen:\n"
-"    supressió del farciment amb zeros (p. ex., `%-d` i `%-m` al Linux o al "
+"supressió del farciment amb zeros (p. ex., `%-d` i `%-m` al Linux o al "
 "macOS\n"
-"    i els equivalents `%#d` i `%#m` al Windows); especificació de longitud "
-"dels elements\n"
-"    (p. ex., `%3Y`) i «%» sols al final de la cadena de format."
+"i els equivalents `%#d` i `%#m` al Windows); especificació de longitud dels "
+"elements\n"
+"(p. ex., `%3Y`) i «%» sols al final de la cadena de format."
 
 #: picard/script/functions.py:147
 msgid ""
@@ -2033,22 +1995,16 @@ msgid "If no comparison values are given, the result is true (1)."
 msgstr ""
 
 #: picard/script/functions.py:161
-#, fuzzy
-#| msgid ""
-#| "Returns the name of the country for the specified country code. If the "
-#| "country code is invalid an empty string will be returned.\n"
-#| "If `translate` is not blank, the output will be translated into the "
-#| "current locale language.\n"
 msgid ""
 "The code is not case-sensitive.\n"
 "If the code is not recognized, an empty string is returned.\n"
 "If `translate` is not empty, the name is translated into Picard's current "
 "language."
 msgstr ""
-"Retorna el nom del país per al codi de país especificat. Si el codi de país "
-"no és vàlid, es retorna una cadena buida.\n"
-"Si `tradueix` no està en blanc, el resultat es tradueix a la configuració "
-"regional actual.\n"
+"El codi no distingeix entre majúscules i minúscules.\n"
+"Si no es reconeix el codi, es retorna una cadena buida.\n"
+"Si `tradueix` no està en blanc, el nom es tradueix a la llengua actual de "
+"Picard."
 
 #: picard/script/functions.py:165
 #, fuzzy
@@ -2222,10 +2178,8 @@ msgstr ""
 "retorna la cadena resultant."
 
 #: picard/script/functions.py:347
-#, fuzzy
-#| msgid "$replacemulti(name,search,replace[,separator=; ])"
 msgid "$replacemulti(multi,search,replace[,separator])"
-msgstr "$replacemulti(nom,cerca,substitució,separador=\"; \")"
+msgstr "$replacemulti(nom,cerca,substitució[,separador])"
 
 #: picard/script/functions.py:350
 msgid ""
@@ -2659,7 +2613,7 @@ msgstr ""
 
 #: picard/script/functions.py:739
 msgid "$add(x,y,…)"
-msgstr ""
+msgstr "$add(x,y,…)"
 
 #: picard/script/functions.py:741
 msgid "Adds numbers together."
@@ -2671,7 +2625,7 @@ msgstr ""
 
 #: picard/script/functions.py:755
 msgid "$sub(x,y,…)"
-msgstr ""
+msgstr "$sub(x,y,…)"
 
 #: picard/script/functions.py:757
 msgid "Subtracts numbers in order."
@@ -2682,10 +2636,8 @@ msgid "This is `10 - 3 - 2`."
 msgstr ""
 
 #: picard/script/functions.py:771
-#, fuzzy
-#| msgid "$in(x,y)"
 msgid "$div(x,y,…)"
-msgstr "$in(x,y)"
+msgstr "$div(x,y,…)"
 
 #: picard/script/functions.py:773
 msgid "Divides numbers in order and returns the integer result (rounded down)."
@@ -2697,7 +2649,7 @@ msgstr ""
 
 #: picard/script/functions.py:789
 msgid "$mod(x,y,…)"
-msgstr ""
+msgstr "$mod(x,y,…)"
 
 #: picard/script/functions.py:791
 msgid "Returns the remainder after dividing numbers in order."
@@ -2708,10 +2660,8 @@ msgid "This is `((34 % 20) % 6)`, so `14 % 6`."
 msgstr ""
 
 #: picard/script/functions.py:805
-#, fuzzy
-#| msgid "$ne_all(x,a1,a2,…)"
 msgid "$mul(x,y,…)"
-msgstr "$ne_all(x,a1,a2,…)"
+msgstr "$mul(x,y,…)"
 
 #: picard/script/functions.py:807
 msgid "Multiplies numbers together."
@@ -2722,10 +2672,8 @@ msgid "This is `2 * 3 * 4`."
 msgstr ""
 
 #: picard/script/functions.py:821
-#, fuzzy
-#| msgid "$in(x,y)"
 msgid "$or(x,y,…)"
-msgstr "$in(x,y)"
+msgstr "$or(x,y,…)"
 
 #: picard/script/functions.py:823
 #, fuzzy
@@ -2736,10 +2684,8 @@ msgid ""
 msgstr "Retorna `true` si `x` no és igual a `y`."
 
 #: picard/script/functions.py:840
-#, fuzzy
-#| msgid "$in(x,y)"
 msgid "$and(x,y,…)"
-msgstr "$in(x,y)"
+msgstr "$and(x,y,…)"
 
 #: picard/script/functions.py:842
 #, fuzzy
@@ -2751,7 +2697,7 @@ msgstr "Retorna `true` si `x` no és igual a `y`."
 
 #: picard/script/functions.py:859
 msgid "$not(x)"
-msgstr ""
+msgstr "$not(x)"
 
 #: picard/script/functions.py:860
 msgid "Returns true (1) if `x` is empty. Otherwise returns an empty string."
@@ -2766,10 +2712,8 @@ msgid "A variable which is not set is empty."
 msgstr ""
 
 #: picard/script/functions.py:875
-#, fuzzy
-#| msgid "$in(x,y)"
 msgid "$eq(x,y)"
-msgstr "$in(x,y)"
+msgstr "$eq(x,y)"
 
 #: picard/script/functions.py:876
 msgid ""
@@ -2778,17 +2722,12 @@ msgid ""
 msgstr ""
 
 #: picard/script/functions.py:879 picard/script/functions.py:894
-#, fuzzy
-#| msgid "Move additional files (case insensitive):"
 msgid "The comparison is case-sensitive."
-msgstr ""
-"Mou els fitxers addicionals (sense distinció entre majúscules i minúscules):"
+msgstr "La comparació distingeix entre majúscules i minúscules."
 
 #: picard/script/functions.py:891
-#, fuzzy
-#| msgid "$in(x,y)"
 msgid "$ne(x,y)"
-msgstr "$in(x,y)"
+msgstr "$ne(x,y)"
 
 #: picard/script/functions.py:892
 #, fuzzy
@@ -2868,22 +2807,16 @@ msgid "Returns the number of characters in `text`."
 msgstr "Retorna el nombre de caràcters de `text`."
 
 #: picard/script/functions.py:1014
-#, fuzzy
-#| msgid "$lenmulti(name[,separator=; ])"
 msgid "$lenmulti(multi[,separator])"
-msgstr "$lenmulti(nom[,separador=; ])"
+msgstr "$lenmulti(multi[,separador])"
 
 #: picard/script/functions.py:1016
-#, fuzzy
-#| msgid "Returns the number of characters in `text`."
 msgid "Returns the number of elements in the multi-value `multi`."
-msgstr "Retorna el nombre de caràcters de `text`."
+msgstr "Retorna el nombre d'elements de l'etiqueta multivalor `multi`."
 
 #: picard/script/functions.py:1028
-#, fuzzy
-#| msgid "$performer([pattern[,join=, ]])"
 msgid "$performer([pattern[,join]])"
-msgstr "$performer([patró[,unió=, ]])"
+msgstr "$performer([patró[,unió]])"
 
 #: picard/script/functions.py:1030
 #, fuzzy
@@ -2956,10 +2889,8 @@ msgstr ""
 "**Només funciona en scripts de nom dels fitxers.**"
 
 #: picard/script/functions.py:1108
-#, fuzzy
-#| msgid "$firstalphachar(text[,nonalpha=#])"
 msgid "$firstalphachar(text[,nonalpha])"
-msgstr "$firstalphachar(text[,noalfa=#])"
+msgstr "$firstalphachar(text[,noalfa])"
 
 #: picard/script/functions.py:1110
 #, fuzzy
@@ -3028,36 +2959,24 @@ msgid "$startswith(text,prefix)"
 msgstr "$startswith(text,prefix)"
 
 #: picard/script/functions.py:1183
-#, fuzzy
-#| msgid ""
-#| "Returns true if `text` starts with `prefix`.\n"
-#| "\n"
-#| "_Since Picard 1.4_"
 msgid ""
 "Returns true (1) if `text` starts with `prefix`. Otherwise returns an empty "
 "string."
 msgstr ""
-"Retorna `true` si `text` comença per `prefix`.\n"
-"\n"
-"_A partir de Picard 1.4_"
+"Retorna true (1) si `text` comença per `prefix`. En cas contrari, retorna "
+"una cadena buida."
 
 #: picard/script/functions.py:1194
 msgid "$endswith(text,suffix)"
 msgstr "$endswith(text,sufix)"
 
 #: picard/script/functions.py:1195
-#, fuzzy
-#| msgid ""
-#| "Returns true if `text` ends with `suffix`.\n"
-#| "\n"
-#| "_Since Picard 1.4_"
 msgid ""
 "Returns true (1) if `text` ends with `suffix`. Otherwise returns an empty "
 "string."
 msgstr ""
-"Retorna `true` si `text` acaba en `sufix`.\n"
-"\n"
-"_A partir de Picard 1.4_"
+"Retorna true (1) si `text` acaba en `sufix`. En cas contrari, retorna una "
+"cadena buida."
 
 #: picard/script/functions.py:1206
 msgid "$truncate(text,length)"
@@ -3074,10 +2993,8 @@ msgid ""
 msgstr ""
 
 #: picard/script/functions.py:1230
-#, fuzzy
-#| msgid "$swapprefix(text,prefix1,prefix2,…)"
 msgid "$swapprefix(text[,prefix1,prefix2,…])"
-msgstr "$swapprefix(text,prefix1,prefix2,…)"
+msgstr "$swapprefix(text[,prefix1,prefix2,…])"
 
 #: picard/script/functions.py:1232
 msgid "Moves a matching prefix from the beginning of `text` to the end."
@@ -3095,10 +3012,8 @@ msgid "previously as a plugin since Picard 0.13"
 msgstr ""
 
 #: picard/script/functions.py:1253
-#, fuzzy
-#| msgid "$delprefix(text,prefix1,prefix2,…)"
 msgid "$delprefix(text[,prefix1,prefix2,…])"
-msgstr "$delprefix(text,prefix1,prefix2,…)"
+msgstr "$delprefix(text[,prefix1,prefix2,…])"
 
 #: picard/script/functions.py:1255
 msgid "Removes a matching prefix from the beginning of `text`."
@@ -3194,32 +3109,20 @@ msgid ""
 msgstr ""
 
 #: picard/script/functions.py:1385
-#, fuzzy
-#| msgid ""
-#| "Returns true, if the file processed is an audio file.\n"
-#| "\n"
-#| "_Since Picard 2.2_"
 msgid ""
 "Returns true (1) if the file being processed is an audio file. Otherwise "
 "returns an empty string."
 msgstr ""
-"Retorna `true` si el fitxer processat és un fitxer d'àudio.\n"
-"\n"
-"_A partir de Picard 2.2_"
+"Retorna true (1) si el fitxer processat és un fitxer d'àudio. En cas "
+"contrari, retorna una cadena buida."
 
 #: picard/script/functions.py:1399
-#, fuzzy
-#| msgid ""
-#| "Returns true, if the file processed is a video file.\n"
-#| "\n"
-#| "_Since Picard 2.2_"
 msgid ""
 "Returns true (1) if the file being processed is a video file. Otherwise "
 "returns an empty string."
 msgstr ""
-"Retorna `true` si el fitxer processat és un fitxer de vídeo.\n"
-"\n"
-"_A partir de Picard 2.2_"
+"Retorna true (1) si el fitxer processat és un fitxer de vídeo. En cas "
+"contrari, retorna una cadena buida."
 
 #: picard/script/functions.py:1412
 msgid "$find(haystack,needle)"
@@ -3260,10 +3163,8 @@ msgid "$reverse(text)"
 msgstr "$reverse(text)"
 
 #: picard/script/functions.py:1437
-#, fuzzy
-#| msgid "Returns `text` in reverse order."
 msgid "Returns `text` with its characters in reverse order."
-msgstr "Retorna `text` en l'ordre invers."
+msgstr "Retorna `text` amb els caràcters en l'ordre invers."
 
 #: picard/script/functions.py:1445
 msgid "$substr(text,start[,end])"
@@ -3297,10 +3198,8 @@ msgstr ""
 "llista, respectivament."
 
 #: picard/script/functions.py:1473
-#, fuzzy
-#| msgid "$getmulti(name,index[,separator=; ])"
 msgid "$getmulti(multi,index[,separator])"
-msgstr "$getmulti(nom,índex[,separador=; ])"
+msgstr "$getmulti(multi,índex[,separador])"
 
 #: picard/script/functions.py:1476
 msgid ""
@@ -3312,20 +3211,18 @@ msgid ""
 msgstr ""
 
 #: picard/script/functions.py:1502
-#, fuzzy
-#| msgid "$foreach(name,code[,separator=; ])"
 msgid "$foreach(multi,code[,separator])"
-msgstr "$foreach(nom,codi[,separador=; ])"
+msgstr "$foreach(multi,codi[,separador])"
 
 #: picard/script/functions.py:1505
-#, fuzzy
-#| msgid "Returns the number of characters in `text`."
 msgid "Runs `code` once for each element in the multi-value `multi`."
-msgstr "Retorna el nombre de caràcters de `text`."
+msgstr ""
+"Executa `codi` una vegada per a cada element de l'etiqueta multivalor "
+"`multi`."
 
 #: picard/script/functions.py:1507
 msgid "This function always returns an empty string."
-msgstr ""
+msgstr "Aquesta funció sempre retorna una cadena buida."
 
 #: picard/script/functions.py:1531
 msgid "$while(condition,code)"
@@ -3342,10 +3239,8 @@ msgid ""
 msgstr ""
 
 #: picard/script/functions.py:1557
-#, fuzzy
-#| msgid "$map(name,code[,separator=; ])"
 msgid "$map(multi,code[,separator])"
-msgstr "$map(nom,codi[,separador=; ])"
+msgstr "$map(nom,codi[,separador])"
 
 #: picard/script/functions.py:1561
 msgid ""
@@ -3355,13 +3250,11 @@ msgstr ""
 
 #: picard/script/functions.py:1564
 msgid "Empty elements are kept."
-msgstr ""
+msgstr "Els elements buits es mantenen."
 
 #: picard/script/functions.py:1587
-#, fuzzy
-#| msgid "$join(name,text[,separator=; ])"
 msgid "$join(multi,text[,separator])"
-msgstr "$join(nom,text[,separador=; ])"
+msgstr "$join(multi,text[,separador])"
 
 #: picard/script/functions.py:1589
 #, fuzzy
@@ -3505,28 +3398,12 @@ msgid "$sortmulti(multi[,separator])"
 msgstr "$sortmulti(nom[,separador=; ])"
 
 #: picard/script/functions.py:1674
-#, fuzzy
-#| msgid ""
-#| "Returns a copy of the multi-value tag `name` with the elements sorted in "
-#| "ascending order.\n"
-#| "\n"
-#| "Example:\n"
-#| "\n"
-#| "    $sortmulti(B; A; C)\n"
-#| "\n"
-#| "Result: A; B; C\n"
 msgid ""
 "Returns a copy of the multi-value `multi` with its elements sorted in "
 "ascending (alphabetical) order."
 msgstr ""
-"Retorna una còpia de l'etiqueta multivalor `nom` amb els elements ordenats "
-"en ordre ascendent.\n"
-"\n"
-"Exemple:\n"
-"\n"
-"    $sortmulti(B; A; C)\n"
-"\n"
-"Resultat: A; B; C\n"
+"Retorna una còpia de l'etiqueta multivalor `multi` amb els elements ordenats "
+"en ordre ascendent (alfabètic)."
 
 #: picard/script/functions.py:1690
 #, fuzzy
@@ -3535,35 +3412,17 @@ msgid "$reversemulti(multi[,separator])"
 msgstr "$reversemulti(nom[,separador=; ])"
 
 #: picard/script/functions.py:1693
-#, fuzzy
-#| msgid ""
-#| "Returns a copy of the multi-value tag `name` with the elements in reverse "
-#| "order.\n"
-#| "    This can be used in conjunction with the `$sortmulti` function to "
-#| "sort in\n"
-#| "    descending order.\n"
-#| "\n"
-#| "Example:\n"
-#| "\n"
-#| "    $reversemulti($sortmulti(B; A; C))\n"
-#| "\n"
-#| "Result: C; B; A\n"
 msgid ""
 "Returns a copy of the multi-value `multi` with its elements in reverse "
 "order.\n"
 "\n"
 "This can be used with `$sortmulti` to sort in descending order."
 msgstr ""
-"Retorna una còpia de l'etiqueta multivalor `nom` amb els elements ordenats "
+"Retorna una còpia de l'etiqueta multivalor `multi` amb els elements ordenats "
 "en ordre invers.\n"
-"    Es pot fer servir conjuntament amb la funció `$sortmulti` per a ordenar "
-"en ordre descendent.\n"
 "\n"
-"Exemple:\n"
-"\n"
-"    $reversemulti($sortmulti(B; A; C))\n"
-"\n"
-"Resultat: C; B; A\n"
+"Es pot fer servir conjuntament amb la funció `$sortmulti` per a ordenar en "
+"ordre descendent."
 
 #: picard/script/functions.py:1711
 #, fuzzy
@@ -3609,10 +3468,8 @@ msgid "$year(date[,date_order])"
 msgstr "$year(data[,ordre_data=ymd])"
 
 #: picard/script/functions.py:1806
-#, fuzzy
-#| msgid "Returns the number of characters in `text`."
 msgid "Returns the year part of `date`."
-msgstr "Retorna el nombre de caràcters de `text`."
+msgstr "Retorna l'any de `data`."
 
 #: picard/script/functions.py:1818
 #, fuzzy
@@ -3621,10 +3478,8 @@ msgid "$month(date[,date_order])"
 msgstr "$month(data[,ordre_data=ymd])"
 
 #: picard/script/functions.py:1820
-#, fuzzy
-#| msgid "Returns the number of characters in `text`."
 msgid "Returns the month part of `date`."
-msgstr "Retorna el nombre de caràcters de `text`."
+msgstr "Retorna el mes de `data`."
 
 #: picard/script/functions.py:1832
 #, fuzzy
@@ -5959,10 +5814,8 @@ msgid "Enabled Profiles Attached to Options"
 msgstr "Perfils vinculats a les opcions"
 
 #: picard/ui/forms/ui_options_attached_profiles.py:68
-#, fuzzy
-#| msgid "Enabled providers:"
 msgid "Enabled Profiles"
-msgstr "Proveïdors habilitats:"
+msgstr "Perfils habilitats"
 
 #: picard/ui/forms/ui_options_attached_profiles.py:69
 msgid "Options in this section"
@@ -10360,10 +10213,8 @@ msgstr ""
 "desbloqueu la taula al menú contextual de la capçalera de la taula."
 
 #: picard/ui/widgets/plugindetailswidget.py:106
-#, fuzzy
-#| msgid "User Interface"
 msgid "Interfaces:"
-msgstr "Interfície d'usuari"
+msgstr "Interfícies:"
 
 #: picard/ui/widgets/plugindetailswidget.py:122
 #: picard/ui/widgets/plugindetailswidget.py:210
