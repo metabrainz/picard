@@ -640,9 +640,9 @@ class TreeItem(QtWidgets.QTreeWidgetItem):
         if this_column.sort_type == ColumnSortType.SORTKEY:
             sortkey = this_column.sortkey(self.obj)
         else:
-            # Ignore the left-to-right mark put before the counters of an album
-            # title: it would sort after letters (PICARD-2309).
-            text = self.text(column).replace('\u200e', '')
+            # Ignore direction marks, such as the one put before the counters of an
+            # album title: they would sort after letters (PICARD-2309).
+            text = self.text(column).replace('\u200e', '').replace('\u200f', '')
             if this_column.sort_type == ColumnSortType.NAT:
                 sortkey = sort_key(text, numeric=True)
             else:

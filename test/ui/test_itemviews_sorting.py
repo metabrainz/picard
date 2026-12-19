@@ -25,7 +25,12 @@ from picard.album import (
     Album,
     AlbumStatus,
 )
-from picard.i18n.collate import _sort_key_string
+from picard.i18n.collate import (
+    _sort_key_qt,
+    _sort_key_string,
+)
+
+import pytest
 
 from picard.ui.itemviews import TreeItem
 from picard.ui.itemviews.columns import ALBUMVIEW_COLUMNS
@@ -48,9 +53,16 @@ def _title_sortkey(text):
     return TreeItem.sortkey(item, ALBUMVIEW_COLUMNS.pos('title'))
 
 
-@patch('picard.ui.itemviews.sort_key', _sort_key_string)
-def test_album_titles_sort_like_the_titles_alone():
+@pytest.mark.parametrize('collator', [_sort_key_string, _sort_key_qt])
+def test_album_titles_sort_like_the_titles_alone(collator):
     # PICARD-2309: the counters after the title must not change the order
     titles = ['P', 'One', 'O', 'On', 'N']
-    by_title = sorted(titles, key=lambda title: _title_sortkey(_album_title(title)))
+    with patch('picard.ui.itemviews.sort_key', collator):
+        by_title = sorted(titles, key=lambda title: _title_sortkey(_album_title(title)))
     assert by_title == ['N', 'O', 'On', 'One', 'P']
+
+
+@pytest.mark.parametrize('mark', ['\u200e', '\u200f'])
+def test_direction_marks_are_ignored_when_sorting(mark):
+    with patch('picard.ui.itemviews.sort_key', _sort_key_string):
+        assert _title_sortkey(f'O{mark} (1/1)') == _title_sortkey('O (1/1)')
