@@ -608,25 +608,35 @@ def replace_windows_forbidden_names(path: str) -> str:
     return WINDOWS_FORBIDDEN_NAMES_RE.sub(r'\1\2_', path)
 
 
-def get_available_filename(new_path: str, old_path: str | None = None) -> str:
-    """Returns an available file name.
+def is_filename_available(new_path: str, old_path: str | None = None) -> bool:
+    """Check whether a destination is unused or refers to the source."""
+    return not os.path.lexists(new_path) or (
+        old_path is not None and os.path.exists(old_path) and os.path.exists(new_path) and samefile(old_path, new_path)
+    )
 
-    If new_path does already exist it appends " (N)" to the file name, where
-    N is an integer counted upwards.
 
-    If `old_path` is given the `new_path` is only changed if it does not point
-    to the same file location.
+def get_available_filename(
+    new_path: str,
+    old_path: str | None = None,
+    *,
+    companion_extensions: tuple[str, ...] = (),
+    allow_overwrite: bool = False,
+) -> str:
+    """Return an available filename, including any companion files.
 
-    Args:
-      new_path: The requested file name for the file
-      old_path: The previous name of the file
-
-    Returns: A unique available file name.
+    Companion files share the selected basename and must not overwrite
+    existing unrelated files. When overwriting is enabled, only the
+    originally requested audio destination may be overwritten.
     """
     tmp_filename, ext = os.path.splitext(new_path)
     i = 1
-    compare_old_path = old_path and os.path.exists(old_path)
-    while os.path.exists(new_path) and (not compare_old_path or not samefile(old_path, new_path)):
+    while (not (allow_overwrite and i == 1) and not is_filename_available(new_path, old_path)) or any(
+        not is_filename_available(
+            replace_extension(new_path, extension),
+            replace_extension(old_path, extension) if old_path else None,
+        )
+        for extension in companion_extensions
+    ):
         new_path = "%s (%d)%s" % (tmp_filename, i, ext)
         i += 1
     return new_path
