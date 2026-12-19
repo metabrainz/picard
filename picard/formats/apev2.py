@@ -29,7 +29,10 @@
 
 
 from functools import lru_cache
-from os.path import isfile
+from os.path import (
+    basename,
+    isfile,
+)
 import re
 from types import MappingProxyType
 
@@ -363,11 +366,22 @@ class WavPackFile(APEv2File):
         log.debug('Moving Wavepack correction file %r => %r', wvc_filename, wvc_new_filename)
         move_ensure_casing(wvc_filename, wvc_new_filename)
 
-    def _move_additional_files(self, old_filename, new_filename, config):
+    def _move_additional_files(self, old_filename, new_filename, config, *, excluded_names=()):
         """Includes an additional check for WavPack correction files"""
         if config.setting['rename_files'] or config.setting['move_files']:
             self._move_or_rename_wvc(old_filename, new_filename)
-        return super()._move_additional_files(old_filename, new_filename, config)
+        return super()._move_additional_files(
+            old_filename,
+            new_filename,
+            config,
+            excluded_names=(
+                *excluded_names,
+                basename(old_filename),
+                basename(new_filename),
+                basename(replace_extension(old_filename, ".wvc")),
+                basename(replace_extension(new_filename, ".wvc")),
+            ),
+        )
 
 
 class OptimFROGFile(APEv2File):

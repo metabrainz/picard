@@ -65,6 +65,7 @@ from typing import (
     IO,
     TYPE_CHECKING,
 )
+import unicodedata
 import weakref
 
 from mutagen import (
@@ -875,7 +876,7 @@ class File(MetadataItem):
         for image in metadata.images.to_be_saved_to_files(previous_images=self.orig_metadata.images):
             image.save(dirname, metadata, counters)
 
-    def _move_additional_files(self, old_filename, new_filename, config):
+    def _move_additional_files(self, old_filename, new_filename, config, *, excluded_names=()):
         """Move extra files, like images, playlists…"""
         if config.setting['move_files'] and config.setting['move_additional_files']:
             new_path = os.path.dirname(new_filename)
@@ -884,7 +885,9 @@ class File(MetadataItem):
                 patterns_string = config.setting['move_additional_files_pattern']
                 patterns = self._compile_move_additional_files_pattern(patterns_string)
                 try:
-                    moves = self._get_additional_files_moves(old_path, new_path, patterns)
+                    moves = self._get_additional_files_moves(
+                        old_path, new_path, patterns, excluded_names=excluded_names
+                    )
                     self._apply_additional_files_moves(moves, config.setting['move_overwrite_existing_files'])
                 except OSError as why:
                     log.error("Failed to scan %r: %s", old_path, why)
@@ -908,10 +911,14 @@ class File(MetadataItem):
             for pattern in set(patterns_string.lower().split())
         }
 
-    def _get_additional_files_moves(self, old_path, new_path, patterns):
+    def _get_additional_files_moves(self, old_path, new_path, patterns, *, excluded_names=()):
+        excluded = {unicodedata.normalize("NFC", name).casefold() for name in excluded_names}
         if patterns:
             with os.scandir(old_path) as scan:
                 for entry in scan:
+                    if excluded and unicodedata.normalize("NFC", entry.name).casefold() in excluded:
+                        log.debug("Skipping additional file with protected name: %r", entry.path)
+                        continue
                     is_hidden = entry.name.startswith('.')
                     for pattern_regex, match_hidden in patterns:
                         if is_hidden and not match_hidden:

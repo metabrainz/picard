@@ -30,6 +30,7 @@ from tempfile import (
     TemporaryDirectory,
 )
 import unittest
+from unittest import SkipTest
 
 from test.picardtestcase import PicardTestCase
 
@@ -414,3 +415,15 @@ class ReplaceWindowsForbiddenNamesTest(PicardTestCase):
         )
         for name in valid_names:
             self.assertEqual(name, replace_windows_forbidden_names(name))
+
+
+def test_get_available_filename_preserves_dangling_symlink(tmp_path):
+
+    link = tmp_path / 'Song.mp3'
+    try:
+        link.symlink_to(tmp_path / 'missing.mp3')
+    except (OSError, NotImplementedError):
+        raise SkipTest('Symbolic links are unavailable') from None
+
+    assert get_available_filename(str(link)) == str(tmp_path / 'Song (1).mp3')
+    assert link.is_symlink()

@@ -611,7 +611,7 @@ def replace_windows_forbidden_names(path: str) -> str:
 def is_filename_available(new_path: str, old_path: str | None = None) -> bool:
     """Check whether a destination is unused or refers to the source."""
     return not os.path.lexists(new_path) or (
-        bool(old_path) and os.path.exists(old_path) and os.path.exists(new_path) and samefile(old_path, new_path)
+        old_path is not None and os.path.exists(old_path) and os.path.exists(new_path) and samefile(old_path, new_path)
     )
 
 
@@ -630,13 +630,7 @@ def get_available_filename(
     """
     tmp_filename, ext = os.path.splitext(new_path)
     i = 1
-    compare_old_path = old_path and os.path.exists(old_path)
-
-    while (
-        not (allow_overwrite and i == 1)
-        and os.path.exists(new_path)
-        and (not compare_old_path or not samefile(old_path, new_path))
-    ) or any(
+    while (not (allow_overwrite and i == 1) and not is_filename_available(new_path, old_path)) or any(
         not is_filename_available(
             replace_extension(new_path, extension),
             replace_extension(old_path, extension) if old_path else None,
