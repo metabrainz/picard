@@ -575,12 +575,23 @@ def test_load_from_context_batched_cancelled_before_start(tmp_path: Path, mock_s
     tagger.clear_session.assert_not_called()
 
 
-def test_load_from_context_batched_cancelled_mid_preload(tmp_path: Path, mock_single_shot, cfg_options) -> None:
+def test_load_from_context_batched_cancelled_mid_preload(
+    tmp_path: Path, mock_single_shot, cfg_options, monkeypatch
+) -> None:
     cfg = picard_config.get_config()
     cfg.setting['session_include_mb_data'] = True
     cfg.setting['session_no_mb_requests_on_load'] = True
     cfg.setting['session_safe_restore'] = False
     cfg.setting['rename_files'] = False
+    monkeypatch.setattr(
+        cfg,
+        'persist',
+        {
+            'last_session_path': '/old/session.mbps.gz',
+            'session_autosave_path': '/old/session.mbps.gz',
+        },
+        raising=False,
+    )
 
     loader, _album_mock, path = _make_cached_album_loader(tmp_path, "album-123")
     ctx = prepare_load_context(path)
@@ -609,6 +620,8 @@ def test_load_from_context_batched_cancelled_mid_preload(tmp_path: Path, mock_si
     assert len(errors) == 1
     assert isinstance(errors[0], SessionOperationCancelled)
     assert cfg.setting['rename_files'] is False
+    assert cfg.persist['last_session_path'] == ''
+    assert cfg.persist['session_autosave_path'] == ''
     assert loader.tagger.clear_session.call_count == 2
     mock_vu.suspend_while_loading_enter.assert_called_once()
     mock_vu.suspend_while_loading_exit.assert_called_once()

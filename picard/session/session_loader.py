@@ -756,7 +756,9 @@ class SessionLoader(QtCore.QObject):
         responsive. ``on_complete`` is invoked once with ``None`` on success or
         the raised exception on failure. Cancelling before start leaves the
         existing session intact; cancelling mid-preload clears the partial
-        restore and restores the previous ``RESTORABLE_CONFIG_KEYS`` values.
+        restore, restores the previous ``RESTORABLE_CONFIG_KEYS`` values, and
+        clears ``last_session_path`` so a later autosave cannot overwrite the
+        previous session file with an empty workspace.
         """
         if cancel_event is not None and cancel_event.is_set():
             if on_complete is not None:
@@ -786,8 +788,14 @@ class SessionLoader(QtCore.QObject):
         def _after_preload() -> None:
             try:
                 if cancel_event is not None and cancel_event.is_set():
+                    previous_last_session = config.persist['last_session_path']
                     self.tagger.clear_session()
                     _restore_previous_options()
+                    # Previous workspace is already cleared; match close_session() so
+                    # a later autosave cannot overwrite the previous session file.
+                    config.persist['last_session_path'] = ''
+                    if previous_last_session and config.persist['session_autosave_path'] == previous_last_session:
+                        config.persist['session_autosave_path'] = ''
                     workspace().restoring_session = False
                     _finish(SessionOperationCancelled())
                     return
