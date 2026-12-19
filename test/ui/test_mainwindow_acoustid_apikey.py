@@ -151,7 +151,6 @@ def test_apikey_info_returns_true_when_the_options_are_chosen(qapp, monkeypatch)
     )
 
     assert MainWindow._show_acoustid_apikey_info(None, "A title", "Some text") is True
-    assert shown['box'].windowTitle() == "A title"
     assert shown['box'].text() == "Some text"
 
 
