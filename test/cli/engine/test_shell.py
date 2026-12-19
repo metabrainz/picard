@@ -243,6 +243,18 @@ class RunReplTest(PicardTestCase):
         self.assertEqual('', get_config().setting['acoustid_apikey'])
         self.assertIn('cancelled', self.buf.getvalue())
 
+    def test_an_answer_of_spaces_is_cancelled(self):
+        self.set_config_values(setting={'acoustid_apikey': ''})
+        run_repl(
+            self.session,
+            self.reg,
+            self.out,
+            self._lines('service login acoustid', 'quit'),
+            read_secret=lambda question: '   ',
+        )
+        self.assertEqual('', get_config().setting['acoustid_apikey'])
+        self.assertIn('cancelled', self.buf.getvalue())
+
     def test_an_empty_answer_leaves_the_key_that_is_set(self):
         for answer in ('', '   ', None):
             with self.subTest(answer=answer):

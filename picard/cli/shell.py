@@ -517,7 +517,7 @@ def run_repl(
             if result.ask_secret and command is not None and command.secret:
                 # Asked outside of the busy indicator, which would write over the question.
                 secret = read_secret(result.ask_secret)
-                if secret is not None and not secret:
+                if secret is not None and not secret.strip():
                     output.warning("cancelled")
                     continue
                 if secret:
