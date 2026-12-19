@@ -366,6 +366,102 @@ class WavPackTest(CommonApeTests.ApeTestCase):
             move_files=False,
         )
 
+    def _save_wavpack_fixture(self, audio, destination, pattern=None, overwrite=True):
+        config.setting['rename_files'] = True
+        config.setting['move_files'] = True
+        config.setting['move_files_to'] = str(destination)
+        config.setting['move_overwrite_existing_files'] = overwrite
+        config.setting['move_additional_files'] = pattern is not None
+        if pattern is not None:
+            config.setting['move_additional_files_pattern'] = pattern
+
+        f = self.format_registry.open(str(audio))
+        f._copy_loaded_metadata(f._load(str(audio)))
+        f.metadata['title'] = 'Song'
+        return f._save_and_rename(str(audio), f.metadata)
+
+    @skipUnlessTestfile
+    def test_save_wavpack_preserves_pair_during_additional_file_move(self):
+        from pathlib import Path
+        from shutil import copyfile
+
+        source = Path(self.mktmpdir())
+        destination = Path(self.mktmpdir())
+
+        audio = source / 'track.wv'
+        copyfile(self.filename, audio)
+        original_audio = audio.read_bytes()
+
+        (source / 'track.wvc').write_bytes(b'correct companion')
+        (source / 'Song (2).wv').write_bytes(b'unrelated audio')
+        (source / 'Song (2).wvc').write_bytes(b'unrelated companion')
+        (source / 'cover.jpg').write_bytes(b'cover')
+        (source / 'other.wvc').write_bytes(b'other correction')
+
+        (destination / 'Song.wvc').write_bytes(b'existing companion')
+        (destination / 'Song (1).wv').write_bytes(b'existing audio')
+
+        target = Path(self._save_wavpack_fixture(audio, destination, '*.wv *.wvc *.jpg'))
+
+        self.assertEqual(target.name, 'Song (2).wv')
+        self.assertEqual(target.read_bytes(), original_audio)
+        self.assertEqual(target.with_suffix('.wvc').read_bytes(), b'correct companion')
+
+        self.assertEqual((source / 'Song (2).wv').read_bytes(), b'unrelated audio')
+        self.assertEqual((source / 'Song (2).wvc').read_bytes(), b'unrelated companion')
+
+        self.assertEqual((destination / 'Song.wvc').read_bytes(), b'existing companion')
+        self.assertEqual((destination / 'Song (1).wv').read_bytes(), b'existing audio')
+
+        self.assertEqual((destination / 'cover.jpg').read_bytes(), b'cover')
+        self.assertEqual((destination / 'other.wvc').read_bytes(), b'other correction')
+
+    @skipUnlessTestfile
+    def test_save_wavpack_does_not_attach_unrelated_additional_correction(self):
+        from pathlib import Path
+        from shutil import copyfile
+
+        source = Path(self.mktmpdir())
+        destination = Path(self.mktmpdir())
+
+        audio = source / 'track.wv'
+        copyfile(self.filename, audio)
+
+        unrelated = source / 'Song.wvc'
+        unrelated.write_bytes(b'unrelated companion')
+
+        target = Path(self._save_wavpack_fixture(audio, destination, '*.wvc', overwrite=False))
+
+        self.assertEqual(target.name, 'Song.wv')
+        self.assertFalse(target.with_suffix('.wvc').exists())
+        self.assertEqual(unrelated.read_bytes(), b'unrelated companion')
+
+    @skipUnlessTestfile
+    def test_save_wavpack_preserves_dangling_audio_symlink(self):
+        from pathlib import Path
+        from shutil import copyfile
+
+        source = Path(self.mktmpdir())
+        destination = Path(self.mktmpdir())
+
+        audio = source / 'track.wv'
+        copyfile(self.filename, audio)
+        (source / 'track.wvc').write_bytes(b'correct companion')
+        (destination / 'Song.wvc').write_bytes(b'existing companion')
+
+        link = destination / 'Song (1).wv'
+
+        try:
+            link.symlink_to(destination / 'missing.wv')
+        except (OSError, NotImplementedError):
+            self.skipTest('Symbolic links are unavailable')
+
+        target = Path(self._save_wavpack_fixture(audio, destination))
+
+        self.assertTrue(link.is_symlink())
+        self.assertEqual(target.name, 'Song (2).wv')
+        self.assertEqual(target.with_suffix('.wvc').read_bytes(), b'correct companion')
+
     @skipUnlessTestfile
     def test_save_wavpack_correction_file_with_move_additional_files(self):
         config.setting['move_files'] = True
