@@ -50,6 +50,7 @@ from picard.tags import (
     calculated_tag_names,
     file_info_tag_names,
 )
+from picard.util.filenaming import move_ensure_casing
 from picard.util.imagelist import ImageList
 from picard.workspace import workspace
 
@@ -1619,3 +1620,103 @@ class FileCompanionFilesTest(PicardTestCase):
         ):
             self.file._move_companion_files(self.old_filename, self.new_filename, self._config())
         mock_log.error.assert_called_once()
+
+    def test_invalid_companion_extensions_are_rejected(self):
+        config = self._config(['a' + os.sep + 'b', '../foo', '. lrc', 'a..b', '.lrc'])
+        with patch('picard.file.log') as mock_log:
+            self.assertEqual(['.lrc'], File._companion_extensions(config))
+        self.assertEqual(4, mock_log.warning.call_count)
+
+    def test_lrc_and_upper_lrc_move_once(self):
+        # On case insensitive file systems both entries point to the same file.
+        # With a case only rename the second entry would find the already
+        # renamed Song.lrc and move it again to Song.LRC.
+        old_filename = self._src('song.mp3')
+        new_filename = self._src('Song.mp3')
+        self._touch(self._src('song.lrc'))
+        with patch('picard.file.move_ensure_casing', wraps=move_ensure_casing) as mock_move:
+            self.file._move_companion_files(old_filename, new_filename, self._config(['.lrc', '.LRC']))
+        mock_move.assert_called_once()
+        self.assertEqual(['Song.lrc'], os.listdir(self.src_dir))
+
+    def test_lrc_and_upper_lrc_skipped_once(self):
+        self._touch(self._src('track03.lrc'))
+        self._touch(self._dst('01 - Bohemian Rhapsody.lrc'))
+        with patch('picard.file.log') as mock_log:
+            self.file._move_companion_files(self.old_filename, self.new_filename, self._config(['.lrc', '.LRC']))
+        mock_log.warning.assert_called_once()
+
+    def test_file_without_extension_moves_once(self):
+        old_filename = self._src('track03')
+        new_filename = self._dst('01 - Bohemian Rhapsody')
+        self._touch(self._src('track03.lrc'))
+        with patch('picard.file.move_ensure_casing', wraps=move_ensure_casing) as mock_move:
+            self.file._move_companion_files(old_filename, new_filename, self._config())
+        mock_move.assert_called_once()
+        self.assertEqual(['01 - Bohemian Rhapsody.lrc'], os.listdir(self.dst_dir))
+
+    def test_file_without_extension_skipped_once(self):
+        old_filename = self._src('track03')
+        new_filename = self._dst('01 - Bohemian Rhapsody')
+        self._touch(self._src('track03.lrc'))
+        self._touch(self._dst('01 - Bohemian Rhapsody.lrc'))
+        with patch('picard.file.log') as mock_log:
+            self.file._move_companion_files(old_filename, new_filename, self._config())
+        mock_log.warning.assert_called_once()
+
+    def test_existing_directory_target_is_skipped(self):
+        self._touch(self._src('track03.lrc'))
+        os.mkdir(self._dst('01 - Bohemian Rhapsody.lrc'))
+        with patch('picard.file.log') as mock_log:
+            self.file._move_companion_files(self.old_filename, self.new_filename, self._config(overwrite=True))
+        self.assertTrue(os.path.isfile(self._src('track03.lrc')))
+        self.assertTrue(os.path.isdir(self._dst('01 - Bohemian Rhapsody.lrc')))
+        mock_log.warning.assert_called_once()
+
+    def test_skipped_companion_is_not_moved_as_additional_file(self):
+        self._touch(self._src('track03.lrc'), 'new lyrics')
+        self._touch(self._dst('01 - Bohemian Rhapsody.lrc'), 'old lyrics')
+        companion_paths = self.file._move_companion_files(self.old_filename, self.new_filename, self._config())
+        self.assertEqual({self._src('track03.lrc')}, companion_paths)
+        patterns = File._compile_move_additional_files_pattern('*.lrc')
+        moves = list(self.file._get_additional_files_moves(self.src_dir, self.dst_dir, patterns, companion_paths))
+        self.assertEqual([], moves)
+        # Without the skip list it would be picked up under its old name
+        moves = list(self.file._get_additional_files_moves(self.src_dir, self.dst_dir, patterns))
+        self.assertEqual([(self._src('track03.lrc'), self._dst('track03.lrc'))], moves)
+
+    def test_move_additional_files_passes_skip_paths(self):
+        config = Mock()
+        config.setting = {
+            'move_files': True,
+            'move_additional_files': True,
+            'move_additional_files_pattern': '*.lrc',
+            'move_overwrite_existing_files': False,
+        }
+        self.file._get_additional_files_moves = Mock(return_value=[])
+        self.file._apply_additional_files_moves = Mock()
+        skip_paths = {self._src('track03.lrc')}
+        self.file._move_additional_files(self.old_filename, self.new_filename, config, skip_paths=skip_paths)
+        args = self.file._get_additional_files_moves.call_args.args
+        self.assertEqual(skip_paths, args[3])
+
+    def test_upper_audio_extension_does_not_touch_audio_file(self):
+        # Simulates a case insensitive file system, where track03.MP3 is the
+        # audio file itself, so this also runs on case sensitive systems
+        self._touch(self.new_filename)
+        self._touch(self._src('track03.MP3'))
+        real_identity = File._path_identity
+
+        def fake_identity(path):
+            if path in {self.new_filename, self._src('track03.MP3')}:
+                return ('audio', 'file')
+            return real_identity(path)
+
+        with (
+            patch.object(File, '_path_identity', side_effect=fake_identity),
+            patch('picard.file.move_ensure_casing') as mock_move,
+        ):
+            self.file._move_companion_files(self.old_filename, self.new_filename, self._config(['.MP3']))
+        mock_move.assert_not_called()
+        self.assertTrue(os.path.isfile(self._src('track03.MP3')))
+        self.assertTrue(os.path.isfile(self.new_filename))
