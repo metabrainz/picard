@@ -257,8 +257,8 @@ class ClusteringTest(PicardTestCase):
         clusters = list(Cluster.cluster(files))
         self.assertEqual(3, len(clusters))
         self.assertClusterEqual('album1', 'artist1', {files[0], files[2], files[5]}, clusters[0])
-        self.assertClusterEqual('album2', 'Diverse Interpreten', {files[1], files[3]}, clusters[1])
-        self.assertClusterEqual('single', 'Diverse Interpreten', {files[4]}, clusters[2])
+        self.assertClusterEqual('album2', '', {files[1], files[3]}, clusters[1])
+        self.assertClusterEqual('single', '', {files[4]}, clusters[2])
 
     def test_cluster_no_metadata(self):
         files = [
@@ -280,6 +280,26 @@ class ClusteringTest(PicardTestCase):
         clusters = list(Cluster.cluster(files))
         self.assertEqual(1, len(clusters))
         self.assertClusterEqual('cluster 1', 'artist 2', files, clusters[0])
+
+    def test_cluster_without_artist_has_no_artist(self):
+        # PICARD-1863: no artist tag must not become the "Various Artists" name
+        files = [
+            self._create_file('album foo', None),
+            self._create_file('album foo', None),
+        ]
+        clusters = list(Cluster.cluster(files))
+        self.assertEqual(1, len(clusters))
+        self.assertClusterEqual('album foo', '', files, clusters[0])
+
+    def test_files_without_artist_do_not_outvote_the_artist(self):
+        files = [
+            self._create_file('album foo', None),
+            self._create_file('album foo', None),
+            self._create_file('album foo', 'artist foo'),
+        ]
+        clusters = list(Cluster.cluster(files))
+        self.assertEqual(1, len(clusters))
+        self.assertClusterEqual('album foo', 'artist foo', files, clusters[0])
 
 
 class FileClusterTest(PicardTestCase):

@@ -546,9 +546,6 @@ class Cluster(FileList):
         Yields:
             FileCluster objects
         """
-        config = get_config()
-        various_artists = config.setting['va_name']
-
         cluster_list: dict[str, FileCluster] = defaultdict(FileCluster)
         for file in files:
             # If the file is attached to a track we should use the original
@@ -567,7 +564,7 @@ class Cluster(FileList):
 
             token = tokenize(album)
             if token:
-                cluster_list[token].add(album, artist or various_artists, file)
+                cluster_list[token].add(album, artist, file)
 
         yield from cluster_list.values()
 
@@ -714,9 +711,10 @@ class FileCluster:
 
     def add(self, album, artist, file):
         self._files.append(file)
-        token = tokenize(artist)
-        self._artist_counts[token] += 1
-        self._artists[token][artist] += 1
+        if artist:
+            token = tokenize(artist)
+            self._artist_counts[token] += 1
+            self._artists[token][artist] += 1
         self._titles[album] += 1
 
     @property
@@ -725,6 +723,9 @@ class FileCluster:
 
     @property
     def artist(self):
+        # Files without an artist give no hint; the artist stays empty if none has one.
+        if not self._artist_counts:
+            return ''
         tokenized_artist = self._artist_counts.most_common(1)[0][0]
         candidates = self._artists[tokenized_artist]
         return candidates.most_common(1)[0][0]
