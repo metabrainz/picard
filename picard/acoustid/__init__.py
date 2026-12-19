@@ -269,9 +269,12 @@ class AcoustIDClient(QtCore.QObject):
         if not config.setting['acoustid_apikey']:
             # AcoustID requires a user API key for lookups. Report through the
             # notifier so that every frontend (GUI or headless) gets the message;
-            # the key itself is a setting ('acoustid_apikey'), nothing is prompted here.
+            # the key is a setting ('acoustid_apikey'), nothing is prompted here.
             notifier().status_message(
-                N_('AcoustID lookup needs a user API key for file "%(filename)s": set "acoustid_apikey"'),
+                N_(
+                    'AcoustID lookup needs a user API key for file "%(filename)s": set it in the Fingerprinting '
+                    'options, or with "service login acoustid" in the console'
+                ),
                 {'filename': file.filename},
                 echo=log.error,
             )

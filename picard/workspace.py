@@ -916,7 +916,10 @@ class Workspace:
             if not self._apikey_missing_reported:
                 self._apikey_missing_reported = True
                 notifier().status_message(
-                    N_('AcoustID lookups need a user API key: set "acoustid_apikey"'),
+                    N_(
+                        'AcoustID lookups need a user API key: set it in the Fingerprinting options, '
+                        'or with "service login acoustid" in the console'
+                    ),
                     echo=log.error,
                 )
             else:
