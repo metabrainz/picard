@@ -144,6 +144,10 @@ def _build_other_versions_actions(releases_menu, album, alternative_versions):
 
 
 def _add_other_versions(releases_menu, album, action_loading):
+    if album.release_group.load_error:
+        # Say so instead of showing an empty list; reopening the menu asks again.
+        action_loading.setText(_("Could not load other versions"))
+        return
     if album.release_group.versions_count is not None:
         releases_menu.setTitle(_("&Other versions (%d)") % album.release_group.versions_count)
 

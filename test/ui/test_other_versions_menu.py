@@ -116,3 +116,19 @@ def test_versions_are_requested_again_after_a_failed_request(menu, album):
     _load_other_versions(releases_menu, album, more_details, MagicMock())
     album.release_group.load_versions.assert_called_once()
     assert _menu_texts(releases_menu) == ['Loading…', '', 'Show more details']
+
+
+def test_a_failed_request_is_shown_in_the_menu(menu, album):
+    releases_menu, more_details = menu
+    album.release_group.loaded = False
+
+    def fail(callback):
+        album.release_group.loaded = True
+        album.release_group.load_error = 'Operation canceled'
+        callback()
+
+    album.release_group.load_versions.side_effect = fail
+    _load_other_versions(releases_menu, album, more_details, MagicMock())
+    texts = _menu_texts(releases_menu)
+    assert texts == ['Could not load other versions', '', 'Show more details']
+    assert not releases_menu.actions()[0].isEnabled()
