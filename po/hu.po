@@ -16,7 +16,7 @@ msgstr ""
 "Project-Id-Version: MusicBrainz\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
 "POT-Creation-Date: 2026-12-07 15:52+0100\n"
-"PO-Revision-Date: 2026-12-18 23:13+0000\n"
+"PO-Revision-Date: 2026-12-19 23:01+0000\n"
 "Last-Translator: BáthoryPéter <bathory86p@gmail.com>\n"
 "Language-Team: Hungarian <https://translations.metabrainz.org/projects/"
 "picard/3/app/hu/>\n"
@@ -1005,11 +1005,11 @@ msgstr "Szabványosított énekes előadók használata"
 
 #: picard/options.py:623
 msgid "Begin browsing in a specific directory"
-msgstr ""
+msgstr "Böngészés megkezdése egy adott könyvtárban"
 
 #: picard/options.py:628 picard/ui/forms/ui_options_interface.py:115
 msgid "Directory to begin browsing"
-msgstr ""
+msgstr "Könyvtár, ahol a böngészés kezdődjön"
 
 #: picard/options.py:632 picard/ui/forms/ui_options_ratings.py:62
 msgid "Submit ratings to MusicBrainz"
@@ -1017,31 +1017,27 @@ msgstr "Értékelések beküldése a MusicBrainz-nek"
 
 #: picard/options.py:637
 msgid "Layout of the tool bar"
-msgstr ""
+msgstr "Az eszköztár elrendezése"
 
 #: picard/options.py:640 picard/ui/forms/ui_options_interface.py:107
 msgid "Show text labels under icons"
-msgstr "Szövegcimkék megjelenítése ikonok alatt"
+msgstr "Szöveges címkék megjelenítése az ikonok alatt"
 
 #: picard/options.py:641
-#, fuzzy
-#| msgid "Use track relationships"
 msgid "Use track and release relationships"
-msgstr "Zeneszám összefüggések használata"
+msgstr "Zeneszám és kiadás kapcsolatainak használata"
 
 #: picard/options.py:646
 msgid "Similarity for matching files to tracks"
-msgstr ""
+msgstr "Hasonlóság a fájlok és a zeneszámok párosításához"
 
 #: picard/options.py:650
-#, fuzzy
-#| msgid "Translate artist names"
 msgid "Translate album titles"
-msgstr "Előadónevek fordítása"
+msgstr "Albumcímek lefordítása"
 
 #: picard/options.py:651
 msgid "Translate artist names"
-msgstr "Előadónevek fordítása"
+msgstr "Előadónevek lefordítása"
 
 #: picard/options.py:656
 msgid "Translate artist names exception"
