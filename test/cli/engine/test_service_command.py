@@ -18,6 +18,7 @@
 """``service ls``, ``service login`` and ``service logout``."""
 
 import json
+import os
 from unittest.mock import (
     MagicMock,
     patch,
@@ -25,10 +26,17 @@ from unittest.mock import (
 
 from test.cli.engine.helpers import EngineCommandTestCase
 
+from picard import config
 from picard.cli.engine.completion import complete
 from picard.cli.engine.dispatch import dispatch
 from picard.cli.engine.result import EngineResult
-from picard.config import get_config
+from picard.config import (
+    Config,
+    Option,
+    SettingConfigSection,
+    TextOption,
+    get_config,
+)
 from picard.external_services.service import (
     ExternalService,
     OAuth2Auth,
@@ -221,3 +229,52 @@ class ServiceCommandTest(EngineCommandTestCase):
         self.assertEqual(['acoustid'], complete('service login aco', 'aco', self.reg, self.session))
         self.assertEqual(['acoustid'], complete('service logout aco', 'aco', self.reg, self.session))
         self.assertIn('musicbrainz', complete('service login ', '', self.reg, self.session))
+
+
+class ServiceCommandWithSessionOptionsTest(EngineCommandTestCase):
+    """A key is written to the user's profile, whatever the session has set."""
+
+    def setUp(self):
+        super().setUp()
+        old_registry = dict(Option.registry)
+        Option.registry = {}
+        self.addCleanup(setattr, Option, 'registry', old_registry)
+        TextOption('setting', 'listenbrainz_token', '', in_profile=True)
+
+        self.configpath = os.path.join(self.mktmpdir(), 'test.ini')
+        self.config = Config.from_file(None, self.configpath)
+        self.addCleanup(self._cleanup_config)
+        config.config = self.config
+        config.setting = self.config.setting
+        config.persist = self.config.persist
+        config.profiles = self.config.profiles
+        self.config.profiles[SettingConfigSection.PROFILES_KEY] = [{'id': 'p', 'title': 'P', 'enabled': True}]
+        self._set_saved_token('saved')
+
+    def _cleanup_config(self):
+        self.config.sync()
+        del self.config
+
+    def _set_saved_token(self, token):
+        self.config.profiles[SettingConfigSection.SETTINGS_KEY] = {'p': {'listenbrainz_token': token}}
+
+    def _saved_token(self):
+        return self.config.profiles[SettingConfigSection.SETTINGS_KEY]['p']['listenbrainz_token']
+
+    def test_login_writes_to_the_profile_when_an_option_is_set_for_the_session(self):
+        self.assertTrue(self.run_command('option set listenbrainz_token temporary').ok)
+        self.assertTrue(self.run_command('service login listenbrainz new-token').ok)
+        self.assertEqual('new-token', self._saved_token())
+        self.assertEqual('new-token', get_config().setting['listenbrainz_token'])
+
+    def test_logout_writes_to_the_profile_when_an_option_is_set_for_the_session(self):
+        self.assertTrue(self.run_command('option set listenbrainz_token temporary').ok)
+        self.assertTrue(self.run_command('service logout listenbrainz').ok)
+        self.assertEqual('', self._saved_token())
+        self.assertEqual('', get_config().setting['listenbrainz_token'])
+
+    def test_other_options_of_the_session_are_kept(self):
+        TextOption('setting', 'other', '', in_profile=True)
+        self.run_command('option set other mine')
+        self.run_command('service login listenbrainz new-token')
+        self.assertEqual('mine', get_config().setting['other'])

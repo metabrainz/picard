@@ -134,7 +134,7 @@ def _cmd_service_ls(session: EngineSession, args: dict[str, Any]) -> EngineResul
     return EngineResult(items=items)
 
 
-def _give_key(service: ExternalService, credential: ApiKeyAuth, words: Any) -> EngineResult:
+def _give_key(session: EngineSession, service: ExternalService, credential: ApiKeyAuth, words: Any) -> EngineResult:
     """Store the API key of ``service``, or ask for it if there is none."""
     title = _(service.title)
     key = ' '.join(words if isinstance(words, list) else [words or '']).strip()
@@ -148,7 +148,8 @@ def _give_key(service: ExternalService, credential: ApiKeyAuth, words: Any) -> E
     if any(char.isspace() for char in key):
         return EngineResult.failure("service login: a key has no spaces (quote it if it has some)")
 
-    credential.section()[credential.option] = key
+    with session.persistent_options(credential.option):
+        credential.section()[credential.option] = key
     return EngineResult(items=[EngineItemResult(handle=service.id, status='key_set', data={'title': title})])
 
 
@@ -201,7 +202,7 @@ def _cmd_service_login(session: EngineSession, args: dict[str, Any]) -> EngineRe
         return EngineResult.failure(error)
     credential = _credential(service)
     if isinstance(credential, ApiKeyAuth):
-        return _give_key(service, credential, args.get('secret'))
+        return _give_key(session, service, credential, args.get('secret'))
     if isinstance(credential, OAuth2Auth) and credential.provider == METABRAINZ_PROVIDER:
         return login_musicbrainz(session, arg_joined(args.get('secret')), f'service login {service.id}')
     if credential is None:
@@ -240,7 +241,8 @@ def _cmd_service_logout(session: EngineSession, args: dict[str, Any]) -> EngineR
         data = {'title': _(service.title)}
         if not _has_key(credential):
             return EngineResult(items=[EngineItemResult(handle=service.id, status='no_key', data=data)])
-        credential.section()[credential.option] = ''
+        with session.persistent_options(credential.option):
+            credential.section()[credential.option] = ''
         return EngineResult(items=[EngineItemResult(handle=service.id, status='key_removed', data=data)])
     if isinstance(credential, OAuth2Auth) and credential.provider == METABRAINZ_PROVIDER:
         return logout_musicbrainz(session)

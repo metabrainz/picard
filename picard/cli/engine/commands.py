@@ -35,6 +35,7 @@ from collections.abc import (
     Iterator,
     Sequence,
 )
+from contextlib import AbstractContextManager
 from dataclasses import (
     dataclass,
     field,
@@ -133,6 +134,13 @@ class EngineSession(Protocol):
 
     def save_options(self, names: 'list[str] | None' = None) -> 'list[dict[str, Any]]':
         """Write the options set in this session (or just ``names``) to the configuration."""
+        ...
+
+    def persistent_options(self, *names: str) -> AbstractContextManager[None]:
+        """Write to the configuration, bypassing the session's values, for what is done inside.
+
+        A session value of ``names`` is forgotten, so that what is written is in effect.
+        """
         ...
 
     def remint(self, kind: str) -> int:
