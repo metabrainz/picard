@@ -1125,6 +1125,44 @@ class TitlecaseTest(PicardTestCase):
         for input, expected in tests:
             self.assertEqual(expected, titlecase(input))
 
+    def test_titlecase_lowercase_words(self):
+        lowercase_words = ('a', 'an', 'and', 'in', 'of', 'the', 'à', 'für', 'på')
+        tests = (
+            ('the lord of the rings', 'The Lord of the Rings'),
+            ('The Lord Of The Rings', 'The Lord of the Rings'),
+            ('in the end', 'In the End'),
+            ('the end of the', 'The End of The'),
+            ('the', 'The'),
+            ('the end', 'The End'),
+            ('...the end of the...', '...The End of The...'),
+            ("children's song of the year", "Children's Song of the Year"),
+            # Accented words, NFD decomposed accents, and ASCII-omitted accents
+            ('voyage à paris', 'Voyage à Paris'),
+            ('voyage À paris', 'Voyage à Paris'),
+            ('voyage a paris', 'Voyage a Paris'),
+            ('lied für elise', 'Lied für Elise'),
+            ('lied fur elise', 'Lied fur Elise'),
+            ('lied fu\u0308r elise', 'Lied fu\u0308r Elise'),
+            ('sång på berget', 'Sång på Berget'),
+            ('sang pa berget', 'Sang pa Berget'),
+            # Major punctuation breaks title into distinct segments
+            ('live: the best of it', 'Live: The Best of It'),
+            ('what? the answer of a lifetime', 'What? The Answer of a Lifetime'),
+            ('wait! a moment in time', 'Wait! A Moment in Time'),
+            ('part one \u2014 the start of a journey', 'Part One \u2014 The Start of a Journey'),
+            ('what is it for: the end of the', 'What Is It For: The End of The'),
+            ('ライブ：the best of it', 'ライブ：The Best of It'),
+            ('タイトル！a story', 'タイトル！A Story'),
+            ('タイトル？the answer', 'タイトル？The Answer'),
+        )
+        for text, expected in tests:
+            self.assertEqual(expected, titlecase(text, lowercase_words))
+        # Length-expanding Unicode lowercasing (\u0130 -> i\u0307) must not corrupt later words or segments
+        self.assertEqual(
+            'Hello i\u0307n the World: Start of i\u0307n End',
+            titlecase('hello \u0130n the world: start of \u0130n end', ('\u0130n', 'of', 'the')),
+        )
+
 
 class TestTemporaryDisconnect(PicardTestCase):
     def setUp(self):

@@ -1168,7 +1168,18 @@ class ScriptParserTest(PicardTestCase):
 
     @subtest_cases(
         "func",
-        ['delprefix', 'swapprefix', 'eq_any', 'eq_all', 'ne_any', 'ne_all'],
+        [
+            'delprefix',
+            'delprefix_lang',
+            'swapprefix',
+            'swapprefix_lang',
+            'title',
+            'title_lang',
+            'eq_any',
+            'eq_all',
+            'ne_any',
+            'ne_all',
+        ],
     )
     def test_variadic_cmd_requires_first_argument(self, func):
         self._assert_arg_count_errors(func, 'at least 1', (f"${func}()",))
@@ -1190,19 +1201,118 @@ class ScriptParserTest(PicardTestCase):
             # other characters are left unchanged
             ("$title(hELLO wORLD)", "HELLO WORLD"),
             (r"$title(%empty%)", ""),
+            # optional lowercase word list
+            ("$title(the lord of the rings,of,the)", "The Lord of the Rings"),
+            ("$title(The Lord Of The Rings,of; the)", "The Lord of the Rings"),
+            ("$title(in the end,in,the)", "In the End"),
+            ("$title(the end of the,of,the)", "The End of The"),
+            ("$title(voyage à paris,à)", "Voyage à Paris"),
+            ("$title(voyage a paris,à)", "Voyage a Paris"),
+            # escaped commas in literal text are not treated as extra parameters
+            (r"$title(hello\, world of music)", "Hello, World Of Music"),
+            (r"$title(hello\, world of music,of)", "Hello, World of Music"),
         ],
     )
     def test_cmd_title(self, expression, expected):
         self.assertScriptResultEquals(expression, expected)
 
-    def test_cmd_title_arg_count(self):
-        self._assert_arg_count_errors('title', 'exactly 1', ("$title()",))
+    def test_cmd_title_with_commas_and_semicolon_lists(self):
+        context = Metadata(
+            {
+                'string': 'the good, the bad, and the ugly',
+                'words_str': 'on; the',
+                'words_nospace': 'on;the',
+                'words_multi': ['on', 'the'],
+            }
+        )
+        self.assertScriptResultEquals("$title(%string%)", "The Good, The Bad, And The Ugly", context)
+        self.assertScriptResultEquals("$title(%string%,and,the)", "The Good, the Bad, and the Ugly", context)
+        self.assertScriptResultEquals("$title(THE CAT SAT ON THE HAT,%words_str%)", "THE CAT SAT on the HAT", context)
+        self.assertScriptResultEquals(
+            "$title(THE CAT SAT ON THE HAT,%words_nospace%)", "THE CAT SAT on the HAT", context
+        )
+        self.assertScriptResultEquals("$title(THE CAT SAT ON THE HAT,%words_multi%)", "THE CAT SAT on the HAT", context)
+
+    @subtest_cases(
+        "expression,context_data,ui_language,expected",
+        [
+            # Positive cases across all supported languages
+            ("$title_lang(die man in die straat,afr)", {}, 'en', "Die Man in die Straat"),
+            ("$title_lang(el senyor dels anells,cat)", {}, 'en', "El Senyor dels Anells"),
+            ("$title_lang(manden på broen,dan)", {}, 'en', "Manden på Broen"),
+            ("$title_lang(der herr der ringe,deu)", {}, 'en', "Der Herr der Ringe"),
+            ("$title_lang(the lord of the rings,eng)", {}, 'en', "The Lord of the Rings"),
+            ("$title_lang(le seigneur des anneaux,fra)", {}, 'en', "Le Seigneur des Anneaux"),
+            ("$title_lang(o señor dos aneis,glg)", {}, 'en', "O Señor dos Aneis"),
+            ("$title_lang(kenyér és bor,hun)", {}, 'en', "Kenyér és Bor"),
+            ("$title_lang(il signore degli anelli,ita)", {}, 'en', "Il Signore degli Anelli"),
+            (
+                "$title_lang(storia dei viaggi nelle isole sullo stretto,ita)",
+                {},
+                'en',
+                "Storia dei Viaggi nelle Isole sullo Stretto",
+            ),
+            ("$title_lang(de man van het huis,nld)", {}, 'en', "De Man van het Huis"),
+            ("$title_lang(mannen på brua,nno)", {}, 'en', "Mannen på Brua"),
+            ("$title_lang(mannen på broen,nob)", {}, 'en', "Mannen på Broen"),
+            ("$title_lang(mannen på broen,nor)", {}, 'en', "Mannen på Broen"),
+            ("$title_lang(o senhor dos anéis,por)", {}, 'en', "O Senhor dos Anéis"),
+            ("$title_lang(el señor de los anillos,spa)", {}, 'en', "El Señor de los Anillos"),
+            ("$title_lang(sagan om ringen,swe)", {}, 'en', "Sagan om Ringen"),
+            # Accents omitted / NFD decomposed accents
+            ("$title_lang(voyage à paris,fra)", {}, 'en', "Voyage à Paris"),
+            ("$title_lang(voyage a paris,fra)", {}, 'en', "Voyage a Paris"),
+            ("$title_lang(lied fur elise,deu)", {}, 'en', "Lied fur Elise"),
+            ("$title_lang(lied fu\u0308r elise,deu)", {}, 'en', "Lied fu\u0308r Elise"),
+            ("$title_lang(kenyér es bor,hun)", {}, 'en', "Kenyér es Bor"),
+            # Locale codes and '_all'
+            ("$title_lang(le seigneur des anneaux,fr_CA)", {}, 'en', "Le Seigneur des Anneaux"),
+            ("$title_lang(voyage à paris of the year,_all)", {}, 'en', "Voyage à Paris of the Year"),
+            # Punctuation segments and MusicBrainz English minor words
+            ("$title_lang(live: the best of it,eng)", {}, 'en', "Live: The Best of It"),
+            (
+                "$title_lang(le seigneur des anneaux: la communauté,fra)",
+                {},
+                'en',
+                "Le Seigneur des Anneaux: La Communauté",
+            ),
+            ("$title_lang(ライブ：the best of it,eng)", {}, 'en', "ライブ：The Best of It"),
+            ("$title_lang(千本桜,jpn)", {}, 'en', "千本桜"),
+            ("$title_lang(夜曲,zho)", {}, 'en', "夜曲"),
+            ("$title_lang(a walk via the park,eng)", {}, 'en', "A Walk via the Park"),
+            ("$title_lang(up and down yet still on,eng)", {}, 'en', "Up and Down Yet Still On"),
+            # Default uses %language% / %_releaselanguage% (NOT UI language), falling back to eng
+            ("$title_lang(le seigneur des anneaux)", {}, 'fr', "Le Seigneur Des Anneaux"),
+            ("$title_lang(le seigneur des anneaux)", {'language': 'fra'}, 'en', "Le Seigneur des Anneaux"),
+            ("$title_lang(der herr der ringe)", {'~releaselanguage': 'DEU'}, 'en', "Der Herr der Ringe"),
+            ("$title_lang(the lord of the rings)", {'language': 'jpn'}, 'fr', "The Lord of the Rings"),
+            # Explicit _auto / _metadata keywords
+            ("$title_lang(le seigneur des anneaux,_auto)", {}, 'fr', "Le Seigneur des Anneaux"),
+            (
+                "$title_lang(le seigneur des anneaux,_metadata,_auto)",
+                {'language': 'eng'},
+                'fr',
+                "Le Seigneur des Anneaux",
+            ),
+            # Negative cases: non-minor words stay capitalized, explicit unsupported codes apply no rules
+            ("$title_lang(der herr der ringe,eng)", {}, 'en', "Der Herr Der Ringe"),
+            ("$title_lang(the lord of the rings,jpn)", {}, 'en', "The Lord Of The Rings"),
+            ("$title_lang(born in the usa,xx)", {}, 'en', "Born In The Usa"),
+            ("$title_lang(born in the usa,all)", {}, 'en', "Born In The Usa"),
+            ("$title_lang(the quick brown fox,eng)", {}, 'en', "The Quick Brown Fox"),
+        ],
+    )
+    def test_cmd_title_lang(self, expression, context_data, ui_language, expected):
+        self.set_config_values({'ui_language': ui_language})
+        context = Metadata(context_data)
+        self.assertScriptResultEquals(expression, expected, context)
 
     @subtest_cases(
         "expression,expected",
         [
-            # $swapprefix
+            # $swapprefix (100% backwards compatible)
             ("$swapprefix(A stitch in time)", "stitch in time, A"),
+            ("$swapprefix(An Example)", "An Example"),
             ("$swapprefix(The quick brown fox)", "quick brown fox, The"),
             ("$swapprefix(How now brown cow)", "How now brown cow"),
             ("$swapprefix(When the red red robin)", "When the red red robin"),
@@ -1217,6 +1327,7 @@ class ScriptParserTest(PicardTestCase):
             ("$swapprefix(  The Beatles  )", "Beatles, The"),
             # $delprefix
             ("$delprefix(A stitch in time)", "stitch in time"),
+            ("$delprefix(An Example)", "An Example"),
             ("$delprefix(The quick brown fox)", "quick brown fox"),
             ("$delprefix(How now brown cow)", "How now brown cow"),
             ("$delprefix(When the red red robin)", "When the red red robin"),
@@ -1231,6 +1342,133 @@ class ScriptParserTest(PicardTestCase):
     )
     def test_prefix_functions(self, expression, expected):
         self.assertScriptResultEquals(expression, expected)
+
+    def test_prefix_functions_backwards_compatible_with_language_metadata(self):
+        context = Metadata({'language': 'fra', '~releaselanguage': 'deu'})
+        self.assertScriptResultEquals("$swapprefix(Le Monde)", "Le Monde", context)
+        self.assertScriptResultEquals("$delprefix(Der Spiegel)", "Der Spiegel", context)
+        self.assertScriptResultEquals("$swapprefix(L'amour,L')", "L'amour", context)
+
+    @subtest_cases(
+        "expression,context_data,ui_language,expected",
+        [
+            # Positive cases for every supported language (including straight and typographic apostrophes)
+            ("$swapprefix_lang('n Man,afr)", {}, 'en', "Man, 'n"),
+            ("$swapprefix_lang(’n Man,afr)", {}, 'en', "Man, ’n"),
+            ("$swapprefix_lang(L'Home,cat)", {}, 'en', "Home, L'"),
+            ("$swapprefix_lang(L’Home,cat)", {}, 'en', "Home, L’"),
+            ("$swapprefix_lang(Den Lille,dan)", {}, 'en', "Lille, Den"),
+            ("$swapprefix_lang(Der Spiegel,deu)", {}, 'en', "Spiegel, Der"),
+            ("$swapprefix_lang(Ο Κόσμος,ell)", {}, 'en', "Κόσμος, Ο"),
+            ("$swapprefix_lang(An Example,eng)", {}, 'en', "Example, An"),
+            ("$swapprefix_lang(The Beatles,eng)", {}, 'en', "Beatles, The"),
+            ("$swapprefix_lang(Le Monde,fra)", {}, 'en', "Monde, Le"),
+            ("$swapprefix_lang(L'Étranger,fra)", {}, 'en', "Étranger, L'"),
+            ("$swapprefix_lang(L’Étranger,fra)", {}, 'en', "Étranger, L’"),
+            ("$swapprefix_lang(O Tempo,glg)", {}, 'en', "Tempo, O"),
+            ("$swapprefix_lang(Az Élet,hun)", {}, 'en', "Élet, Az"),
+            ("$swapprefix_lang(Gli Anni,ita)", {}, 'en', "Anni, Gli"),
+            ("$swapprefix_lang(L’Isola,ita)", {}, 'en', "Isola, L’"),
+            ("$swapprefix_lang(Un'altra Vita,ita)", {}, 'en', "altra Vita, Un'"),
+            ("$swapprefix_lang(Un’altra Vita,ita)", {}, 'en', "altra Vita, Un’"),
+            ("$swapprefix_lang(Het Huis,nld)", {}, 'en', "Huis, Het"),
+            ("$swapprefix_lang(Dei Gamle,nno)", {}, 'en', "Gamle, Dei"),
+            ("$swapprefix_lang(Det Beste,nob)", {}, 'en', "Beste, Det"),
+            ("$swapprefix_lang(Ei Tid,nor)", {}, 'en', "Tid, Ei"),
+            ("$swapprefix_lang(Os Dias,por)", {}, 'en', "Dias, Os"),
+            ("$swapprefix_lang(Los Lobos,spa)", {}, 'en', "Lobos, Los"),
+            ("$swapprefix_lang(Ett Liv,swe)", {}, 'en', "Liv, Ett"),
+            ("$delprefix_lang(An Example,eng)", {}, 'en', "Example"),
+            ("$delprefix_lang(L'amour,fra)", {}, 'en', "amour"),
+            ("$delprefix_lang(L’amour,fra)", {}, 'en', "amour"),
+            ("$delprefix_lang(Der Spiegel,deu)", {}, 'en', "Spiegel"),
+            # NFD decomposed Unicode preserves original characters
+            ("$swapprefix_lang(L'E\u0301tranger,fra)", {}, 'en', "E\u0301tranger, L'"),
+            # Locale codes and '_all'
+            ("$swapprefix_lang(Les Misérables, fr_CA )", {}, 'en', "Misérables, Les"),
+            ("$swapprefix_lang(Der Spiegel,_all)", {}, 'en', "Spiegel, Der"),
+            ("$delprefix_lang(Le Monde,_all)", {}, 'en', "Monde"),
+            # Defaults use %language% / %_releaselanguage% (NOT UI language), falling back to eng
+            ("$swapprefix_lang(O Brother Where Art Thou)", {'language': 'eng'}, 'pt_BR', "O Brother Where Art Thou"),
+            ("$swapprefix_lang(Les Paul Trio)", {'language': 'eng'}, 'fr', "Les Paul Trio"),
+            ("$swapprefix_lang(Die Hard)", {'language': 'eng'}, 'de', "Die Hard"),
+            ("$swapprefix_lang(Le Monde)", {}, 'fr', "Le Monde"),
+            ("$swapprefix_lang(The Beatles)", {'language': 'jpn'}, 'fr', "Beatles, The"),
+            ("$swapprefix_lang(Der Spiegel)", {'language': 'deu'}, 'en', "Spiegel, Der"),
+            ("$swapprefix_lang(Los Lobos)", {'~releaselanguage': 'SPA'}, 'en', "Lobos, Los"),
+            ("$swapprefix_lang(Les Misérables,%language%)", {'language': ['eng', 'fra']}, 'en', "Misérables, Les"),
+            # Explicit _auto and _metadata keywords
+            ("$swapprefix_lang(Le Monde,_auto)", {}, 'fr', "Monde, Le"),
+            ("$swapprefix_lang(Le Monde,_metadata,_auto)", {'language': 'eng'}, 'fr', "Monde, Le"),
+            ("$swapprefix_lang(Der Spiegel,_metadata)", {'language': 'deu'}, 'en', "Spiegel, Der"),
+            # Negative cases: non-matching words, wrong language, standalone apostrophe, lowercase, ISO 639-3 'all'
+            ("$swapprefix_lang(Die Hard)", {}, 'en', "Die Hard"),
+            ("$swapprefix_lang(Die Hard,eng)", {}, 'en', "Die Hard"),
+            ("$swapprefix_lang(Der Spiegel,fra)", {}, 'en', "Der Spiegel"),
+            ("$swapprefix_lang(Der Spiegel,all)", {}, 'en', "Der Spiegel"),
+            ("$swapprefix_lang(The Beatles,fra)", {}, 'en', "The Beatles"),
+            ("$swapprefix_lang(Theatre,eng)", {}, 'en', "Theatre"),
+            ("$swapprefix_lang(the Beatles,eng)", {}, 'en', "the Beatles"),
+            ("$swapprefix_lang(L',fra)", {}, 'en', "L'"),
+            ("$swapprefix_lang(L’,fra)", {}, 'en', "L’"),
+            ("$swapprefix_lang(L'\\, Something,fra)", {}, 'en', "L', Something"),
+            ("$swapprefix_lang(%title%,fra)", {'title': "L', Something"}, 'en', "L', Something"),
+            ("$swapprefix_lang(L'?,fra)", {}, 'en', "L'?"),
+            ("$swapprefix_lang(%title%,fra)", {'title': "L'(live)"}, 'en', "L'(live)"),
+            ("$swapprefix_lang(L’?,fra)", {}, 'en', "L’?"),
+            ("$delprefix_lang(%title%,fra)", {'title': "L'(live)"}, 'en', "L'(live)"),
+            ("$swapprefix_lang(À Paris,eng)", {}, 'en', "À Paris"),
+            ("$swapprefix_lang(  Le Monde  ,xxx)", {}, 'en', "Le Monde"),
+            ("$delprefix_lang(  Le Monde  ,jpn)", {}, 'en', "Le Monde"),
+        ],
+    )
+    def test_prefix_lang_functions(self, expression, context_data, ui_language, expected):
+        self.set_config_values({'ui_language': ui_language})
+        context = Metadata(context_data)
+        self.assertScriptResultEquals(expression, expected, context)
+
+    def test_prefix_lang_auto_uses_system_locale_when_ui_language_empty(self):
+        self.set_config_values({'ui_language': ''})
+        with mock.patch('picard.script.functions.QLocale') as mock_qlocale:
+            mock_qlocale.system.return_value.name.return_value = 'fr_FR'
+            # Default without _auto does not depend on system locale
+            self.assertScriptResultEquals("$swapprefix_lang(Le Monde)", "Le Monde", Metadata())
+            # Explicit _auto reads system locale when ui_language is empty
+            self.assertScriptResultEquals("$swapprefix_lang(Le Monde,_auto)", "Monde, Le", Metadata())
+            self.assertScriptResultEquals(
+                "$title_lang(le seigneur des anneaux,_auto)", "Le Seigneur des Anneaux", Metadata()
+            )
+
+    def test_lang_functions_commas_semicolons_and_all_combinations(self):
+        self.set_config_values({'ui_language': 'en'})
+        context = Metadata(
+            {
+                'string': 'The Good, The Bad',
+                'title_comma': 'the good, the bad, and the ugly',
+                'langs_str': 'fra; deu',
+                'langs_nospace': 'fra;deu',
+                'langs_multi': ['eng', 'fra'],
+            }
+        )
+        # Strings containing commas must remain a single argument
+        self.assertScriptResultEquals("$swapprefix_lang(%string%,eng)", "Good, The Bad, The", context)
+        self.assertScriptResultEquals("$delprefix_lang(%string%,eng)", "Good, The Bad", context)
+        self.assertScriptResultEquals("$title_lang(%title_comma%,eng)", "The Good, the Bad, and the Ugly", context)
+        # Semicolon-separated string and multi-value metadata variables
+        self.assertScriptResultEquals("$swapprefix_lang(Der Spiegel,%langs_str%)", "Spiegel, Der", context)
+        self.assertScriptResultEquals("$delprefix_lang(Le Monde,%langs_nospace%)", "Monde", context)
+        self.assertScriptResultEquals(
+            "$title_lang(voyage à paris of the year,%langs_multi%)", "Voyage à Paris of the Year", context
+        )
+        self.assertScriptResultEquals(
+            "$title_lang(THE CAT SAT ON THE HAT,%langs_multi%)", "THE CAT SAT on the HAT", context
+        )
+        # '_all' combined with other language codes resolves to all defined languages
+        self.assertScriptResultEquals("$swapprefix_lang(Der Spiegel,_all,en,fr)", "Spiegel, Der", context)
+        self.assertScriptResultEquals("$swapprefix_lang(Der Spiegel,en,fra,_all,deu,kli)", "Spiegel, Der", context)
+        self.assertScriptResultEquals(
+            "$title_lang(voyage à paris of the year,en,fra,_all,deu,kli)", "Voyage à Paris of the Year", context
+        )
 
     def test_default_filenaming(self):
         context = Metadata()
