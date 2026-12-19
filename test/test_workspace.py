@@ -318,6 +318,13 @@ class WorkspaceAnalyzeApiKeyTest(PicardTestCase):
         client.analyze.assert_not_called()
         notifier.flash_busy.assert_not_called()
 
+    def test_nothing_is_said_when_there_is_nothing_to_analyze(self):
+        for files in ([], [MagicMock(can_analyze=False)]):
+            with self.subTest(files=len(files)):
+                notifier, _client = self._analyze(files)
+                notifier.status_message.assert_not_called()
+                self.assertFalse(self.wks._apikey_missing_reported)
+
     def test_it_is_said_once(self):
         messages = []
         for _ in range(3):
