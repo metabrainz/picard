@@ -325,3 +325,20 @@ class TranslationFilesTest(PicardTestCase):
             'script_language_rules.prefixes',
             gettext_constants_for_languages('script_language_rules.prefixes', ('fr',)),
         )
+
+    def test_gettext_constants_for_languages_skips_missing_catalog_without_logging(self):
+        gettext_module = importlib.import_module('picard.i18n.gettext')
+        logged = []
+        gettext_module.setup_gettext(self.mktmpdir(), 'en', logger=lambda *args: logged.append(args))
+        logged.clear()
+        with patch.object(gettext_module.module_gettext, 'translation') as mock_translation:
+            self.assertEqual(
+                'script_language_rules.prefixes',
+                gettext_constants_for_languages('script_language_rules.prefixes', ('zz_ZZ', 'zz')),
+            )
+            self.assertEqual(
+                'script_language_rules.prefixes',
+                gettext_constants_for_languages('script_language_rules.prefixes', ('zz_ZZ', 'zz')),
+            )
+            mock_translation.assert_not_called()
+        self.assertEqual([], logged)
