@@ -70,6 +70,7 @@ from picard.i18n import (
 )
 from picard.track import Track
 from picard.util import icontheme
+from picard.util.bidi import BIDI_CONTROLS_TABLE
 from picard.workspace_events import workspace_events
 
 from picard.ui.colors import interface_colors
@@ -639,10 +640,14 @@ class TreeItem(QtWidgets.QTreeWidgetItem):
 
         if this_column.sort_type == ColumnSortType.SORTKEY:
             sortkey = this_column.sortkey(self.obj)
-        elif this_column.sort_type == ColumnSortType.NAT:
-            sortkey = sort_key(self.text(column), numeric=True)
         else:
-            sortkey = sort_key(self.text(column))
+            # Ignore bidi control characters, such as the left-to-right mark put before
+            # the counters of an album title: they would sort after letters (PICARD-2309).
+            text = self.text(column).translate(BIDI_CONTROLS_TABLE)
+            if this_column.sort_type == ColumnSortType.NAT:
+                sortkey = sort_key(text, numeric=True)
+            else:
+                sortkey = sort_key(text)
         self._sortkeys[column] = sortkey
         return sortkey
 
