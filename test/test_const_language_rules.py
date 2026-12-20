@@ -142,6 +142,19 @@ class TranslatableLanguageRulesTest(PicardTestCase):
         self.assertEqual(frozenset({'av', 'på'}), get_titlecase_lowercase_words('nob'))
         self.assertEqual(frozenset({'av', 'på'}), get_titlecase_lowercase_words('nor'))
 
+    def test_locale_fallback_chain_for_chinese(self):
+        self.assertEqual(('zh_Hans', 'zh_CN', 'zh_Hant', 'zh_TW', 'zh'), ISO_639_3_TO_LOCALES['zho'])
+        for locale_name in ('zh_Hans', 'zh_CN', 'zh_Hant', 'zh_TW'):
+            tmpdir = self.mktmpdir()
+            _write_mo(
+                os.path.join(tmpdir, locale_name, 'LC_MESSAGES', 'picard-constants.mo'),
+                {
+                    SCRIPT_PREFIXES_KEY: '第',
+                },
+            )
+            setup_i18n(tmpdir, 'en')
+            self.assertEqual(('第',), get_language_prefixes('zho'))
+
     @unittest.skipUnless(
         os.path.exists(os.path.join(localedir, 'fr', 'LC_MESSAGES', 'picard-constants.mo')),
         'Test requires locales to be built with "python setup.py build_locales"',

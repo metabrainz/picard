@@ -151,7 +151,7 @@ ISO_639_3_TO_LOCALES: dict[str, tuple[str, ...]] = {
     'tur': ('tr',),
     'ukr': ('uk',),
     'vie': ('vi',),
-    'zho': ('zh_Hans', 'zh_Hant', 'zh'),
+    'zho': ('zh_Hans', 'zh_CN', 'zh_Hant', 'zh_TW', 'zh'),
 }
 
 # Leading articles per ISO 639-3 language code for $swapprefix_lang / $delprefix_lang.

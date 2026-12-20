@@ -361,16 +361,19 @@ def gettext_constants_for_languages(message: str, languages: Iterable[str]) -> s
     translation = _constants_translations.get(langs)
     if translation is None:
         localedir = _constants_localedir if _constants_localedir is not None else get_default_localedir()
-        try:
-            _logger(
-                "Loading gettext translation for %s, localedir=%r, languages=%r",
-                'picard-constants',
-                localedir,
-                langs,
-            )
-            translation = module_gettext.translation('picard-constants', localedir, languages=langs)
-        except OSError as e:
-            _logger(e)
+        if module_gettext.find('picard-constants', localedir, languages=langs) is None:
             translation = _null_translations
+        else:
+            try:
+                _logger(
+                    "Loading gettext translation for %s, localedir=%r, languages=%r",
+                    'picard-constants',
+                    localedir,
+                    langs,
+                )
+                translation = module_gettext.translation('picard-constants', localedir, languages=langs)
+            except OSError as e:
+                _logger(e)
+                translation = _null_translations
         _constants_translations[langs] = translation
     return translation.gettext(message)
