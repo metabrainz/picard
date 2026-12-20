@@ -173,6 +173,20 @@ def test_load_session_from_path_string_path(mock_loader_class: Mock) -> None:
     mock_loader.finalize_loading.assert_called_once()
 
 
+@patch("picard.session.session_manager.SessionLoader")
+def test_load_session_from_path_deletes_loader_on_error(mock_loader_class: Mock) -> None:
+    """Test that loader is deleted when load_from_path raises."""
+    mock_loader = Mock()
+    mock_loader.load_from_path.side_effect = RuntimeError("load failed")
+    mock_loader_class.return_value = mock_loader
+
+    with pytest.raises(RuntimeError, match="load failed"):
+        load_session_from_path(Mock(), Path("/test/session.mbps.gz"))
+
+    mock_loader.finalize_loading.assert_not_called()
+    mock_loader.deleteLater.assert_called_once()
+
+
 @patch("picard.session.session_manager.export_session")
 def test_save_session_to_path_file_overwrite(mock_export_session: Mock, tmp_path: Path) -> None:
     """Test that save_session_to_path overwrites existing files."""

@@ -54,7 +54,7 @@ from picard.session.session_loader import SessionLoader
 from picard.util import atomic_write_stream
 
 
-def _dump_yaml_gzip(raw_fh: io.BufferedWriter | Any, data: dict[str, Any], yaml_mod: Any, dumper: Any) -> None:
+def _dump_yaml_gzip(raw_fh: Any, data: dict[str, Any], yaml_mod: Any, dumper: Any) -> None:
     with gzip.GzipFile(fileobj=raw_fh, mode='wb') as gz_fh:
         with io.TextIOWrapper(gz_fh, encoding='utf-8', newline='\n') as text_fh:
             yaml_mod.dump(
@@ -159,5 +159,9 @@ def load_session_from_path(tagger: Any, path: str | Path) -> None:
     to prevent overwriting unsaved changes.
     """
     loader = SessionLoader(tagger)
-    loader.load_from_path(path)
+    try:
+        loader.load_from_path(path)
+    except BaseException:
+        loader.deleteLater()
+        raise
     loader.finalize_loading()

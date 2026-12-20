@@ -157,11 +157,12 @@ def test_session_loader_unset_restoring_flag_when_idle_all_done(
     workspace_provider.restoring_session = True
     session_loader.tagger.webservice.num_pending_web_requests = 0
 
-    with patch.object(session_loader, "deleteLater"):
+    with patch.object(session_loader, "deleteLater") as mock_delete_later:
         session_loader._unset_restoring_flag_when_idle()
 
-    # Should unset the flag
+    # Should unset the flag and schedule loader deletion
     assert workspace_provider.restoring_session is False
+    mock_delete_later.assert_called_once()
 
 
 def test_session_loader_finalize_loading(session_loader: SessionLoader, mock_single_shot) -> None:
@@ -403,16 +404,26 @@ def test_load_from_path_clears_mb_cache_on_error(tmp_path: Path, mock_single_sho
     assert loader._mb_cache == {}
 
 
-def test_session_loader_deletes_later_when_idle(
-    session_loader: SessionLoader, workspace_provider, services_provider, cfg_options
-) -> None:
+def test_load_from_path_handles_null_mb_cache(tmp_path: Path, mock_single_shot, cfg_options) -> None:
     cfg = picard_config.get_config()
-    cfg.setting['session_safe_restore'] = True
-    workspace_provider.restoring_session = True
-    session_loader.tagger.webservice.num_pending_web_requests = 0
+    cfg.setting['session_include_mb_data'] = True
+    cfg.setting['session_no_mb_requests_on_load'] = True
+    cfg.setting['session_safe_restore'] = False
 
-    with patch.object(session_loader, "deleteLater") as mock_delete_later:
-        session_loader._unset_restoring_flag_when_idle()
+    tagger = MockQtTagger()
+    loader = SessionLoader(tagger)  # type: ignore
+    path = _write_session(
+        tmp_path,
+        {
+            'version': 1,
+            'options': {},
+            'items': [],
+            'unmatched_albums': [],
+            'expanded_albums': [],
+            'mb_cache': None,
+        },
+    )
 
-    assert workspace_provider.restoring_session is False
-    mock_delete_later.assert_called_once()
+    loader.load_from_path(path)
+
+    assert loader._mb_cache == {}

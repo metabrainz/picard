@@ -711,7 +711,7 @@ class SessionLoader(QtCore.QObject):
         items = data.get('items', [])
         grouped_items = self._grouper.group(items)
         metadata_map = self._grouper.extract_metadata(items)
-        self._mb_cache = data.get('mb_cache', {})
+        self._mb_cache = data.get('mb_cache') or {}
 
         return SessionLoadContext(
             path=path,
