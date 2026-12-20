@@ -16,7 +16,7 @@ msgstr ""
 "Project-Id-Version: MusicBrainz\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
 "POT-Creation-Date: 2026-12-07 15:52+0100\n"
-"PO-Revision-Date: 2026-12-19 23:01+0000\n"
+"PO-Revision-Date: 2026-12-20 22:44+0000\n"
 "Last-Translator: BáthoryPéter <bathory86p@gmail.com>\n"
 "Language-Team: Hungarian <https://translations.metabrainz.org/projects/"
 "picard/3/app/hu/>\n"
@@ -149,7 +149,7 @@ msgstr "Eltávolítás"
 
 #: picard/config_upgrade_hooks.py:546
 msgid "Primary file naming script"
-msgstr "Elsődleges fájlelnevezési script"
+msgstr "Elsődleges fájlelnevezési szkript"
 
 #: picard/debug_opts.py:172
 msgid "Plugin Fullpath"
@@ -157,31 +157,31 @@ msgstr "Bővítmény teljes elérési útja"
 
 #: picard/debug_opts.py:172
 msgid "Log plugin full paths"
-msgstr ""
+msgstr "Bővítmények teljes elérési útjának naplózása"
 
 #: picard/debug_opts.py:173
 msgid "Web Service Post Data"
-msgstr ""
+msgstr "Webszolgáltatás POST-adatai"
 
 #: picard/debug_opts.py:173
 msgid "Log data of web service post requests"
-msgstr ""
+msgstr "A webszolgáltatás POST-kéréseinek adatainak naplózása"
 
 #: picard/debug_opts.py:174
 msgid "Web Service Replies"
-msgstr ""
+msgstr "Webszolgáltatás válaszai"
 
 #: picard/debug_opts.py:174
 msgid "Log content of web service replies"
-msgstr ""
+msgstr "A webszolgáltatás válaszainak tartalmának naplózása"
 
 #: picard/debug_opts.py:175
 msgid "Git Backend"
-msgstr ""
+msgstr "Git-háttérrendszer"
 
 #: picard/debug_opts.py:175
 msgid "Log git backend method calls"
-msgstr ""
+msgstr "A Git-háttérrendszer metódushívásainak naplózása"
 
 #: picard/debug_opts.py:176
 msgid "Plugin Translations"
@@ -189,7 +189,7 @@ msgstr "Bővítmény fordításai"
 
 #: picard/debug_opts.py:176
 msgid "Log plugin translation lookups and fallbacks"
-msgstr ""
+msgstr "A bővítményfordítások lekérdezéseinek és tartalékértékeinek naplózása"
 
 #: picard/debug_opts.py:177
 msgid "Plugin Updates"
@@ -198,6 +198,8 @@ msgstr "Bővítmények frissítései"
 #: picard/debug_opts.py:177
 msgid "Log detailed plugin version checking and update detection"
 msgstr ""
+"A bővítmények részletes verzióellenőrzésének és frissítésészlelésének "
+"naplózása"
 
 #: picard/debug_opts.py:178 picard/plugin3/categories.py:31
 #: picard/ui/options/cover.py:58 picard/ui/setupwizard.py:365
@@ -206,7 +208,7 @@ msgstr "Borítókép"
 
 #: picard/debug_opts.py:178
 msgid "Log cover art filter, resize and convert operations"
-msgstr ""
+msgstr "A borítókép-szűrési, -átméretezési és -konvertálási műveletek naplózása"
 
 #: picard/debug_opts.py:179 picard/ui/forms/ui_options_matching.py:134
 #: picard/ui/options/matching.py:37
@@ -215,7 +217,7 @@ msgstr "Egyezés"
 
 #: picard/debug_opts.py:179
 msgid "Log similarity scores and match decisions"
-msgstr ""
+msgstr "A hasonlósági pontszámok és a párosítási döntések naplózása"
 
 #: picard/debug_opts.py:180
 msgid "Plugin Development"
@@ -223,15 +225,17 @@ msgstr "Bővítmény fejlesztés"
 
 #: picard/debug_opts.py:180
 msgid "Log plugin details typically only used during development"
-msgstr ""
+msgstr "Jellemzően csak fejlesztés során használt bővítményadatok naplózása"
 
 #: picard/debug_opts.py:181
 msgid "Timings"
-msgstr ""
+msgstr "Időzítések"
 
 #: picard/debug_opts.py:181
 msgid "Log timing information for operations affecting UI responsiveness"
 msgstr ""
+"A kezelőfelület reakcióidejét befolyásoló műveletek időzítési adatainak "
+"naplózása"
 
 #: picard/debug_opts.py:182 picard/ui/cdlookup.py:229
 #: picard/ui/itemviews/columns.py:227
@@ -240,7 +244,7 @@ msgstr "ISRC"
 
 #: picard/debug_opts.py:182
 msgid "Log ISRC processing, submission, and lookup details"
-msgstr ""
+msgstr "Az ISRC-feldolgozás, -beküldés és -lekérdezés részleteinek naplózása"
 
 #: picard/debug_opts.py:183
 msgid "Rate Control"
@@ -260,6 +264,8 @@ msgstr "Téma"
 msgid ""
 "Log theme switching diagnostics, palette colors, and color scheme details"
 msgstr ""
+"A témaváltás diagnosztikájának, a palettaszíneknek és a színséma "
+"részleteinek naplózása"
 
 #: picard/debug_opts.py:185 picard/ui/forms/ui_options_network.py:185
 msgid "Browser Integration"
@@ -408,7 +414,7 @@ msgstr "A többértékű előadói címkéket mindig egységesítse"
 
 #: picard/options.py:199 picard/ui/forms/ui_options_lookup.py:86
 msgid "Automatically scan all new files"
-msgstr "Új fájlok automatikus keresése"
+msgstr "Minden új fájl automatikus elemzése"
 
 #: picard/options.py:200
 msgid "Use album artist genres"
@@ -440,7 +446,7 @@ msgstr "Beépített kereső használata (nem böngésző)"
 
 #: picard/options.py:221
 msgid "Cover art providers"
-msgstr "Borítókép-szolgálgatók"
+msgstr "Borítókép-szolgáltatók"
 
 #: picard/options.py:222 picard/ui/forms/ui_provider_options_caa.py:82
 msgid "Download only approved images"
@@ -480,7 +486,7 @@ msgstr "A dokumentáció frissítéseinek ellenőrzése"
 
 #: picard/options.py:239 picard/ui/forms/ui_options_tags.py:96
 msgid "Clear existing tags"
-msgstr "Meglévő cimkék törlése"
+msgstr "Meglévő címkék törlése"
 
 #: picard/options.py:240 picard/ui/forms/ui_options_lookup.py:87
 msgid "Automatically cluster all new files"
@@ -652,7 +658,7 @@ msgstr "Beágyzandó vagy kizárandó műfajok"
 
 #: picard/options.py:390
 msgid "Guess track number and title"
-msgstr "Találja ki a zeneszám sorszámát és címét"
+msgstr "Zeneszám sorszámának és címének kitalálása"
 
 #: picard/options.py:391
 msgid "ID3v2.3 join character"
@@ -685,7 +691,7 @@ msgstr "Megengedett különbség a számokban (másodpercben)"
 
 #: picard/options.py:415
 msgid "Primary image type as the file name"
-msgstr ""
+msgstr "Elsődleges képtípus használata fájlnévként"
 
 #: picard/options.py:422
 msgid "Colors to use for light theme"
@@ -729,7 +735,7 @@ msgstr "Naplózási részletességi szint"
 
 #: picard/options.py:451
 msgid "Minimum margin"
-msgstr ""
+msgstr "Minimális margó)"
 
 #: picard/options.py:452
 msgid "Minimum similarity"
@@ -741,15 +747,15 @@ msgstr "Műfajok maximális száma"
 
 #: picard/options.py:454
 msgid "Tags to show at the top"
-msgstr ""
+msgstr "Felül megjelenítendő címkék"
 
 #: picard/options.py:455
 msgid "Minimal genre usage"
-msgstr ""
+msgstr "Minimális műfajhasználat"
 
 #: picard/options.py:456
 msgid "Move additional files"
-msgstr ""
+msgstr "További fájlok áthelyezése"
 
 #: picard/options.py:458
 msgid "Additional file patterns"
@@ -885,7 +891,7 @@ msgstr "Mentés után az egész album eltávolítása"
 
 #: picard/options.py:534
 msgid "Remove ID3 tags from FLAC"
-msgstr "ID3-cimkék törlése FLAC-fájlokból"
+msgstr "ID3-címkék törlése a FLAC-fájlokból"
 
 #: picard/options.py:535
 msgid "Remove images from tags"
@@ -921,7 +927,7 @@ msgstr "Képek mentése külön fájlokba"
 
 #: picard/options.py:551
 msgid "Embed images into tags"
-msgstr "Kép beágyazása a cimkékbe"
+msgstr "Képek beágyazása a címkékbe"
 
 #: picard/options.py:552
 msgid "Save only one front image"
@@ -1041,11 +1047,11 @@ msgstr "Előadónevek lefordítása"
 
 #: picard/options.py:656
 msgid "Translate artist names exception"
-msgstr ""
+msgstr "Kivétel az előadónevek lefordítása alól"
 
 #: picard/options.py:660 picard/ui/forms/ui_options_metadata.py:217
 msgid "Use artist sort name for translation"
-msgstr ""
+msgstr "Előadó rendezési nevének használata a fordításhoz"
 
 #: picard/options.py:662
 #, fuzzy
@@ -1055,7 +1061,7 @@ msgstr "Előadónevek fordítása"
 
 #: picard/options.py:663
 msgid "Translation locales"
-msgstr ""
+msgstr "Fordítási területi beállítások"
 
 #: picard/options.py:664
 #, fuzzy
@@ -1064,15 +1070,15 @@ msgstr "Felhasználói felület nyelve:"
 
 #: picard/options.py:665
 msgid "User interface color theme"
-msgstr ""
+msgstr "Felhasználói felület színtémája"
 
 #: picard/options.py:666
 msgid "Days between update checks"
-msgstr ""
+msgstr "Frissítés-ellenőrzések közötti napok száma"
 
 #: picard/options.py:667
 msgid "Update types to check"
-msgstr ""
+msgstr "Ellenőrizendő frissítéstípusok"
 
 #: picard/options.py:668
 #, fuzzy
@@ -1081,53 +1087,53 @@ msgstr "Összetett lekérdezés használata"
 
 #: picard/options.py:669 picard/ui/forms/ui_options_genres.py:119
 msgid "Use genres from MusicBrainz"
-msgstr ""
+msgstr "Műfajok használata a MusicBrainz-ből"
 
 #: picard/options.py:670
 msgid "Use a web proxy server"
-msgstr ""
+msgstr "Webes proxykiszolgáló használata"
 
 #: picard/options.py:671
 msgid "Submit to configured server"
-msgstr ""
+msgstr "Beküldés a beállított kiszolgálóra"
 
 #: picard/options.py:672
 msgid "Various Artists name"
-msgstr ""
+msgstr "Különböző előadók megnevezése"
 
 #: picard/options.py:673
 #: picard/ui/forms/ui_options_tags_compatibility_wave.py:66
 msgid "RIFF INFO text encoding"
-msgstr ""
+msgstr "RIFF INFO szövegkódolás"
 
 #: picard/options.py:678
 msgid "Windows compatibility characters"
-msgstr ""
+msgstr "Windows-kompatibilitási karakterek"
 
 #: picard/options.py:681 picard/ui/forms/ui_options_renaming_compat.py:96
 #: picard/ui/forms/ui_win_compat_dialog.py:198
 msgid "Windows compatibility"
-msgstr ""
+msgstr "Windows-kompatibilitás"
 
 #: picard/options.py:686 picard/ui/options/renaming_compat.py:135
 msgid "Windows long path support"
-msgstr ""
+msgstr "Hosszú elérési utak támogatása Windows alatt"
 
 #: picard/options.py:690
 msgid "Write ID3v1 tags"
-msgstr ""
+msgstr "ID3v1-címkék írása"
 
 #: picard/options.py:691
 msgid "ID3v2 version to write"
-msgstr ""
+msgstr "Írandó ID3v2-verzió"
 
 #: picard/options.py:692
 msgid "Write RIFF INFO tags to WAVE"
-msgstr ""
+msgstr "RIFF INFO címkék írása WAVE-fájlokba"
 
 #: picard/plugin.py:128
 msgid "No plugin description available."
-msgstr ""
+msgstr "Nem érhető el leírás a bővítményhez."
 
 #: picard/plugin.py:130
 #, fuzzy
@@ -1149,11 +1155,11 @@ msgstr "Szám"
 #: picard/ui/dialogs/plugininfo.py:240 picard/ui/dialogs/plugininfo.py:250
 #: picard/ui/options/profiles.py:763 picard/ui/widgets/pluginlistwidget.py:337
 msgid "Unknown"
-msgstr ""
+msgstr "Ismeretlen"
 
 #: picard/plugin.py:144
 msgid "No function description available."
-msgstr ""
+msgstr "Nem érhető el leírás a függvényhez."
 
 #: picard/profile.py:111 picard/ui/options/plugins.py:61
 msgid "Plugins"
@@ -1187,7 +1193,7 @@ msgstr "Kategóriaszám"
 
 #: picard/releasegroup.py:81
 msgid "Packaging"
-msgstr ""
+msgstr "Csomagolás"
 
 #: picard/releasegroup.py:82 picard/ui/cdlookup.py:71
 #: picard/ui/itemviews/columns.py:225 picard/ui/searchdialog/album.py:167
@@ -1196,7 +1202,7 @@ msgstr "Vonalkód"
 
 #: picard/releasegroup.py:83 picard/ui/cdlookup.py:73
 msgid "Disambiguation"
-msgstr ""
+msgstr "Egyértelműsítés"
 
 #: picard/releasegroup.py:141
 msgid "[no barcode]"
@@ -1210,32 +1216,32 @@ msgstr "[nincs kiadási információ]"
 #, python-format
 msgid "(different across %d item)"
 msgid_plural "(different across %d items)"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "(eltérő %d elemben)"
+msgstr[1] "(eltérő %d elemben)"
 
 #: picard/tagdiff.py:220
 #, python-format
 msgid "(missing from %d item)"
 msgid_plural "(missing from %d items)"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "(hiányzik %d elemből)"
+msgstr[1] "(hiányzik %d elemből)"
 
 #: picard/tagger.py:488
 msgid "Git backend not available"
-msgstr ""
+msgstr "A Git-háttérrendszer nem érhető el"
 
 #: picard/tagger.py:490
 msgid "Disabled by command line parameter"
-msgstr ""
+msgstr "Parancssori paraméterrel letiltva"
 
 #: picard/tagger.py:711
 msgid "No free port to receive the authorization from the browser"
-msgstr ""
+msgstr "Nincs szabad port a böngészőtől érkező hitelesítés fogadásához"
 
 #: picard/tagger.py:764 picard/ui/mainwindow/__init__.py:1631
 #: picard/ui/mainwindow/__init__.py:1657
 msgid "Failed to load session"
-msgstr ""
+msgstr "A munkamenet betöltése sikertelen"
 
 #: picard/tagger.py:765 picard/ui/mainwindow/__init__.py:1632
 #: picard/ui/mainwindow/__init__.py:1658
@@ -1257,10 +1263,16 @@ msgid ""
 "These plugins may contain security vulnerabilities or malicious code. They "
 "have been automatically disabled for your protection."
 msgstr ""
+"A következő bővítmények tiltólistára kerültek és le lettek tiltva:\n"
+"\n"
+"{plugin_list}\n"
+"\n"
+"Ezek a bővítmények biztonsági réseket vagy kártékony kódot tartalmazhatnak. "
+"Az Ön védelme érdekében automatikusan le lettek tiltva."
 
 #: picard/tagger.py:813
 msgid "Blacklisted Plugins Detected"
-msgstr ""
+msgstr "Tiltólistás bővítmények észlelve"
 
 #: picard/tagger.py:820
 #, fuzzy
@@ -1275,6 +1287,9 @@ msgid ""
 "\n"
 "{plugin_list}"
 msgstr ""
+"A következő bővítmények betöltése sikertelen volt, ezért le lettek tiltva:\n"
+"\n"
+"{plugin_list}"
 
 #: picard/tagger.py:939
 msgid "CD Lookup Error"
@@ -1540,10 +1555,9 @@ msgid ""
 msgstr ""
 
 #: picard/cli/doc_topics.py:85 picard/ui/widgets/scriptdocumentation.py:146
-#, fuzzy, python-brace-format
-#| msgid "Plugin %r"
+#, python-brace-format
 msgid "Plugin: {plugin_name}"
-msgstr "%(plugin)s plugin"
+msgstr "Bővítmény: {plugin_name}"
 
 #: picard/coverart/__init__.py:242
 #, python-format
@@ -3608,7 +3622,7 @@ msgstr ""
 #: picard/ui/options/tags.py:51 picard/ui/widgets/refselector.py:61
 #: picard/ui/widgets/scriptdocumentation.py:261
 msgid "Tags"
-msgstr "Fájl infók"
+msgstr "Címkék"
 
 #: picard/ui/colors.py:59
 msgid "Tag changed"
@@ -3686,7 +3700,7 @@ msgstr ""
 
 #: picard/ui/filebrowser.py:60
 msgid "&Move tagged files here"
-msgstr "&Cimkézett fájlok mozgatása ide"
+msgstr "&Címkézett fájlok mozgatása ide"
 
 #: picard/ui/filebrowser.py:63
 msgid "Show &hidden files"
@@ -3900,7 +3914,8 @@ msgstr ""
 msgid ""
 "The server %s requires you to login. Please enter your username and password."
 msgstr ""
-"%s kiszolgálóra be kell jelentkezni. Kérem adja meg a nevét és a kódszót."
+"A(z) %s kiszolgálóra be kell jelentkezni. Adja meg a felhasználónevét és "
+"jelszavát."
 
 #: picard/ui/passworddialog.py:61
 #, fuzzy, python-format
@@ -4354,9 +4369,9 @@ msgid ""
 msgstr ""
 "A fájlokat a bal és jobb oldali panelek között húzva kézzel is "
 "összepárosíthatja az albumokkal és számokkal, vagy visszahúzva "
-"megszüntetheti az párosítás. Ha egy albumot a jobb oldali panelhez szeretne "
-"hozzáadni, használja a „Lekérdezés” gombot egy csoporton, keressen a "
-"„Keresés” gombbal, vagy illesszen be egy MusicBrainz URL-t."
+"megszüntetheti a párosítást. Ha egy albumot a jobb oldali panelhez szeretne "
+"hozzáadni, használja a „Lekérdezés” gombot egy csoporton, keressen a „Keresés"
+"” gombbal, vagy illesszen be egy MusicBrainz URL-t."
 
 #: picard/ui/tutorial.py:150
 msgid "Picard Tutorial"
@@ -4568,7 +4583,7 @@ msgstr ""
 
 #: picard/ui/dialogs/installplugin.py:98
 msgid "Install Plugin"
-msgstr "Plugin telepítése"
+msgstr "Bővítmény telepítése"
 
 #: picard/ui/dialogs/installplugin.py:134 picard/ui/options/plugins.py:136
 msgid "Search plugins…"
@@ -5027,7 +5042,7 @@ msgid ""
 "actions taken here are applied immediately, and are not reverted when the "
 "Options dialog is closed without saving."
 msgstr ""
-"A „Plugins” oldal eltér a többi beállítási oldaltól. Az itt végzett "
+"A „Bővítmények” oldal eltér a többi beállítási oldaltól. Az itt végzett "
 "módosítások és műveletek azonnal érvénybe lépnek, és nem kerülnek "
 "visszaállításra, ha a „Beállítások” párbeszédpanelt mentés nélkül zárják be."
 
@@ -5188,7 +5203,7 @@ msgstr "Hiba"
 
 #: picard/ui/forms/ui_infodialog.py:105
 msgid "A&rtwork"
-msgstr "&Borítóterv"
+msgstr "&Borítókép"
 
 #: picard/ui/forms/ui_infodialog.py:106
 msgid "&Chaos"
@@ -5331,7 +5346,7 @@ msgstr "Lekérdezések során használt alapértelmezett CD-ROM meghajtó:"
 
 #: picard/ui/forms/ui_options_cover.py:127
 msgid "Embed cover images into tags"
-msgstr "Borítókép beágyazása a cimkékbe"
+msgstr "Borítókép beágyazása a címkékbe"
 
 #: picard/ui/forms/ui_options_cover.py:129
 msgid "Never replace cover images with smaller ones"
@@ -6119,7 +6134,7 @@ msgstr ""
 
 #: picard/ui/forms/ui_options_tags.py:93
 msgid "Write tags to files"
-msgstr "Cimkék írása a fájlokhoz"
+msgstr "Címkék írása a fájlokba"
 
 #: picard/ui/forms/ui_options_tags.py:94
 msgid "Preserve timestamps of tagged files"
@@ -6135,11 +6150,11 @@ msgstr ""
 
 #: picard/ui/forms/ui_options_tags.py:98
 msgid "Remove ID3 tags from FLAC files"
-msgstr "ID3-cimkék törlése FLAC-fájlokból"
+msgstr "ID3-címkék törlése a FLAC-fájlokból"
 
 #: picard/ui/forms/ui_options_tags.py:99
 msgid "Remove APEv2 tags from MP3 files"
-msgstr "APEv2 cimkék eltávolítása MP3 fájlokból"
+msgstr "APEv2 címkék eltávolítása az MP3 fájlokból"
 
 #: picard/ui/forms/ui_options_tags.py:100
 msgid "Fix missing seekpoints for FLAC files"
@@ -6179,7 +6194,7 @@ msgstr ""
 
 #: picard/ui/forms/ui_options_tags_compatibility_aac.py:55
 msgid "Remove APEv2 tags from AAC files"
-msgstr "APEv2 cimkék eltávolítása AAC fájlokból"
+msgstr "APEv2 címkék eltávolítása az AAC fájlokból"
 
 #: picard/ui/forms/ui_options_tags_compatibility_ac3.py:51
 msgid "AC3 files"
@@ -6196,7 +6211,7 @@ msgstr ""
 
 #: picard/ui/forms/ui_options_tags_compatibility_ac3.py:55
 msgid "Remove APEv2 tags from AC3 files"
-msgstr "APEv2 cimkék eltávolítása AC3 fájlokból"
+msgstr "APEv2 címkék eltávolítása az AC3 fájlokból"
 
 #: picard/ui/forms/ui_options_tags_compatibility_id3.py:121
 #: picard/ui/options/tags_compatibility_id3.py:37
@@ -6240,7 +6255,7 @@ msgid ""
 msgstr ""
 "<html><head/><body><p>Az alapértelmezett érték „/”, hogy biztosítva legyen a "
 "korábbi Picard-kiadásokkal való kompatibilitás.</p><p>Új alternatívák: ';_', "
-"'_/_' vagy saját beírás. </p></body></html>"
+"'_/_' vagy egyéni érték megadása. </p></body></html>"
 
 #: picard/ui/forms/ui_options_tags_compatibility_id3.py:131
 msgid "Save iTunes compatible grouping and work"
@@ -6360,7 +6375,7 @@ msgstr ""
 
 #: picard/ui/forms/ui_tagsfromfilenames.py:59
 msgid "Convert File Names to Tags"
-msgstr "Fájlnevek átalakítása cimkévé"
+msgstr "Fájlnevek átalakítása címkévé"
 
 #: picard/ui/forms/ui_tagsfromfilenames.py:60
 msgid "Replace underscores with spaces"
@@ -6707,7 +6722,7 @@ msgstr ""
 
 #: picard/ui/itemviews/basetreeview.py:364
 msgid "Collections"
-msgstr "Gyüjtemény"
+msgstr "Gyűjtemények"
 
 #: picard/ui/itemviews/basetreeview.py:368
 #, fuzzy
@@ -6743,7 +6758,7 @@ msgstr "Hossz"
 
 #: picard/ui/itemviews/columns.py:202
 msgid "Album Artist"
-msgstr "Album Előadó"
+msgstr "Albumelőadó"
 
 #: picard/ui/itemviews/columns.py:203
 msgid "Composer"
@@ -6751,7 +6766,7 @@ msgstr "Zeneszerző"
 
 #: picard/ui/itemviews/columns.py:206
 msgid "Disc Subtitle"
-msgstr "Lemez Felirat"
+msgstr "Lemez alcíme"
 
 #: picard/ui/itemviews/columns.py:209
 msgid "Track No."
@@ -7521,7 +7536,7 @@ msgstr "&Fájlok hozzáadása…"
 
 #: picard/ui/mainwindow/actions.py:155
 msgid "Add files to the tagger"
-msgstr "Fájlok hozzáadása a cimkézőhöz"
+msgstr "Fájlok hozzáadása a címkézőhöz"
 
 #: picard/ui/mainwindow/actions.py:164
 msgid "Add Fold&er…"
@@ -7529,7 +7544,7 @@ msgstr "Könyvtár &hozzáadása…"
 
 #: picard/ui/mainwindow/actions.py:165
 msgid "Add a folder to the tagger"
-msgstr "Könyvtár megadása a cimkézőnek"
+msgstr "Könyvtár hozzáadása a címkézőhöz"
 
 #: picard/ui/mainwindow/actions.py:167
 msgid "Ctrl+E"
@@ -8295,7 +8310,7 @@ msgstr "A rendszerben alapértelmezett"
 
 #: picard/ui/options/interface.py:180
 msgid "You have changed the interface language."
-msgstr "Megváltoztattad a felület nyelvét."
+msgstr "Megváltoztatta a felület nyelvét."
 
 #: picard/ui/options/interface.py:204
 msgid "Option Setting Warning"
@@ -8420,7 +8435,7 @@ msgstr ""
 
 #: picard/ui/options/interface_toolbar.py:149
 msgid "Lookup CD…"
-msgstr "CD keresés"
+msgstr "CD keresése…"
 
 #: picard/ui/options/interface_toolbar.py:201
 msgid "Drag and Drop to re-order"
@@ -8910,10 +8925,8 @@ msgid "TOML files"
 msgstr "&Fájlok mozgatása"
 
 #: picard/ui/options/profiles.py:681
-#, fuzzy
-#| msgid "Script Error"
 msgid "Export Error"
-msgstr "Huba a parancsfájlban"
+msgstr "Exportálási hiba"
 
 #: picard/ui/options/profiles.py:681
 #, python-format
@@ -8947,16 +8960,13 @@ msgid "Enable this profile after import?"
 msgstr ""
 
 #: picard/ui/options/profiles.py:739 picard/ui/options/profiles.py:798
-#, fuzzy
 msgid "Import Profile"
-msgstr "&Fájlok mozgatása"
+msgstr "Profil importálása"
 
 #: picard/ui/options/profiles.py:750 picard/ui/options/profiles.py:838
 #: picard/ui/options/profiles.py:905
-#, fuzzy
-#| msgid "Script Error"
 msgid "Import Error"
-msgstr "Huba a parancsfájlban"
+msgstr "Importálási hiba"
 
 #: picard/ui/options/profiles.py:750 picard/ui/options/profiles.py:905
 #, python-format
@@ -9124,19 +9134,15 @@ msgstr ""
 
 #: picard/ui/options/scripting.py:275
 msgid "Script Error"
-msgstr "Huba a parancsfájlban"
+msgstr "Hiba a parancsfájlban"
 
 #: picard/ui/options/sessions.py:45
-#, fuzzy
-#| msgid "Version"
 msgid "Sessions"
-msgstr "Verzió"
+msgstr "Munkamenetek"
 
 #: picard/ui/options/sessions.py:114
-#, fuzzy
-#| msgid "Save selected files"
 msgid "Select Sessions Folder"
-msgstr "Kiválasztott fájlok mentése"
+msgstr "Munkamenet mappájának kiválasztása"
 
 #: picard/ui/options/startup.py:55
 msgid "Startup"
@@ -9182,16 +9188,12 @@ msgid "Pause or resume current playback"
 msgstr ""
 
 #: picard/ui/player/toolbar.py:83
-#, fuzzy
-#| msgid "Ctrl+A"
 msgid "Ctrl+P"
-msgstr "Ctrl+A"
+msgstr "Ctrl+P"
 
 #: picard/ui/player/toolbar.py:220
-#, fuzzy
-#| msgid "Artist"
 msgid "Unknown Artist"
-msgstr "Előadó"
+msgstr "Ismeretlen előadó"
 
 #: picard/ui/player/toolbar.py:240
 #, python-format
@@ -9224,10 +9226,8 @@ msgid "Increase audio volume"
 msgstr ""
 
 #: picard/ui/player/toolbar.py:321
-#, fuzzy
-#| msgid "Ctrl+Shift+S"
 msgid "Ctrl+Shift++"
-msgstr "Ctrl+Shift+S"
+msgstr "Ctrl+Shift++"
 
 #: picard/ui/player/toolbar.py:325
 msgid "Volume down"
@@ -9238,10 +9238,8 @@ msgid "Decrease audio volume"
 msgstr ""
 
 #: picard/ui/player/toolbar.py:331
-#, fuzzy
-#| msgid "Ctrl+Shift+S"
 msgid "Ctrl+Shift+-"
-msgstr "Ctrl+Shift+S"
+msgstr "Ctrl+Shift+-"
 
 #: picard/ui/player/toolbar.py:336
 msgid "Audio volume"
@@ -9292,9 +9290,8 @@ msgid "Close the script editor without saving changes"
 msgstr ""
 
 #: picard/ui/scripteditor/__init__.py:271
-#, fuzzy
 msgid "&Script"
-msgstr "Szkript"
+msgstr "&Szkript"
 
 #: picard/ui/scripteditor/__init__.py:274
 msgid "View/Edit Script &Metadata"
@@ -9361,10 +9358,8 @@ msgid "Empty / blank script"
 msgstr ""
 
 #: picard/ui/scripteditor/__init__.py:351
-#, fuzzy
-#| msgid "Script"
 msgid "New Script"
-msgstr "Szkript"
+msgstr "Új szkript"
 
 #: picard/ui/scripteditor/__init__.py:384
 msgid "Reset all scripts to their last saved versions?"
@@ -9565,9 +9560,8 @@ msgid "Show in browser"
 msgstr ""
 
 #: picard/ui/searchdialog/track.py:77
-#, fuzzy
 msgid "Release"
-msgstr "Kiadások"
+msgstr "Kiadás"
 
 #: picard/ui/searchdialog/track.py:87
 msgid "Track Search Results"
@@ -9649,10 +9643,8 @@ msgid "Update to {version}"
 msgstr ""
 
 #: picard/ui/widgets/plugindetailswidget.py:338
-#, fuzzy
-#| msgid "Plugins"
 msgid "Update Plugin"
-msgstr "Bővítmények"
+msgstr "Bővítmény frissítése"
 
 #: picard/ui/widgets/plugindetailswidget.py:339
 #, python-brace-format
@@ -9701,10 +9693,8 @@ msgid "Version"
 msgstr "Verzió"
 
 #: picard/ui/widgets/pluginlistwidget.py:174
-#, fuzzy
-#| msgid "Version"
 msgid "New Version"
-msgstr "Verzió"
+msgstr "Új verzió"
 
 #: picard/ui/widgets/pluginlistwidget.py:285
 msgid "Not loaded."
@@ -9756,10 +9746,8 @@ msgid "View Repository"
 msgstr ""
 
 #: picard/ui/widgets/pluginlistwidget.py:696
-#, fuzzy
-#| msgid "&Report a Bug…"
 msgid "Report a Bug"
-msgstr "&Hiba jelentése…"
+msgstr "Hiba jelentése"
 
 #: picard/ui/widgets/pluginlistwidget.py:702
 msgid "Execution Order"
@@ -9771,10 +9759,8 @@ msgstr ""
 #: picard/ui/widgets/pluginlistwidget.py:773
 #: picard/ui/widgets/pluginlistwidget.py:805
 #: picard/ui/widgets/pluginlistwidget.py:891
-#, fuzzy
-#| msgid "Plugin %r"
 msgid "Plugin Error"
-msgstr "%r plugin"
+msgstr "Hibás bővítmény"
 
 #: picard/ui/widgets/pluginlistwidget.py:712
 msgid "Failed to enable the plugin."
@@ -9935,10 +9921,8 @@ msgid "Enter custom ref (tag, branch, or commit):"
 msgstr ""
 
 #: picard/ui/widgets/refselector.py:79
-#, fuzzy
-#| msgid "Custom Fields"
 msgid "Custom"
-msgstr "Egyéni mezők"
+msgstr "Egyéni"
 
 #: picard/ui/widgets/refselector.py:118
 #, python-brace-format

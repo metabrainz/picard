@@ -4,14 +4,14 @@
 # FIRST AUTHOR <EMAIL@ADDRESS>, 2023.
 # Philipp Wolfer <ph.wolfer@gmail.com>, 2023.
 # Automatic translation add-on <noreply-addon-autotranslate@weblate.org>, 2026.
+# BáthoryPéter <bathory86p@gmail.com>, 2026.
 msgid ""
 msgstr ""
 "Project-Id-Version: picard 2.9.1\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
 "POT-Creation-Date: 2026-11-26 15:16+0100\n"
-"PO-Revision-Date: 2026-09-19 16:32+0000\n"
-"Last-Translator: Automatic translation add-on <noreply-addon-"
-"autotranslate@weblate.org>\n"
+"PO-Revision-Date: 2026-12-20 22:44+0000\n"
+"Last-Translator: BáthoryPéter <bathory86p@gmail.com>\n"
 "Language-Team: Hungarian <https://translations.metabrainz.org/projects/"
 "picard/3/constants/hu/>\n"
 "Language: hu\n"
@@ -19,7 +19,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 2026.9.1\n"
+"X-Generator: Weblate 2026.12.2\n"
 "Generated-By: Babel 2.12.1\n"
 
 #: picard/const/__init__.py:192
@@ -4288,7 +4288,7 @@ msgstr ""
 
 #: picard/const/tags.py:70
 msgid "Album Artist"
-msgstr "Album Előadó"
+msgstr "Albumelőadó"
 
 #: picard/const/tags.py:72
 msgid ""
@@ -4679,7 +4679,7 @@ msgstr ""
 
 #: picard/const/tags.py:419
 msgid "Disc Subtitle"
-msgstr "Lemez Felirat"
+msgstr "Lemez alcíme"
 
 #: picard/const/tags.py:420
 msgid "The media title given to a specific disc in the release."
