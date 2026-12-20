@@ -76,6 +76,7 @@ from picard.extension_points.item_actions import (
 )
 from picard.file import File
 from picard.i18n import gettext as _
+from picard.options import FileDoubleClickAction
 from picard.releasegroup import alternative_versions
 from picard.script import iter_tagging_scripts_from_tuples
 from picard.track import (
@@ -699,7 +700,15 @@ class BaseTreeView(QtWidgets.QTreeWidget):
         obj = self.itemFromIndex(index).obj
         # Double-clicking albums or clusters should expand them. The album info can be
         # viewed by using the toolbar button.
-        if not isinstance(obj, (Album, Cluster)) and obj.can_view_info:
+        if isinstance(obj, (Album, Cluster)):
+            return
+        action = FileDoubleClickAction(get_config().setting['file_double_click_action'])
+        has_files = isinstance(obj, File) or (isinstance(obj, Track) and obj.files)
+        if action == FileDoubleClickAction.INTERNAL_PLAYER and has_files and self.window.player:
+            self.window.play()
+        elif action == FileDoubleClickAction.EXTERNAL_PLAYER and has_files:
+            self.window.play_file_external()
+        elif obj.can_view_info:
             self.window.view_info()
 
     def add_cluster(self, cluster, parent_item=None):

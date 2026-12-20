@@ -43,6 +43,8 @@ from unittest.mock import (
 
 from PyQt6 import QtCore
 
+from test.fakeconfig import FakeConfigSection
+
 from picard import (
     config,
     log,
@@ -166,9 +168,9 @@ class PicardTestCase(unittest.TestCase):
     @staticmethod
     def init_config():
         fake_config = Mock()
-        fake_config.setting = {}
-        fake_config.persist = {}
-        fake_config.profiles = {}
+        fake_config.setting = FakeConfigSection('setting')
+        fake_config.persist = FakeConfigSection('persist')
+        fake_config.profiles = FakeConfigSection('profiles')
         # Make config object available for legacy use
         config.config = fake_config
         config.setting = fake_config.setting

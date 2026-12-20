@@ -121,8 +121,8 @@ class ExtensionPoint(Generic[T]):
                 yield from self.__dict[name]
             else:
                 # Check if any enabled UUID maps to this module name
-                for uuid in enabled_plugins:
-                    if _plugin_uuid_to_module.get(uuid) == name:
+                for plugin_uuid in enabled_plugins:
+                    if _plugin_uuid_to_module.get(plugin_uuid) == name:
                         yield from self.__dict[name]
                         break
 

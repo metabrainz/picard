@@ -32,6 +32,7 @@ class TaggerMBLoginTest(PicardTestCase):
         super().setUp()
         self.app = MagicMock()
         self.app.browser_integration.is_running = True
+        self.app.browser_integration.port = 8000
         self.app._mb_login_receiver.start.return_value = True
         self.app._mb_login_receiver.redirect_uri = 'http://127.0.0.1:8001/auth'
         self.callback = MagicMock()
@@ -43,7 +44,8 @@ class TaggerMBLoginTest(PicardTestCase):
 
     def test_the_browser_is_opened_on_the_url(self):
         Tagger.mb_login(self.app, self.callback)
-        self.mblogin.start_login.assert_called_once_with(self.callback)
+        # The browser integration receives the redirect.
+        self.mblogin.start_login.assert_called_once_with(self.callback, 'http://127.0.0.1:8000/auth')
         self.webbrowser2.open.assert_called_once_with('https://musicbrainz.org/oauth2/authorize?x')
 
     def test_with_the_browser_integration_it_receives_the_redirect(self):
@@ -58,7 +60,7 @@ class TaggerMBLoginTest(PicardTestCase):
                 self.app._mb_login_receiver.start.reset_mock()
                 Tagger.mb_login(self.app, self.callback)
                 self.app._mb_login_receiver.start.assert_called_once_with()
-                self.assertEqual('http://127.0.0.1:8001/auth', self.app.webservice.oauth_manager.redirect_uri)
+                self.assertEqual('http://127.0.0.1:8001/auth', self.mblogin.start_login.call_args.args[1])
 
     def test_no_free_port_fails_the_login(self):
         self.app.browser_integration.is_running = False

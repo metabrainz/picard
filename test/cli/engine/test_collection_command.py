@@ -49,7 +49,7 @@ class CollectionCommandTestCase(EngineCommandTestCase):
         self.oauth = MagicMock()
         self.oauth.is_authorized.return_value = True
         self.tagger.webservice = MagicMock()
-        self.tagger.webservice.oauth_manager = self.oauth
+        self.tagger.webservice.oauth_manager_for.return_value = self.oauth
         self.remote = {_COLLECTION_1: {_RELEASE_1}, _COLLECTION_2: set()}
         self.fail_with = None
         self.api = MagicMock()

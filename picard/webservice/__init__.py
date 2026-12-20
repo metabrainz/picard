@@ -65,12 +65,13 @@ from picard import (
     log,
 )
 from picard.config import get_config
-from picard.const import (
-    METABRAINZ_OAUTH_HOST,
-    appdirs,
-)
+from picard.const import appdirs
 from picard.const.defaults import DEFAULT_CACHE_SIZE_IN_BYTES
 from picard.debug_opts import DebugOpt
+from picard.extension_points.external_services import external_services
+from picard.external_services.metabrainz import METABRAINZ_PROVIDER
+from picard.external_services.oauth_provider import OAuthProvider
+from picard.external_services.service import OAuth2Auth
 from picard.oauth import OAuthManager
 from picard.util import (
     bytes2human,
@@ -341,13 +342,16 @@ class WSRequest(QNetworkRequest):
     def max_retries_reached(self):
         return self._retries >= TEMP_ERRORS_RETRIES
 
-    def mark_for_retry(self, important=True, priority=True):
+    def mark_for_retry(self, important=True, priority=True, count_retry=True):
         # Put retries at the head of the list in order to not penalize
         # the load an album unlucky enough to hit a temporary service
         # snag.
+        # A retry the server asked for with rate-limit headers passes
+        # count_retry=False, so it does not use up TEMP_ERRORS_RETRIES.
         self.important = important
         self.has_priority = priority
-        self._retries += 1
+        if count_retry:
+            self._retries += 1
         return self._retries
 
 
@@ -411,10 +415,35 @@ class RequestPriorityQueue:
         return delay
 
 
+# The OAuth provider each authentication scheme of the MusicBrainz servers logs in on.
+_AUTH_SCHEME_PROVIDERS: dict[AuthScheme, OAuthProvider] = {
+    AuthScheme.MEB_OAUTH2: METABRAINZ_PROVIDER,
+}
+
+
+def _oauth_provider_for(host: str, port: int) -> OAuthProvider | None:
+    """The OAuth provider that authenticates the requests to ``host`` on ``port``, or None.
+
+    That is the provider whose own host and port they are, among those of the
+    external services, or the provider of the authentication scheme the
+    MusicBrainz server at ``host`` accepts.
+    """
+    for service in external_services():
+        for credential in service.credentials:
+            provider = credential.provider if isinstance(credential, OAuth2Auth) else None
+            if provider is not None and (provider.host, provider.port) == (host, port):
+                return provider
+    scheme = server_usable_auth_scheme(host)
+    if scheme is None:
+        return None
+    return _AUTH_SCHEME_PROVIDERS[scheme]
+
+
 class WebService(QtCore.QObject):
     PARSERS: ClassVar[dict[str, Parser]] = dict()
 
-    authorization_required = QtCore.pyqtSignal()
+    # Emitted with the OAuthProvider on which the user has to log in.
+    authorization_required = QtCore.pyqtSignal(object)
     authorization_state_changed = QtCore.pyqtSignal()
     pending_requests_changed = QtCore.pyqtSignal()
 
@@ -422,8 +451,9 @@ class WebService(QtCore.QObject):
         super().__init__(parent)
         self.manager = QtNetwork.QNetworkAccessManager()
         self.manager.sslErrors.connect(self.ssl_errors)
-        self.oauth_manager = OAuthManager(self)
-        self.oauth_manager.authorization_state_changed.connect(self.authorization_state_changed)
+        # The OAuth managers, by name of their provider; made when first needed.
+        self._oauth_managers: dict[str, OAuthManager] = {}
+        self.oauth_manager_for(METABRAINZ_PROVIDER)
         config = get_config()
         self._init_cache()
         self.set_cache_size()
@@ -442,6 +472,19 @@ class WebService(QtCore.QObject):
         self._permanent_redirects: dict[str, str] = {}
         self._init_queues()
         self._init_timers()
+
+    def oauth_manager_for(self, provider: OAuthProvider) -> OAuthManager:
+        """The OAuth manager of ``provider``, made the first time it is asked for."""
+        manager = self._oauth_managers.get(provider.name)
+        if manager is None:
+            manager = OAuthManager(self, provider)
+            manager.authorization_state_changed.connect(self.authorization_state_changed)
+            self._oauth_managers[provider.name] = manager
+        return manager
+
+    def oauth_managers(self) -> list[OAuthManager]:
+        """The OAuth managers made so far, the MetaBrainz one first."""
+        return list(self._oauth_managers.values())
 
     def ssl_errors(self, reply: QNetworkReply, errors: list[QSslError]):
         # According to forums, sometimes sslErrors is triggered with errors set to NoError
@@ -478,8 +521,11 @@ class WebService(QtCore.QObject):
         self._queue = RequestPriorityQueue()
         self.num_pending_web_requests = 0
         self._notify_on_cancel = False
-        self._awaiting_authorization: list[WSRequest] = []
-        self._authorization_pending = False
+        # The requests that got a 401, waiting for the user to log in, by name
+        # of the provider they have to log in on. A provider is in it from the
+        # first of its requests until its login is answered (see
+        # _await_authorization).
+        self._awaiting_authorization: dict[str, list[WSRequest]] = {}
 
     def _init_timers(self):
         self._timer_run_next_task = QtCore.QTimer(self)
@@ -583,18 +629,15 @@ class WebService(QtCore.QObject):
             # instead. This avoids a re-authentication loop against a server that
             # can never accept our credentials. See PICARD-3424.
             #
-            # The MetaBrainz OAuth provider host is not a MusicBrainz server (it is
-            # not in the registry) but authenticated OAuth calls such as the
+            # An OAuth provider host is not a MusicBrainz server (it is not in
+            # the registry) but authenticated OAuth calls such as the
             # /oauth2/userinfo request made during login target it, so it must
-            # always carry the bearer token.
-            if request.host == METABRAINZ_OAUTH_HOST:
-                scheme = AuthScheme.MEB_OAUTH2
-            else:
-                scheme = server_usable_auth_scheme(request.host)
-            if scheme is None:
+            # always carry the bearer token of that provider.
+            provider = _oauth_provider_for(request.host, request.port)
+            if provider is None:
                 self._downgrade_to_unauthenticated(request)
-            elif scheme is AuthScheme.MEB_OAUTH2:
-                self.oauth_manager.get_access_token(partial(self._send_request, request, task))
+            else:
+                self.oauth_manager_for(provider).get_access_token(partial(self._send_request, request, task))
                 return
         self._send_request(request, task)
 
@@ -750,9 +793,11 @@ class WebService(QtCore.QObject):
         hostkey = request.get_host_key()
         ratecontrol.decrement_requests(hostkey)
 
-        for task, stored_reply in list(self._task_to_reply.items()):
+        task = None
+        for queued_task, stored_reply in list(self._task_to_reply.items()):
             if stored_reply == reply:
-                del self._task_to_reply[task]
+                del self._task_to_reply[queued_task]
+                task = queued_task
                 break
 
         self._timer_run_next_task.start(0)
@@ -773,6 +818,21 @@ class WebService(QtCore.QObject):
 
         handler = request.handler
         response_code = self.http_response_code(reply)
+        from_cache = reply.attribute(QNetworkRequest.Attribute.SourceIsFromCacheAttribute)
+        is_rate_limit_status = (
+            response_code in {429, 503}
+            # Sometimes QT returns a http status code of 200 even when there
+            # is a service unavailable error.
+            or error == QNetworkReply.NetworkError.ServiceUnavailableError
+        )
+        rate_limit_blocked = False
+        if not from_cache:
+            rate_limit_info = ratecontrol.parse_rate_limit_headers(reply)
+            # A proactive block (Remaining: 0 on an accepted reply) is not a
+            # congestion signal, only a rejected request is.
+            rate_limit_blocked = (
+                ratecontrol.handle_rate_limit(hostkey, rate_limit_info, is_rate_limit_status) and is_rate_limit_status
+            )
         display_reply_url = self.display_url(reply.request().url())
         if reply.attribute(QNetworkRequest.Attribute.Http2WasUsedAttribute):
             proto = 'HTTP2'
@@ -789,37 +849,26 @@ class WebService(QtCore.QObject):
                 response_code,
             )
             if request.mblogin and response_code == 401:
-                if not request.has_auth and self.oauth_manager.is_authorized():
+                provider = _oauth_provider_for(request.host, request.port)
+                if not request.has_auth and provider is not None and self.oauth_manager_for(provider).is_authorized():
                     # User has since logged in (e.g. this is a stale request
                     # that was in-flight before authorization completed).
                     # Retry immediately with the new token.
                     log.debug("Retrying %s with updated authorization", display_reply_url)
                     self.add_request(request)
                 else:
-                    # Queue the request for retry after authorization and
-                    # signal that user authorization is needed, but only once.
                     log.debug("Authorization required for %s", display_reply_url)
-                    if len(self._awaiting_authorization) >= MAX_PENDING_AUTHORIZATION_REQUESTS:
-                        # Drop the oldest request to prevent unbounded growth
-                        dropped = self._awaiting_authorization.pop(0)
-                        log.debug("Authorization queue full, dropping %s", dropped.url().toString())
-                        if dropped.handler is not None:
-                            dropped.handler(b'', _AuthorizationErrorReply(dropped), error)
-                    self._awaiting_authorization.append(request)
-                    if not self._authorization_pending:
-                        self._authorization_pending = True
-                        self.authorization_required.emit()
+                    self._await_authorization(request, provider, error)
 
-            elif not request.max_retries_reached() and (
-                response_code in {429, 503}
-                # Sometimes QT returns a http status code of 200 even when there
-                # is a service unavailable error.
-                or error == QNetworkReply.NetworkError.ServiceUnavailableError
-            ):
+            elif is_rate_limit_status and (rate_limit_blocked or not request.max_retries_reached()):
                 slow_down = True
-                retries = request.mark_for_retry()
-                log.debug("Retrying %s (#%d)", display_reply_url, retries)
-                self.add_request(request)
+                retries = request.mark_for_retry(count_retry=not rate_limit_blocked)
+                if rate_limit_blocked:
+                    log.debug("Retrying %s after the rate limit", display_reply_url)
+                else:
+                    log.debug("Retrying %s (#%d)", display_reply_url, retries)
+                # Reuse the task the caller holds, so aborting it stops the retry
+                self.add_request(request, task)
 
             elif handler is not None:
                 handler(reply.readAll().data(), reply, error)
@@ -829,7 +878,6 @@ class WebService(QtCore.QObject):
         else:
             error = None
             redirect = reply.attribute(QNetworkRequest.Attribute.RedirectionTargetAttribute)
-            from_cache = reply.attribute(QNetworkRequest.Attribute.SourceIsFromCacheAttribute)
             cached = ' (CACHED)' if from_cache else ''
             log.debug_if(
                 DebugOpt.WS_REPLIES,
@@ -859,7 +907,7 @@ class WebService(QtCore.QObject):
                     # readAll() returns QtCore.QByteArray, so convert to bytes
                     handler(reply.readAll().data(), reply, error)
 
-        ratecontrol.adjust(hostkey, slow_down)
+        ratecontrol.adjust(hostkey, slow_down, rate_limit_blocked=rate_limit_blocked)
 
     def _process_reply(self, reply: QNetworkReply):
         try:
@@ -942,25 +990,32 @@ class WebService(QtCore.QObject):
         if delay < sys.maxsize:
             self._timer_run_next_task.start(delay)
 
+    def _schedule_next_task(self):
+        timer = self._timer_run_next_task
+        if not timer.isActive() or timer.remainingTime() > 0:
+            timer.start(0)
+
     def add_task(self, func: Callable, request: WSRequest):
         task = PendingRequest.from_request(request, func)
         self._queue.add_task(task, request.important)
 
-        if not self._timer_run_next_task.isActive():
-            self._timer_run_next_task.start(0)
+        self._schedule_next_task()
 
         if not self._timer_count_pending_requests.isActive():
             self._timer_count_pending_requests.start(0)
 
         return task
 
-    def add_request(self, request: WSRequest) -> PendingRequest:
-        task = PendingRequest.from_request(request, None)
+    def add_request(self, request: WSRequest, task: PendingRequest | None = None) -> PendingRequest:
+        if task is None:
+            task = PendingRequest.from_request(request, None)
+        else:
+            # A retry may change the priority queue the request goes to
+            task.priority = int(request.has_priority)
         task.func = partial(self._start_request, request, weakref.ref(task))
         self._queue.add_task(task, request.important)
 
-        if not self._timer_run_next_task.isActive():
-            self._timer_run_next_task.start(0)
+        self._schedule_next_task()
 
         if not self._timer_count_pending_requests.isActive():
             self._timer_count_pending_requests.start(0)
@@ -995,32 +1050,55 @@ class WebService(QtCore.QObject):
         if not self._timer_count_pending_requests.isActive():
             self._timer_count_pending_requests.start(0)
 
-    def retry_authorized_requests(self):
-        """Retry all requests that were waiting for authorization.
+    def _await_authorization(
+        self, request: WSRequest, provider: OAuthProvider | None, error: QNetworkReply.NetworkError
+    ) -> None:
+        """Keep ``request``, which got a 401, until the user has answered the login on ``provider``.
+
+        The login is asked for once, with ``authorization_required``, when the
+        first request of a provider waits; it is answered by
+        :meth:`retry_authorized_requests` or :meth:`discard_authorized_requests`.
+        The oldest request is dropped when too many wait.
+        """
+        # A request that no provider claims is waited for on MetaBrainz, as it always was.
+        login_provider = provider or METABRAINZ_PROVIDER
+        asked = login_provider.name in self._awaiting_authorization
+        awaiting = self._awaiting_authorization.setdefault(login_provider.name, [])
+        if len(awaiting) >= MAX_PENDING_AUTHORIZATION_REQUESTS:
+            # Drop the oldest request to prevent unbounded growth
+            dropped = awaiting.pop(0)
+            log.debug("Authorization queue full, dropping %s", dropped.url().toString())
+            if dropped.handler is not None:
+                dropped.handler(b'', _AuthorizationErrorReply(dropped), error)
+        awaiting.append(request)
+        if not asked:
+            self.authorization_required.emit(login_provider)
+
+    def _take_awaiting_authorization(self, provider: OAuthProvider) -> list[WSRequest]:
+        """The requests waiting for a login on ``provider``, which are no longer waiting."""
+        return self._awaiting_authorization.pop(provider.name, [])
+
+    def retry_authorized_requests(self, provider: OAuthProvider = METABRAINZ_PROVIDER):
+        """Retry all requests that were waiting for a login on ``provider``.
 
         Call this after the user has successfully logged in.
         """
-        self._authorization_pending = False
-        requests = self._awaiting_authorization
-        self._awaiting_authorization = []
-        for request in requests:
+        for request in self._take_awaiting_authorization(provider):
             log.debug("Retrying authorized request for %s", request.url().toString())
             self.add_request(request)
 
-    def discard_authorized_requests(self):
+    def discard_authorized_requests(self, provider: OAuthProvider = METABRAINZ_PROVIDER):
         """Discard authorization requirement and retry requests without user data.
 
-        Call this when the user declines to log in or login fails.
+        Concerns the requests waiting for a login on ``provider``. Call this
+        when the user declines to log in or login fails.
         GET requests are retried without user-specific inc params (user-ratings,
         user-collections, etc.) so that public data still loads.
         Non-GET requests (submissions) are dropped and their handlers called
         with the authentication error.
         """
-        self._authorization_pending = False
-        requests = self._awaiting_authorization
-        self._awaiting_authorization = []
         error = QNetworkReply.NetworkError.AuthenticationRequiredError
-        for request in requests:
+        for request in self._take_awaiting_authorization(provider):
             if request.method == 'GET':
                 self._retry_without_auth(request)
             else:

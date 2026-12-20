@@ -17,17 +17,22 @@
 # along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
+from html import escape
 import unittest
 from unittest.mock import (
     MagicMock,
     patch,
 )
 
-from test.picardtestcase import PicardTestCase
+from test.picardtestcase import (
+    PicardTestCase,
+    subtest_cases,
+)
 
 from picard.browser.addrelease import (
     InvalidTokenError,
     NotFoundError,
+    _artist_credit_data,
     _form_input_template,
     _generate_token,
     is_available,
@@ -38,6 +43,10 @@ from picard.browser.addrelease import (
     submit_file,
 )
 from picard.metadata import Metadata
+
+
+ARTIST_ID_A = 'f59c5520-5f46-4d2c-b2c4-822eabf53419'
+ARTIST_ID_B = '83d91898-7763-47d7-b03b-b92132375c47'
 
 
 @unittest.skipIf(jwt is None, "PyJWT not available")
@@ -194,13 +203,323 @@ class ServeFormTest(PicardTestCase):
             form,
             expected_fields={
                 'name': file.metadata['title'],
+                'artist_credit.names.0.name': file.metadata['artist'],
                 'artist_credit.names.0.artist.name': file.metadata['artist'],
             },
         )
+
+    def test_cluster_multiple_artists(self):
+        cluster = MagicMock()
+        file1 = MagicMock()
+        file1.discnumber = 1
+        file1.tracknumber = 1
+        file1.metadata = Metadata(
+            {
+                'tracknumber': '1',
+                'title': 'Song 1',
+                'artist': ['Lappy', 'Diana Garnet'],
+            }
+        )
+        cluster.files = [file1]
+        cluster.metadata = Metadata(
+            {
+                'album': 'The Album',
+                'albumartist': ['Lappy', 'Diana Garnet', 'Autodidactic Studios'],
+            }
+        )
+        self.tagger.clusters.append(cluster)
+        token = _generate_token({'cluster': hash(cluster)})
+        form = serve_form(token)
+        self._validate_form(
+            form,
+            expected_fields={
+                'artist_credit.names.0.artist.name': 'Lappy',
+                'artist_credit.names.0.join_phrase': ', ',
+                'artist_credit.names.1.artist.name': 'Diana Garnet',
+                'artist_credit.names.1.join_phrase': ' & ',
+                'artist_credit.names.2.artist.name': 'Autodidactic Studios',
+                'mediums.0.track.0.artist_credit.names.0.name': 'Lappy',
+                'mediums.0.track.0.artist_credit.names.0.artist.name': 'Lappy',
+                'mediums.0.track.0.artist_credit.names.0.join_phrase': ' & ',
+                'mediums.0.track.0.artist_credit.names.1.name': 'Diana Garnet',
+                'mediums.0.track.0.artist_credit.names.1.artist.name': 'Diana Garnet',
+            },
+        )
+        self.assertNotIn('artist_credit.names.2.join_phrase', form)
+        self.assertNotIn('mediums.0.track.0.artist_credit.names.1.join_phrase', form)
+
+    def test_file_multiple_artists(self):
+        file = MagicMock()
+        file.filename = '/some/file'
+        file.metadata = Metadata(
+            {
+                'title': 'A Song',
+                'artist': ['Lappy', 'Diana Garnet'],
+            }
+        )
+        file.metadata.length = 102000
+        self.tagger.files = {file.filename: file}
+        token = _generate_token({'file': file.filename})
+        form = serve_form(token)
+        self._validate_form(
+            form,
+            expected_fields={
+                'edit-recording.artist_credit.names.0.artist.name': 'Lappy',
+                'edit-recording.artist_credit.names.0.join_phrase': ' & ',
+                'edit-recording.artist_credit.names.1.artist.name': 'Diana Garnet',
+            },
+        )
+        self.assertNotIn('edit-recording.artist_credit.names.1.join_phrase', form)
+
+    def test_file_as_release_multiple_artists(self):
+        file = MagicMock()
+        file.filename = '/some/file'
+        file.metadata = Metadata(
+            {
+                'title': 'A Song',
+                'artist': ['Lappy', 'Diana Garnet'],
+            }
+        )
+        self.tagger.files = {file.filename: file}
+        token = _generate_token({'file': file.filename, 'as_release': True})
+        form = serve_form(token)
+        self._validate_form(
+            form,
+            expected_fields={
+                'artist_credit.names.0.artist.name': 'Lappy',
+                'artist_credit.names.0.join_phrase': ' & ',
+                'artist_credit.names.1.artist.name': 'Diana Garnet',
+            },
+        )
+        self.assertNotIn('artist_credit.names.1.join_phrase', form)
+
+    def test_file_as_release_prefers_album_artists(self):
+        file = MagicMock()
+        file.filename = '/some/file'
+        file.metadata = Metadata(
+            {
+                'title': 'A Song',
+                'albumartist': ['Lappy', 'Diana Garnet'],
+                'artist': ['Autodidactic Studios', 'Someone Else'],
+            }
+        )
+        self.tagger.files = {file.filename: file}
+        token = _generate_token({'file': file.filename, 'as_release': True})
+        form = serve_form(token)
+        self._validate_form(
+            form,
+            expected_fields={
+                'artist_credit.names.0.artist.name': 'Lappy',
+                'artist_credit.names.1.artist.name': 'Diana Garnet',
+            },
+        )
+        self.assertNotIn('artist_credit.names.2.artist.name', form)
+
+    def test_cluster_artist_ids(self):
+        cluster = MagicMock()
+        file1 = MagicMock()
+        file1.discnumber = 1
+        file1.tracknumber = 1
+        file1.metadata = Metadata(
+            {
+                'tracknumber': '1',
+                'title': 'Song 1',
+                'artist': 'Lappy',
+                'musicbrainz_artistid': ARTIST_ID_A,
+            }
+        )
+        cluster.files = [file1]
+        cluster.metadata = Metadata(
+            {
+                'album': 'The Album',
+                'albumartist': ['Lappy', 'Diana Garnet'],
+                'musicbrainz_albumartistid': [ARTIST_ID_A, ARTIST_ID_B],
+            }
+        )
+        self.tagger.clusters.append(cluster)
+        token = _generate_token({'cluster': hash(cluster)})
+        form = serve_form(token)
+        self._validate_form(
+            form,
+            expected_fields={
+                'artist_credit.names.0.name': 'Lappy',
+                'artist_credit.names.0.artist.name': 'Lappy',
+                'artist_credit.names.0.mbid': ARTIST_ID_A,
+                'artist_credit.names.1.name': 'Diana Garnet',
+                'artist_credit.names.1.artist.name': 'Diana Garnet',
+                'artist_credit.names.1.mbid': ARTIST_ID_B,
+                'mediums.0.track.0.artist_credit.names.0.name': 'Lappy',
+                'mediums.0.track.0.artist_credit.names.0.mbid': ARTIST_ID_A,
+            },
+        )
+
+    def test_file_artist_id(self):
+        self.tagger.browser_integration.port = 8000
+        file = MagicMock()
+        file.filename = '/some/file'
+        file.metadata = Metadata(
+            {
+                'title': 'A Song',
+                'artist': 'The Artist',
+                'musicbrainz_artistid': ARTIST_ID_A,
+            }
+        )
+        file.metadata.length = 102000
+        self.tagger.files = {file.filename: file}
+        token = _generate_token({'file': file.filename})
+        form = serve_form(token)
+        # The recording form reads the artist MBID from the query string only
+        self.assertIn('<form action="https://musicbrainz.org/recording/create" method="get">', form)
+        self._validate_form(
+            form,
+            expected_fields={
+                'artist': ARTIST_ID_A,
+                'tport': '8000',
+                'edit-recording.name': 'A Song',
+                'edit-recording.artist_credit.names.0.name': 'The Artist',
+                'edit-recording.artist_credit.names.0.artist.name': 'The Artist',
+                'edit-recording.length': '1:42',
+            },
+        )
+        self.assertNotIn('.mbid', form)
+
+    def test_file_multiple_artist_ids(self):
+        file = MagicMock()
+        file.filename = '/some/file'
+        file.metadata = Metadata(
+            {
+                'title': 'A Song',
+                'artist': ['Lappy', 'Diana Garnet'],
+                'musicbrainz_artistid': [ARTIST_ID_A, ARTIST_ID_B],
+            }
+        )
+        file.metadata.length = 102000
+        self.tagger.files = {file.filename: file}
+        token = _generate_token({'file': file.filename})
+        form = serve_form(token)
+        self.assertIn('method="post"', form)
+        self.assertNotIn('name="artist"', form)
+        self.assertNotIn(ARTIST_ID_A, form)
 
     def _validate_form(self, form, expected_fields=None):
         self.assertTrue(form.startswith('<!doctype html>'))
         self.assertIn('<script>document.forms[0].submit()</script>', form)
         if expected_fields:
             for name, value in expected_fields.items():
-                self.assertIn(_form_input_template.format(name=name, value=value), form)
+                self.assertIn(_form_input_template.format(name=escape(name), value=escape(value)), form)
+
+
+class ArtistCreditDataTest(PicardTestCase):
+    @subtest_cases(
+        "tag,tags,expected",
+        {
+            'single artist': ('artist', {'artist': 'A'}, {'names.0.name': 'A'}),
+            'no artist': ('artist', {}, {'names.0.name': ''}),
+            'multi-valued artist': (
+                'artist',
+                {'artist': ['A', 'B', 'C']},
+                {
+                    'names.0.name': 'A',
+                    'names.0.join_phrase': ', ',
+                    'names.1.name': 'B',
+                    'names.1.join_phrase': ' & ',
+                    'names.2.name': 'C',
+                },
+            ),
+            'strips values and drops empty ones': (
+                'artist',
+                {'artist': ['A', '', ' B ']},
+                {'names.0.name': 'A', 'names.0.join_phrase': ' & ', 'names.1.name': 'B'},
+            ),
+            'only empty values': ('artist', {'artist': ['', ' ']}, {'names.0.name': ''}),
+            'credit matches artists': (
+                'artist',
+                {'artist': 'A feat. B', 'artists': ['A', 'B']},
+                {'names.0.name': 'A', 'names.0.join_phrase': ' feat. ', 'names.1.name': 'B'},
+            ),
+            'trailing join phrase': (
+                'artist',
+                {'artist': 'A feat. B & friends', 'artists': ['A', 'B']},
+                {
+                    'names.0.name': 'A',
+                    'names.0.join_phrase': ' feat. ',
+                    'names.1.name': 'B',
+                    'names.1.join_phrase': ' & friends',
+                },
+            ),
+            'name not found': (
+                'artist',
+                {'artist': 'A feat. B', 'artists': ['A', 'C']},
+                {'names.0.name': 'A', 'names.0.join_phrase': ' & ', 'names.1.name': 'C'},
+            ),
+            'names out of order': (
+                'artist',
+                {'artist': 'B feat. A', 'artists': ['A', 'B']},
+                {'names.0.name': 'A', 'names.0.join_phrase': ' & ', 'names.1.name': 'B'},
+            ),
+            'text before first name': (
+                'artist',
+                {'artist': 'The A feat. B', 'artists': ['A', 'B']},
+                {'names.0.name': 'A', 'names.0.join_phrase': ' & ', 'names.1.name': 'B'},
+            ),
+            'artist and artists both multi-valued': (
+                'artist',
+                {'artist': ['A', 'B'], 'artists': ['X', 'Y', 'Z']},
+                {'names.0.name': 'A', 'names.0.join_phrase': ' & ', 'names.1.name': 'B'},
+            ),
+            'artist ids match names': (
+                'artist',
+                {'artist': ['A', 'B'], 'musicbrainz_artistid': [ARTIST_ID_A, ARTIST_ID_B]},
+                {
+                    'names.0.name': 'A',
+                    'names.0.mbid': ARTIST_ID_A,
+                    'names.0.join_phrase': ' & ',
+                    'names.1.name': 'B',
+                    'names.1.mbid': ARTIST_ID_B,
+                },
+            ),
+            'artist ids match split credit': (
+                'artist',
+                {'artist': 'A feat. B', 'artists': ['A', 'B'], 'musicbrainz_artistid': [ARTIST_ID_A, ARTIST_ID_B]},
+                {
+                    'names.0.name': 'A',
+                    'names.0.mbid': ARTIST_ID_A,
+                    'names.0.join_phrase': ' feat. ',
+                    'names.1.name': 'B',
+                    'names.1.mbid': ARTIST_ID_B,
+                },
+            ),
+            'album artist ids': (
+                'albumartist',
+                {'albumartist': 'A', 'musicbrainz_albumartistid': ARTIST_ID_A, 'musicbrainz_artistid': ARTIST_ID_B},
+                {'names.0.name': 'A', 'names.0.mbid': ARTIST_ID_A},
+            ),
+            'fewer artist ids than names': (
+                'artist',
+                {'artist': ['A', 'B'], 'musicbrainz_artistid': ARTIST_ID_A},
+                {'names.0.name': 'A', 'names.0.join_phrase': ' & ', 'names.1.name': 'B'},
+            ),
+            'invalid artist id': (
+                'artist',
+                {'artist': 'A', 'musicbrainz_artistid': 'not-an-mbid'},
+                {'names.0.name': 'A'},
+            ),
+            'artist id without name': (
+                'artist',
+                {'musicbrainz_artistid': ARTIST_ID_A},
+                {'names.0.name': ''},
+            ),
+            'album artist credit matches album artists': (
+                'albumartist',
+                {'albumartist': 'A x B', 'albumartists': ['A', 'B'], 'artists': ['X', 'Y']},
+                {'names.0.name': 'A', 'names.0.join_phrase': ' x ', 'names.1.name': 'B'},
+            ),
+        },
+    )
+    def test_artist_credit_data(self, tag, tags, expected):
+        # Each name is seeded as the credited name and as the artist name to search for
+        artist_names = {k.replace('.name', '.artist.name'): v for k, v in expected.items() if k.endswith('.name')}
+        self.assertEqual(
+            _artist_credit_data('ac', Metadata(tags), tag),
+            {f'ac.{k}': v for k, v in {**expected, **artist_names}.items()},
+        )

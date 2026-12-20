@@ -17,10 +17,12 @@
 # along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
+from importlib.util import find_spec
 import io
 import json
 from pathlib import Path
 import tempfile
+import unittest
 from unittest.mock import Mock
 
 from test.picardtestcase import (
@@ -38,6 +40,12 @@ from picard.plugin3.plugin import (
     Plugin,
     PluginState,
 )
+
+
+translations_available = find_spec('tomlkit') is not None
+
+if translations_available:
+    from picard.plugin3.translations import sync_translation_files
 
 
 class TestPluginManifestSourceLocale(PicardTestCase):
@@ -321,6 +329,33 @@ class TestPluginTranslationLoading(PicardTestCase):
 
 
 class TestPluginTranslationLookup(PicardTestCase):
+    @unittest.skipUnless(translations_available, 'plugin translation maintenance requires tomlkit')
+    def test_sync_missing_translations_fall_back(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            plugin_dir = _create_locale_dir(tmpdir)
+            (plugin_dir / 'locale' / 'en.json').write_text(
+                json.dumps(
+                    {
+                        'hello': 'Hello',
+                        'files': {'one': '{n} file', 'other': '{n} files'},
+                    }
+                ),
+                encoding='utf-8',
+            )
+            (plugin_dir / 'locale' / 'de.json').write_text(
+                json.dumps(
+                    {
+                        'files': {'one': '{n} Datei'},
+                    }
+                ),
+                encoding='utf-8',
+            )
+            sync_translation_files(plugin_dir)
+            api = create_test_plugin_api(plugin_dir, locale='de')
+            self.assertEqual(api.tr('hello'), 'Hello')
+            self.assertEqual(api.trn('files', n=1), '1 Datei')
+            self.assertEqual(api.trn('files', n=2), '2 files')
+
     def test_tr_uses_current_locale(self):
         """Test tr() uses translations from current locale."""
         with tempfile.TemporaryDirectory() as tmpdir:
@@ -444,6 +479,28 @@ class TestPluginPluralTranslations(PicardTestCase):
 
             result = api.trn('files', '{n} file', '{n} files', n=5)
             self.assertEqual(result, '5 plików')
+
+    def test_trn_falls_back_from_partial_region_to_language_and_source(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            plugin_dir = _create_locale_dir(tmpdir)
+            translations = {
+                'de_DE': {'files': {'one': '{n} Datei'}, 'albums': {'one': '{n} Album', 'other': ''}},
+                'de': {'files': {'other': '{n} Dateien'}, 'albums': {'other': ''}},
+                'en': {'files': {'other': '{n} files'}, 'albums': {'other': '{n} albums'}},
+            }
+            for locale, entries in translations.items():
+                (plugin_dir / 'locale' / f'{locale}.json').write_text(json.dumps(entries), encoding='utf-8')
+
+            api = create_test_plugin_api(plugin_dir, locale='de_DE')
+
+            self.assertEqual(api.trn('files', '{n} fallback', '{n} fallbacks', n=1), '1 Datei')
+            self.assertEqual(api.trn('files', '{n} fallback', '{n} fallbacks', n=2), '2 files')
+
+            # The loader only falls back to de when the de_DE file is absent.
+            # Load de explicitly to exercise the lookup when both are available.
+            self.assertTrue(api._load_translation_file_for_locale('de'))
+            self.assertEqual(api.trn('files', '{n} fallback', '{n} fallbacks', n=2), '2 Dateien')
+            self.assertEqual(api.trn('albums', '{n} fallback', '{n} fallbacks', n=2), '2 albums')
 
     def test_trn_fallback_to_singular(self):
         """Test trn() falls back to singular parameter."""

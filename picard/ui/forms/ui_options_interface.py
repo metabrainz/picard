@@ -1,6 +1,6 @@
 # Form implementation generated from reading ui file 'ui/options_interface.ui'
 #
-# Created by: PyQt6 UI code generator 6.12.0
+# Created by: PyQt6 UI code generator 6.12.1
 #
 # Automatically generated - do not edit.
 # Use `python setup.py build_ui` to update it.
@@ -78,6 +78,17 @@ class Ui_InterfaceOptionsPage(object):
         self.starting_directory_browse.setObjectName("starting_directory_browse")
         self.horizontalLayout_4.addWidget(self.starting_directory_browse)
         self.vboxlayout1.addLayout(self.horizontalLayout_4)
+        self.file_double_click_action_label = QtWidgets.QLabel(parent=self.miscellaneous_box)
+        self.file_double_click_action_label.setObjectName("file_double_click_action_label")
+        self.vboxlayout1.addWidget(self.file_double_click_action_label)
+        self.horizontalLayout_3 = QtWidgets.QHBoxLayout()
+        self.horizontalLayout_3.setObjectName("horizontalLayout_3")
+        self.file_double_click_action = QtWidgets.QComboBox(parent=self.miscellaneous_box)
+        self.file_double_click_action.setObjectName("file_double_click_action")
+        self.horizontalLayout_3.addWidget(self.file_double_click_action)
+        spacerItem2 = QtWidgets.QSpacerItem(40, 20, QtWidgets.QSizePolicy.Policy.Expanding, QtWidgets.QSizePolicy.Policy.Minimum)
+        self.horizontalLayout_3.addItem(spacerItem2)
+        self.vboxlayout1.addLayout(self.horizontalLayout_3)
         self.ui_theme_container = QtWidgets.QWidget(parent=self.miscellaneous_box)
         self.ui_theme_container.setEnabled(True)
         self.ui_theme_container.setObjectName("ui_theme_container")
@@ -86,10 +97,11 @@ class Ui_InterfaceOptionsPage(object):
         self.verticalLayout_2.setObjectName("verticalLayout_2")
         self.vboxlayout1.addWidget(self.ui_theme_container)
         self.vboxlayout.addWidget(self.miscellaneous_box)
-        spacerItem2 = QtWidgets.QSpacerItem(20, 40, QtWidgets.QSizePolicy.Policy.Minimum, QtWidgets.QSizePolicy.Policy.Expanding)
-        self.vboxlayout.addItem(spacerItem2)
+        spacerItem3 = QtWidgets.QSpacerItem(20, 40, QtWidgets.QSizePolicy.Policy.Minimum, QtWidgets.QSizePolicy.Policy.Expanding)
+        self.vboxlayout.addItem(spacerItem3)
         self.user_interface_language_label.setBuddy(self.ui_language)
         self.user_interface_color_theme_label.setBuddy(self.ui_theme)
+        self.file_double_click_action_label.setBuddy(self.file_double_click_action)
 
         self.retranslateUi(InterfaceOptionsPage)
         QtCore.QMetaObject.connectSlotsByName(InterfaceOptionsPage)
@@ -101,6 +113,7 @@ class Ui_InterfaceOptionsPage(object):
         InterfaceOptionsPage.setTabOrder(self.filebrowser_horizontal_autoscroll, self.starting_directory)
         InterfaceOptionsPage.setTabOrder(self.starting_directory, self.starting_directory_path)
         InterfaceOptionsPage.setTabOrder(self.starting_directory_path, self.starting_directory_browse)
+        InterfaceOptionsPage.setTabOrder(self.starting_directory_browse, self.file_double_click_action)
 
     def retranslateUi(self, InterfaceOptionsPage):
         self.groupBox.setTitle(_("Appearance"))
@@ -114,3 +127,4 @@ class Ui_InterfaceOptionsPage(object):
         self.starting_directory.setText(_("Begin browsing in the following directory:"))
         self.starting_directory_path.setToolTip(_("Directory to begin browsing"))
         self.starting_directory_browse.setToolTip(_("Select directory"))
+        self.file_double_click_action_label.setText(_("Action when double-clicking a file:"))

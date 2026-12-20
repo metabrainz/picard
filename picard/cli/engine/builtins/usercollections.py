@@ -50,13 +50,13 @@ from picard.collection import (
     load_user_collections,
 )
 from picard.config import get_config
-from picard.services import services
+from picard.external_services.metabrainz import metabrainz_oauth_manager
 from picard.workspace import workspace
 
 
 def _unavailable(name: str) -> 'str | None':
     """Why the collections cannot be used by ``name``, or None if they can."""
-    if not services().webservice.oauth_manager.is_authorized():
+    if not metabrainz_oauth_manager().is_authorized():
         return f"{name}: not logged in (see 'login')"
     if not get_config().setting['enable_user_collections']:
         return f"{name}: the user collections are disabled (option enable_user_collections)"

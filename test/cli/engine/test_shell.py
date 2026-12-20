@@ -16,7 +16,9 @@
 
 from argparse import ArgumentParser
 import io
+import json
 import os
+import sys
 from types import SimpleNamespace
 from unittest.mock import (
     MagicMock,
@@ -28,6 +30,7 @@ from test.picardtestcase import PicardTestCase
 
 from picard import log
 from picard.album import Album
+from picard.cli.base import ExitCode
 from picard.cli.engine.builtins import register_builtins
 from picard.cli.engine.commands import (
     EngineCommand,
@@ -46,7 +49,9 @@ from picard.cli.shell import (
     _history_size,
     _needs_confirmation,
     _prompt,
+    _run_json_shell,
     _run_shell,
+    run_json_repl,
     run_repl,
     run_system_command,
 )
@@ -236,6 +241,203 @@ class RunReplTest(PicardTestCase):
     def test_trash_is_destructive(self):
         self.assertTrue(self.reg.get('trash').destructive)
         self.assertFalse(self.reg.get('remove').destructive)
+
+
+class RunJsonReplTest(PicardTestCase):
+    def setUp(self):
+        super().setUp()
+        self.reg = EngineCommandRegistry()
+        register_builtins(self.reg)
+        self.session = LocalEngineSession(MagicMock())
+        wks = workspace()
+        wks.albums = {'rel-1': Album('rel-1')}
+        self.set_config_values(profiles={'user_profiles': [], 'user_profile_settings': {}})
+
+    def _run(self, *lines, confirm=lambda question: False):
+        it = iter(lines)
+
+        def read_line():
+            try:
+                return next(it)
+            except StopIteration:
+                raise EOFError from None
+
+        out = io.StringIO()
+        run_json_repl(self.session, self.reg, read_line, out, confirm=confirm)
+        return out.getvalue()
+
+    def _objects(self, text):
+        # One JSON object per line, and nothing else.
+        return [json.loads(line) for line in text.splitlines()]
+
+    def test_one_object_per_command(self):
+        objects = self._objects(self._run('ls', 'ls a1', 'quit'))
+        self.assertEqual(['ls', 'ls a1', 'quit'], [obj['line'] for obj in objects])
+
+    def test_object_is_the_result_of_the_engine(self):
+        (obj,) = self._objects(self._run('ls'))
+        self.assertTrue(obj['ok'])
+        self.assertEqual(['a1'], [item['handle'] for item in obj['items']])
+        for key in ('resolved', 'unresolved', 'mints', 'message', 'error'):
+            self.assertIn(key, obj)
+
+    def test_a_failure_is_an_object(self):
+        (obj,) = self._objects(self._run('bogus thing'))
+        self.assertFalse(obj['ok'])
+        self.assertIn('unknown command', obj['error'])
+
+    def test_handles_live_through_the_session(self):
+        first, second = self._objects(self._run('ls', 'metadata show a1', 'quit'))[:2]
+        self.assertEqual('a1', first['items'][0]['handle'])
+        self.assertTrue(second['ok'])
+
+    def test_blank_lines_write_nothing(self):
+        self.assertEqual('', self._run('', '   '))
+
+    def test_quit_is_answered_and_leaves(self):
+        for word in ('quit', 'exit'):
+            with self.subTest(word=word):
+                (obj,) = self._objects(self._run('', word, 'ls'))
+                self.assertEqual(word, obj['line'])
+                self.assertTrue(obj['ok'])
+
+    def test_eof_leaves(self):
+        self.assertEqual('', self._run())
+
+    def test_output_is_ascii_json(self):
+        reg_line = 'ls é'
+        text = self._run(reg_line)
+        text.encode('ascii')
+        self.assertEqual(reg_line, self._objects(text)[0]['line'])
+
+    def test_system_lines_are_refused(self):
+        (obj,) = self._objects(self._run('!echo hi'))
+        self.assertFalse(obj['ok'])
+        self.assertIn('--json', obj['error'])
+
+    def test_destructive_command_is_refused_unless_confirmed(self):
+        ran = []
+
+        def wipe(session, args):
+            ran.append(args)
+            return EngineResult()
+
+        self.reg.register(EngineCommand(name='wipe', run=wipe, destructive=True))
+        (obj,) = self._objects(self._run('wipe x'))
+        self.assertEqual([], ran)
+        self.assertFalse(obj['ok'])
+        self.assertIn('--yes shell --json', obj['error'])
+
+        (obj,) = self._objects(self._run('wipe x', confirm=lambda question: True))
+        self.assertEqual(1, len(ran))
+        self.assertTrue(obj['ok'])
+
+    def test_a_command_that_is_interrupted_ends_the_session(self):
+        def boom(session, args):
+            raise KeyboardInterrupt()
+
+        self.reg.register(EngineCommand(name='hang', run=boom))
+        objects = self._objects(self._run('hang', 'ls'))
+        self.assertEqual(1, len(objects))
+        self.assertFalse(objects[0]['ok'])
+        self.assertIn('interrupted', objects[0]['error'])
+
+    def test_a_result_that_is_not_plain_data_is_still_written(self):
+        def odd(session, args):
+            result = EngineResult()
+            result.message = object()
+            return result
+
+        self.reg.register(EngineCommand(name='odd', run=odd))
+        (obj,) = self._objects(self._run('odd'))
+        self.assertTrue(obj['ok'])
+
+
+class RunJsonShellTest(PicardTestCase):
+    """The wiring of ``shell --json``: the streams, the confirmation and the way it ends."""
+
+    def setUp(self):
+        super().setUp()
+        self.reg = EngineCommandRegistry()
+        register_builtins(self.reg)
+        self.session = LocalEngineSession(MagicMock())
+        workspace().albums = {'rel-1': Album('rel-1')}
+        self.set_config_values(profiles={'user_profiles': [], 'user_profile_settings': {}})
+        self.app = MagicMock()
+        self.stdout = io.StringIO()
+        self.stderr = io.StringIO()
+
+    def _run(self, stdin, yes=False):
+        args = SimpleNamespace(yes=yes)
+        with (
+            patch('sys.stdin', io.StringIO(stdin)),
+            patch('sys.stdout', self.stdout),
+            patch('sys.stderr', self.stderr),
+            patch('picard.cli.shell.set_notifier_sink'),
+        ):
+            code = _run_json_shell(args, self.app, self.session, self.reg)
+        return code
+
+    def _objects(self):
+        return [json.loads(line) for line in self.stdout.getvalue().splitlines()]
+
+    def test_the_session_is_read_from_stdin_and_answered_on_stdout(self):
+        self.assertEqual(ExitCode.SUCCESS, self._run('ls\nquit\n'))
+        self.assertEqual(['ls', 'quit'], [obj['line'] for obj in self._objects()])
+        self.app.run_cleanup.assert_called_once()
+
+    def test_a_line_without_newline_at_the_end_is_run(self):
+        self._run('ls')
+        self.assertEqual(['ls'], [obj['line'] for obj in self._objects()])
+
+    def test_what_a_command_prints_goes_to_stderr(self):
+        def noisy(session, args):
+            print('noise')
+            return EngineResult()
+
+        self.reg.register(EngineCommand(name='noisy', run=noisy))
+        self._run('noisy\n')
+        self.assertEqual(['noisy'], [obj['line'] for obj in self._objects()])
+        self.assertIn('noise', self.stderr.getvalue())
+
+    def test_stdout_is_given_back(self):
+        before = sys.stdout
+        self._run('quit\n')
+        self.assertIs(before, sys.stdout)
+
+    def test_destructive_commands_need_yes(self):
+        ran = []
+
+        def wipe(session, args):
+            ran.append(args)
+            return EngineResult()
+
+        self.reg.register(EngineCommand(name='wipe', run=wipe, destructive=True))
+        self._run('wipe\n')
+        self.assertEqual([], ran)
+        self.assertFalse(self._objects()[0]['ok'])
+
+        self.stdout = io.StringIO()
+        self._run('wipe\n', yes=True)
+        self.assertEqual(1, len(ran))
+        self.assertTrue(self._objects()[0]['ok'])
+
+    def test_ctrl_c_while_waiting_ends_without_a_traceback(self):
+        with patch('sys.stdin') as stdin:
+            stdin.readline.side_effect = KeyboardInterrupt
+            with patch('sys.stdout', self.stdout), patch('picard.cli.shell.set_notifier_sink'):
+                code = _run_json_shell(SimpleNamespace(yes=False), self.app, self.session, self.reg)
+        self.assertEqual(ExitCode.CANCELLED, code)
+        self.app.run_cleanup.assert_called_once()
+
+    def test_a_closed_output_ends_without_a_traceback(self):
+        class Closed(io.StringIO):
+            def write(self, text):
+                raise BrokenPipeError
+
+        self.stdout = Closed()
+        self.assertEqual(ExitCode.ERROR, self._run('ls\nls\n'))
+        self.app.run_cleanup.assert_called_once()
 
 
 class SystemCommandTest(PicardTestCase):

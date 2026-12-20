@@ -33,6 +33,7 @@ from picard.cli.engine.builtins.helpers import (
     entity_item,
     handles_of,
     join_notes,
+    nothing_to_do,
     reject_candidates,
 )
 from picard.cli.engine.builtins.registry import command
@@ -253,6 +254,11 @@ def _cmd_save(session: EngineSession, args: dict[str, Any]) -> EngineResult:
     if rejected is not None:
         return rejected
     saved = workspace().save(entities)
+    if not saved:
+        # Say why there was nothing to save: no file at all, or files waiting for their turn.
+        files = list(iter_files_from_objects(entities, save=True))
+        why = "the files are already being saved" if files else None
+        return nothing_to_do(session, 'save', entities, arg_words(args.get('selector')), unresolved, why=why)
     notes: list[str] = []
     drain(session, TIMEOUT_DEFAULT, notes, doing="saving")
 
@@ -295,7 +301,7 @@ def _cmd_remove(session: EngineSession, args: dict[str, Any]) -> EngineResult:
         raise UsageError
     entities, unresolved = session.resolve(selector)
     if not entities:
-        return EngineResult(items=[], unresolved=unresolved)
+        return nothing_to_do(session, 'remove', [], arg_words(selector), unresolved)
 
     # Lookup candidates, release versions and collections are session-side
     # objects, not working-set members: there is nothing to remove, so say so rather than
@@ -307,8 +313,19 @@ def _cmd_remove(session: EngineSession, args: dict[str, Any]) -> EngineResult:
     # this scope; their handles stay valid for the report).
     items = [entity_item(session, entity, 'removed') for entity in removable]
     items.extend(entity_item(session, entity, 'skipped') for entity in skipped)
-    if removable:
-        workspace().remove(removable)
+    if not removable:
+        names = ', '.join(session.handle_for(entity) for entity in skipped)
+        return nothing_to_do(
+            session,
+            'remove',
+            skipped,
+            [],
+            unresolved,
+            why=f"{names} {'is' if len(skipped) == 1 else 'are'} not in the working set",
+            items=items,
+            resolved=[it.handle for it in items],
+        )
+    workspace().remove(removable)
     return EngineResult(items=items, resolved=[it.handle for it in items], unresolved=unresolved)
 
 
@@ -333,7 +350,9 @@ def _cmd_move(session: EngineSession, args: dict[str, Any]) -> EngineResult:
       a1.u       the files of an album that are not matched
 
     Each file is reported as moved, with where it was, or unchanged if it is
-    already there.
+    already there. It is an error if the sources hold no file at all: they match
+    nothing, or are empty (a cluster whose files a lookup moved to a release, say).
+    A source that matches nothing among others that do is listed as unresolved.
 
     Examples:
       move f1 a1.d1.t3
@@ -365,6 +384,8 @@ def _cmd_move(session: EngineSession, args: dict[str, Any]) -> EngineResult:
     if rejected is not None:
         return rejected
     files = list(iter_files_from_objects(sources))
+    if not files:
+        return nothing_to_do(session, 'move', sources, source_words, unresolved)
 
     wks = workspace()
     paths_before = {file: session.path_of(session.handle_for(file)) for file in files}
@@ -422,7 +443,7 @@ def _cmd_trash(session: EngineSession, args: dict[str, Any]) -> EngineResult:
         return rejected
     files = list(iter_files_from_objects(entities))
     if not files:
-        return EngineResult(items=[], unresolved=unresolved)
+        return nothing_to_do(session, 'trash', entities, arg_words(selector), unresolved)
 
     wks = workspace()
     paths = {file: file.filename for file in files}

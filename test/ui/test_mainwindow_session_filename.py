@@ -17,7 +17,7 @@
 # along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
-"""Tests for mainwindow session filename functionality."""
+"""Tests for main window session actions and filenames."""
 
 from typing import Any
 from unittest.mock import Mock
@@ -47,6 +47,26 @@ def mock_mainwindow(mock_tagger: Mock) -> Mock:
         MainWindow._get_default_session_filename_from_metadata.__get__(mainwindow, MainWindow)
     )
     return mainwindow
+
+
+def test_new_session_clears_previous_selection(mock_mainwindow, config, monkeypatch):
+    monkeypatch.setattr('picard.ui.mainwindow.get_config', lambda: config)
+    mock_mainwindow.selected_objects = [Mock()]
+    mock_mainwindow.metadata_view = Mock()
+    mock_mainwindow.metadata_box = Mock()
+    mock_mainwindow.cover_art_box = Mock()
+    mock_mainwindow.player = None
+    mock_mainwindow.ignore_selection_changes = False
+    mock_mainwindow.update_selection = MainWindow.update_selection.__get__(mock_mainwindow)
+    mock_mainwindow.show_close_session_confirmation.return_value = True
+
+    MainWindow.close_session(mock_mainwindow)
+
+    assert mock_mainwindow.selected_objects == []
+    mock_mainwindow.selection_updated.emit.assert_called_with([])
+    mock_mainwindow.set_statusbar_message.assert_called_with("")
+    mock_mainwindow.metadata_box.update.assert_called_once()
+    mock_mainwindow.cover_art_box.set_item.assert_called_once()
 
 
 @pytest.fixture

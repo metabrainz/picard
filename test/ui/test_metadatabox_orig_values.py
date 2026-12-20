@@ -25,6 +25,7 @@ from picard.tagdiff import (
     TagDiff,
     TagStatus,
 )
+from picard.util import IgnoreUpdatesContext
 
 from picard.ui.metadatabox import MetadataBox
 
@@ -149,6 +150,70 @@ class UseOriginalValuesUpdateCoalescingTest(PicardTestCase):
         for obj in objects:
             for t in tags:
                 self.assertEqual(obj.metadata.getall(t), [f'orig {t}'])
+
+    def _track_selection_refreshes(self, objects):
+        """Make each object behave like a selected tree item: updating it asks
+        the main window for a full selection refresh unless selection changes
+        are being ignored (see TreeItem.update() -> panel.update_current_view()).
+
+        Returns a dict counting the refreshes the main window really performed.
+        """
+        refreshes = {'count': 0}
+        window = self.tagger.window
+
+        def full_refresh():
+            # Like MainWindow.update_selection(): nothing happens while
+            # selection changes are ignored.
+            if not window.ignore_selection_changes:
+                refreshes['count'] += 1
+
+        window.ignore_selection_changes = IgnoreUpdatesContext(on_exit=full_refresh)
+
+        def selected_item_update(obj):
+            obj.update_count += 1
+            full_refresh()
+
+        for obj in objects:
+            obj.update = partial(selected_item_update, obj)
+        return refreshes
+
+    def test_use_orig_refreshes_selection_once_not_per_object(self):
+        """Regression (PICARD-3504): updating N selected objects must not
+        trigger N full selection refreshes in the main window.
+
+        Each refresh walks the whole selection, so refreshing once per
+        updated object made the action O(N^2) and froze Picard for minutes
+        on a few hundred selected tracks.
+        """
+        tags = ['title', 'artist', 'tracknumber']
+        objects = [FakeTaggedObject(**{t: ['original'] for t in tags}) for _ in range(20)]
+        for obj in objects:
+            for t in tags:
+                obj.metadata[t] = ['edited']
+        self.box.objects = set(objects)
+        self._mark_changed(*tags)
+        refreshes = self._track_selection_refreshes(objects)
+
+        self.box._apply_update_funcs(self._build_useorig_funcs(objects, tags))
+
+        for obj in objects:
+            self.assertEqual(obj.update_count, 1)
+            for t in tags:
+                self.assertEqual(obj.metadata.getall(t), ['original'])
+        # One refresh when the batch ends, not one per updated object.
+        self.assertEqual(refreshes['count'], 1)
+
+    def test_update_objects_refreshes_selection_once(self):
+        """The shared helper used by edit, paste and remove coalesces the
+        selection refresh as well."""
+        objects = [FakeTaggedObject(title=['x']) for _ in range(20)]
+        refreshes = self._track_selection_refreshes(objects)
+
+        self.box._update_objects(objects)
+
+        for obj in objects:
+            self.assertEqual(obj.update_count, 1)
+        self.assertEqual(refreshes['count'], 1)
 
     def test_merge_orig_updates_each_object_once(self):
         """Same coalescing guarantee for 'Merge Original Values'."""

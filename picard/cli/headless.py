@@ -62,6 +62,7 @@ from picard.config import (
 from picard.config_upgrade import run_config_upgrades
 from picard.const import USER_PLUGIN_DIR
 from picard.extension_points.event_hooks import register_file_post_save_processor
+from picard.external_services.oauth_provider import OAuthProvider
 from picard.formats import DEFAULT_FORMATS
 from picard.formats.registry import FormatRegistry
 from picard.options import init_options
@@ -179,8 +180,8 @@ class HeadlessTagger(WorkspaceHost, QtCore.QCoreApplication):
             )
         return self._webservice
 
-    def _on_authorization_required(self) -> None:
-        """A request to MusicBrainz needs a login: go on without it.
+    def _on_authorization_required(self, provider: OAuthProvider) -> None:
+        """A request needs a login on ``provider``: go on without it.
 
         The GUI asks the user to log in, and the requests wait for the answer.
         Headless nobody is asked, so it is as when the user declines: the
@@ -188,8 +189,8 @@ class HeadlessTagger(WorkspaceHost, QtCore.QCoreApplication):
         ratings, collections, ...), the others fail. Otherwise they would wait
         for ever.
         """
-        log.warning("MusicBrainz login required (or no longer valid): going on without the user's data")
-        self.webservice.discard_authorized_requests()
+        log.warning("Login on %s required (or no longer valid): going on without the user's data", provider.name)
+        self.webservice.discard_authorized_requests(provider)
 
     @property
     def mb_api(self):

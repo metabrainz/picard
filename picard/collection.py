@@ -36,6 +36,7 @@ from PyQt6.QtNetwork import QNetworkReply
 
 from picard import log
 from picard.config import get_config
+from picard.external_services.metabrainz import metabrainz_oauth_manager
 from picard.i18n import (
     N_,
     ngettext,
@@ -217,7 +218,7 @@ def load_user_collections(callback: CollectionsLoaded | None = None) -> None:
             log.debug("User collections: %r", [(k, v.name) for k, v in user_collections.items()])
         finished()
 
-    if services().webservice.oauth_manager.is_authorized() and config.setting['enable_user_collections']:
+    if metabrainz_oauth_manager().is_authorized() and config.setting['enable_user_collections']:
         services().mb_api.get_collection_list(partial(request_finished))
     else:
         user_collections.clear()
@@ -229,10 +230,13 @@ def add_release_to_user_collections(release_node: dict[str, Any]) -> None:
     # Check for empty collection list
     if 'collections' in release_node:
         release_id = release_node['id']
-        config = get_config()
-        username = config.persist['oauth_username'].lower()
+        # The names are compared without case. The API gives the name of the
+        # account as it is, but Picard keeps the one it got at login (it is
+        # not fetched again when the token is refreshed): an account renamed
+        # since with only a change of case is still the same.
+        username_lower = metabrainz_oauth_manager().username.lower()
         for node in release_node['collections']:
-            if node['editor'].lower() == username:
+            if node['editor'].lower() == username_lower:
                 collection = get_user_collection(node['id'])
                 collection.name = node['name']
                 collection.size = node['release-count']

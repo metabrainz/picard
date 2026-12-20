@@ -74,7 +74,7 @@ UI_LANGUAGES = [
     ('sk', 'Slovenčina', N_('Slovak')),
     ('sl', 'Slovenščina', N_('Slovenian')),
     ('sq', 'Shqip', N_('Albanian')),
-    # ('sr', 'Србин', N_('Serbian')),
+    ('sr', 'српски', N_('Serbian')),
     ('sv', 'Svenska', N_('Swedish')),
     # ('ta', 'தமிழ்', N_('Tamil')),
     ('tr', 'Türkçe', N_('Turkish')),

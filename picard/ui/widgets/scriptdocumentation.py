@@ -56,6 +56,9 @@ dd {
 code {
     font-family: %(monospace_font)s;
 }
+code.result {
+    color: %(result_fg)s
+}
 </style>
 </head>
 <body dir="%(dir)s">
@@ -69,6 +72,7 @@ def htmldoc(html, rtl):
     htmldoc = DOCUMENTATION_HTML_TEMPLATE % {
         'html': "<dl>%s</dl>" % html,
         'script_function_fg': interface_colors.get_qcolor('syntax_hl_func').name(),
+        'result_fg': interface_colors.get_qcolor('syntax_hl_var').name(),
         'monospace_font': FONT_FAMILY_MONOSPACE,
         'dir': 'rtl' if rtl else 'ltr',
         'inline_start': 'right' if rtl else 'left',

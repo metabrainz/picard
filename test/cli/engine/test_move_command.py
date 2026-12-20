@@ -180,11 +180,42 @@ class MoveSourcesAndSyntaxTest(_MoveTestBase):
         self.assertEqual(['f99'], result.unresolved)
         self.assertIs(self.wks.unclustered_files, self.first.parent_item)
 
-    def test_nothing_to_move_is_ok(self):
+    def test_sources_that_match_nothing_are_a_failure(self):
         result = self._move('move f99 u')
-        self.assertTrue(result.ok, result.error)
+        self.assertFalse(result.ok)
+        self.assertIn('nothing to move', result.error)
+        self.assertIn('f99', result.error)
         self.assertEqual([], result.items)
         self.assertEqual(['f99'], result.unresolved)
+
+    def test_a_selector_that_expands_to_nothing_is_a_failure(self):
+        result = self._move('move a1.u c1')  # the album has no unmatched file
+        self.assertFalse(result.ok)
+        self.assertIn('nothing to move', result.error)
+        self.assertEqual([self.first, self.second], list(self.cluster.files))
+
+    def test_sources_without_files_are_a_failure(self):
+        # What a lookup leaves behind when it moved the files to the release it applied.
+        empty = Cluster('Empty', 'Artist')
+        self.wks.clusters.append(empty)
+        handle = self.session.handle_for(empty)
+        result = self._move(f'move {handle} u')
+        self.assertFalse(result.ok)
+        self.assertIn(f'{handle} has no files', result.error)
+        self.assertEqual([], result.items)
+
+    def test_a_failure_for_nothing_to_move_keeps_the_unresolved_tokens(self):
+        empty = Cluster('Empty', 'Artist')
+        self.wks.clusters.append(empty)
+        handle = self.session.handle_for(empty)
+        result = self._move(f'move {handle} f99 u')
+        self.assertFalse(result.ok)
+        self.assertEqual(['f99'], result.unresolved)
+
+    def test_a_move_to_where_the_files_are_is_not_a_failure(self):
+        result = self._move('move f1 f2 c1')
+        self.assertTrue(result.ok, result.error)
+        self.assertEqual({'unchanged'}, {it.status for it in result.items})
 
 
 class MoveErrorsTest(_MoveTestBase):

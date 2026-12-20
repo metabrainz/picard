@@ -42,6 +42,7 @@ from pathlib import Path
 import sys
 from types import SimpleNamespace
 
+from test.fakeconfig import FakeConfigSection
 from test.isolation import USER_ENVIRONMENT_ROOT
 
 import pytest
@@ -91,44 +92,8 @@ def qapp():
 
 
 def _make_defaulting_section(section_name, initial=None):
-    """Create a dict-like settings section that defaults to Option defaults.
-
-    The object supports dict access, plus `raw_value(name, qtype=None)` and
-    `key(name)` methods used across the codebase.
-    """
-
-    class _Section(dict):
-        def __init__(self, name, data=None):
-            super().__init__(data or {})
-            self._section_name = name
-
-        def __getitem__(self, name):
-            if dict.__contains__(self, name):
-                return dict.__getitem__(self, name)
-            # Late import to ensure Option registry is available
-            from picard.config import Option
-
-            opt = Option.get(self._section_name, name)
-            if opt is not None:
-                return opt.default
-            raise KeyError(name)
-
-        def raw_value(self, name, qtype=None):  # qtype kept for API compatibility
-            return dict.get(self, name)
-
-        def key(self, name):
-            return f"{self._section_name}/{name}"
-
-        def remove(self, name):
-            with suppress(KeyError):
-                del self[name]
-
-        def as_dict(self):
-            from picard.config import Option
-
-            return {key: self[key] for section, key in list(Option.registry) if section == self._section_name}
-
-    return _Section(section_name, initial)
+    """Create a dict-like settings section that defaults to Option defaults (see test/fakeconfig.py)."""
+    return FakeConfigSection(section_name, initial)
 
 
 @pytest.fixture(autouse=True)

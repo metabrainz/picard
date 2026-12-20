@@ -15,6 +15,7 @@
 
 """Options of a session: set for the session, over the user's configuration."""
 
+from enum import IntEnum
 import os
 
 from test.picardtestcase import PicardTestCase
@@ -37,6 +38,17 @@ from picard.config import (
 )
 
 
+class _Mode(IntEnum):
+    FIT = 0
+    CROP = 1
+    STRETCH = 2
+
+
+class _MultiWordMode(IntEnum):
+    FIT = 0
+    ASPECT_RATIO = 3
+
+
 class _OptionsTestBase(PicardTestCase):
     """A real configuration (profiles included) with a few options registered."""
 
@@ -51,6 +63,9 @@ class _OptionsTestBase(PicardTestCase):
         IntOption('setting', 'query_limit', 50, title="Search results limit", in_profile=True, bounds=(1, 100))
         FloatOption('setting', 'min_similarity', 0.5, title="Minimum similarity", in_profile=True, bounds=(0, 1))
         ListOption('setting', 'preserved_tags', [], title="Preserved tags", in_profile=True)
+        IntOption('setting', 'check_days', 7, title="Days between checks", in_profile=True, bounds=(1, None))
+        IntOption('setting', 'resize_mode', _Mode.FIT, title="Resize mode", in_profile=True)
+        IntOption('setting', 'multi_word_mode', _MultiWordMode.FIT, title="Multi word mode", in_profile=True)
         TextOption('setting', 'ui_theme', 'default', title="Theme")
         Option('setting', 'file_renaming_scripts', {}, title="Scripts")
 
@@ -128,6 +143,31 @@ class DescribeTest(_OptionsTestBase):
         self._add_user_profile('Archive', {'move_files': True}, enabled=False)
         self.assertEqual('default', self.options.describe('move_files')['source'])
 
+    def test_a_bounded_number_says_its_range(self):
+        info = self.options.describe('query_limit')
+        self.assertEqual((1, 100), (info['min'], info['max']))
+        info = self.options.describe('min_similarity')
+        self.assertEqual((0.0, 1.0), (info['min'], info['max']))
+
+    def test_a_range_open_on_one_side_has_only_the_other_bound(self):
+        info = self.options.describe('check_days')
+        self.assertEqual(1, info['min'])
+        self.assertNotIn('max', info)
+
+    def test_an_enum_lists_its_choices(self):
+        info = self.options.describe('resize_mode')
+        self.assertEqual(
+            [{'value': 0, 'name': 'FIT'}, {'value': 1, 'name': 'CROP'}, {'value': 2, 'name': 'STRETCH'}],
+            info['choices'],
+        )
+        self.assertNotIn('min', info)
+
+    def test_other_options_say_no_range(self):
+        for name in ('move_files', 'move_files_to', 'preserved_tags'):
+            with self.subTest(name=name):
+                info = self.options.describe(name)
+                self.assertFalse({'min', 'max', 'choices'} & set(info))
+
     def test_not_settable(self):
         self.assertFalse(self.options.describe('ui_theme')['settable'])  # not in profiles
         self.assertFalse(self.options.describe('file_renaming_scripts')['settable'])  # not a simple value
@@ -190,6 +230,26 @@ class ParseValueTest(_OptionsTestBase):
         self.assertIn('out of range', str(ctx.exception))
         self.assertIn('100', str(ctx.exception))
 
+    def test_an_enum_is_set_by_its_number_or_its_name(self):
+        for text in ('1', ' 1 ', 'CROP', 'crop', ' Crop '):
+            with self.subTest(text=text):
+                value = self._parse('resize_mode', text)
+                self.assertEqual(1, value)
+                self.assertIs(int, type(value))
+
+    def test_the_name_of_an_enum_member_may_use_hyphens_or_spaces(self):
+        for text in ('ASPECT-RATIO', 'aspect ratio', 'aspect_ratio'):
+            with self.subTest(text=text):
+                self.assertEqual(3, self._parse('multi_word_mode', text))
+
+    def test_a_bad_enum_value_lists_the_choices(self):
+        for text in ('9', 'zoom', '1.5', ''):
+            with self.subTest(text=text):
+                with self.assertRaises(OptionCommandError) as ctx:
+                    self._parse('resize_mode', text)
+                self.assertIn('FIT (0), CROP (1), STRETCH (2)', str(ctx.exception))
+                self.assertNotIn('out of range', str(ctx.exception))
+
     def test_text_is_kept_as_it_is(self):
         self.assertEqual('/tmp/a b', self._parse('move_files_to', '/tmp/a b'))
 
@@ -216,6 +276,11 @@ class SetTest(_OptionsTestBase):
         info = self.options.set('move_files', 'yes')
         self.assertEqual((True, 'session'), (info['value'], info['source']))
         self.assertIs(True, config.setting['move_files'])
+
+    def test_an_enum_set_by_its_name_is_returned_as_the_number(self):
+        info = self.options.set('resize_mode', 'stretch')
+        self.assertEqual(2, info['value'])
+        self.assertEqual(2, config.setting['resize_mode'])
 
     def test_every_kind_is_returned_by_the_configuration(self):
         self.options.set('move_files_to', '/tmp/out')

@@ -43,6 +43,10 @@ def _run_cli(*args, config_file):
         # on macOS CI the default codec is ASCII, which would raise
         # UnicodeDecodeError without this.
         encoding='utf-8',
+        # Make the CLI write UTF-8 too: on Windows CI it would otherwise encode
+        # its output with the ANSI code page (e.g. "…" as 0x85), which can't be
+        # decoded as UTF-8 above.
+        env={**os.environ, 'PYTHONUTF8': '1', 'PYTHONIOENCODING': 'utf-8'},
         timeout=120,
     )
 

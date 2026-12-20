@@ -203,3 +203,30 @@ def reject_candidates(
                 unresolved=unresolved,
             )
     return None
+
+
+def nothing_to_do(
+    session: EngineSession,
+    command: str,
+    objects: list,
+    words: list[str],
+    unresolved: list[str],
+    why: 'str | None' = None,
+    **kwargs: Any,
+) -> EngineResult:
+    """A failure for a command that was given nothing to act on, and says why.
+
+    A success would say that something was done. ``objects`` is what the selector
+    resolved to (they hold no file, or are not part of the working set), ``words``
+    the selector as typed (empty when the command was given none, and so took the
+    whole working set); ``why`` replaces the reason found from those.
+    """
+    if why is None:
+        if objects:
+            names = ', '.join(session.handle_for(obj) for obj in objects)
+            why = f"{names} {'has' if len(objects) == 1 else 'have'} no files"
+        elif words:
+            why = f"{' '.join(words)} matches nothing"
+        else:
+            why = "the working set is empty"
+    return EngineResult.failure(f"{command}: nothing to {command}: {why}", unresolved=unresolved, **kwargs)

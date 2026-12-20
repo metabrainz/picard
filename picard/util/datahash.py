@@ -112,6 +112,22 @@ class DataHash:
         """The hash value of the data."""
         return self._hash
 
+    @classmethod
+    def get(cls, data_hash: str) -> 'DataHash | None':
+        """Returns the live instance for the given hash digest, or None.
+
+        This is safe to call from any thread.
+        """
+        # Same locking pattern as __new__: __del__ takes the mutex too, so
+        # garbage collection must not run while it is held.
+        gc.disable()
+        DataHash.__datafile_mutex.lock()
+        try:
+            return cls.__datahashes.get(data_hash)
+        finally:
+            DataHash.__datafile_mutex.unlock()
+            gc.enable()
+
     @property
     def shorthash(self) -> str:
         """A shortened version of the hash for display purposes."""

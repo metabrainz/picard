@@ -36,7 +36,11 @@ from picard.browser.server import (
 )
 from picard.const import METABRAINZ_OAUTH_SCOPES
 from picard.debug_opts import DebugOpt
-from picard.oauth import OAuthInvalidStateError
+from picard.oauth import (
+    OAuthInvalidStateError,
+    PendingAuthorization,
+)
+from picard.util.datahash import DataHash
 
 
 class BrowserIntegrationTest(PicardTestCase):
@@ -53,11 +57,17 @@ class RequestHandlerAuthTest(PicardTestCase):
         self.set_config_values({'server_host': 'musicbrainz.org'})
         self.callback = MagicMock()
         self.oauth_manager = MagicMock()
-        self.oauth_manager.verify_state.return_value = self.callback
-        self.tagger.webservice.oauth_manager = self.oauth_manager
+        self.authorization = PendingAuthorization(
+            self.callback, 'verifier', 'http://127.0.0.1:8000/auth', METABRAINZ_OAUTH_SCOPES
+        )
+        self.oauth_manager.verify_state.return_value = self.authorization
+        self.tagger.webservice.oauth_manager_for.return_value = self.oauth_manager
+        self.tagger.webservice.oauth_managers.return_value = [self.oauth_manager]
         self.patch_tagger_instance('picard.browser.server')
         # The login is completed on the main thread: here, at once.
-        patcher = patch('picard.mblogin.to_main', side_effect=lambda func, *args, **kwargs: func(*args, **kwargs))
+        patcher = patch(
+            'picard.oauth_redirect.to_main', side_effect=lambda func, *args, **kwargs: func(*args, **kwargs)
+        )
         patcher.start()
         self.addCleanup(patcher.stop)
 
@@ -108,12 +118,10 @@ class RequestHandlerAuthTest(PicardTestCase):
 
         self.oauth_manager.verify_state.assert_called_once_with('valid_state')
         self.callback.assert_not_called()
-        # The code exchange must request the same prefixed scopes as the
-        # authorization request; a mismatch yields a token without the
-        # expected permissions (e.g. collection access fails with 401).
-        self.oauth_manager.exchange_authorization_code.assert_called_once_with(
-            'auth_code_123', METABRAINZ_OAUTH_SCOPES, self.callback
-        )
+        # The code is exchanged with the authorization its state was given
+        # for, which holds the scopes asked for: a mismatch would store the
+        # tokens with the wrong scopes.
+        self.oauth_manager.exchange_authorization_code.assert_called_once_with('auth_code_123', self.authorization)
         self.assertIn('musicbrainz:collection', METABRAINZ_OAUTH_SCOPES)
         response = handler.wfile.getvalue()
         self.assertIn(b'Authentication successful', response)
@@ -206,3 +214,64 @@ class RequestHandlerAccessLogTest(PicardTestCase):
         with self.assertLogs('main', level='DEBUG') as cm:
             handler.log_error('%s', 'Bad request')
         self.assertIn('Bad request', '\n'.join(cm.output))
+
+
+class RequestHandlerCoverArtTest(PicardTestCase):
+    def setUp(self):
+        super().setUp()
+        self.patch_tagger_instance("picard.browser.server")
+
+    def _make_handler(self, path):
+        handler = RequestHandler.__new__(RequestHandler)
+        handler.server_version = "Test"
+        handler.sys_version = ""
+        handler.path = path
+        handler.headers = {"origin": None}
+        handler.wfile = BytesIO()
+        handler.requestline = f"GET {path} HTTP/1.1"
+        handler.command = "GET"
+        handler.request_version = "HTTP/1.1"
+        handler.responses = {}
+        handler.client_address = ("127.0.0.1", 0)
+        handler.sent_status = None
+        handler.sent_headers = {}
+        handler.send_response = lambda code, message=None: setattr(handler, "sent_status", code)
+        handler.send_header = lambda k, v: handler.sent_headers.__setitem__(k.lower(), v)
+        handler.end_headers = lambda: None
+        return handler
+
+    def test_serve_coverart_found(self):
+        png_bytes = bytes.fromhex(
+            "89504e470d0a1a0a0000000d4948445200000001000000010802000000907753de0000000c49444154789cf8cfc000000301010018dd8db00000000049454e44ae426082"
+        )
+        dh = DataHash(png_bytes)
+        handler = self._make_handler(f"/coverart/{dh.hash}")
+        handler._handle_get()
+        self.assertEqual(handler.sent_status, 200)
+        self.assertEqual(handler.sent_headers.get("content-type"), "image/png")
+        self.assertEqual(handler.wfile.getvalue(), png_bytes)
+        self.assertEqual(handler.sent_headers.get("x-content-type-options"), "nosniff")
+
+    def test_serve_coverart_missing_hash_returns_404(self):
+        handler = self._make_handler("/coverart/does-not-exist")
+        handler._handle_get()
+        self.assertEqual(handler.sent_status, 404)
+
+    def test_serve_coverart_empty_hash_returns_400(self):
+        handler = self._make_handler("/coverart/")
+        handler._handle_get()
+        self.assertEqual(handler.sent_status, 400)
+
+    def test_serve_coverart_unidentified_data_uses_octet_stream(self):
+        dh = DataHash(b"not an image at all")
+        handler = self._make_handler(f"/coverart/{dh.hash}")
+        handler._handle_get()
+        self.assertEqual(handler.sent_status, 200)
+        self.assertEqual(handler.sent_headers.get("content-type"), "application/octet-stream")
+
+    def test_serve_coverart_unreadable_file_returns_404(self):
+        dh = DataHash(b"cover art whose file will vanish")
+        handler = self._make_handler(f"/coverart/{dh.hash}")
+        with patch.object(DataHash, "data", side_effect=OSError("gone")):
+            handler._handle_get()
+        self.assertEqual(handler.sent_status, 404)

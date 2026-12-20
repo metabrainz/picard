@@ -95,6 +95,8 @@ from picard.extension_points.plugin_tools_menu import (
     ext_point_plugin_tools_items,
     signaler,
 )
+from picard.external_services.metabrainz import METABRAINZ_PROVIDER
+from picard.external_services.oauth_provider import OAuthProvider
 from picard.file import File
 from picard.i18n import (
     N_,
@@ -106,12 +108,12 @@ from picard.item import (
     MetadataItem,
 )
 from picard.plugin3.manager.update_checker import PluginUpdateChecker
-from picard.script import get_file_naming_script_presets
-from picard.session.constants import SessionConstants
-from picard.session.session_manager import (
-    load_session_from_path,
-    save_session_to_path,
+from picard.script import (
+    get_file_naming_script_presets,
+    iter_unknown_script_functions,
 )
+from picard.session.constants import SessionConstants
+from picard.session.session_manager import save_session_to_path
 from picard.track import Track
 from picard.util import (
     IgnoreUpdatesContext,
@@ -267,7 +269,7 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
         self.tagger = tagger_instance()
         self._is_wayland = self.tagger.is_wayland
         self.selected_objects = []
-        self.ignore_selection_changes = IgnoreUpdatesContext(on_exit=self.update_selection)
+        self.ignore_selection_changes = IgnoreUpdatesContext(on_exit=self._selection_changes_resumed)
 
         self._suspend_while_loading_funcs = []
         self.suspend_while_loading = IgnoreUpdatesContext(
@@ -1100,6 +1102,7 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
         )
 
         self.file_naming_scripts_menu = create_qmenu(_("File naming &scripts"), icontheme.lookup('document-open'))
+        self.file_naming_scripts_menu.aboutToHide.connect(self._schedule_profile_script_check)
         self._script_actions = []
         self._make_script_selector_menu()
         self.file_naming_scripts_menu.addSeparator()
@@ -1108,9 +1111,13 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
         self.profile_quick_selector_menu = create_qmenu(
             _("&Profiles"), self.style().standardIcon(QtWidgets.QStyle.StandardPixmap.SP_FileDialogDetailedView)
         )
+        self._profile_script_check_pending = False
+        self._pending_profile_change = None
+        self.profile_quick_selector_menu.aboutToHide.connect(self._schedule_profile_script_check)
         self._make_profile_selector_menu()
 
         self.quick_settings_menu = create_qmenu(_("&Quick settings"), icontheme.lookup('applications-system'))
+        self.quick_settings_menu.aboutToHide.connect(self._schedule_profile_script_check)
         # Custom menu rows cover the action, so the popup itself has to allow
         # tooltips. Plugin rows use them to name the plugin.
         self.quick_settings_menu.setEnabled(True)
@@ -1118,7 +1125,10 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
         self.quick_settings_menu.setAttribute(QtCore.Qt.WidgetAttribute.WA_AlwaysShowToolTips)
         self._make_quick_settings_menu()
 
-        self.options_menu = self.menuBar().addMenu(_("&Options"))
+        options_menu = self.menuBar().addMenu(_("&Options"))
+        assert options_menu is not None
+        self.options_menu = options_menu
+        self.options_menu.aboutToHide.connect(self._schedule_profile_script_check)
         self.options_menu.menuAction().setMenuRole(QtGui.QAction.MenuRole.NoRole)
         menu_builder(
             self.options_menu,
@@ -1433,9 +1443,14 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
 
         return options_dialog
 
-    def _options_closed(self):
+    def _options_closed(self, result):
         self._make_profile_selector_menu()
         self._make_quick_settings_menu()
+        # Wait until the options dialog has finished closing, including cleanup of profile overrides.
+        settings_applied = result == QtWidgets.QDialog.DialogCode.Accepted
+        QtCore.QTimer.singleShot(
+            0, partial(self.tagger.warn_about_unknown_script_functions, settings_applied=settings_applied)
+        )
 
     def _disable_while_dialog_shown(self, dialog):
         """Disable MainWindow while dialog is shown, re-enable when it closes.
@@ -1626,7 +1641,7 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
             # Initial progress feedback before heavy load
             self.set_statusbar_message(N_('Loading session from "%(path)s" …'), {'path': path})
             try:
-                load_session_from_path(self.tagger, path)
+                self.tagger.load_session_from_path(path)
             except FileNotFoundError:
                 show_session_not_found_dialog(self, path)
                 return
@@ -1651,7 +1666,7 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
 
         self.set_statusbar_message(N_('Loading session from "%(path)s" …'), {'path': path})
         try:
-            load_session_from_path(self.tagger, path)
+            self.tagger.load_session_from_path(path)
         except FileNotFoundError:
             show_session_not_found_dialog(self, path)
             self._remove_from_recent_sessions(path)
@@ -1676,6 +1691,7 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
             return
         # Clear current state
         self.tagger.clear_session()
+        self.update_selection([])
         # Reset last_session_path so subsequent saves prompt for a new path
         config = get_config()
         config.persist['last_session_path'] = ''
@@ -1965,6 +1981,13 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
         if self.action_map[action_id]:
             self.action_map[action_id].setEnabled(bool(enabled))
 
+    def _selection_changes_resumed(self):
+        # Selected items updated while selection changes were ignored only
+        # marked the selection for a rebuild (PICARD-3504), do it now. That
+        # also updates the selection, otherwise update it as before.
+        if self.ignore_selection_changes or not self.panel.resume_selection_changes():
+            self.update_selection()
+
     def update_selection(self, objects=None, new_selection=True, drop_album_caches=False):
         # Always update the selected objects, even if selection changes are currently ignored.
         # This ensures the proper objects are processed once ignore_selection_changes suspends.
@@ -2107,7 +2130,13 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
         dialog = PasswordDialog(authenticator, reply, parent=self)
         dialog.exec()
 
-    def _show_authorization_dialog(self):
+    def _show_authorization_dialog(self, provider: OAuthProvider):
+        if provider is not METABRAINZ_PROVIDER:
+            # The login of this provider is not offered by the GUI (yet): the
+            # requests that wait for it go on without it, as when it is declined.
+            log.warning("Login on %s required, but not available: going on without it", provider.name)
+            self.tagger.webservice.discard_authorized_requests(provider)
+            return
         config = get_config()
         features = []
         if config.setting['enable_ratings']:
@@ -2143,7 +2172,7 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
                 N_("MusicBrainz authentication declined"),
                 echo=log.info,
             )
-            self.tagger.webservice.discard_authorized_requests()
+            self.tagger.webservice.discard_authorized_requests(METABRAINZ_PROVIDER)
 
     def _on_mb_login_finished(self, successful, error_msg):
         if successful:
@@ -2151,14 +2180,14 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
                 N_("Successfully authenticated with MusicBrainz"),
                 echo=log.info,
             )
-            self.tagger.webservice.retry_authorized_requests()
+            self.tagger.webservice.retry_authorized_requests(METABRAINZ_PROVIDER)
         else:
             self.set_statusbar_message(
                 N_("MusicBrainz authentication failed: %(error)s"),
                 {'error': error_msg},
                 echo=log.warning,
             )
-            self.tagger.webservice.discard_authorized_requests()
+            self.tagger.webservice.discard_authorized_requests(METABRAINZ_PROVIDER)
             QtWidgets.QMessageBox.critical(
                 self,
                 _("Authentication failed"),
@@ -2358,6 +2387,9 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
         config = get_config()
         log.debug("Setting naming script to: %s", id)
         config.setting['active_file_naming_script_id'] = id
+        # Recheck the selected script once the Options menus have closed.
+        self._profile_script_check_pending = True
+        self._schedule_profile_script_check()
 
     def open_file_naming_script_editor(self):
         """Open the file naming script editor / manager in a new window."""
@@ -2421,25 +2453,108 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
         self.profile_quick_selector_menu.addAction(edit_action)
 
     def _set_profile_enabled(self, profile_id: str, enabled: bool) -> None:
-        """Set the enabled state of a profile and refresh dependent UI.
-
-        Parameters
-        ----------
-        profile_id : str
-            ID code of the profile to modify.
-        enabled : bool
-            New enabled state for the profile.
-        """
+        """Change a profile after checking whether it activates unavailable functions."""
+        if self._pending_profile_change is not None:
+            return
         config = get_config()
         option_profiles = config.profiles[SettingConfigSection.PROFILES_KEY]
-        for profile in option_profiles:
-            if profile['id'] == profile_id:
-                if profile['enabled'] != enabled:
-                    profile['enabled'] = enabled
-                    config.profiles[SettingConfigSection.PROFILES_KEY] = option_profiles
-                    # Update menus/settings that may depend on profile overrides.
-                    self._reset_option_menu_state()
-                return
+        profile = next((p for p in option_profiles if p['id'] == profile_id), None)
+        if profile is None or profile['enabled'] == enabled:
+            return
+
+        proposed_profiles = [dict(p, enabled=enabled) if p['id'] == profile_id else dict(p) for p in option_profiles]
+        previous_errors = set(iter_unknown_script_functions(config))
+        old_override = config.setting.profiles_override
+        try:
+            # Preview the effective settings without committing the profile change.
+            config.setting.set_profiles_override(proposed_profiles)
+            introduced_errors = set(iter_unknown_script_functions(config)) - previous_errors
+        finally:
+            config.setting.set_profiles_override(old_override)
+
+        if introduced_errors:
+            self._pending_profile_change = (profile_id, enabled, profile['title'], introduced_errors)
+            # A modal dialog from a live QMenu callback would interrupt menu interaction.
+            # Close both menus and show the confirmation in the next Qt event-loop turn.
+            self.profile_quick_selector_menu.close()
+            self.options_menu.close()
+            QtCore.QTimer.singleShot(0, self._confirm_pending_profile_change)
+        else:
+            config.profiles[SettingConfigSection.PROFILES_KEY] = proposed_profiles
+            self._reset_option_menu_state()
+            self._profile_script_check_pending = True
+            self._schedule_profile_script_check()
+
+    def _confirm_pending_profile_change(self):
+        """Ask whether to apply a profile change that introduces broken scripts."""
+        pending = self._pending_profile_change
+        if pending is None:
+            return
+        profile_id, enabled, title, errors = pending
+        message = QtWidgets.QMessageBox(self)
+        message.setWindowTitle(_("Unknown Script Functions"))
+        message.setIcon(QtWidgets.QMessageBox.Icon.Warning)
+        message.setTextFormat(QtCore.Qt.TextFormat.PlainText)
+        if enabled:
+            description = _(
+                "Enabling profile '%(profile)s' would activate scripts with unavailable functions. "
+                "Do you want to enable this profile anyway?"
+            )
+        else:
+            description = _(
+                "Disabling profile '%(profile)s' would activate scripts with unavailable functions. "
+                "Do you want to disable this profile anyway?"
+            )
+        message.setText(description % {'profile': title})
+        message.setInformativeText(
+            '\n'.join(
+                _("%(script)s: %(function)s") % {'script': name, 'function': function}
+                for _page, name, function in sorted(errors)
+            )
+        )
+        message.setStandardButtons(QtWidgets.QMessageBox.StandardButton.Cancel)
+        proceed_button = message.addButton(
+            _("Enable Anyway") if enabled else _("Disable Anyway"),
+            QtWidgets.QMessageBox.ButtonRole.AcceptRole,
+        )
+        message.setDefaultButton(QtWidgets.QMessageBox.StandardButton.Cancel)
+        message.setEscapeButton(QtWidgets.QMessageBox.StandardButton.Cancel)
+        message.exec()
+        if message.clickedButton() == proceed_button:
+            config = get_config()
+            # A queued confirmation can outlive another source of config changes.
+            profiles = config.profiles[SettingConfigSection.PROFILES_KEY]
+            profile = next((p for p in profiles if p['id'] == profile_id), None)
+            if profile is not None and profile['enabled'] != enabled:
+                profile['enabled'] = enabled
+                config.profiles[SettingConfigSection.PROFILES_KEY] = profiles
+                self._reset_option_menu_state()
+                self.tagger.acknowledge_unknown_script_functions(errors)
+                self._profile_script_check_pending = True
+        else:
+            # QWidgetAction checked state may already have changed; restore it.
+            self._make_profile_selector_menu()
+        self._pending_profile_change = None
+        self._schedule_profile_script_check()
+
+    def _schedule_profile_script_check(self):
+        if self._profile_script_check_pending:
+            # aboutToHide is emitted before the menu is actually hidden.
+            QtCore.QTimer.singleShot(0, self._check_pending_profile_scripts)
+
+    def _check_pending_profile_scripts(self):
+        if not self._profile_script_check_pending or self._pending_profile_change is not None:
+            return
+        # Never show a modal warning while the user is still using those menus.
+        if (
+            self.profile_quick_selector_menu.isVisible()
+            or self.file_naming_scripts_menu.isVisible()
+            or self.quick_settings_menu.isVisible()
+            or self.options_menu.isVisible()
+        ):
+            return
+        self._profile_script_check_pending = False
+        self.tagger.warn_about_unknown_script_functions()
 
     def _make_plugin_tools_menu(self):
         """Update the Plugin Tools menu"""
@@ -2514,6 +2629,10 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
         new_value = not current
         set_quick_menu_value(config, setting_id, new_value)
 
+        if setting_id in {'rename_files', 'move_files', 'save_images_to_files', 'enable_tagger_scripts'}:
+            self._profile_script_check_pending = True
+            self._schedule_profile_script_check()
+
         if setting_id == 'enable_user_collections' and new_value:
             load_user_collections()
 
@@ -2525,7 +2644,8 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
     def show_setup_wizard(self, force=False) -> None:
         if SetupWizard.should_show() or force:
             wizard = SetupWizard(self)
-            wizard.exec()
+            if wizard.exec() == QtWidgets.QDialog.DialogCode.Accepted:
+                self.tagger.warn_about_unknown_script_functions()
 
     def show_new_user_dialog(self):
         if not NewUserDialog.is_hidden():

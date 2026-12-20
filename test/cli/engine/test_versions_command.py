@@ -177,7 +177,8 @@ class VersionPathTest(VersionsTestCase):
 
     def test_remove_skips_versions(self):
         result = self.run_command('remove v1')
-        self.assertTrue(result.ok, result.error)
+        self.assertFalse(result.ok)
+        self.assertIn('nothing to remove', result.error)
         self.assertEqual(['skipped'], [item.status for item in result.items])
 
     def test_save_rejects_versions(self):

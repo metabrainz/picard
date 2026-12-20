@@ -26,6 +26,7 @@ from test.picardtestcase import PicardTestCase
 
 from picard.oauth import (
     OAuthManager,
+    PendingAuthorization,
     base64url_encode,
     redact_token,
     s256_encode,
@@ -172,26 +173,29 @@ class RefreshAccessTokenTest(PicardTestCase):
         # The authorization code is a short-lived secret; it must not be logged.
         manager = self._manager()
         manager.webservice = MagicMock()
-        manager._OAuthManager__code_verifier = 'test-verifier'
         with self.assertLogs('main', level='DEBUG') as cm:
-            manager.exchange_authorization_code('secret-auth-code', 'profile tag', callback=lambda **k: None)
+            manager.exchange_authorization_code(
+                'secret-auth-code',
+                PendingAuthorization(
+                    lambda **k: None, 'secret-code-verifier', 'http://127.0.0.1:8000/auth', 'profile tag'
+                ),
+            )
         output = '\n'.join(cm.output)
         self.assertNotIn('secret-auth-code', output)
+        self.assertNotIn('secret-code-verifier', output)
         self.assertIn('<token:', output)
 
 
 class AuthorizationUrlTest(PicardTestCase):
     def _manager(self):
-        manager = OAuthManager(webservice=None)
-        manager.redirect_uri = 'http://127.0.0.1:8000/auth'
-        return manager
+        return OAuthManager(webservice=None)
 
     def test_url_includes_ui_locales(self):
         with patch('picard.oauth.get_locale_bcp47', return_value='fr-FR'):
-            url = self._manager().get_authorization_url('profile', callback=lambda **k: None)
+            url = self._manager().get_authorization_url('profile', lambda **k: None, 'http://127.0.0.1:8000/auth')
         self.assertIn('ui_locales=fr-FR', url)
 
     def test_url_omits_ui_locales_when_unavailable(self):
         with patch('picard.oauth.get_locale_bcp47', return_value=''):
-            url = self._manager().get_authorization_url('profile', callback=lambda **k: None)
+            url = self._manager().get_authorization_url('profile', lambda **k: None, 'http://127.0.0.1:8000/auth')
         self.assertNotIn('ui_locales', url)

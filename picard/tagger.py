@@ -79,6 +79,7 @@ from picard import (
     acoustid,
     log,
     mblogin,
+    oauth_redirect,
 )
 from picard.acoustid.manager import AcoustIDManager
 from picard.album import (
@@ -106,8 +107,6 @@ from picard.const.appdirs import (
     sessions_folder,
 )
 from picard.const.sys import (
-    FROZEN_TEMP_PATH,
-    IS_FROZEN,
     IS_HAIKU,
     IS_MACOS,
     IS_WIN,
@@ -122,11 +121,13 @@ from picard.disc import (
 )
 from picard.disc.presentation import set_disc_presentation_sink
 from picard.extension_points.event_hooks import register_file_post_save_processor
+from picard.external_services.metabrainz import metabrainz_oauth_manager
 from picard.file import File
 from picard.formats import DEFAULT_FORMATS
 from picard.formats.registry import FormatRegistry
 from picard.i18n import (
     N_,
+    get_default_localedir,
     gettext as _,
     setup_i18n,
 )
@@ -157,6 +158,7 @@ from picard.notification import (
     set_notifier_sink,
 )
 from picard.remotecommands import RemoteCommands
+from picard.script import iter_unknown_script_functions
 from picard.session.constants import SessionConstants
 from picard.session.session_manager import (
     load_session_from_path,
@@ -300,6 +302,7 @@ class Tagger(WorkspaceHost, QtWidgets.QApplication):
         # shutdown.
         self.exit_cleanup = []
         self.stopping = False
+        self._unknown_script_errors = set()
 
     def _setup_app_icon(self):
         icon = QtGui.QIcon()
@@ -434,10 +437,7 @@ class Tagger(WorkspaceHost, QtWidgets.QApplication):
     def _init_gettext(self, config, localedir):
         """Initialize gettext"""
         if not localedir:
-            # Unfortunately we cannot use importlib.resources to access the data
-            # files, as gettext expects a path to a directory for localedir.
-            basedir = FROZEN_TEMP_PATH if IS_FROZEN else os.path.dirname(__file__)
-            localedir = os.path.join(basedir, 'locale')
+            localedir = get_default_localedir()
         setup_i18n(localedir, config.setting['ui_language'], log.debug)
 
     def _init_webservice(self):
@@ -503,7 +503,7 @@ class Tagger(WorkspaceHost, QtWidgets.QApplication):
         self.register_cleanup(self.browser_integration.stop)
         self.browser_integration.listen_port_changed.connect(self.on_listen_port_changed)
         # Receives the redirect of a login when the browser integration does not run.
-        self._mb_login_receiver = mblogin.LoginRedirectReceiver()
+        self._mb_login_receiver = oauth_redirect.LoginRedirectReceiver()
         self.register_cleanup(self._mb_login_receiver.stop)
 
     def _init_readthedocs(self):
@@ -693,29 +693,22 @@ class Tagger(WorkspaceHost, QtWidgets.QApplication):
             f()
 
     def on_listen_port_changed(self, port):
-        self.webservice.oauth_manager.redirect_uri = self._mb_login_redirect_uri()
         self.listen_port_changed.emit(port)
-
-    def _mb_login_redirect_uri(self):
-        if self.browser_integration and self.browser_integration.is_running:
-            return f'http://{BROWSER_INTEGRATION_LOCALHOST}:{self.browser_integration.port}/auth'
-        else:
-            # Without the browser integration, a login is received by
-            # self._mb_login_receiver (see mb_login).
-            return None
 
     def mb_login(self, callback, parent=None):
         # The login itself is in picard.mblogin; here the browser is opened. Its
         # redirect is received by the browser integration if it runs, else by a
         # receiver listening only for the time of the login: MusicBrainz no
         # longer accepts the out-of-band flow, where a code was shown to copy.
-        if not (self.browser_integration and self.browser_integration.is_running):
+        if self.browser_integration and self.browser_integration.is_running:
+            redirect_uri = f'http://{BROWSER_INTEGRATION_LOCALHOST}:{self.browser_integration.port}/auth'
+        else:
             receiver = self._mb_login_receiver
-            if not receiver.start():
+            redirect_uri = receiver.redirect_uri if receiver.start() else None
+            if redirect_uri is None:
                 callback(False, _("No free port to receive the authorization from the browser"))
                 return
-            self.webservice.oauth_manager.redirect_uri = receiver.redirect_uri
-        authorization_url = mblogin.start_login(callback)
+        authorization_url = mblogin.start_login(callback, redirect_uri)
         webbrowser2.open(authorization_url)
 
     def mb_logout(self, callback):
@@ -750,6 +743,63 @@ class Tagger(WorkspaceHost, QtWidgets.QApplication):
         if sys.stderr:
             sys.stderr.flush()
 
+    def warn_about_unknown_script_functions(self, config=None, *, settings_applied=False):
+        errors = list(iter_unknown_script_functions(config))
+        current_errors = set(errors)
+        new_errors = current_errors - self._unknown_script_errors
+        self._unknown_script_errors = current_errors
+        if not new_errors:
+            return
+
+        message = QtWidgets.QMessageBox(self.window)
+        message.setWindowTitle(_("Unknown Script Functions"))
+        message.setIcon(QtWidgets.QMessageBox.Icon.Warning)
+        message.setTextFormat(QtCore.Qt.TextFormat.PlainText)
+        if settings_applied:
+            description = _(
+                "The current settings have been applied, but some active scripts use unavailable functions. "
+                "These scripts may not work until they are corrected or a required plugin is enabled."
+            )
+        else:
+            description = _(
+                "Some active scripts use unavailable functions. "
+                "These scripts may not work until they are corrected or a required plugin is enabled."
+            )
+        message.setText(description)
+        message.setInformativeText(
+            '\n'.join(
+                _("%(script)s: %(function)s") % {'script': name, 'function': function}
+                for _page, name, function in errors
+            )
+        )
+        message.setStandardButtons(QtWidgets.QMessageBox.StandardButton.Close)
+        message.setDefaultButton(QtWidgets.QMessageBox.StandardButton.Close)
+        message.setEscapeButton(QtWidgets.QMessageBox.StandardButton.Close)
+
+        page_titles = {
+            'scripting': _("Scripting"),
+            'filerenaming': _("File Naming"),
+            'cover': _("Cover Art"),
+        }
+        buttons = {'plugins': message.addButton(_("Plugins"), QtWidgets.QMessageBox.ButtonRole.ActionRole)}
+        for page in dict.fromkeys(page for page, _name, _function in errors):
+            buttons[page] = message.addButton(page_titles[page], QtWidgets.QMessageBox.ButtonRole.ActionRole)
+
+        message.exec()
+        for page, button in buttons.items():
+            if message.clickedButton() == button:
+                self.window.show_options(page)
+                break
+
+    def acknowledge_unknown_script_functions(self, errors):
+        """Do not repeat warnings for script errors explicitly accepted by the user."""
+        self._unknown_script_errors.update(errors)
+
+    def load_session_from_path(self, path):
+        load_session_from_path(self, path)
+        # Sessions restore rename/move settings and can activate a naming script.
+        self.warn_about_unknown_script_functions()
+
     def _run_init(self):
         config = get_config()
         # Load last session if configured
@@ -757,7 +807,7 @@ class Tagger(WorkspaceHost, QtWidgets.QApplication):
             last_path = config.persist['last_session_path']
             if last_path:
                 try:
-                    load_session_from_path(self, last_path)
+                    self.load_session_from_path(last_path)
                 except FileNotFoundError:
                     show_session_not_found_dialog(self.window, last_path)
                 except (OSError, PermissionError, yaml.YAMLError, KeyError) as e:
@@ -827,6 +877,7 @@ class Tagger(WorkspaceHost, QtWidgets.QApplication):
                 ),
             )
 
+        self.warn_about_unknown_script_functions(config)
         QtCore.QTimer.singleShot(0, self._run_init)
         self._qt_translators_updated.emit()
         res = self.exec()
@@ -914,10 +965,9 @@ class Tagger(WorkspaceHost, QtWidgets.QApplication):
     def collection_lookup(self):
         """Lookup the users collections on the MusicBrainz website."""
         lookup = self.get_file_lookup()
-        config = get_config()
         # Result appears asynchronously; acknowledge the action immediately.
         notifier().flash_busy()
-        lookup.collection_lookup(config.persist['oauth_username'])
+        lookup.collection_lookup(metabrainz_oauth_manager().username)
 
     def browser_lookup(self, item):
         """Lookup the object's metadata on the MusicBrainz website."""

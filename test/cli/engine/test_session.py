@@ -34,6 +34,8 @@ from picard.cluster import (
     Cluster,
     UnclusteredFiles,
 )
+from picard.file import File
+from picard.track import Track
 from picard.workspace import workspace
 
 
@@ -100,6 +102,52 @@ class LocalEngineSessionTest(PicardTestCase):
         entities, unresolved = self.session.resolve('a99')
         self.assertEqual([], entities)
         self.assertEqual(['a99'], unresolved)
+
+    def test_a_handle_stops_resolving_when_its_entity_leaves_the_working_set(self):
+        # The entity may stay alive (a lookup holds on to its candidates, say): the handle
+        # must not resolve it, as a wildcard does not list it.
+        handles = {entity: self.session.handle_for(entity) for entity in (self.cluster1, self.album1)}
+        self.wks.clusters.remove(self.cluster1)
+        del self.wks.albums['rel-1']
+
+        for handle in handles.values():
+            with self.subTest(handle=handle):
+                self.assertEqual(([], [handle]), self.session.resolve(handle))
+        self.assertEqual(([], ['c1-3']), self.session.resolve('c1-3'))
+        self.assertIsNone(self.session.path_of(handles[self.cluster1]))
+
+    def test_a_handle_resolves_while_its_entity_is_in_the_working_set(self):
+        handles = [self.session.handle_for(entity) for entity in (self.cluster1, self.album1)]
+        entities, unresolved = self.session.resolve(','.join(handles))
+        self.assertEqual([self.cluster1, self.album1], entities)
+        self.assertEqual([], unresolved)
+
+    def test_a_file_that_left_the_working_set_does_not_resolve(self):
+        file = File('a.flac')
+        self.wks.files[file.filename] = file
+        handle = self.session.handle_for(file)
+        self.assertEqual(([file], []), self.session.resolve(handle))
+
+        del self.wks.files[file.filename]
+        self.assertEqual(([], [handle]), self.session.resolve(handle))
+
+    def test_a_track_resolves_with_its_album(self):
+        track = Track('rec-1')
+        track.album = self.album1
+        self.album1.tracks.append(track)
+        handle = self.session.handle_for(track)
+        self.assertEqual(([track], []), self.session.resolve(handle))
+
+        del self.wks.albums['rel-1']
+        self.assertEqual(([], [handle]), self.session.resolve(handle))
+
+    def test_what_a_lookup_holds_resolves_without_the_working_set(self):
+        # Candidates are not members of the working set: they live as long as their target.
+        (handle,) = self.session.set_candidates(self.cluster1, [Candidate(MagicMock())])
+        self.wks.clusters.remove(self.cluster1)
+        entities, unresolved = self.session.resolve(handle)
+        self.assertEqual(1, len(entities))
+        self.assertEqual([], unresolved)
 
     def test_run_until_idle_delegates_to_app(self):
         self.app.run_until_idle.return_value = True

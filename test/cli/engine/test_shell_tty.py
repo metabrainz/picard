@@ -58,6 +58,33 @@ def _read_until(fd, text, timeout=30):
 # The input hook of PyQt is the same everywhere, but how readline behaves on a
 # pseudo-terminal is not: with the libedit of macOS the prompt never shows up and
 # the test waits until CI cancels the job. Linux is enough to catch a regression.
+def _wait_until_reading(pid, timeout=30):
+    """Wait until the process ``pid`` waits for what is typed.
+
+    The prompt is written before the shell waits in select(): a signal that
+    comes in between is not handled until something is typed. Linux tells in
+    /proc/<pid>/wchan where a sleeping process waits; where it does not (a
+    kernel that hides it shows 0), a short pause has to do.
+    """
+    end = time.monotonic() + timeout
+    while time.monotonic() < end:
+        try:
+            with open(f'/proc/{pid}/stat') as f:
+                # The state follows the name, which is in parentheses.
+                state = f.read().rsplit(')', 1)[1].split()[0]
+            with open(f'/proc/{pid}/wchan') as f:
+                wchan = f.read()
+        except OSError:  # the process has gone
+            return
+        if state == 'S':
+            if 'select' in wchan or 'poll' in wchan:
+                return
+            if wchan == '0':
+                time.sleep(0.5)
+                return
+        time.sleep(0.01)
+
+
 @unittest.skipUnless(IS_LINUX, "needs a pseudo-terminal, tested on Linux only")
 class ShellTerminalTest(PicardTestCase):
     @staticmethod
@@ -171,6 +198,7 @@ class ShellTerminalTest(PicardTestCase):
                 try:
                     self.assertIn(b'picard> ', _read_until(master, b'picard> '))
                     # What Ctrl-C does: it cancels the line, and a new prompt comes.
+                    _wait_until_reading(shell.pid)
                     shell.send_signal(signal.SIGINT)
                     self.assertIn(b'picard> ', _read_until(master, b'picard> '))
                     os.write(master, b'\x04')  # Ctrl-D leaves

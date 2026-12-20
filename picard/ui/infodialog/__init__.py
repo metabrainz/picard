@@ -86,6 +86,17 @@ class TrackInfoDialog(InfoDialog):
         text += '<hr />' + '<hr />'.join(info_files)
         self.ui.info.setText(text)
 
+    def _display_error_tab(self):
+        track = self.obj
+        errors = list(track.errors)
+        for file_ in track.files:
+            for error in file_.errors:
+                errors.append(f'{file_.filename}: {error}')
+        if errors:
+            self._show_errors(errors)
+        else:
+            self.tab_hide(self.ui.error_tab)
+
 
 class ClusterInfoDialog(InfoDialog):
     def __init__(self, cluster, parent=None):

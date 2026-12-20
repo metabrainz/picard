@@ -20,6 +20,9 @@
 # along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
+import os
+import struct
+
 from mutagen import id3
 
 from test.picardtestcase import PicardTestCase
@@ -29,6 +32,29 @@ from picard.formats.mutagenext import compatid3
 
 
 class UpdateToV23Test(PicardTestCase):
+    def test_remove_invalid_link_frame(self):
+        # A LINK frame with a null byte and a URL instead of a frame ID,
+        # as found in files from archive.org (PICARD-2750).
+        link = b"LINK" + struct.pack(">I", 30) + b"\x00\x00" + b"\x00http://archive.org/details/x\x00"
+        filename = os.path.join(self.mktmpdir(), "invalid_link.id3")
+        with open(filename, "wb") as f:
+            f.write(b"ID3\x04\x00\x00" + bytes([0, 0, 0, len(link)]) + link)
+        tags = compatid3.CompatID3(filename)
+        self.assertEqual(len(tags.getall("LINK")), 1)
+        removed = tags.update_to_v23()
+        self.assertEqual([frame.url for frame in removed], ["p://archive.org/details/x"])
+        self.assertEqual(tags.getall("LINK"), [])
+        tags.save(filename, v2_version=3)
+        tags = compatid3.CompatID3(filename)
+        self.assertEqual(tags.version[:2], (2, 3))
+        self.assertEqual(tags.getall("LINK"), [])
+
+    def test_keep_valid_link_frame(self):
+        tags = compatid3.CompatID3()
+        tags.add(id3.LINK(frameid="WXXX", url="http://example.com"))
+        self.assertEqual(tags.update_to_v23(), [])
+        self.assertEqual(tags.getall("LINK")[0].frameid, "WXXX")
+
     def test_keep_some_v24_tag(self):
         tags = compatid3.CompatID3()
         tags.add(id3.TSOP(encoding=Id3Encoding.LATIN1, text=["foo"]))

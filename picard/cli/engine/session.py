@@ -90,6 +90,23 @@ def classify_entity(entity: Any) -> 'str | None':
     return None
 
 
+def _in_working_set(entity: Any) -> bool:
+    """Whether ``entity`` is part of the working set; what a lookup holds (candidates, versions, collections) is not."""
+    wks = workspace()
+    if isinstance(entity, File):
+        return wks.files.get(entity.filename) is entity
+    if isinstance(entity, Album):
+        return wks.albums.get(entity.id) is entity or entity is wks.nats
+    if isinstance(entity, UnclusteredFiles):
+        return True
+    if isinstance(entity, Cluster):
+        return entity in wks.clusters
+    if isinstance(entity, Track):
+        album = entity.album
+        return album is not None and _in_working_set(album)
+    return True
+
+
 class LocalEngineSession:
     """Headless EngineSession backed by HeadlessTagger + Workspace."""
 
@@ -168,9 +185,22 @@ class LocalEngineSession:
 
     # --- EngineSession protocol ---------------------------------------------
 
+    def _resolve_handle(self, handle: str) -> Any | None:
+        """The entity of ``handle`` if it is still part of the working set, else None.
+
+        A handle only forgets its entity once it is collected, and something may
+        keep it alive after it left the working set (the candidates of a lookup
+        hold on to the cluster whose files the lookup moved to a release). It is no
+        longer there to act on, and a wildcard does not list it: neither does a handle.
+        """
+        entity = self._handles.resolve(handle)
+        if entity is None or not _in_working_set(entity):
+            return None
+        return entity
+
     def resolve(self, selector: 'str | Sequence[str]') -> 'tuple[list[Any], list[str]]':
         """Resolve a selector (a string, or the words of a command line) to ``(entities, unresolved_tokens)``."""
-        return resolve_selector(selector, self._handles.resolve, self.enumerate_prefix, self._navigator)
+        return resolve_selector(selector, self._resolve_handle, self.enumerate_prefix, self._navigator)
 
     def resolve_targets(self, selector: str) -> list[Any]:
         """Resolve one selector term to the places it names, without expanding them.
@@ -181,7 +211,7 @@ class LocalEngineSession:
         the unclustered bucket, not the files in it. Returns ``[]`` if nothing
         matches; raises :class:`SelectorError` unless ``selector`` is one term.
         """
-        return resolve_nodes(selector, self._handles.resolve, self.enumerate_prefix, self._navigator)
+        return resolve_nodes(selector, self._resolve_handle, self.enumerate_prefix, self._navigator)
 
     def handle_for(self, entity: Any) -> str:
         """Return (minting if needed) the session handle for ``entity``."""
@@ -236,7 +266,7 @@ class LocalEngineSession:
     def path_segments(self, base: str) -> list[str]:
         """The segments that can follow the path ``base`` (``a1`` -> ``d*``, ``t*``, ``u``, ...)."""
         try:
-            nodes = resolve_nodes(base, self._handles.resolve, self.enumerate_prefix, self._navigator)
+            nodes = resolve_nodes(base, self._resolve_handle, self.enumerate_prefix, self._navigator)
         except SelectorError:
             return []
         return list(dict.fromkeys(segment for node in nodes for segment in self._navigator.segments(node)))

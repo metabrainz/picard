@@ -21,6 +21,7 @@
 from collections.abc import (
     Callable,
     Collection,
+    Iterable,
 )
 from functools import (
     partial,
@@ -105,7 +106,12 @@ from picard.extension_points.metadata_tag_actions import (
 )
 from picard.extension_points.options_pages import register_options_page
 from picard.extension_points.plugin_tools_menu import register_tools_menu_action
-from picard.extension_points.script_functions import register_script_function
+from picard.extension_points.script_functions import (
+    DEFAULT_CATEGORY,
+    ScriptExample,
+    ScriptFunctionCategory,
+    register_script_function,
+)
 from picard.extension_points.script_variables import (
     register_script_variable,
     unregister_all_script_variables,
@@ -855,19 +861,24 @@ class PluginApi:
         # Try to get translation from loaded files
         if self._translations:
             locale = self.get_locale()
+
             # Try exact locale match (e.g., de_DE)
-            if locale in self._translations and key in self._translations[locale]:
-                result = self._translations[locale][key]
+            value = self._translations.get(locale, {}).get(key)
+            if isinstance(value, str) and value:
+                result = value
             else:
                 # Try language without region (e.g., de from de_DE)
                 lang = locale.split('_')[0]
-                if lang in self._translations and key in self._translations[lang]:
-                    result = self._translations[lang][key]
-                # Try source locale as fallback
-                elif self._source_locale in self._translations and key in self._translations[self._source_locale]:
-                    result = self._translations[self._source_locale][key]
-                elif DebugOpt.PLUGIN_TRANSLATIONS.enabled:
-                    self._logger.debug("tr() no translation found for key '%s' in any locale", key)
+                value = self._translations.get(lang, {}).get(key)
+                if isinstance(value, str) and value:
+                    result = value
+                else:
+                    # Try source locale as fallback
+                    value = self._translations.get(self._source_locale, {}).get(key)
+                    if isinstance(value, str) and value:
+                        result = value
+                    elif DebugOpt.PLUGIN_TRANSLATIONS.enabled:
+                        self._logger.debug("tr() no translation found for key '%s' in any locale", key)
 
         # Fall back to text parameter or key
         if result is None:
@@ -906,27 +917,29 @@ class PluginApi:
 
             def get_plural_translation(trans: Any, plural_form: Plural) -> str | None:
                 if isinstance(trans, dict):
-                    if plural_form.value in trans:
-                        return trans[plural_form.value]
-                    elif Plural.OTHER.value in trans:
-                        return trans[Plural.OTHER.value]
+                    value = trans.get(plural_form.value)
+                    if isinstance(value, str) and value:
+                        return value
+                    value = trans.get(Plural.OTHER.value)
+                    if isinstance(value, str) and value:
+                        return value
                 return None
 
             # Try exact locale match
-            if locale in self._translations and key in self._translations[locale]:
-                trans = self._translations[locale][key]
-                result = get_plural_translation(trans, plural_form)
-            else:
+            trans = self._translations.get(locale, {}).get(key)
+            result = get_plural_translation(trans, plural_form)
+
+            if result is None:
                 # Try language without region
                 lang = locale.split('_')[0]
-                if lang in self._translations and key in self._translations[lang]:
-                    trans = self._translations[lang][key]
-                    result = get_plural_translation(trans, plural_form)
+                trans = self._translations.get(lang, {}).get(key)
+                result = get_plural_translation(trans, plural_form)
+
+            if result is None:
                 # Try source locale as fallback
-                elif self._source_locale in self._translations and key in self._translations[self._source_locale]:
-                    trans = self._translations[self._source_locale][key]
-                    source_plural_form = get_plural_form(self._source_locale, n)
-                    result = get_plural_translation(trans, source_plural_form)
+                trans = self._translations.get(self._source_locale, {}).get(key)
+                source_plural_form = get_plural_form(self._source_locale, n)
+                result = get_plural_translation(trans, source_plural_form)
 
         # Fall back to singular/plural parameters
         if result is None:
@@ -1432,6 +1445,8 @@ class PluginApi:
         check_argcount: bool = True,
         documentation: str | None = None,
         signature: str | None = None,
+        examples: Iterable[ScriptExample] = (),
+        category: ScriptFunctionCategory = DEFAULT_CATEGORY,
     ) -> None:
         """Register a custom tagger script function.
 
@@ -1456,6 +1471,16 @@ class PluginApi:
             documentation: Optional help text shown for the function.
             signature: Optional signature string shown in the documentation
                 (e.g. ``"$my_func(arg1,arg2)"``).
+            examples: Optional examples of use, shown after the documentation.
+                Each one is a ``ScriptExample(script, result=..., description=...)``:
+                ``script`` is the example script (several lines are joined
+                before evaluation), ``result`` is its expected output, or
+                ``None`` if it is not shown, and ``description`` is an optional
+                text shown before the example. Neither ``script`` nor
+                ``result`` are translated, and ``description`` is shown as is,
+                so pass it already translated (e.g. with ``api.tr()``).
+            category: ``ScriptFunctionCategory`` of the function, used to group
+                the documentation (default: ``MISCELLANEOUS``).
 
         Example:
             def my_script_func(parser, arg1, arg2):
@@ -1467,11 +1492,22 @@ class PluginApi:
                     name="my_func",  # Optional: defaults to function name
                     documentation="Combines two arguments with a dash",
                     signature="$my_func(arg1,arg2)",
+                    examples=(ScriptExample("$my_func(a,b)", result="a-b"),),
+                    category=ScriptFunctionCategory.TEXT,
                 )
 
             # Usage in scripts: $my_func(value1,value2)
         """
-        return register_script_function(function, name, eval_args, check_argcount, documentation, signature)
+        return register_script_function(
+            function,
+            name,
+            eval_args,
+            check_argcount,
+            documentation,
+            signature,
+            examples=tuple(examples),
+            category=category,
+        )
 
     def register_script_variable(
         self,

@@ -73,10 +73,26 @@ class RemoveCommandTest(_EngineTestBase):
         self.assertEqual({handle: 'skipped', file_handle: 'removed'}, statuses)
         self.assertNotIn(f.filename, self.wks.files)
 
-    def test_remove_unresolved_handle_is_ok_empty(self):
+    def test_remove_of_something_that_matches_nothing_is_a_failure(self):
         result = dispatch(self.session, self.reg, 'remove f999')
-        self.assertTrue(result.ok)
+        self.assertFalse(result.ok)
+        self.assertIn('nothing to remove', result.error)
+        self.assertIn('f999', result.error)
+        self.assertEqual(['f999'], result.unresolved)
         self.assertEqual([], result.items)
+
+    def test_remove_of_only_candidates_is_a_failure_that_lists_them_as_skipped(self):
+        match = MagicMock()
+        match.release = {'id': 'rel-1'}
+        match.similarity = 0.9
+        cluster = Cluster('Album', 'Artist')
+        (handle,) = self.session.set_candidates(cluster, [Candidate(match)])
+
+        result = dispatch(self.session, self.reg, f'remove {handle}')
+        self.assertFalse(result.ok)
+        self.assertIn('nothing to remove', result.error)
+        self.assertIn(handle, result.error)
+        self.assertEqual({handle: 'skipped'}, {it.handle: it.status for it in result.items})
 
 
 class TrashCommandTest(_EngineTestBase):
@@ -105,6 +121,25 @@ class TrashCommandTest(_EngineTestBase):
             (called_files,), _ = mock_trash.call_args
             self.assertEqual([f], list(called_files))
 
+    def test_trash_of_something_that_matches_nothing_is_a_failure(self):
+        with patch.object(self.wks, 'trash_files') as mock_trash:
+            result = dispatch(self.session, self.reg, 'trash f999')
+        self.assertFalse(result.ok)
+        self.assertIn('nothing to trash', result.error)
+        self.assertIn('f999', result.error)
+        self.assertEqual(['f999'], result.unresolved)
+        mock_trash.assert_not_called()
+
+    def test_trash_of_a_container_without_files_is_a_failure(self):
+        cluster = Cluster('Empty', 'Artist')
+        self.wks.clusters.append(cluster)
+        handle = self.session.handle_for(cluster)
+        with patch.object(self.wks, 'trash_files') as mock_trash:
+            result = dispatch(self.session, self.reg, f'trash {handle}')
+        self.assertFalse(result.ok)
+        self.assertIn(f'{handle} has no files', result.error)
+        mock_trash.assert_not_called()
+
     def test_trash_reports_the_files_that_could_not_be_trashed(self):
         trashed = self._add_unclustered('a.flac')
         refused = self._add_unclustered('b.flac')
@@ -114,3 +149,46 @@ class TrashCommandTest(_EngineTestBase):
         statuses = {item.handle: item.status for item in result.items}
         self.assertEqual({handles[0]: 'trashed', handles[1]: 'error'}, statuses)
         self.assertFalse(result.ok)
+
+
+class SaveCommandTest(_EngineTestBase):
+    def test_save_of_something_that_matches_nothing_is_a_failure(self):
+        with patch.object(self.wks, 'save', return_value=[]):
+            result = dispatch(self.session, self.reg, 'save f999')
+        self.assertFalse(result.ok)
+        self.assertIn('nothing to save', result.error)
+        self.assertIn('f999', result.error)
+        self.assertEqual(['f999'], result.unresolved)
+
+    def test_save_of_an_empty_working_set_is_a_failure(self):
+        with patch.object(self.wks, 'save', return_value=[]):
+            result = dispatch(self.session, self.reg, 'save')
+        self.assertFalse(result.ok)
+        self.assertIn('nothing to save', result.error)
+        self.assertIn('empty', result.error)
+
+    def test_save_of_a_container_without_files_is_a_failure(self):
+        cluster = Cluster('Empty', 'Artist')
+        self.wks.clusters.append(cluster)
+        handle = self.session.handle_for(cluster)
+        with patch.object(self.wks, 'save', return_value=[]):
+            result = dispatch(self.session, self.reg, f'save {handle}')
+        self.assertFalse(result.ok)
+        self.assertIn(f'{handle} has no files', result.error)
+
+    def test_save_of_files_that_are_already_being_saved_is_a_failure(self):
+        f = self._add_unclustered('a.flac')
+        handle = self.session.handle_for(f)
+        with patch.object(self.wks, 'save', return_value=[]):
+            result = dispatch(self.session, self.reg, f'save {handle}')
+        self.assertFalse(result.ok)
+        self.assertIn('nothing to save', result.error)
+        self.assertIn('already being saved', result.error)
+
+    def test_save_reports_the_files_it_saved(self):
+        f = self._add_unclustered('a.flac')
+        handle = self.session.handle_for(f)
+        with patch.object(self.wks, 'save', return_value=[f]):
+            result = dispatch(self.session, self.reg, f'save {handle}')
+        self.assertTrue(result.ok, result.error)
+        self.assertEqual([handle], [it.handle for it in result.items])
