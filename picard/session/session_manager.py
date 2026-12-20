@@ -55,7 +55,7 @@ from picard.util import atomic_write_stream
 
 
 def _dump_yaml_gzip(raw_fh: Any, data: dict[str, Any], yaml_mod: Any, dumper: Any) -> None:
-    with gzip.GzipFile(fileobj=raw_fh, mode='wb') as gz_fh:
+    with gzip.GzipFile(filename='', fileobj=raw_fh, mode='wb') as gz_fh:
         with io.TextIOWrapper(gz_fh, encoding='utf-8', newline='\n') as text_fh:
             yaml_mod.dump(
                 data,

@@ -455,6 +455,19 @@ def test_save_session_to_path_unicode_and_lf_newlines(mock_export_session: Mock,
 
 
 @patch("picard.session.session_manager.export_session")
+def test_save_session_to_path_omits_gzip_header_filename(mock_export_session: Mock, tmp_path: Path) -> None:
+    """Saved gzip header must not include the temp filename (FNAME flag unset)."""
+    mock_export_session.return_value = {'version': 1, 'items': []}
+    target = tmp_path / "no_fname.mbps.gz"
+
+    save_session_to_path(Mock(), target)
+
+    data = target.read_bytes()
+    assert data[:2] == b'\x1f\x8b'
+    assert data[3] & 0x08 == 0
+
+
+@patch("picard.session.session_manager.export_session")
 def test_save_and_load_surrogateescape_filename_roundtrip(mock_export_session: Mock, tmp_path: Path) -> None:
     """Non-UTF-8 surrogateescape filenames fall back to SafeDumper/SafeLoader cleanly."""
     # Literal surrogateescape code point avoids os.fsdecode(b'...\xff'), which raises on Windows (PEP 529).
