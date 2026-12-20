@@ -16,7 +16,7 @@ msgstr ""
 "Project-Id-Version: MusicBrainz\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
 "POT-Creation-Date: 2025-01-09 09:10+0100\n"
-"PO-Revision-Date: 2026-12-18 23:13+0000\n"
+"PO-Revision-Date: 2026-12-20 16:13+0000\n"
 "Last-Translator: BáthoryPéter <bathory86p@gmail.com>\n"
 "Language-Team: Hungarian <https://translations.metabrainz.org/projects/"
 "picard/2/app/hu/>\n"
@@ -292,7 +292,7 @@ msgstr "Metaadat"
 
 #: picard/profile.py:64
 msgid "Translate artist names"
-msgstr "Előadónevek fordítása"
+msgstr "Előadónevek lefordítása"
 
 #: picard/profile.py:65
 msgid "Translation locales"
@@ -300,7 +300,7 @@ msgstr ""
 
 #: picard/profile.py:66
 msgid "Translate artist names exception"
-msgstr ""
+msgstr "Kivétel az előadónevek lefordítása alól"
 
 #: picard/profile.py:67
 msgid "Translation script exceptions"
@@ -323,10 +323,8 @@ msgid "Use release relationships"
 msgstr "Kiadási kapcsolatok használata"
 
 #: picard/profile.py:72
-#, fuzzy
-#| msgid "Use track relationships"
 msgid "Use track and release relationships"
-msgstr "Zeneszám összefüggések használata"
+msgstr "Zeneszám és kiadás kapcsolatainak használata"
 
 #: picard/profile.py:73 picard/ui/ui_options_metadata.py:139
 msgid "Guess track number and title from filename if empty"
@@ -592,7 +590,7 @@ msgstr "Kezelőfelület"
 
 #: picard/profile.py:186 picard/ui/ui_options_interface.py:119
 msgid "Show text labels under icons"
-msgstr "Szövegcimkék megjelenítése ikonok alatt"
+msgstr "Szöveges címkék megjelenítése az ikonok alatt"
 
 #: picard/profile.py:187 picard/ui/ui_options_interface.py:120
 msgid "Show icons in menus"
@@ -638,11 +636,11 @@ msgstr ""
 
 #: picard/profile.py:197
 msgid "Begin browsing in a specific directory"
-msgstr ""
+msgstr "Böngészés megkezdése egy adott könyvtárban"
 
 #: picard/profile.py:198
 msgid "Directory to begin browsing"
-msgstr ""
+msgstr "Könyvtár, ahol a böngészés kezdődjön"
 
 #: picard/profile.py:201
 msgid "Colors to use for light theme"
@@ -658,7 +656,7 @@ msgstr ""
 
 #: picard/profile.py:208
 msgid "Layout of the tool bar"
-msgstr ""
+msgstr "Az eszköztár elrendezése"
 
 #: picard/profile.py:213 picard/ui/options/advanced.py:44
 msgid "Advanced"
