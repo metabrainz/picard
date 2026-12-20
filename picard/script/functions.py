@@ -49,9 +49,11 @@ from picard.const.countries import RELEASE_COUNTRIES
 from picard.const.language_names import LANGUAGE_NAMES
 from picard.const.language_rules import (
     DEFAULT_PREFIXES,
-    LANGUAGE_PREFIXES,
     LOCALE_TO_ISO_639_3,
-    TITLECASE_LOWERCASE_WORDS,
+    get_language_prefixes,
+    get_supported_prefix_languages,
+    get_supported_titlecase_languages,
+    get_titlecase_lowercase_words,
 )
 from picard.extension_points.script_functions import (
     ScriptExample,
@@ -1681,10 +1683,10 @@ def _delete_prefix_lang_with_list(text, prefixes):
 
 
 def _delete_prefix_for_langs(parser, text, *langs):
-    codes = _resolve_lang_codes(parser, langs, LANGUAGE_PREFIXES)
+    codes = _resolve_lang_codes(parser, langs, get_supported_prefix_languages())
     prefixes = []
     for code in codes:
-        prefixes.extend(LANGUAGE_PREFIXES[code])
+        prefixes.extend(get_language_prefixes(code))
     return _delete_prefix_lang_with_list(text, uniqify(prefixes))
 
 
@@ -1804,8 +1806,7 @@ def func_title(parser, text, *lowercase_words):
 def _lowercase_words_for_languages(codes):
     words = set()
     for code in codes:
-        if code in TITLECASE_LOWERCASE_WORDS:
-            words.update(TITLECASE_LOWERCASE_WORDS[code])
+        words.update(get_titlecase_lowercase_words(code))
     return words
 
 
@@ -1840,7 +1841,7 @@ Note: The built-in minor-word lists are best-effort. Matching also checks unacce
     since='3.1',
 )
 def func_title_lang(parser, text, *langs):
-    codes = _resolve_lang_codes(parser, langs, TITLECASE_LOWERCASE_WORDS)
+    codes = _resolve_lang_codes(parser, langs, get_supported_titlecase_languages())
     return titlecase(text, _lowercase_words_for_languages(codes))
 
 

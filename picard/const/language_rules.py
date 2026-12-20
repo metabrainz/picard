@@ -16,27 +16,142 @@
 # along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
+from functools import lru_cache
+
+# Import directly from picard.i18n.gettext to avoid circular imports when picard.const initializes.
+from picard.i18n.gettext import (
+    N_,
+    get_translations_generation,
+    gettext_constants_for_languages,
+)
+
+
 DEFAULT_PREFIXES = ('A', 'The')
 
-# Map two-letter ISO 639-1 / UI locale prefixes to ISO 639-3 codes.
+# TRANSLATORS: Comma-separated leading prefixes (such as articles: "A, An, The")
+# stripped or swapped by $swapprefix_lang and $delprefix_lang for your language.
+# Include both straight (') and typographic (’) apostrophe variants where relevant
+# (for example: "L', L’, La, Le, Les, Un, Une"). Leave empty/untranslated to use
+# built-in defaults if available.
+SCRIPT_PREFIXES_KEY = N_('script_language_rules.prefixes')
+
+# TRANSLATORS: Comma-separated minor words (articles, short prepositions,
+# conjunctions) kept lowercase when not first or last in a title by $title_lang
+# for your language (for example: "a, an, and, as, at, by, for, in, of, on, or, the").
+# Leave empty/untranslated to use built-in defaults if available.
+SCRIPT_TITLECASE_LOWERCASE_KEY = N_('script_language_rules.titlecase_lowercase_words')
+
+# Map ISO 639-1 / UI locale prefixes to ISO 639-3 codes.
 LOCALE_TO_ISO_639_3: dict[str, str] = {
     'af': 'afr',
+    'ar': 'ara',
+    'ast': 'ast',
+    'bg': 'bul',
     'ca': 'cat',
+    'cs': 'ces',
+    'cy': 'cym',
     'da': 'dan',
     'de': 'deu',
     'el': 'ell',
     'en': 'eng',
+    'eo': 'epo',
     'es': 'spa',
+    'et': 'est',
+    'fa': 'fas',
+    'fi': 'fin',
+    'fo': 'fao',
     'fr': 'fra',
+    'fy': 'fry',
     'gl': 'glg',
+    'he': 'heb',
+    'hi': 'hin',
+    'hr': 'hrv',
     'hu': 'hun',
+    'id': 'ind',
+    'is': 'isl',
     'it': 'ita',
+    'ja': 'jpn',
+    'ka': 'kat',
+    'ko': 'kor',
+    'lt': 'lit',
+    'mr': 'mar',
+    'ms': 'msa',
     'nb': 'nob',
+    'ne': 'nep',
     'nl': 'nld',
     'nn': 'nno',
     'no': 'nor',
+    'oc': 'oci',
+    'pl': 'pol',
     'pt': 'por',
+    'ro': 'ron',
+    'ru': 'rus',
+    'sk': 'slk',
+    'sl': 'slv',
+    'sq': 'sqi',
+    'sr': 'srp',
     'sv': 'swe',
+    'te': 'tel',
+    'tr': 'tur',
+    'uk': 'ukr',
+    'vi': 'vie',
+    'zh': 'zho',
+}
+
+# Map ISO 639-3 codes to picard-constants catalog locale fallback candidates.
+ISO_639_3_TO_LOCALES: dict[str, tuple[str, ...]] = {
+    'afr': ('af',),
+    'ara': ('ar',),
+    'ast': ('ast',),
+    'bul': ('bg',),
+    'cat': ('ca',),
+    'ces': ('cs',),
+    'cym': ('cy',),
+    'dan': ('da',),
+    'deu': ('de',),
+    'ell': ('el',),
+    'epo': ('eo',),
+    'est': ('et',),
+    'fao': ('fo',),
+    'fas': ('fa',),
+    'fin': ('fi',),
+    'fra': ('fr', 'fr_CA'),
+    'fry': ('fy',),
+    'glg': ('gl',),
+    'heb': ('he',),
+    'hin': ('hi',),
+    'hrv': ('hr',),
+    'hun': ('hu',),
+    'ind': ('id',),
+    'isl': ('is',),
+    'ita': ('it',),
+    'jpn': ('ja',),
+    'kat': ('ka',),
+    'kor': ('ko',),
+    'lit': ('lt',),
+    'mar': ('mr',),
+    'msa': ('ms', 'ms_MY'),
+    'nep': ('ne',),
+    'nld': ('nl',),
+    'nno': ('nn',),
+    'nob': ('nb_NO', 'nb'),
+    'nor': ('no', 'nb_NO', 'nb'),
+    'oci': ('oc',),
+    'pol': ('pl',),
+    'por': ('pt', 'pt_BR'),
+    'ron': ('ro',),
+    'rus': ('ru',),
+    'slk': ('sk',),
+    'slv': ('sl',),
+    'spa': ('es',),
+    'sqi': ('sq',),
+    'srp': ('sr',),
+    'swe': ('sv',),
+    'tel': ('te',),
+    'tur': ('tr',),
+    'ukr': ('uk',),
+    'vie': ('vi',),
+    'zho': ('zh_Hans', 'zh_Hant', 'zh'),
 }
 
 # Leading articles per ISO 639-3 language code for $swapprefix_lang / $delprefix_lang.
@@ -344,3 +459,66 @@ TITLECASE_LOWERCASE_WORDS: dict[str, frozenset[str]] = {
     ),
     'swe': frozenset({'av', 'de', 'den', 'det', 'en', 'ett', 'för', 'från', 'i', 'med', 'och', 'om', 'på', 'till'}),
 }
+
+
+def _parse_comma_separated(value: str) -> tuple[str, ...]:
+    return tuple(item.strip() for item in value.split(',') if item.strip())
+
+
+def _translated_items(code: str, key: str) -> tuple[str, ...] | None:
+    locales = ISO_639_3_TO_LOCALES.get(code)
+    if not locales:
+        return None
+    translated = gettext_constants_for_languages(key, locales)
+    if not translated or translated == key:
+        return None
+    items = _parse_comma_separated(translated)
+    return items or None
+
+
+@lru_cache(maxsize=128)
+def _cached_language_prefixes(_generation: int, code: str) -> tuple[str, ...]:
+    items = _translated_items(code, SCRIPT_PREFIXES_KEY)
+    if items is not None:
+        return items
+    return LANGUAGE_PREFIXES.get(code, ())
+
+
+def get_language_prefixes(code: str) -> tuple[str, ...]:
+    """Return leading prefixes for ISO 639-3 ``code`` from translations or built-in defaults."""
+    return _cached_language_prefixes(get_translations_generation(), code)
+
+
+@lru_cache(maxsize=128)
+def _cached_titlecase_lowercase_words(_generation: int, code: str) -> frozenset[str]:
+    items = _translated_items(code, SCRIPT_TITLECASE_LOWERCASE_KEY)
+    if items is not None:
+        return frozenset(word.lower() for word in items)
+    return TITLECASE_LOWERCASE_WORDS.get(code, frozenset())
+
+
+def get_titlecase_lowercase_words(code: str) -> frozenset[str]:
+    """Return minor lowercase words for ISO 639-3 ``code`` from translations or built-in defaults."""
+    return _cached_titlecase_lowercase_words(get_translations_generation(), code)
+
+
+@lru_cache(maxsize=8)
+def _cached_supported_prefix_languages(generation: int) -> tuple[str, ...]:
+    candidates = dict.fromkeys((*LANGUAGE_PREFIXES, *ISO_639_3_TO_LOCALES))
+    return tuple(code for code in candidates if _cached_language_prefixes(generation, code))
+
+
+def get_supported_prefix_languages() -> tuple[str, ...]:
+    """Return ISO 639-3 codes that define at least one prefix."""
+    return _cached_supported_prefix_languages(get_translations_generation())
+
+
+@lru_cache(maxsize=8)
+def _cached_supported_titlecase_languages(generation: int) -> tuple[str, ...]:
+    candidates = dict.fromkeys((*TITLECASE_LOWERCASE_WORDS, *ISO_639_3_TO_LOCALES))
+    return tuple(code for code in candidates if _cached_titlecase_lowercase_words(generation, code))
+
+
+def get_supported_titlecase_languages() -> tuple[str, ...]:
+    """Return ISO 639-3 codes that define at least one lowercase minor word."""
+    return _cached_supported_titlecase_languages(get_translations_generation())

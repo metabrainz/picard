@@ -6037,3 +6037,11 @@ msgstr ""
 #| msgid "The associated URL if the recording is a podcast."
 msgid "The date the recording was broadcast."
 msgstr "Tillhörande URL om inspelningen är en podd."
+
+#: picard/const/language_rules.py:36
+msgid "script_language_rules.prefixes"
+msgstr "De, Den, Det, En, Ett"
+
+#: picard/const/language_rules.py:42
+msgid "script_language_rules.titlecase_lowercase_words"
+msgstr "av, de, den, det, en, ett, från, för, i, med, och, om, på, till"
