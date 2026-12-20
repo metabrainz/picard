@@ -15,7 +15,7 @@ msgstr ""
 "Project-Id-Version: MusicBrainz\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
 "POT-Creation-Date: 2025-01-09 09:10+0100\n"
-"PO-Revision-Date: 2026-08-15 13:12+0000\n"
+"PO-Revision-Date: 2026-12-20 16:13+0000\n"
 "Last-Translator: Marc Riera <marc@marcriera.cat>\n"
 "Language-Team: Catalan <https://translations.metabrainz.org/projects/picard/"
 "2/app/ca/>\n"
@@ -24,7 +24,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 2026.8.1\n"
+"X-Generator: Weblate 2026.12.2\n"
 "Generated-By: Babel 2.9.1\n"
 
 #: picard/album.py:150
@@ -4056,7 +4056,7 @@ msgstr "Edita…"
 
 #: picard/ui/metadatabox.py:380
 msgid "Add to 'Preserve Tags' List"
-msgstr "Afegeix a la llista d'etiquetes conservades"
+msgstr "Afegeix a la llista \"Etiquetes conservades\""
 
 #: picard/ui/metadatabox.py:385
 msgid "Remove from 'Preserve Tags' List"
