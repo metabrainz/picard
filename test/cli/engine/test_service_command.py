@@ -279,3 +279,17 @@ class ServiceCommandWithSessionOptionsTest(EngineCommandTestCase):
         self.run_command('option set other mine')
         self.run_command('service login listenbrainz new-token')
         self.assertEqual('mine', get_config().setting['other'])
+
+    def test_logout_forgets_the_key_a_session_option_cleared(self):
+        self.assertTrue(self.run_command('option set listenbrainz_token ""').ok)
+        result = self.run_command('service logout listenbrainz')
+        self.assertTrue(result.ok)
+        self.assertEqual('key_removed', result.items[0].status)
+        self.assertEqual('', self._saved_token())
+
+    def test_the_session_option_is_kept_when_the_write_fails(self):
+        self.run_command('option set listenbrainz_token temporary')
+        with self.assertRaises(RuntimeError), self.session.persistent_options('listenbrainz_token'):
+            raise RuntimeError
+        self.assertEqual('temporary', get_config().setting['listenbrainz_token'])
+        self.assertEqual('saved', self._saved_token())

@@ -816,6 +816,9 @@ class WithoutSecretTest(PicardTestCase):
             'service login acoustid \'a1b2': 'service login acoustid ***',
             '"service" login acoustid "a1b2': 'service login acoustid ***',
             "'service' 'login' acoustid 'a1b2 c3": 'service login acoustid ***',
+            # An escape at the end keeps the closing quote from closing.
+            '"service" login acoustid "a b\\': 'service login acoustid ***',
+            'service login acoustid "a1b2\\': 'service login acoustid ***',
         }
         for line, expected in cases.items():
             with self.subTest(line=line):

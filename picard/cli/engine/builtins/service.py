@@ -50,6 +50,7 @@ from picard.cli.engine.result import (
     EngineItemResult,
     EngineResult,
 )
+from picard.config import get_config
 from picard.const import PICARD_URLS
 from picard.extension_points.external_services import (
     external_service,
@@ -90,6 +91,11 @@ def _key_url(credential: ApiKeyAuth) -> 'str | None':
 
 def _has_key(credential: ApiKeyAuth) -> bool:
     return bool(credential.section()[credential.option])
+
+
+def _session_names(credential: ApiKeyAuth) -> tuple[str, ...]:
+    """The session options that hold the key of ``credential``: none for the options of a plugin."""
+    return (credential.option,) if credential.section() is get_config().setting else ()
 
 
 def _credential_item(service: ExternalService, credential: 'ApiKeyAuth | OAuth2Auth | None') -> EngineItemResult:
@@ -148,7 +154,7 @@ def _give_key(session: EngineSession, service: ExternalService, credential: ApiK
     if any(char.isspace() for char in key):
         return EngineResult.failure("service login: a key cannot contain spaces")
 
-    with session.persistent_options(credential.option):
+    with session.persistent_options(*_session_names(credential)):
         credential.section()[credential.option] = key
     return EngineResult(items=[EngineItemResult(handle=service.id, status='key_set', data={'title': title})])
 
@@ -239,9 +245,10 @@ def _cmd_service_logout(session: EngineSession, args: dict[str, Any]) -> EngineR
     credential = _credential(service)
     if isinstance(credential, ApiKeyAuth):
         data = {'title': _(service.title)}
-        if not _has_key(credential):
-            return EngineResult(items=[EngineItemResult(handle=service.id, status='no_key', data=data)])
-        with session.persistent_options(credential.option):
+        # Looked up in the saved configuration: a key the session cleared is still there.
+        with session.persistent_options(*_session_names(credential)):
+            if not _has_key(credential):
+                return EngineResult(items=[EngineItemResult(handle=service.id, status='no_key', data=data)])
             credential.section()[credential.option] = ''
         return EngineResult(items=[EngineItemResult(handle=service.id, status='key_removed', data=data)])
     if isinstance(credential, OAuth2Auth) and credential.provider == METABRAINZ_PROVIDER:

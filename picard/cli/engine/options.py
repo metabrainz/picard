@@ -308,9 +308,10 @@ class SessionOptions:
         try:
             with self._without_session():
                 yield
-        finally:
+            # Only once the write is done: if it failed, the session keeps its values.
             for name in names:
                 self._values.pop(name, None)
+        finally:
             # A profile of the user may have been written to: start again from
             # the saved state rather than from the copy taken when the session began.
             self._installed = False

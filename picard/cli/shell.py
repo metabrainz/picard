@@ -132,12 +132,13 @@ def _split_unfinished(line: str) -> list[str]:
         return split_line(line)
     except ValueError:
         pass
-    for quote in ('"', "'"):
+    # \" closes a double quote after a backslash at the end, which would escape a plain ".
+    for closing in ('"', "'", '\\"'):
         try:
-            return split_line(line + quote)
+            return split_line(line + closing)
         except ValueError:
             continue
-    # An escape at the end, say: the spaces are all there is to go by.
+    # Nothing closes it: the spaces are all there is to go by.
     return line.split()
 
 
