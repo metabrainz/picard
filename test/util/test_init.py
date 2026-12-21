@@ -1126,7 +1126,7 @@ class TitlecaseTest(PicardTestCase):
             self.assertEqual(expected, titlecase(input))
 
     def test_titlecase_lowercase_words(self):
-        lowercase_words = ('a', 'an', 'and', 'in', 'of', 'the', 'à', 'für', 'på')
+        lowercase_words = ('a', 'an', 'and', 'at', 'in', 'of', 're', 'the', 'up', 'à', 'für', 'på')
         tests = (
             ('the lord of the rings', 'The Lord of the Rings'),
             ('The Lord Of The Rings', 'The Lord of the Rings'),
@@ -1136,6 +1136,14 @@ class TitlecaseTest(PicardTestCase):
             ('the end', 'The End'),
             ('...the end of the...', '...The End of The...'),
             ("children's song of the year", "Children's Song of the Year"),
+            # Hyphenated compounds keep each part capitalized
+            ('the re-entry plan', 'The Re-Entry Plan'),
+            ('the up-tempo song', 'The Up-Tempo Song'),
+            ('a re-release of the hits', 'A Re-Release of the Hits'),
+            ('the sit-in protest', 'The Sit-In Protest'),
+            ('the re\u2010entry plan', 'The Re\u2010Entry Plan'),
+            ('the up\u2011tempo song', 'The Up\u2011Tempo Song'),
+            ('Live at the Bowl', 'Live at the Bowl'),
             # Accented words, NFD decomposed accents, and ASCII-omitted accents
             ('voyage à paris', 'Voyage à Paris'),
             ('voyage À paris', 'Voyage à Paris'),

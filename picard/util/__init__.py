@@ -1368,6 +1368,10 @@ def titlecase(text: str, lowercase_words: Iterable[str] | None = None) -> str:
         if len(segment) <= 2:
             continue
         for start, end in reversed(segment[1:-1]):
+            if (start > 0 and capitalized[start - 1] in '-\u2010\u2011') or (
+                end < len(capitalized) and capitalized[end] in '-\u2010\u2011'
+            ):
+                continue
             word = capitalized[start:end]
             word_lower = unicodedata.normalize('NFC', word.lower())
             if word_lower in lower_set or (

@@ -1263,6 +1263,13 @@ class ScriptParserTest(PicardTestCase):
             ("$title_lang(夜曲,zho)", {}, 'en', "夜曲"),
             ("$title_lang(a walk via the park,eng)", {}, 'en', "A Walk via the Park"),
             ("$title_lang(up and down yet still on,eng)", {}, 'en', "Up and Down Yet Still On"),
+            # Hyphenated compounds keep each part capitalized
+            ("$title_lang(the re-entry plan,eng)", {}, 'en', "The Re-Entry Plan"),
+            ("$title_lang(the up-tempo song,eng)", {}, 'en', "The Up-Tempo Song"),
+            ("$title_lang(a re-release of the hits,eng)", {}, 'en', "A Re-Release of the Hits"),
+            ("$title_lang(the re\u2010entry plan,eng)", {}, 'en', "The Re\u2010Entry Plan"),
+            ("$title_lang(the up\u2011tempo song,eng)", {}, 'en', "The Up\u2011Tempo Song"),
+            ("$title_lang(Live at the Bowl,eng)", {}, 'en', "Live at the Bowl"),
             # Default uses %language% / %_releaselanguage% (NOT UI language), falling back to eng
             ("$title_lang(le seigneur des anneaux)", {}, 'fr', "Le Seigneur Des Anneaux"),
             ("$title_lang(le seigneur des anneaux)", {'language': 'fra'}, 'en', "Le Seigneur des Anneaux"),
