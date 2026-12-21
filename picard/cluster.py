@@ -360,9 +360,14 @@ class Cluster(FileList):
     def is_album_like(self) -> bool:
         return True
 
+    @property
+    def title_text(self) -> str:
+        """Cluster title as displayed, without the file counter."""
+        return self.metadata['album']
+
     def column(self, column: str) -> str:
         if column == 'title':
-            return '%s (%d)' % (self.metadata['album'], len(self.files))
+            return '%s (%d)' % (self.title_text, len(self.files))
         elif self.special and column in {'~length', 'album', 'covercount'}:
             return ''
         elif column == '~length':
