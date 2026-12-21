@@ -1163,6 +1163,11 @@ def process_cmdline_args():
         "options from the filenames.\n"
         "If a new instance will not be spawned files/directories will be passed\n"
         "to the existing instance\n"
+        "\n"
+        "-e takes all following arguments until the next option, so put -- before\n"
+        "files/directories that come after it, or load them with -e load:\n"
+        "  picard -e cluster -e lookup clustered -- /path/to/music\n"
+        "  picard -e load /path/to/music -e cluster -e lookup clustered\n"
         "\n" + get_subcommands_help()
     )
 
@@ -1194,7 +1199,8 @@ def process_cmdline_args():
         nargs='+',
         action='append',
         help="send command (arguments can be entered after space) to a running instance "
-        "(use `-e help` for a list of the available commands)",
+        "(use `-e help` for a list of the available commands, see below for combining "
+        "it with files)",
         metavar='COMMAND',
     )
     parser.add_argument('-M', '--no-player', action='store_true', help="disable built-in media player")
