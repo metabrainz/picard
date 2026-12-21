@@ -8,7 +8,7 @@ msgstr ""
 "Project-Id-Version: picard 2.9.1\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
 "POT-Creation-Date: 2026-11-26 15:16+0100\n"
-"PO-Revision-Date: 2026-12-16 14:47+0000\n"
+"PO-Revision-Date: 2026-12-21 21:50+0000\n"
 "Last-Translator: eevan <ivan.pesic@gmail.com>\n"
 "Language-Team: Serbian <https://translations.metabrainz.org/projects/picard/"
 "3/constants/sr/>\n"
@@ -347,11 +347,11 @@ msgstr "агем (Камерун)"
 
 #: picard/const/locales.py:39
 msgid "Akan"
-msgstr "акан"
+msgstr "акански"
 
 #: picard/const/locales.py:40
 msgid "Akan (Ghana)"
-msgstr "акан (Гана)"
+msgstr "акански (Гана)"
 
 #: picard/const/locales.py:41
 msgid "Amharic"
@@ -503,11 +503,11 @@ msgstr "мапуче (Чиле)"
 
 #: picard/const/locales.py:79
 msgid "Assamese"
-msgstr "асамешки"
+msgstr "асамски"
 
 #: picard/const/locales.py:80
 msgid "Assamese (India)"
-msgstr "асамешки (Индија)"
+msgstr "асамски (Индија)"
 
 #: picard/const/locales.py:81
 msgid "Asu"
@@ -563,31 +563,31 @@ msgstr "азербејџански (латиница) (Азербејџан)"
 
 #: picard/const/locales.py:94
 msgid "Bashkir"
-msgstr "башкир"
+msgstr "башкирски"
 
 #: picard/const/locales.py:95
 msgid "Bashkir (Russia)"
-msgstr "башкир (Русија)"
+msgstr "башкирски (Русија)"
 
 #: picard/const/locales.py:96
 msgid "Baluchi"
-msgstr "балучи"
+msgstr "белуџи"
 
 #: picard/const/locales.py:97
 msgid "Baluchi (Arabic)"
-msgstr "балучи (арапски)"
+msgstr "белуџи (арапски)"
 
 #: picard/const/locales.py:98
 msgid "Baluchi (Arabic) (Pakistan)"
-msgstr "балучи (арапски) (Пакистан)"
+msgstr "белуџи (арапски) (Пакистан)"
 
 #: picard/const/locales.py:99
 msgid "Baluchi (Latin)"
-msgstr "балучи (латиница)"
+msgstr "белуџи (латиница)"
 
 #: picard/const/locales.py:100
 msgid "Baluchi (Latin) (Pakistan)"
-msgstr "балучи (латиница) (Пакистан)"
+msgstr "белуџи (латиница) (Пакистан)"
 
 #: picard/const/locales.py:101
 msgid "Basaa"
@@ -831,11 +831,11 @@ msgstr "чеченски (Русија)"
 
 #: picard/const/locales.py:162
 msgid "Cebuano"
-msgstr "цебуано"
+msgstr "себуански"
 
 #: picard/const/locales.py:163
 msgid "Cebuano (Philippines)"
-msgstr "цебуано (Филипини)"
+msgstr "себуански (Филипини)"
 
 #: picard/const/locales.py:164
 msgid "Chiga"
@@ -903,11 +903,11 @@ msgstr "црквенословенски (Русија)"
 
 #: picard/const/locales.py:181
 msgid "Chuvash"
-msgstr "чуваш"
+msgstr "чувашки"
 
 #: picard/const/locales.py:182
 msgid "Chuvash (Russia)"
-msgstr "чуваш (Русија)"
+msgstr "чувашки (Русија)"
 
 #: picard/const/locales.py:183
 msgid "Welsh"
@@ -1011,11 +1011,11 @@ msgstr "џола-фоњи (Сенегал)"
 
 #: picard/const/locales.py:210
 msgid "Dzongkha"
-msgstr "џонга"
+msgstr "џонгка"
 
 #: picard/const/locales.py:211
 msgid "Dzongkha (Bhutan)"
-msgstr "џонга (Бутан)"
+msgstr "џонгка (Бутан)"
 
 #: picard/const/locales.py:212
 msgid "Embu"
@@ -2263,11 +2263,11 @@ msgstr "јапански (Јапан)"
 
 #: picard/const/locales.py:539
 msgid "Lojban"
-msgstr "лојбан"
+msgstr "ложбан"
 
 #: picard/const/locales.py:540
 msgid "Lojban (world)"
-msgstr "лојбан (светски)"
+msgstr "ложбан (светски)"
 
 #: picard/const/locales.py:541
 msgid "Ngomba"
@@ -2303,11 +2303,11 @@ msgstr "грузијски (Грузија)"
 
 #: picard/const/locales.py:549
 msgid "Kabyle"
-msgstr "кабиле"
+msgstr "кабилски"
 
 #: picard/const/locales.py:550
 msgid "Kabyle (Algeria)"
-msgstr "кабиле (Алжир)"
+msgstr "кабилски (Алжир)"
 
 #: picard/const/locales.py:551
 msgid "Jju"
@@ -2527,11 +2527,11 @@ msgstr "курдски (Турска)"
 
 #: picard/const/locales.py:606
 msgid "Cornish"
-msgstr "корнишки"
+msgstr "корнволски"
 
 #: picard/const/locales.py:607
 msgid "Cornish (United Kingdom)"
-msgstr "корнишки (Уједињено Краљевство)"
+msgstr "корнволски (Уједињено Краљевство)"
 
 #: picard/const/locales.py:608
 msgid "Kyrgyz"
