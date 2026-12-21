@@ -53,6 +53,7 @@ from picard.ui.itemviews.custom_columns.sorting_adapters import (
     NullsFirstAdapter,
     NullsLastAdapter,
     NumericSortAdapter,
+    TitleSortAdapter,
 )
 
 
@@ -84,4 +85,5 @@ __all__ = [
     "NullsLastAdapter",
     "NullsFirstAdapter",
     "CachedSortAdapter",
+    "TitleSortAdapter",
 ]

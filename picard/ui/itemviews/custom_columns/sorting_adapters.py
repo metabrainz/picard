@@ -29,6 +29,7 @@ from picard.i18n.collate import (
     sort_key as _sort_key,
 )
 from picard.item import Item
+from picard.util.bidi import BIDI_CONTROLS_TABLE
 
 from picard.ui.itemviews.custom_columns.protocols import (
     CacheInvalidatable,
@@ -147,6 +148,32 @@ class MetadataDurationSortAdapter(NumericSortAdapter):
             return (0, metadata.length)
         else:
             return super().sort_key(obj)
+
+
+class TitleSortAdapter(_AdapterBase):
+    """Sort items by their title alone, ignoring counters shown after it.
+
+    Items exposing ``title_text`` (albums, clusters) are sorted on that text,
+    then on the displayed text to order items having the same title. Other
+    items are sorted on the displayed text. Bidi control characters are
+    ignored. Natural (numeric) ordering is used.
+    """
+
+    def sort_key(self, obj: Item) -> Comparable:
+        """Return ``(title_key, displayed_text_key)`` for item.
+
+        The title key is ``(0,)`` for an empty title and ``(1, key)`` otherwise,
+        as collating an empty string is not reliable across collation backends.
+        """
+        displayed = (self._base.evaluate(obj) or "").translate(BIDI_CONTROLS_TABLE)
+        title = getattr(obj, 'title_text', None)
+        title = displayed if title is None else title.translate(BIDI_CONTROLS_TABLE)
+        displayed_key = _sort_key(displayed, numeric=True)
+        if not title:
+            return ((0,), displayed_key)
+        if title == displayed:
+            return ((1, displayed_key), displayed_key)
+        return ((1, _sort_key(title, numeric=True)), displayed_key)
 
 
 class LengthSortAdapter(_AdapterBase):
