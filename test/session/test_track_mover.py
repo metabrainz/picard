@@ -21,10 +21,7 @@
 """Tests for track mover."""
 
 from pathlib import Path
-from unittest.mock import (
-    Mock,
-    patch,
-)
+from unittest.mock import Mock
 
 from picard.album import Album
 from picard.file import File
@@ -38,243 +35,30 @@ import pytest
 def track_mover() -> TrackMover:
     """Provide a TrackMover instance."""
     tagger_mock = Mock()
+    tagger_mock.files = {}
     return TrackMover(tagger_mock)
 
 
 @pytest.fixture
 def mock_album() -> Mock:
-    """Provide a mock album instance."""
+    """Provide a mock album instance with immediate run_when_loaded."""
     album_mock = Mock(spec=Album)
     album_mock.id = "album-123"
     album_mock.tracks = []
+    album_mock.run_when_loaded.side_effect = lambda callback: callback()
     return album_mock
 
 
-def test_track_mover_move_files_to_tracks(track_mover: TrackMover, mock_album: Mock) -> None:
-    """Test moving files to tracks."""
-    track_specs = [(Path("/test/file1.mp3"), "recording-123"), (Path("/test/file2.mp3"), "recording-456")]
-
-    with patch("picard.session.track_mover.retry_until"):
-        track_mover.move_files_to_tracks(mock_album, track_specs)
-
-        mock_album.run_when_loaded.assert_called_once()
-
-
-def test_track_mover_schedule_move(track_mover: TrackMover, mock_album: Mock) -> None:
-    """Test scheduling file moves."""
-    fpath = Path("/test/file.mp3")
-    recording_id = "recording-123"
-
-    # Mock the run_when_loaded to call the callback immediately
-    def run_callback(callback):
-        callback()
-
-    mock_album.run_when_loaded.side_effect = run_callback
-
-    with patch("picard.session.track_mover.retry_until") as mock_retry_until:
-        track_mover.move_files_to_tracks(mock_album, [(fpath, recording_id)])
-
-        mock_retry_until.assert_called_once()
-
-
-def test_track_mover_move_file_to_nat(track_mover: TrackMover) -> None:
-    """Test moving file to NAT."""
-    fpath = Path("/test/file.mp3")
-    recording_id = "recording-123"
-
-    with patch("picard.session.track_mover.retry_until") as mock_retry_until:
-        track_mover.move_file_to_nat(fpath, recording_id)
-
-        mock_retry_until.assert_called_once()
-
-
-def test_track_mover_schedule_move_file_pending(track_mover: TrackMover, mock_album: Mock) -> None:
-    """Test scheduling move when file is in PENDING state."""
-    fpath = Path("/test/file.mp3")
-    recording_id = "recording-123"
-
-    # Mock file in PENDING state
+def _make_file(state: File.State = File.State.NORMAL) -> Mock:
     file_mock = Mock(spec=File)
-    file_mock.state = File.State.PENDING
-    track_mover.tagger.files.get.return_value = file_mock
-
-    # Mock the run_when_loaded to call the callback immediately
-    def run_callback(callback):
-        callback()
-
-    mock_album.run_when_loaded.side_effect = run_callback
-
-    with patch("picard.session.track_mover.retry_until"):
-        track_mover.move_files_to_tracks(mock_album, [(fpath, recording_id)])
-
-        # Should not attempt move when file is pending
-        file_mock.move.assert_not_called()
+    file_mock.state = state
+    return file_mock
 
 
-def test_track_mover_schedule_move_file_not_found(track_mover: TrackMover, mock_album: Mock) -> None:
-    """Test scheduling move when file is not found."""
-    fpath = Path("/test/file.mp3")
-    recording_id = "recording-123"
-
-    # Mock file not found
-    track_mover.tagger.files.get.return_value = None
-
-    # Mock the run_when_loaded to call the callback immediately
-    def run_callback(callback):
-        callback()
-
-    mock_album.run_when_loaded.side_effect = run_callback
-
-    with patch("picard.session.track_mover.retry_until") as mock_retry_until:
-        track_mover.move_files_to_tracks(mock_album, [(fpath, recording_id)])
-
-        # Should not attempt move when file is not found
-        mock_retry_until.assert_called_once()
-
-
-def test_track_mover_schedule_move_track_not_found(track_mover: TrackMover, mock_album: Mock) -> None:
-    """Test scheduling move when track is not found."""
-    fpath = Path("/test/file.mp3")
-    recording_id = "recording-123"
-
-    # Mock file ready
-    file_mock = Mock(spec=File)
-    file_mock.state = 0  # Not PENDING
-    track_mover.tagger.files.get.return_value = file_mock
-
-    # Mock album with no matching track
-    mock_album.tracks = []  # No tracks
-
-    # Mock the run_when_loaded to call the callback immediately
-    def run_callback(callback):
-        callback()
-
-    mock_album.run_when_loaded.side_effect = run_callback
-
-    with patch("picard.session.track_mover.retry_until"):
-        track_mover.move_files_to_tracks(mock_album, [(fpath, recording_id)])
-
-        # Should not attempt move when track is not found
-        file_mock.move.assert_not_called()
-
-
-def test_track_mover_schedule_move_success(track_mover: TrackMover, mock_album: Mock) -> None:
-    """Test successful file move to track."""
-    fpath = Path("/test/file.mp3")
-    recording_id = "recording-123"
-
-    # Mock file ready
-    file_mock = Mock(spec=File)
-    file_mock.state = 1  # Not PENDING (PENDING = 0)
-    track_mover.tagger.files.get.return_value = file_mock
-
-    # Mock track
+def _make_track(recording_id: str) -> Mock:
     track_mock = Mock()
     track_mock.id = recording_id
-    mock_album.tracks = [track_mock]
-
-    # Mock the run_when_loaded to call the callback immediately
-    def run_callback(callback):
-        callback()
-
-    mock_album.run_when_loaded.side_effect = run_callback
-
-    with patch("picard.session.track_mover.retry_until") as mock_retry_until:
-        # Mock retry_until to call the action function immediately if condition is met
-        def mock_retry_until_impl(condition_fn, action_fn, delay_ms):
-            if condition_fn():
-                action_fn()
-
-        mock_retry_until.side_effect = mock_retry_until_impl
-
-        track_mover.move_files_to_tracks(mock_album, [(fpath, recording_id)])
-
-        # Should attempt move when both file and track are ready
-        file_mock.move.assert_called_once_with(track_mock)
-
-
-def test_track_mover_move_file_to_nat_file_pending(track_mover: TrackMover) -> None:
-    """Test moving file to NAT when file is in PENDING state."""
-    fpath = Path("/test/file.mp3")
-    recording_id = "recording-123"
-
-    # Mock file in PENDING state
-    file_mock = Mock(spec=File)
-    file_mock.state = File.State.PENDING
-    track_mover.tagger.files.get.return_value = file_mock
-
-    with patch("picard.session.track_mover.retry_until"):
-        track_mover.move_file_to_nat(fpath, recording_id)
-
-        # Should not attempt NAT move when file is pending
-        track_mover.tagger.move_file_to_nat.assert_not_called()
-
-
-def test_track_mover_move_file_to_nat_file_not_found(track_mover: TrackMover) -> None:
-    """Test moving file to NAT when file is not found."""
-    fpath = Path("/test/file.mp3")
-    recording_id = "recording-123"
-
-    # Mock file not found
-    track_mover.tagger.files.get.return_value = None
-
-    with patch("picard.session.track_mover.retry_until"):
-        track_mover.move_file_to_nat(fpath, recording_id)
-
-        # Should not attempt NAT move when file is not found
-        track_mover.tagger.move_file_to_nat.assert_not_called()
-
-
-def test_track_mover_move_file_to_nat_success(track_mover: TrackMover) -> None:
-    """Test successful file move to NAT."""
-    fpath = Path("/test/file.mp3")
-    recording_id = "recording-123"
-
-    # Mock file ready
-    file_mock = Mock(spec=File)
-    file_mock.state = 1  # Not PENDING (PENDING = 0)
-    track_mover.tagger.files.get.return_value = file_mock
-
-    with patch("picard.session.track_mover.retry_until") as mock_retry_until:
-        # Mock retry_until to call the action function immediately if condition is met
-        def mock_retry_until_impl(condition_fn, action_fn, delay_ms):
-            if condition_fn():
-                action_fn()
-
-        mock_retry_until.side_effect = mock_retry_until_impl
-
-        track_mover.move_file_to_nat(fpath, recording_id)
-
-        # Should attempt NAT move when file is ready
-        track_mover.tagger.move_file_to_nat.assert_called_once_with(file_mock, recording_id)
-
-
-def test_track_mover_move_files_to_tracks_empty_list(track_mover: TrackMover, mock_album: Mock) -> None:
-    """Test moving files to tracks with empty list."""
-    track_mover.move_files_to_tracks(mock_album, [])
-
-    mock_album.run_when_loaded.assert_called_once()
-
-
-def test_track_mover_move_files_to_tracks_multiple_files(track_mover: TrackMover, mock_album: Mock) -> None:
-    """Test moving multiple files to tracks."""
-    track_specs = [
-        (Path("/test/file1.mp3"), "recording-123"),
-        (Path("/test/file2.mp3"), "recording-456"),
-        (Path("/test/file3.mp3"), "recording-789"),
-    ]
-
-    # Mock the run_when_loaded to call the callback immediately
-    def run_callback(callback):
-        callback()
-
-    mock_album.run_when_loaded.side_effect = run_callback
-
-    with patch("picard.session.track_mover.retry_until") as mock_retry_until:
-        track_mover.move_files_to_tracks(mock_album, track_specs)
-
-        # Should schedule moves for all files
-        assert mock_retry_until.call_count == 3
+    return track_mock
 
 
 def test_track_mover_initialization() -> None:
@@ -285,70 +69,227 @@ def test_track_mover_initialization() -> None:
     assert mover.tagger == tagger_mock
 
 
-def test_track_mover_retry_until_condition_check(track_mover: TrackMover, mock_album: Mock) -> None:
-    """Test that retry_until is called with correct condition function."""
+def test_track_mover_move_files_to_tracks_empty_list(track_mover: TrackMover, mock_album: Mock) -> None:
+    """Empty track_specs registers callback without scheduling a timer."""
+    with pytest.MonkeyPatch.context() as mp:
+        mock_single_shot = Mock()
+        mp.setattr("PyQt6.QtCore.QTimer.singleShot", mock_single_shot)
+
+        track_mover.move_files_to_tracks(mock_album, [])
+
+        mock_album.run_when_loaded.assert_called_once()
+        mock_single_shot.assert_not_called()
+
+
+def test_track_mover_moves_ready_files_immediately(track_mover: TrackMover, mock_album: Mock) -> None:
+    """Files already ready when the album loads are moved synchronously without timers."""
+    fpath1 = Path("/test/file1.mp3")
+    fpath2 = Path("/test/file2.mp3")
+    file1 = _make_file(File.State.NORMAL)
+    file2 = _make_file(File.State.CHANGED)
+    track1 = _make_track("recording-1")
+    track2 = _make_track("recording-2")
+    track_mover.tagger.files = {str(fpath1): file1, str(fpath2): file2}
+    mock_album.tracks = [track1, track2]
+
+    with pytest.MonkeyPatch.context() as mp:
+        mock_single_shot = Mock()
+        mp.setattr("PyQt6.QtCore.QTimer.singleShot", mock_single_shot)
+
+        track_mover.move_files_to_tracks(mock_album, [(fpath1, "recording-1"), (fpath2, "recording-2")])
+
+        file1.move.assert_called_once_with(track1)
+        file2.move.assert_called_once_with(track2)
+        mock_single_shot.assert_not_called()
+
+
+def test_track_mover_uses_single_retry_timer_per_album(track_mover: TrackMover, mock_album: Mock) -> None:
+    """Multiple pending files on an album share one retry timer instead of one per file."""
+    track_specs = [
+        (Path("/test/file1.mp3"), "recording-1"),
+        (Path("/test/file2.mp3"), "recording-2"),
+        (Path("/test/file3.mp3"), "recording-3"),
+    ]
+    mock_album.tracks = [_make_track(rid) for _fp, rid in track_specs]
+    track_mover.tagger.files = {str(fp): _make_file(File.State.PENDING) for fp, _rid in track_specs}
+
+    with pytest.MonkeyPatch.context() as mp:
+        mock_single_shot = Mock()
+        mp.setattr("PyQt6.QtCore.QTimer.singleShot", mock_single_shot)
+
+        track_mover.move_files_to_tracks(mock_album, track_specs)
+
+        mock_single_shot.assert_called_once()
+        assert mock_single_shot.call_args.args[0] == SessionConstants.FAST_RETRY_DELAY_MS
+
+
+def test_track_mover_drains_across_ticks_and_rebuilds_track_map(track_mover: TrackMover, mock_album: Mock) -> None:
+    """Pending files drain over retries and pick up refreshed album tracks on later ticks."""
+    fpath1 = Path("/test/file1.mp3")
+    fpath2 = Path("/test/file2.mp3")
+    file1 = _make_file(File.State.NORMAL)
+    file2 = _make_file(File.State.PENDING)
+    track1 = _make_track("recording-1")
+    track2_old = _make_track("recording-2")
+    track2_new = _make_track("recording-2")
+    track_mover.tagger.files = {str(fpath1): file1, str(fpath2): file2}
+    mock_album.tracks = [track1, track2_old]
+
+    scheduled = []
+
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr("PyQt6.QtCore.QTimer.singleShot", lambda delay, cb: scheduled.append((delay, cb)))
+
+        track_mover.move_files_to_tracks(mock_album, [(fpath1, "recording-1"), (fpath2, "recording-2")])
+
+        # First file moved synchronously; second waits on one scheduled retry.
+        file1.move.assert_called_once_with(track1)
+        file2.move.assert_not_called()
+        assert len(scheduled) == 1
+        assert scheduled[0][0] == SessionConstants.FAST_RETRY_DELAY_MS
+
+        # Refresh track object and mark file2 ready before running the retry callback.
+        mock_album.tracks = [track1, track2_new]
+        file2.state = File.State.NORMAL
+        _delay, retry_cb = scheduled.pop()
+        retry_cb()
+
+        file2.move.assert_called_once_with(track2_new)
+        assert scheduled == []
+
+
+@pytest.mark.parametrize("terminal_state", [File.State.ERROR, File.State.REMOVED])
+def test_track_mover_drops_terminal_state_files_without_moving(
+    track_mover: TrackMover, mock_album: Mock, terminal_state: File.State
+) -> None:
+    """Files in ERROR or REMOVED state are dropped instead of moved to tracks or retried."""
+    fpath = Path("/test/bad.mp3")
+    bad_file = _make_file(terminal_state)
+    track_mover.tagger.files = {str(fpath): bad_file}
+    mock_album.tracks = [_make_track("recording-1")]
+
+    with pytest.MonkeyPatch.context() as mp:
+        mock_single_shot = Mock()
+        mp.setattr("PyQt6.QtCore.QTimer.singleShot", mock_single_shot)
+
+        track_mover.move_files_to_tracks(mock_album, [(fpath, "recording-1")])
+
+        bad_file.move.assert_not_called()
+        mock_single_shot.assert_not_called()
+
+
+def test_track_mover_drops_missing_recording_id_immediately(track_mover: TrackMover, mock_album: Mock) -> None:
+    """A recording ID absent from the already-loaded album is dropped without retrying."""
     fpath = Path("/test/file.mp3")
-    recording_id = "recording-123"
+    ready_file = _make_file(File.State.NORMAL)
+    track_mover.tagger.files = {str(fpath): ready_file}
+    mock_album.tracks = [_make_track("other-recording")]
 
-    # Mock file ready
-    file_mock = Mock(spec=File)
-    file_mock.state = 1  # Not PENDING (PENDING = 0)
-    track_mover.tagger.files.get.return_value = file_mock
+    with pytest.MonkeyPatch.context() as mp:
+        mock_single_shot = Mock()
+        mp.setattr("PyQt6.QtCore.QTimer.singleShot", mock_single_shot)
 
-    # Mock track
-    track_mock = Mock()
-    track_mock.id = recording_id
-    mock_album.tracks = [track_mock]
+        track_mover.move_files_to_tracks(mock_album, [(fpath, "missing-recording")])
 
-    # Mock the run_when_loaded to call the callback immediately
-    def run_callback(callback):
-        callback()
-
-    mock_album.run_when_loaded.side_effect = run_callback
-
-    with patch("picard.session.track_mover.retry_until") as mock_retry_until:
-        track_mover.move_files_to_tracks(mock_album, [(fpath, recording_id)])
-
-        # Verify retry_until was called with correct parameters
-        mock_retry_until.assert_called_once()
-        call_args = mock_retry_until.call_args
-
-        # Check that condition function returns True when file and track are ready
-        condition_fn = call_args[1]['condition_fn']
-        assert condition_fn() is True
-
-        # Check that action function is provided
-        action_fn = call_args[1]['action_fn']
-        assert callable(action_fn)
-
-        # Check delay parameter
-        assert call_args[1]['delay_ms'] == SessionConstants.FAST_RETRY_DELAY_MS
+        ready_file.move.assert_not_called()
+        mock_single_shot.assert_not_called()
 
 
-def test_track_mover_retry_until_condition_check_nat(track_mover: TrackMover) -> None:
-    """Test that retry_until is called with correct condition function for NAT moves."""
-    fpath = Path("/test/file.mp3")
-    recording_id = "recording-123"
+def test_track_mover_stops_polling_missing_album_files_after_cap(track_mover: TrackMover, mock_album: Mock) -> None:
+    """Files that never appear in tagger.files stop polling after MAX_TRACK_MOVE_RETRIES."""
+    fpath = Path("/test/missing.mp3")
+    mock_album.tracks = [_make_track("recording-1")]
+    attempts = 0
 
-    # Mock file ready
-    file_mock = Mock(spec=File)
-    file_mock.state = 1  # Not PENDING (PENDING = 0)
-    track_mover.tagger.files.get.return_value = file_mock
+    def run_immediately(_delay: int, cb) -> None:
+        nonlocal attempts
+        attempts += 1
+        cb()
 
-    with patch("picard.session.track_mover.retry_until") as mock_retry_until:
-        track_mover.move_file_to_nat(fpath, recording_id)
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr("PyQt6.QtCore.QTimer.singleShot", run_immediately)
 
-        # Verify retry_until was called with correct parameters
-        mock_retry_until.assert_called_once()
-        call_args = mock_retry_until.call_args
+        track_mover.move_files_to_tracks(mock_album, [(fpath, "recording-1")])
 
-        # Check that condition function returns True when file is ready
-        condition_fn = call_args[1]['condition_fn']
-        assert condition_fn() is True
+    # Attempt 1 runs synchronously, then MAX_TRACK_MOVE_RETRIES - 1 timer retries.
+    assert attempts == SessionConstants.MAX_TRACK_MOVE_RETRIES - 1
 
-        # Check that action function is provided
-        action_fn = call_args[1]['action_fn']
-        assert callable(action_fn)
 
-        # Check delay parameter
-        assert call_args[1]['delay_ms'] == SessionConstants.DEFAULT_RETRY_DELAY_MS
+def test_track_mover_move_file_to_nat_success(track_mover: TrackMover) -> None:
+    """Ready file is moved to NAT immediately without scheduling a retry timer."""
+    fpath = Path("/test/nat.mp3")
+    file_mock = _make_file(File.State.NORMAL)
+    track_mover.tagger.files = {str(fpath): file_mock}
+
+    with pytest.MonkeyPatch.context() as mp:
+        mock_single_shot = Mock()
+        mp.setattr("PyQt6.QtCore.QTimer.singleShot", mock_single_shot)
+
+        track_mover.move_file_to_nat(fpath, "recording-123")
+
+        track_mover.tagger.move_file_to_nat.assert_called_once_with(file_mock, "recording-123")
+        mock_single_shot.assert_not_called()
+
+
+def test_track_mover_move_file_to_nat_retries_until_ready(track_mover: TrackMover) -> None:
+    """NAT move retries with DEFAULT_RETRY_DELAY_MS while file is pending or absent."""
+    fpath = Path("/test/nat.mp3")
+    scheduled = []
+
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr("PyQt6.QtCore.QTimer.singleShot", lambda delay, cb: scheduled.append((delay, cb)))
+
+        track_mover.move_file_to_nat(fpath, "recording-123")
+
+        track_mover.tagger.move_file_to_nat.assert_not_called()
+        assert len(scheduled) == 1
+        assert scheduled[0][0] == SessionConstants.DEFAULT_RETRY_DELAY_MS
+
+        file_mock = _make_file(File.State.PENDING)
+        track_mover.tagger.files = {str(fpath): file_mock}
+        scheduled.pop()[1]()
+
+        track_mover.tagger.move_file_to_nat.assert_not_called()
+        assert len(scheduled) == 1
+
+        file_mock.state = File.State.NORMAL
+        scheduled.pop()[1]()
+
+        track_mover.tagger.move_file_to_nat.assert_called_once_with(file_mock, "recording-123")
+        assert scheduled == []
+
+
+@pytest.mark.parametrize("terminal_state", [File.State.ERROR, File.State.REMOVED])
+def test_track_mover_move_file_to_nat_drops_terminal_state(track_mover: TrackMover, terminal_state: File.State) -> None:
+    """Files in ERROR or REMOVED state are dropped instead of moved to NAT or retried."""
+    fpath = Path("/test/bad_nat.mp3")
+    bad_file = _make_file(terminal_state)
+    track_mover.tagger.files = {str(fpath): bad_file}
+
+    with pytest.MonkeyPatch.context() as mp:
+        mock_single_shot = Mock()
+        mp.setattr("PyQt6.QtCore.QTimer.singleShot", mock_single_shot)
+
+        track_mover.move_file_to_nat(fpath, "recording-123")
+
+        track_mover.tagger.move_file_to_nat.assert_not_called()
+        mock_single_shot.assert_not_called()
+
+
+def test_track_mover_move_file_to_nat_stops_polling_after_cap(track_mover: TrackMover) -> None:
+    """Missing NAT file stops polling after MAX_TRACK_MOVE_RETRIES attempts."""
+    fpath = Path("/test/missing_nat.mp3")
+    attempts = 0
+
+    def run_immediately(_delay: int, cb) -> None:
+        nonlocal attempts
+        attempts += 1
+        cb()
+
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr("PyQt6.QtCore.QTimer.singleShot", run_immediately)
+
+        track_mover.move_file_to_nat(fpath, "recording-123")
+
+    track_mover.tagger.move_file_to_nat.assert_not_called()
+    assert attempts == SessionConstants.MAX_TRACK_MOVE_RETRIES - 1
