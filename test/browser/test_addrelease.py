@@ -402,59 +402,47 @@ class ServeFormTest(PicardTestCase):
         self.assertNotIn('name="artist"', form)
         self.assertNotIn(ARTIST_ID_A, form)
 
-    def test_cluster_language(self):
+    def _make_cluster(self, *languages):
         cluster = MagicMock()
-        file1 = MagicMock()
-        file1.discnumber = 1
-        file1.tracknumber = 1
-        file1.metadata = Metadata({'tracknumber': '1', 'title': 'Song 1', 'language': 'eng'})
-        file2 = MagicMock()
-        file2.discnumber = 1
-        file2.tracknumber = 2
-        file2.metadata = Metadata({'tracknumber': '2', 'title': 'Song 2', 'language': 'ENG'})
-        cluster.files = [file1, file2]
+        cluster.files = []
+        for idx, language in enumerate(languages, start=1):
+            file = MagicMock()
+            file.discnumber = 1
+            file.tracknumber = idx
+            file.metadata = Metadata({'tracknumber': str(idx), 'title': f'Song {idx}', 'language': language})
+            cluster.files.append(file)
         cluster.metadata = Metadata({'album': 'The Album', 'albumartist': 'The Artist'})
         self.tagger.clusters.append(cluster)
-        token = _generate_token({'cluster': hash(cluster)})
-        form = serve_form(token)
-        self._validate_form(form, expected_fields={'language': 'eng'})
+        return cluster
 
-    def test_cluster_conflicting_languages(self):
-        cluster = MagicMock()
-        file1 = MagicMock()
-        file1.discnumber = 1
-        file1.tracknumber = 1
-        file1.metadata = Metadata({'tracknumber': '1', 'title': 'Song 1', 'language': 'eng'})
-        file2 = MagicMock()
-        file2.discnumber = 1
-        file2.tracknumber = 2
-        file2.metadata = Metadata({'tracknumber': '2', 'title': 'Song 2', 'language': 'jpn'})
-        cluster.files = [file1, file2]
-        cluster.metadata = Metadata({'album': 'The Album', 'albumartist': 'The Artist'})
-        self.tagger.clusters.append(cluster)
-        token = _generate_token({'cluster': hash(cluster)})
-        form = serve_form(token)
-        self.assertNotIn('name="language"', form)
-
-    def test_file_as_release_language(self):
+    def _make_file(self, language, length=0):
         file = MagicMock()
         file.filename = '/some/file'
         file.discnumber = 1
         file.tracknumber = 1
-        file.metadata = Metadata({'title': 'A Song', 'artist': 'The Artist', 'language': 'jpn'})
+        file.metadata = Metadata({'title': 'A Song', 'artist': 'The Artist', 'language': language})
+        file.metadata.length = length
         self.tagger.files = {file.filename: file}
-        token = _generate_token({'file': file.filename, 'as_release': True})
-        form = serve_form(token)
+        return file
+
+    def test_cluster_language(self):
+        cluster = self._make_cluster('eng', 'ENG')
+        form = serve_form(_generate_token({'cluster': hash(cluster)}))
+        self._validate_form(form, expected_fields={'language': 'eng'})
+
+    def test_cluster_conflicting_languages(self):
+        cluster = self._make_cluster('eng', 'jpn')
+        form = serve_form(_generate_token({'cluster': hash(cluster)}))
+        self.assertNotIn('name="language"', form)
+
+    def test_file_as_release_language(self):
+        file = self._make_file('jpn')
+        form = serve_form(_generate_token({'file': file.filename, 'as_release': True}))
         self._validate_form(form, expected_fields={'language': 'jpn'})
 
     def test_file_as_recording_omits_language(self):
-        file = MagicMock()
-        file.filename = '/some/file'
-        file.metadata = Metadata({'title': 'A Song', 'artist': 'The Artist', 'language': 'eng'})
-        file.metadata.length = 102000
-        self.tagger.files = {file.filename: file}
-        token = _generate_token({'file': file.filename})
-        form = serve_form(token)
+        file = self._make_file('eng', length=102000)
+        form = serve_form(_generate_token({'file': file.filename}))
         self.assertNotIn('name="language"', form)
 
     def _validate_form(self, form, expected_fields=None):
@@ -588,6 +576,7 @@ class LanguageDataTest(PicardTestCase):
             'single valid language': ([{'language': 'eng'}], 'eng'),
             'normalizes case and whitespace': ([{'language': ' ENG '}], 'eng'),
             'no linguistic content code': ([{'language': 'zxx'}], 'zxx'),
+            'instrumental track ignored': ([{'language': 'eng'}, {'language': 'zxx'}], 'eng'),
             'multiple languages code': ([{'language': 'mul'}], 'mul'),
             'undetermined code': ([{'language': 'und'}], 'und'),
             'same language across files': ([{'language': 'eng'}, {'language': 'ENG'}], 'eng'),
@@ -598,6 +587,7 @@ class LanguageDataTest(PicardTestCase):
             'invalid language name ignored': ([{'language': 'English'}], None),
             'two-letter code ignored': ([{'language': 'en'}], None),
             'bibliographic code ignored': ([{'language': 'ger'}], None),
+            'id3v2.3 multi-value ignored': ([{'language': 'eng/jpn'}], None),
             'empty and whitespace ignored': ([{'language': ['', ' ']}], None),
             'valid language ignores invalid on another file': ([{'language': 'eng'}, {'language': 'invalid'}], 'eng'),
             'prefers releaselanguage over language': ([{'~releaselanguage': 'jpn', 'language': 'eng'}], 'jpn'),

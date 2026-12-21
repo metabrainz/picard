@@ -299,7 +299,7 @@ def _add_track_data(data, files):
 
     labels = set()
     release_dates = set()
-    languages: set[str] = set()
+    languages = set()
     barcode = None
 
     disc_counter = 0
@@ -324,8 +324,12 @@ def _add_track_data(data, files):
             release_dates.add((date, m['releasecountry']))
         elif date := PartialDate.parse(m['date']):
             release_dates.add((date, m['releasecountry']))
+        # ~releaselanguage is a hidden (unsaved) variable, so this only applies
+        # to files still matched to an album in memory.
         if release_languages := _valid_languages(m.getall('~releaselanguage')):
             languages.update(release_languages)
+        # In Picard `language` is the work (lyrics) language rather than the
+        # release title language, but they usually match (see PICARD-2244).
         elif track_languages := _valid_languages(m.getall('language')):
             languages.update(track_languages)
         data[mkey(disc_counter, track_counter, 'name')] = m['title']
@@ -356,7 +360,10 @@ def _add_track_data(data, files):
         if country:
             data['events.0.country'] = country
 
-    # Only use the language if it is not ambiguous
+    # Ignore 'zxx' (instrumental / no linguistic content) when other languages
+    # are present, and only seed the language if it is not ambiguous.
+    if len(languages) > 1:
+        languages.discard('zxx')
     if len(languages) == 1:
         data['language'] = next(iter(languages))
 
