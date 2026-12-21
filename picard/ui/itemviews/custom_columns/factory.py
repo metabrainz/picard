@@ -54,6 +54,7 @@ from picard.ui.itemviews.custom_columns.script_provider import ChainedValueProvi
 from picard.ui.itemviews.custom_columns.sorting_adapters import (
     MetadataDurationSortAdapter,
     NumericSortAdapter,
+    TitleSortAdapter,
 )
 
 
@@ -224,6 +225,52 @@ def make_numeric_field_column(
         numeric_provider,
         width=width,
         align=align,
+        always_visible=always_visible,
+        sort_type=ColumnSortType.SORTKEY,
+        status_icon=status_icon,
+        is_default=is_default,
+        column_group=column_group,
+    )
+
+
+def make_title_field_column(
+    title: str,
+    key: str,
+    *,
+    width: int | None = None,
+    always_visible: bool = False,
+    status_icon: bool = False,
+    is_default: bool = False,
+    column_group: ColumnGroup | None = None,
+) -> CustomColumn:
+    """Create a field column sorted on the title, ignoring counters after it.
+
+    Parameters
+    ----------
+    title : str
+        Display title of the column.
+    key : str
+        Internal key used to identify the column and field source.
+    width : int | None, optional
+        Fixed width in pixels. If ``None``, uses default behavior.
+    always_visible : bool, default ``False``
+        If ``True``, hides the column visibility toggle in the UI.
+    status_icon : bool, default ``False``
+        If ``True``, marks this as the single status icon column.
+    is_default : bool, default ``False``
+        If ``True``, marks this column as visible by default.
+
+    Returns
+    -------
+    CustomColumn
+        The configured field column with title sorting.
+    """
+    title_provider = TitleSortAdapter(FieldReferenceProvider(key))
+    return _create_custom_column(
+        title,
+        key,
+        title_provider,
+        width=width,
         always_visible=always_visible,
         sort_type=ColumnSortType.SORTKEY,
         status_icon=status_icon,

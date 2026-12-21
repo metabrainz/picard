@@ -68,6 +68,7 @@ from picard.ui.itemviews.custom_columns.factory import (
     make_icon_header_column,
     make_numeric_field_column,
     make_provider_column,
+    make_title_field_column,
 )
 from picard.ui.itemviews.custom_columns.providers import LazyHeaderIconProvider
 from picard.ui.itemviews.custom_columns.sorting_adapters import NumericSortAdapter
@@ -175,10 +176,9 @@ def create_common_columns() -> tuple[Column, ...]:
         Tuple of configured column objects for both views.
     """
     # Title (status icon column)
-    title_col = make_field_column(
+    title_col = make_title_field_column(
         N_("Title"),
         'title',
-        sort_type=ColumnSortType.NAT,
         width=250,
         always_visible=True,
         status_icon=True,
