@@ -33,6 +33,9 @@ from picard.session.constants import SessionConstants
 from picard.session.retry_helper import retry_until
 
 
+_TERMINAL_FILE_STATES = {File.State.ERROR, File.State.REMOVED}
+
+
 class TrackMover:
     """Handles moving files to their target tracks."""
 
@@ -49,58 +52,57 @@ class TrackMover:
     def move_files_to_tracks(self, album: Album, track_specs: list[tuple[Path, str]]) -> None:
         """Move files to their designated tracks when ready.
 
+        Uses a single album-scoped retry loop and builds the recording-to-track
+        lookup map once when the album finishes loading, avoiding one timer and
+        dict rebuild per file. Files in terminal states (``ERROR``/``REMOVED``)
+        and recording IDs absent from the loaded album are dropped immediately.
+
         Parameters
         ----------
         album : Album
             The album containing the tracks.
         track_specs : list[tuple[Path, str]]
             List of (file_path, recording_id) tuples to move.
-
-        Notes
-        -----
-        This method schedules file moves when both the file and track are ready.
-        It uses the retry helper to wait for proper conditions.
         """
 
         def run_when_album_ready() -> None:
-            for fpath, rid in track_specs:
-                self._schedule_move(fpath, rid, album)
+            self._schedule_album_moves(album, track_specs)
 
         album.run_when_loaded(run_when_album_ready)
 
-    def _schedule_move(self, fpath: Path, recording_id: str, album: Album) -> None:
-        """Schedule a file move when both file and track are ready.
+    def _schedule_album_moves(self, album: Album, track_specs: list[tuple[Path, str]]) -> None:
+        """Schedule moves for all files belonging to an already-loaded album."""
+        if not track_specs:
+            return
 
-        Parameters
-        ----------
-        fpath : Path
-            The file path to move.
-        recording_id : str
-            The recording ID of the target track.
-        album : Album
-            The album containing the track.
-        """
+        pending: list[tuple[Path, str]] = list(track_specs)
 
-        def _get_file_and_track() -> tuple[File | None, Any | None]:
-            file = self.tagger.files.get(str(fpath))
-            if not file or file.state == File.State.PENDING:
-                return None, None
-
+        def _drain_ready() -> bool:
             rec_to_track = {t.id: t for t in album.tracks}
-            track = rec_to_track.get(recording_id)
-            return file, track
+            remaining: list[tuple[Path, str]] = []
+            for fpath, recording_id in pending:
+                track = rec_to_track.get(recording_id)
+                if track is None:
+                    continue
+                file = self.tagger.files.get(str(fpath))
+                if file is None or file.state == File.State.PENDING:
+                    remaining.append((fpath, recording_id))
+                    continue
+                if file.state in _TERMINAL_FILE_STATES:
+                    continue
+                file.move(track)
+            pending[:] = remaining
+            return not pending
 
-        def _attempt_move() -> None:
-            file, track = _get_file_and_track()
-            if file is None or track is None:
-                return
-            file.move(track)
+        def _noop() -> None:
+            return
 
-        def _is_ready() -> bool:
-            file, track = _get_file_and_track()
-            return file is not None and track is not None
-
-        retry_until(condition_fn=_is_ready, action_fn=_attempt_move, delay_ms=SessionConstants.FAST_RETRY_DELAY_MS)
+        # retry_until() invokes _drain_ready() synchronously on attempt 1.
+        retry_until(
+            condition_fn=_drain_ready,
+            action_fn=_noop,
+            delay_ms=SessionConstants.FAST_RETRY_DELAY_MS,
+        )
 
     def move_file_to_nat(self, fpath: Path, recording_id: str) -> None:
         """Move a file to NAT (Non-Album Track) when ready.
@@ -115,7 +117,7 @@ class TrackMover:
 
         def attempt_nat_move() -> None:
             file = self.tagger.files.get(str(fpath))
-            if not file or file.state == File.State.PENDING:
+            if not file or file.state == File.State.PENDING or file.state in _TERMINAL_FILE_STATES:
                 return
             self.tagger.move_file_to_nat(file, recording_id)
 

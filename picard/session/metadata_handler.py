@@ -218,6 +218,8 @@ class MetadataHandler:
             if not file or file.state == File.State.PENDING:
                 pending.append(fpath)
                 continue
+            if file.state in {File.State.ERROR, File.State.REMOVED}:
+                continue
 
             try:
                 # Merge deltas onto current metadata; preserve length

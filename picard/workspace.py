@@ -1029,7 +1029,8 @@ class Workspace:
         """
         if not files:
             return
-        view_updates().suspend_while_loading_enter()
+        if self.pending_files_count == 0:
+            view_updates().suspend_while_loading_enter()
         self.add_pending_files(len(files))
         callback = partial(self.file_load_finished, target=target, unmatched_files=[])
         thread.process_in_batches(list(files), lambda f: f.load(callback), "File load dispatch")

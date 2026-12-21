@@ -25,10 +25,13 @@ This module handles loading and restoring Picard sessions from files,
 breaking down the complex loading logic into focused, manageable components.
 """
 
+from collections.abc import Callable
 from contextlib import suppress
 from dataclasses import dataclass
 import gzip
+import io
 from pathlib import Path
+import threading
 from typing import (
     TYPE_CHECKING,
     Any,
@@ -59,12 +62,21 @@ from picard.session.session_data import (
     GroupedItems,
 )
 from picard.session.track_mover import TrackMover
+from picard.util import thread
+from picard.view_updates import view_updates
 from picard.workspace import workspace
 from picard.workspace_events import workspace_events
 
 
 if TYPE_CHECKING:
     from picard.tagger import Tagger
+
+
+_YAML_LOADER = getattr(yaml, 'CSafeLoader', yaml.SafeLoader)
+
+
+class SessionOperationCancelled(Exception):
+    """Raised when a session save or load operation is cancelled."""
 
 
 class ProgressReporter(Protocol):
@@ -155,11 +167,27 @@ class SessionFileReader:
         yaml.YAMLError
             If the file cannot be parsed as YAML.
         """
+
+        def _load_file(file_path: Path, loader: Any) -> dict[str, Any]:
+            with file_path.open('rb') as raw_fh:
+                is_gzip = raw_fh.read(2) == b'\x1f\x8b'
+                raw_fh.seek(0)
+                if is_gzip:
+                    with gzip.GzipFile(fileobj=raw_fh, mode='rb') as gz_fh:
+                        with io.TextIOWrapper(gz_fh, encoding='utf-8') as text_fh:
+                            return yaml.load(text_fh, Loader=loader)
+                with io.TextIOWrapper(raw_fh, encoding='utf-8') as text_fh:
+                    return yaml.load(text_fh, Loader=loader)
+
         p = Path(path)
-        raw = p.read_bytes()
-        is_gzip = len(raw) >= 2 and raw[0] == 0x1F and raw[1] == 0x8B
-        payload = gzip.decompress(raw) if is_gzip else raw
-        return yaml.safe_load(payload.decode("utf-8"))
+        try:
+            return _load_file(p, _YAML_LOADER)
+        except yaml.YAMLError:
+            if _YAML_LOADER is yaml.SafeLoader:
+                raise
+            # CSafeLoader rejects surrogateescape \uDCxx escapes emitted by SafeDumper;
+            # retry with SafeLoader for backward compatibility with older session files.
+            return _load_file(p, yaml.SafeLoader)
 
 
 class ConfigurationManager:
@@ -394,20 +422,75 @@ class AlbumManager:
         self._suppress_network = suppress_network
         self._saved_expanded_albums = saved_expanded_albums
 
+    def _preload_single_album(self, album_id: str, mb_cache: dict[str, Any]) -> None:
+        node = mb_cache.pop(album_id, None)
+        if not node:
+            return
+        album = self._tagger.albums.get(album_id)
+        if not album:
+            album = self._build_from_cache(album_id, node)
+        self.loaded_albums[album_id] = album
+        self._ui_state.ensure_album_visible(album, self._saved_expanded_albums)
+        if not self._suppress_network:
+            album.load()
+
     def preload_from_cache(self, mb_cache: dict[str, Any], grouped_items: GroupedItems) -> None:
         """Preload albums using embedded MB cache data if available."""
         needed_album_ids = set(grouped_items.by_album.keys()) | set(mb_cache.keys())
         for album_id in needed_album_ids:
-            node = mb_cache.get(album_id)
-            if not node:
-                continue
-            album = self._tagger.albums.get(album_id)
-            if not album:
-                album = self._build_from_cache(album_id, node)
-            self.loaded_albums[album_id] = album
-            self._ui_state.ensure_album_visible(album, self._saved_expanded_albums)
-            if not self._suppress_network:
-                album.load()
+            self._preload_single_album(album_id, mb_cache)
+
+    def preload_from_cache_batched(
+        self,
+        mb_cache: dict[str, Any],
+        grouped_items: GroupedItems,
+        on_progress: Callable[[int, int], Any] | None = None,
+        on_complete: Callable[[], Any] | None = None,
+        cancel_event: threading.Event | None = None,
+        on_error: Callable[[BaseException], Any] | None = None,
+    ) -> None:
+        """Preload albums from embedded MB cache incrementally across event-loop ticks."""
+        needed_album_ids = set(grouped_items.by_album.keys()) | set(mb_cache.keys())
+        album_ids = [album_id for album_id in needed_album_ids if mb_cache.get(album_id)]
+        total = len(album_ids)
+        if total == 0:
+            if on_complete is not None:
+                on_complete()
+            return
+
+        done = 0
+        first_error: BaseException | None = None
+
+        def _step(album_id: str) -> None:
+            nonlocal done, first_error
+            if cancel_event is not None and cancel_event.is_set():
+                album_ids.clear()
+                return
+            try:
+                self._preload_single_album(album_id, mb_cache)
+                done += 1
+                if on_progress is not None:
+                    on_progress(done, total)
+            except Exception as exc:
+                first_error = exc
+                album_ids.clear()
+
+        def _done() -> None:
+            if first_error is not None:
+                if on_error is not None:
+                    on_error(first_error)
+                elif on_complete is not None:
+                    on_complete()
+                return
+            if on_complete is not None:
+                on_complete()
+
+        thread.process_in_batches(
+            album_ids,
+            _step,
+            "Session album preload",
+            on_complete=_done,
+        )
 
     def load_needed_albums(self, grouped_items: GroupedItems, mb_cache: dict[str, Any]) -> None:
         """Ensure albums referenced by grouped items are available."""
@@ -614,63 +697,153 @@ class SessionLoader(QtCore.QObject):
     def load_from_path(self, path: str | Path) -> None:
         """Load and restore a Picard session from file.
 
-        Parameters
-        ----------
-        path : str | Path
-            The file path to load the session from.
-
-        Notes
-        -----
-        Executes a small pipeline: read file → restore options →
-        configure albums → group items → preload cache → load items →
-        apply overrides/metadata → restore UI.
+        Reads and groups session data before clearing the current workspace, so
+        a read or parse error leaves existing state untouched.
         """
-        ctx = self._build_context(Path(path))
+        p = Path(path)
+        self._progress.emit("read", details={'path': str(p)})
+        ctx = prepare_load_context(p, file_reader=self._file_reader, grouper=self._grouper)
+        self.load_from_context(ctx)
 
-        # Preload albums from embedded cache if available
-        if self._mb_cache:
-            self._progress.emit("preload_cache", details={'albums': len(self._mb_cache)})
-            self._albums.preload_from_cache(self._mb_cache, ctx.grouped_items)
+    def load_from_context(self, ctx: "SessionLoadContext") -> None:
+        """Restore a session from an already-parsed ``SessionLoadContext``.
 
-        # Emit progress and ensure needed albums are present
-        self._progress.emit("load_items", details={'files': self._compute_total_files(ctx.grouped_items)})
-        self._albums.load_needed_albums(ctx.grouped_items, self._mb_cache)
+        Must be called on the main Qt thread.
+        """
+        self._apply_context_settings(ctx.data)
+        try:
+            # Preload albums from embedded cache if available
+            if self._mb_cache:
+                self._progress.emit("preload_cache", details={'albums': len(self._mb_cache)})
+                self._albums.preload_from_cache(self._mb_cache, ctx.grouped_items)
 
-        # Place files into their destinations (unclustered, clusters, albums, NAT)
-        self._load_grouped_items(ctx.grouped_items)
+            # Emit progress and ensure needed albums are present
+            self._progress.emit("load_items", details={'files': self._compute_total_files(ctx.grouped_items)})
+            self._albums.load_needed_albums(ctx.grouped_items, self._mb_cache)
 
-        # Unmatched albums without items
-        self._albums.load_unmatched_albums(ctx.data.get('unmatched_albums', []), self._mb_cache)
+            # Place files into their destinations (unclustered, clusters, albums, NAT)
+            self._load_grouped_items(ctx.grouped_items)
 
-        # Apply overrides and deferred file metadata
-        self._progress.emit("apply_overrides")
-        self._overrides.apply(ctx.data, self._mb_cache)
-        if ctx.metadata_map:
-            self._schedule_metadata_application(ctx.metadata_map)
+            # Unmatched albums without items
+            self._albums.load_unmatched_albums(ctx.data.get('unmatched_albums', []), self._mb_cache)
 
-        # Finalize UI state
-        self._progress.emit("finalize")
-        expanded = set(ctx.data.get('expanded_albums', []))
-        self._ui_state.apply_expansions_later(expanded)
+            # Apply overrides and deferred file metadata
+            self._progress.emit("apply_overrides")
+            self._overrides.apply(ctx.data, self._mb_cache)
+            if ctx.metadata_map:
+                self._schedule_metadata_application(ctx.metadata_map)
+
+            # Finalize UI state
+            self._progress.emit("finalize")
+            expanded = set(ctx.data.get('expanded_albums', []))
+            self._ui_state.apply_expansions_later(expanded)
+        finally:
+            # Release parsed mb_cache so SessionLoader (parented to Tagger)
+            # does not pin full release JSON dicts in RAM after restore.
+            self._mb_cache.clear()
+
+    def load_from_context_batched(
+        self,
+        ctx: "SessionLoadContext",
+        on_complete: Callable[[BaseException | None], Any] | None = None,
+        on_progress: Callable[[str, int, int], Any] | None = None,
+        cancel_event: threading.Event | None = None,
+    ) -> None:
+        """Restore a session incrementally on the main Qt thread.
+
+        Suspends expensive view updates for the duration of the restore and
+        preloads cached albums in time-budgeted batches so the event loop stays
+        responsive. ``on_complete`` is invoked once with ``None`` on success or
+        the raised exception on failure. Cancelling before start leaves the
+        existing session intact; cancelling mid-preload clears the partial
+        restore, restores the previous ``RESTORABLE_CONFIG_KEYS`` values, and
+        clears ``last_session_path`` so a later autosave cannot overwrite the
+        previous session file with an empty workspace.
+        """
+        if cancel_event is not None and cancel_event.is_set():
+            if on_complete is not None:
+                on_complete(SessionOperationCancelled())
+            return
+
+        config = get_config()
+        previous_options = {key: config.setting[key] for key in RESTORABLE_CONFIG_KEYS}
+        vu = view_updates()
+        vu.suspend_while_loading_enter()
+        finished = False
+
+        def _restore_previous_options() -> None:
+            for key, value in previous_options.items():
+                config.setting[key] = value
+
+        def _finish(error: BaseException | None = None) -> None:
+            nonlocal finished
+            if finished:
+                return
+            finished = True
+            self._mb_cache.clear()
+            vu.suspend_while_loading_exit()
+            if on_complete is not None:
+                on_complete(error)
+
+        def _after_preload() -> None:
+            try:
+                if cancel_event is not None and cancel_event.is_set():
+                    previous_last_session = config.persist['last_session_path']
+                    self.tagger.clear_session()
+                    _restore_previous_options()
+                    # Previous workspace is already cleared; match close_session() so
+                    # a later autosave cannot overwrite the previous session file.
+                    config.persist['last_session_path'] = ''
+                    if previous_last_session and config.persist['session_autosave_path'] == previous_last_session:
+                        config.persist['session_autosave_path'] = ''
+                    workspace().restoring_session = False
+                    _finish(SessionOperationCancelled())
+                    return
+
+                self._progress.emit("load_items", details={'files': self._compute_total_files(ctx.grouped_items)})
+                self._albums.load_needed_albums(ctx.grouped_items, self._mb_cache)
+                self._load_grouped_items(ctx.grouped_items)
+                self._albums.load_unmatched_albums(ctx.data.get('unmatched_albums', []), self._mb_cache)
+
+                self._progress.emit("apply_overrides")
+                self._overrides.apply(ctx.data, self._mb_cache)
+                if ctx.metadata_map:
+                    self._schedule_metadata_application(ctx.metadata_map)
+
+                self._progress.emit("finalize")
+                expanded = set(ctx.data.get('expanded_albums', []))
+                self._ui_state.apply_expansions_later(expanded)
+            except Exception as exc:
+                _finish(exc)
+            else:
+                _finish(None)
+
+        try:
+            self._apply_context_settings(ctx.data)
+            if self._mb_cache:
+                self._progress.emit("preload_cache", details={'albums': len(self._mb_cache)})
+
+                def _preload_progress(done: int, total: int) -> None:
+                    if on_progress is not None:
+                        on_progress('preload_cache', done, total)
+
+                self._albums.preload_from_cache_batched(
+                    self._mb_cache,
+                    ctx.grouped_items,
+                    on_progress=_preload_progress,
+                    on_complete=_after_preload,
+                    cancel_event=cancel_event,
+                    on_error=_finish,
+                )
+            else:
+                _after_preload()
+        except Exception as exc:
+            _finish(exc)
 
     # --- Internal pipeline helpers --------------------------------------------------
 
-    def _build_context(self, path: Path) -> "SessionLoadContext":
-        """Build immutable inputs and compute initial grouping context.
-
-        Parameters
-        ----------
-        path : Path
-            Session file path to read.
-
-        Returns
-        -------
-        SessionLoadContext
-            Context holding parsed data, grouping, and metadata map.
-        """
-        self._progress.emit("read", details={'path': str(path)})
-        data = self._file_reader.read(path)
-
+    def _apply_context_settings(self, data: dict[str, Any]) -> None:
+        """Clear current session and apply options/configuration from parsed data."""
         self._config_mgr.prepare_session(self.tagger)
         self._config_mgr.restore_options(data.get('options', {}))
 
@@ -682,18 +855,14 @@ class SessionLoader(QtCore.QObject):
 
         saved_expanded_albums = set(data.get('expanded_albums', [])) if 'expanded_albums' in data else None
         self._albums.configure(self._suppress_mb_requests, saved_expanded_albums)
-
-        items = data.get('items', [])
-        grouped_items = self._grouper.group(items)
-        metadata_map = self._grouper.extract_metadata(items)
         self._mb_cache = data.get('mb_cache', {})
 
-        return SessionLoadContext(
-            path=path,
-            data=data,
-            grouped_items=grouped_items,
-            metadata_map=metadata_map,
-        )
+    def _build_context(self, path: Path) -> "SessionLoadContext":
+        """Build immutable inputs and compute initial grouping context."""
+        self._progress.emit("read", details={'path': str(path)})
+        ctx = prepare_load_context(path, file_reader=self._file_reader, grouper=self._grouper)
+        self._apply_context_settings(ctx.data)
+        return ctx
 
     def _compute_total_files(self, grouped_items: GroupedItems) -> int:
         """Compute total number of files to be loaded from grouped items.
@@ -761,6 +930,7 @@ class SessionLoader(QtCore.QObject):
         if wks.pending_files_count == 0 and not services().webservice.num_pending_web_requests:
             wks.restoring_session = False
             self._progress.emit('restored')
+            self.deleteLater()
         else:
             QtCore.QTimer.singleShot(SessionConstants.DEFAULT_RETRY_DELAY_MS, self._unset_restoring_flag_when_idle)
 
@@ -795,3 +965,38 @@ class SessionLoadContext:
     data: dict[str, Any]
     grouped_items: GroupedItems
     metadata_map: dict[Path, dict[str, list[Any]]]
+
+
+def prepare_load_context(
+    path: str | Path,
+    file_reader: SessionFileReader | None = None,
+    grouper: ItemGrouper | None = None,
+    cancel_event: threading.Event | None = None,
+) -> SessionLoadContext:
+    """Read, validate, and group a session file without touching Qt or Workspace state.
+
+    Safe to execute on a worker thread.
+    """
+    if cancel_event is not None and cancel_event.is_set():
+        raise SessionOperationCancelled()
+
+    p = Path(path)
+    reader = file_reader or SessionFileReader()
+    item_grouper = grouper or ItemGrouper()
+    data = reader.read(p)
+
+    if cancel_event is not None and cancel_event.is_set():
+        raise SessionOperationCancelled()
+
+    if not isinstance(data, dict):
+        raise ValueError("Invalid session file: expected a mapping")
+
+    items = data.get('items', [])
+    grouped_items = item_grouper.group(items)
+    metadata_map = item_grouper.extract_metadata(items)
+    return SessionLoadContext(
+        path=p,
+        data=data,
+        grouped_items=grouped_items,
+        metadata_map=metadata_map,
+    )
