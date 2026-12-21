@@ -19,7 +19,10 @@
 from pathlib import Path
 from unittest.mock import patch
 
-from picard.util import atomic_write
+from picard.util import (
+    atomic_write,
+    atomic_write_stream,
+)
 
 import pytest
 
@@ -120,3 +123,30 @@ def test_atomic_write_cleanup_on_write_failure(tmp_path):
     assert target.read_bytes() == b"original"
     # Temp file cleaned up
     assert not Path(mock_file.name).exists()
+
+
+def test_atomic_write_stream_creates_and_replaces(tmp_path):
+    """Test that atomic_write_stream writes streamed bytes and replaces target."""
+    target = tmp_path / "session.mbps.gz"
+    target.write_bytes(b"old")
+
+    with atomic_write_stream(target) as fh:
+        fh.write(b"part1-")
+        fh.write(b"part2")
+
+    assert target.read_bytes() == b"part1-part2"
+    assert list(tmp_path.iterdir()) == [target]
+
+
+def test_atomic_write_stream_cleans_up_on_exception(tmp_path):
+    """Test that atomic_write_stream unlinks temp file and keeps target on any error."""
+    target = tmp_path / "session.mbps.gz"
+    target.write_bytes(b"original")
+
+    with pytest.raises(RuntimeError, match="boom"):
+        with atomic_write_stream(target) as fh:
+            fh.write(b"partial")
+            raise RuntimeError("boom")
+
+    assert target.read_bytes() == b"original"
+    assert list(tmp_path.iterdir()) == [target]

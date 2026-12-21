@@ -44,13 +44,27 @@ with version information, options, file locations, and metadata overrides.
 """
 
 import gzip
+import io
 from pathlib import Path
 from typing import Any
 
 from picard.session.constants import SessionConstants
 from picard.session.session_exporter import SessionExporter
 from picard.session.session_loader import SessionLoader
-from picard.util import atomic_write
+from picard.util import atomic_write_stream
+
+
+def _dump_yaml_gzip(raw_fh: Any, data: dict[str, Any], yaml_mod: Any, dumper: Any) -> None:
+    with gzip.GzipFile(filename='', fileobj=raw_fh, mode='wb') as gz_fh:
+        with io.TextIOWrapper(gz_fh, encoding='utf-8', newline='\n') as text_fh:
+            yaml_mod.dump(
+                data,
+                stream=text_fh,
+                Dumper=dumper,
+                default_flow_style=False,
+                allow_unicode=True,
+                sort_keys=False,
+            )
 
 
 def export_session(tagger: Any) -> dict[str, Any]:
@@ -107,11 +121,19 @@ def save_session_to_path(tagger: Any, path: str | Path) -> None:
     import yaml
 
     data = export_session(tagger)
+    dumper = getattr(yaml, 'CSafeDumper', yaml.SafeDumper)
 
-    yaml_text = yaml.dump(data, default_flow_style=False, allow_unicode=True, sort_keys=False)
-    compressed = gzip.compress(yaml_text.encode("utf-8"))
-
-    atomic_write(p, compressed)
+    with atomic_write_stream(p) as raw_fh:
+        try:
+            _dump_yaml_gzip(raw_fh, data, yaml, dumper)
+        except UnicodeEncodeError:
+            if dumper is yaml.SafeDumper:
+                raise
+            # CSafeDumper rejects surrogateescape paths (non-UTF-8 Linux filenames);
+            # retry with SafeDumper, which escapes them as \uDCxx sequences.
+            raw_fh.seek(0)
+            raw_fh.truncate()
+            _dump_yaml_gzip(raw_fh, data, yaml, yaml.SafeDumper)
 
 
 def load_session_from_path(tagger: Any, path: str | Path) -> None:
@@ -137,5 +159,9 @@ def load_session_from_path(tagger: Any, path: str | Path) -> None:
     to prevent overwriting unsaved changes.
     """
     loader = SessionLoader(tagger)
-    loader.load_from_path(path)
+    try:
+        loader.load_from_path(path)
+    except BaseException:
+        loader.deleteLater()
+        raise
     loader.finalize_loading()

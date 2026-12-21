@@ -30,6 +30,7 @@ from unittest.mock import (
 import yaml
 
 from picard.session.constants import SessionConstants
+from picard.session.session_loader import SessionFileReader
 from picard.session.session_manager import (
     export_session,
     load_session_from_path,
@@ -170,6 +171,20 @@ def test_load_session_from_path_string_path(mock_loader_class: Mock) -> None:
     mock_loader_class.assert_called_once_with(tagger_mock)
     mock_loader.load_from_path.assert_called_once_with(session_file)
     mock_loader.finalize_loading.assert_called_once()
+
+
+@patch("picard.session.session_manager.SessionLoader")
+def test_load_session_from_path_deletes_loader_on_error(mock_loader_class: Mock) -> None:
+    """Test that loader is deleted when load_from_path raises."""
+    mock_loader = Mock()
+    mock_loader.load_from_path.side_effect = RuntimeError("load failed")
+    mock_loader_class.return_value = mock_loader
+
+    with pytest.raises(RuntimeError, match="load failed"):
+        load_session_from_path(Mock(), Path("/test/session.mbps.gz"))
+
+    mock_loader.finalize_loading.assert_not_called()
+    mock_loader.deleteLater.assert_called_once()
 
 
 @patch("picard.session.session_manager.export_session")
@@ -406,3 +421,95 @@ def test_save_session_to_path_atomic_write_rename_failure_cleanup(mock_export_se
 
     # Verify the final file doesn't exist (since rename failed)
     assert not expected_file.exists()
+
+
+@patch("picard.session.session_manager.export_session")
+def test_save_session_to_path_preserves_existing_on_dump_error(mock_export_session: Mock, tmp_path: Path) -> None:
+    """Serialization failures leave existing session files intact with no temp leftovers."""
+    mock_export_session.return_value = {'version': 1, 'items': []}
+
+    session_file = tmp_path / "test_session.mbps.gz"
+    session_file.write_bytes(b"existing-content")
+
+    with patch("yaml.dump", side_effect=yaml.YAMLError("dump failed")):
+        with pytest.raises(yaml.YAMLError, match="dump failed"):
+            save_session_to_path(Mock(), session_file)
+
+    assert session_file.read_bytes() == b"existing-content"
+    assert list(tmp_path.iterdir()) == [session_file]
+
+
+@patch("picard.session.session_manager.export_session")
+def test_save_session_to_path_unicode_and_lf_newlines(mock_export_session: Mock, tmp_path: Path) -> None:
+    """Saved YAML/gzip preserves Unicode and uses LF-only newlines across platforms."""
+    payload = {'version': 1, 'items': [{'file_path': '/music/日本語/café.flac'}]}
+    mock_export_session.return_value = payload
+    target = tmp_path / "unicode_lf.mbps.gz"
+
+    save_session_to_path(Mock(), target)
+
+    raw_bytes = gzip.decompress(target.read_bytes())
+    assert b'\r\n' not in raw_bytes
+    assert b'\n' in raw_bytes
+    assert SessionFileReader().read(target) == payload
+
+
+@patch("picard.session.session_manager.export_session")
+def test_save_session_to_path_omits_gzip_header_filename(mock_export_session: Mock, tmp_path: Path) -> None:
+    """Saved gzip header must not include the temp filename (FNAME flag unset)."""
+    mock_export_session.return_value = {'version': 1, 'items': []}
+    target = tmp_path / "no_fname.mbps.gz"
+
+    save_session_to_path(Mock(), target)
+
+    data = target.read_bytes()
+    assert data[:2] == b'\x1f\x8b'
+    assert data[3] & 0x08 == 0
+
+
+@patch("picard.session.session_manager.export_session")
+def test_save_and_load_surrogateescape_filename_roundtrip(mock_export_session: Mock, tmp_path: Path) -> None:
+    """Non-UTF-8 surrogateescape filenames fall back to SafeDumper/SafeLoader cleanly."""
+    # Literal surrogateescape code point avoids os.fsdecode(b'...\xff'), which raises on Windows (PEP 529).
+    payload = {'version': 1, 'items': [{'file_path': '/music/bad_\udcff.mp3'}]}
+    mock_export_session.return_value = payload
+    target = tmp_path / "surrogate.mbps.gz"
+
+    save_session_to_path(Mock(), target)
+
+    assert list(tmp_path.iterdir()) == [target]
+    assert SessionFileReader().read(target) == payload
+
+
+@patch("picard.session.session_manager.export_session")
+def test_save_session_to_path_uses_safe_dumper_when_cdumper_unavailable(
+    mock_export_session: Mock, tmp_path: Path, monkeypatch
+) -> None:
+    """Fall back to yaml.SafeDumper when CSafeDumper is unavailable."""
+    payload = {'version': 1, 'items': [{'file_path': '/music/safe.flac'}]}
+    mock_export_session.return_value = payload
+    target = tmp_path / "safe_dumper.mbps.gz"
+
+    monkeypatch.delattr(yaml, 'CSafeDumper', raising=False)
+    with patch("yaml.dump", wraps=yaml.dump) as mock_dump:
+        save_session_to_path(Mock(), target)
+
+    mock_dump.assert_called_once()
+    assert mock_dump.call_args.kwargs['Dumper'] is yaml.SafeDumper
+    assert SessionFileReader().read(target) == payload
+
+
+@patch("picard.session.session_manager.export_session")
+def test_save_session_to_path_uses_cdumper_when_available(mock_export_session: Mock, tmp_path: Path) -> None:
+    """Prefer yaml.CSafeDumper when the C extension is available."""
+    if not hasattr(yaml, 'CSafeDumper'):
+        pytest.skip("PyYAML C extensions not installed")
+    payload = {'version': 1, 'items': [{'file_path': '/music/fast.flac'}]}
+    mock_export_session.return_value = payload
+    target = tmp_path / "fast_dumper.mbps.gz"
+
+    with patch("yaml.dump", wraps=yaml.dump) as mock_dump:
+        save_session_to_path(Mock(), target)
+
+    mock_dump.assert_called_once()
+    assert mock_dump.call_args.kwargs['Dumper'] is yaml.CSafeDumper
