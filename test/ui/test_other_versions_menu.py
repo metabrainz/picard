@@ -17,9 +17,17 @@
 
 """The "Other versions" menu of an album, built from picard.releasegroup.alternative_versions()."""
 
+from types import SimpleNamespace
 from unittest.mock import MagicMock
 
-from PyQt6 import QtCore
+from PyQt6 import (
+    QtCore,
+    QtWidgets,
+)
+
+from test.picardtestcase import load_test_json
+
+from picard.releasegroup import ReleaseGroup
 
 import pytest
 
@@ -88,8 +96,6 @@ def _menu_texts(menu):
 
 @pytest.fixture
 def menu(qapp):
-    from PyQt6 import QtWidgets
-
     menu = QtWidgets.QMenu()
     yield menu, menu.addAction('Show more details')
     menu.deleteLater()
@@ -132,3 +138,67 @@ def test_a_failed_request_is_shown_in_the_menu(menu, album):
     texts = _menu_texts(releases_menu)
     assert texts == ['Could not load other versions', '', 'Show more details']
     assert not releases_menu.actions()[0].isEnabled()
+
+
+@pytest.fixture
+def requests(monkeypatch):
+    """The handlers of the browse requests a real ReleaseGroup sends."""
+    handlers = []
+
+    def browse_releases(handler, **kwargs):
+        handlers.append(handler)
+        return f'request {len(handlers)}'
+
+    mb_api = MagicMock()
+    mb_api.browse_releases.side_effect = browse_releases
+    monkeypatch.setattr('picard.releasegroup.services', lambda: SimpleNamespace(mb_api=mb_api))
+    return handlers
+
+
+def _fail(handler):
+    http = MagicMock()
+    http.errorString.return_value = 'Operation canceled'
+    handler({}, http, True)
+
+
+def test_the_versions_are_shown_once_a_retry_succeeds(qapp, album, requests):
+    album.release_group = ReleaseGroup('rg')
+    album.get_num_total_files.return_value = 5
+
+    first = QtWidgets.QMenu()
+    _load_other_versions(first, album, first.addAction('Show more details'), MagicMock())
+    _fail(requests[0])
+    assert _menu_texts(first) == ['Could not load other versions', '', 'Show more details']
+
+    second = QtWidgets.QMenu()
+    _load_other_versions(second, album, second.addAction('Show more details'), MagicMock())
+    assert len(requests) == 2
+    requests[1](load_test_json('release_group_2.json'), MagicMock(), None)
+    names = [version['name'] for version in album.release_group.versions]
+    assert len(names) == 3
+    texts = _menu_texts(second)
+    assert 'Could not load other versions' not in texts
+    assert 'Loading…' not in texts
+    assert texts[0] == album.release_group.version_headings
+    assert sorted(texts[1:4]) == sorted(names)
+    assert texts[4:] == ['', 'Show more details']
+
+    # Once loaded, the versions come from the release group without a new request.
+    third = QtWidgets.QMenu()
+    _load_other_versions(third, album, third.addAction('Show more details'), MagicMock())
+    assert len(requests) == 2
+    assert _menu_texts(third) == texts
+
+
+def test_the_pending_request_is_aborted_when_the_menu_is_destroyed(qapp, album, requests):
+    album.release_group = ReleaseGroup('rg')
+    webservice = MagicMock()
+    releases_menu = QtWidgets.QMenu()
+    _load_other_versions(releases_menu, album, releases_menu.addAction('Show more details'), webservice)
+    webservice.abort_task.assert_not_called()
+
+    releases_menu.deleteLater()
+    QtCore.QCoreApplication.sendPostedEvents(None, QtCore.QEvent.Type.DeferredDelete)
+    webservice.abort_task.assert_called_once_with('request 1')
+    # A reply that still arrives must not touch the deleted menu.
+    requests[0](load_test_json('release_group_2.json'), MagicMock(), None)
