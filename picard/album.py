@@ -106,6 +106,7 @@ from picard.util import (
     mbid_validate,
     thread,
 )
+from picard.util.bidi import BidiControl
 from picard.util.datahash import DataHash
 from picard.util.isrc import normalized_isrcs
 from picard.util.textencoding import asciipunct
@@ -1179,7 +1180,7 @@ class Album(MetadataItem):
                 if ca_detailed:
                     elems.append(ca_detailed)
 
-                return '%s\u200e (%s)' % (title, '; '.join(elems))
+                return f'{title}{BidiControl.LRM} ({"; ".join(elems)})'
             else:
                 return title
         elif column == '~length':
