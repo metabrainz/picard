@@ -25,6 +25,7 @@ from picard.album import (
     Album,
     AlbumStatus,
 )
+from picard.i18n import setup_i18n
 from picard.i18n.collate import (
     _sort_key_qt,
     _sort_key_string,
@@ -36,6 +37,12 @@ import pytest
 
 from picard.ui.itemviews import TreeItem
 from picard.ui.itemviews.columns import ALBUMVIEW_COLUMNS
+
+
+@pytest.fixture(autouse=True)
+def i18n_locale():
+    # Sorting with QCollator does not work for the C locale on macOS
+    setup_i18n(None, 'en')
 
 
 def _album_title(title):
