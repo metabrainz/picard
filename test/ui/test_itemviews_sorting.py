@@ -49,6 +49,7 @@ def _album_title(title):
     album = MagicMock()
     album.status = AlbumStatus.LOADED
     album.metadata = {'album': title}
+    album.title_text = title
     album.tracks = [MagicMock()]
     album.get_num_matched_tracks.return_value = 1
     album.get_num_unmatched_files.return_value = 0

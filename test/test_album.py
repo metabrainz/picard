@@ -74,6 +74,17 @@ class TrackTest(PicardTestCase):
         self.album.status = AlbumStatus.ERROR
         self.assertEqual(self.album.column('title'), f"[could not load album {self.album.id}]")
 
+    def test_title_text(self):
+        self.assertEqual(self.album.title_text, '')
+        self.album.metadata['album'] = 'Foo'
+        self.assertEqual(self.album.title_text, 'Foo')
+        self.album.tracks.append(Track('t1'))
+        self.assertEqual(self.album.title_text, 'Foo')
+        self.album.status = AlbumStatus.LOADING
+        self.assertEqual(self.album.title_text, "[loading album information]")
+        self.album.status = AlbumStatus.ERROR
+        self.assertEqual(self.album.title_text, f"[could not load album {self.album.id}]")
+
     def test_column_title_with_tracks(self):
         self.album.metadata['album'] = 'Foo'
         self.assertEqual(self.album.column('title'), 'Foo')
