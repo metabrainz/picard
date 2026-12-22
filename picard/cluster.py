@@ -711,8 +711,9 @@ class FileCluster:
 
     def add(self, album, artist, file):
         self._files.append(file)
-        if artist:
-            token = tokenize(artist)
+        # A blank artist tokenizes to '' and gives no hint either.
+        token = tokenize(artist) if artist else ''
+        if token:
             self._artist_counts[token] += 1
             self._artists[token][artist] += 1
         self._titles[album] += 1

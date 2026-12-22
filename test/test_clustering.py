@@ -301,6 +301,33 @@ class ClusteringTest(PicardTestCase):
         self.assertEqual(1, len(clusters))
         self.assertClusterEqual('album foo', 'artist foo', files, clusters[0])
 
+    def test_blank_artists_do_not_outvote_the_artist(self):
+        files = [
+            self._create_file('album foo', '   '),
+            self._create_file('album foo', '   '),
+            self._create_file('album foo', 'artist foo'),
+        ]
+        clusters = list(Cluster.cluster(files))
+        self.assertEqual(1, len(clusters))
+        self.assertClusterEqual('album foo', 'artist foo', files, clusters[0])
+
+    def test_cluster_with_only_blank_artists_has_no_artist(self):
+        files = [
+            self._create_file('album foo', '   '),
+            self._create_file('album foo', '   '),
+        ]
+        clusters = list(Cluster.cluster(files))
+        self.assertEqual(1, len(clusters))
+        self.assertClusterEqual('album foo', '', files, clusters[0])
+
+    def test_punctuation_only_artist_is_kept(self):
+        files = [
+            self._create_file('album foo', '!!!'),
+            self._create_file('album foo', None),
+        ]
+        clusters = list(Cluster.cluster(files))
+        self.assertClusterEqual('album foo', '!!!', files, clusters[0])
+
 
 class FileClusterTest(PicardTestCase):
     def setUp(self):
