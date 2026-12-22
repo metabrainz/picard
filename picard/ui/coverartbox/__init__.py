@@ -51,6 +51,7 @@ from picard import (
     log,
     tagger_instance,
 )
+from picard.album import Album
 from picard.cluster import (
     Cluster,
     TempItemList,
@@ -539,7 +540,19 @@ class CoverArtBox(QtWidgets.QGroupBox):
         config.setting['load_image_behavior'] = behavior
 
     def keep_original_images(self):
+        if not self.item:
+            return
+
         self.item.keep_original_images()
+        # Repaint only now, when the images of the parent items are updated as well
+        if isinstance(self.item, Album):
+            # Repaints all tracks at once, file by file would also repaint the album each time
+            self.item.update(update_selection=False)
+            files = self.item.unmatched_files.iterfiles()
+        else:
+            files = self.item.iterfiles()
+        for file in files:
+            file.update_item(update_selection=False)
         self.cover_art.set_metadata(self.item.metadata)
         self.show()
 
