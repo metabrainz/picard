@@ -1,5 +1,15 @@
 # MusicBrainz Picard Changes
 
+## Version 3.1 - yyyy-mm-dd
+
+### Bugfixes
+
+- [PICARD-3615](https://tickets.metabrainz.org/browse/PICARD-3615) - Force the `$pad` function to honor the length parameter if the pad character is specified as a string with multiple characters. **Note that this changes the behavior of the function and could break existing user scripts.**
+
+### Improvements
+
+
+
 ## Version 3.0.6 - 2026-12-01
 
 ### Bugfixes
