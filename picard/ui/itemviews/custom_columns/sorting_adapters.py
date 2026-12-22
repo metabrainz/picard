@@ -162,17 +162,17 @@ class TitleSortAdapter(_AdapterBase):
     def sort_key(self, obj: Item) -> Comparable:
         """Return ``(title_key, displayed_text_key)`` for item.
 
-        The title key is ``(0,)`` for an empty title and ``(1, key)`` otherwise,
+        Both keys are ``(0,)`` for an empty string and ``(1, key)`` otherwise,
         as collating an empty string is not reliable across collation backends.
         """
         displayed = (self._base.evaluate(obj) or "").translate(BIDI_CONTROLS_TABLE)
         title = getattr(obj, 'title_text', None)
         title = displayed if title is None else title.translate(BIDI_CONTROLS_TABLE)
-        displayed_key = _sort_key(displayed, numeric=True)
+        displayed_key = (1, _sort_key(displayed, numeric=True)) if displayed else (0,)
         if not title:
             return ((0,), displayed_key)
         if title == displayed:
-            return ((1, displayed_key), displayed_key)
+            return (displayed_key, displayed_key)
         return ((1, _sort_key(title, numeric=True)), displayed_key)
 
 

@@ -135,7 +135,7 @@ COLLATORS = [_sort_key_string, _sort_key_qt, _sort_key_strxfrm, _ignore_punctuat
 def test_albums_sort_on_the_title_before_the_counters(collator):
     # PICARD-3639: with such a collator "Foo 2 (1/1)" would sort before "Foo (2/2)"
     albums = [_album('Foo 2', 1, 1), _album('Foo', 2, 2), _album('Foo', 1, 2)]
-    with patch('picard.ui.itemviews.sort_key', collator), patch(SORTING_ADAPTERS_SORT_KEY, collator):
+    with patch(SORTING_ADAPTERS_SORT_KEY, collator):
         ordered = sorted(albums, key=_title_column_sortkey)
     assert [album.title_text for album in ordered] == ['Foo', 'Foo', 'Foo 2']
 
@@ -143,6 +143,6 @@ def test_albums_sort_on_the_title_before_the_counters(collator):
 @pytest.mark.parametrize('collator', COLLATORS)
 def test_clusters_sort_on_the_title_before_the_counter(collator):
     clusters = [_cluster('Foo 2', 1), _cluster('Foo', 2)]
-    with patch('picard.ui.itemviews.sort_key', collator), patch(SORTING_ADAPTERS_SORT_KEY, collator):
+    with patch(SORTING_ADAPTERS_SORT_KEY, collator):
         ordered = sorted(clusters, key=_title_column_sortkey)
     assert [cluster.title_text for cluster in ordered] == ['Foo', 'Foo 2']
