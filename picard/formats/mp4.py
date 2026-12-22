@@ -206,6 +206,7 @@ class MP4File(File):
         file = MP4(filename)
         tags = file.tags or {}
         metadata = Metadata()
+        skipped = {}
         for name, values in tags.items():
             name_lower = name.lower()
             if name in self.__text_tags:
@@ -265,9 +266,18 @@ class MP4File(File):
                 # cprt) if that atom is set too, else every save would add the
                 # values of both again.
                 atom = self._get_tag_name(tag_name)
-                if atom is None or atom.lower() == name_lower or atom not in tags:
+                if atom is None or atom == name or atom not in tags:
                     self.__casemap[tag_name] = name[22:]
                     _add_text_values_to_metadata(metadata, tag_name, values)
+                else:
+                    skipped[tag_name] = (name, values)
+
+        # The other atom may hold no value for the tag, e.g. trkn without a
+        # total: then the freeform tag is the only one.
+        for tag_name, (name, values) in skipped.items():
+            if not metadata.getall(tag_name):
+                self.__casemap[tag_name] = name[22:]
+                _add_text_values_to_metadata(metadata, tag_name, values)
 
         self._info(metadata, file)
         return metadata
