@@ -345,6 +345,9 @@ def func_upper(parser, text):
 Although `character` is expected to be a single character, it could be a string. If it is a string longer than one character, it is added as needed (in full or partially) so the result is `length`."""
         ),
         SharedDoc.Paragraph.LENGTH_NOT_INTEGER,
+        N_(
+            "Before Picard 3.1, this function prepended `character` to `text` once for each difference between `length` and the original length of `text`, causing the result to be longer than `length` if `character` was a string longer than one character."
+        ),
     ),
     examples=(
         ScriptExample('$pad(7,3,0)', result='007'),
