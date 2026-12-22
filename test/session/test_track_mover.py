@@ -20,6 +20,7 @@
 
 """Tests for track mover."""
 
+from collections import deque
 from pathlib import Path
 from unittest.mock import Mock
 
@@ -195,24 +196,68 @@ def test_track_mover_drops_missing_recording_id_immediately(track_mover: TrackMo
         mock_single_shot.assert_not_called()
 
 
+def _drain_single_shot_queue(monkeypatch: pytest.MonkeyPatch, action) -> int:
+    """Execute scheduled QTimer.singleShot callbacks iteratively to avoid recursion limits."""
+    queue: deque = deque()
+    scheduled = 0
+
+    def enqueue(_delay: int, cb) -> None:
+        nonlocal scheduled
+        scheduled += 1
+        queue.append(cb)
+
+    monkeypatch.setattr("PyQt6.QtCore.QTimer.singleShot", enqueue)
+    action()
+    while queue:
+        queue.popleft()()
+    return scheduled
+
+
 def test_track_mover_stops_polling_missing_album_files_after_cap(track_mover: TrackMover, mock_album: Mock) -> None:
     """Files that never appear in tagger.files stop polling after MAX_TRACK_MOVE_RETRIES."""
     fpath = Path("/test/missing.mp3")
     mock_album.tracks = [_make_track("recording-1")]
-    attempts = 0
-
-    def run_immediately(_delay: int, cb) -> None:
-        nonlocal attempts
-        attempts += 1
-        cb()
 
     with pytest.MonkeyPatch.context() as mp:
-        mp.setattr("PyQt6.QtCore.QTimer.singleShot", run_immediately)
-
-        track_mover.move_files_to_tracks(mock_album, [(fpath, "recording-1")])
+        attempts = _drain_single_shot_queue(
+            mp, lambda: track_mover.move_files_to_tracks(mock_album, [(fpath, "recording-1")])
+        )
 
     # Attempt 1 runs synchronously, then MAX_TRACK_MOVE_RETRIES - 1 timer retries.
     assert attempts == SessionConstants.MAX_TRACK_MOVE_RETRIES - 1
+
+
+def test_track_mover_resets_retry_cap_when_file_moves(track_mover: TrackMover, mock_album: Mock) -> None:
+    """Moving at least one file resets the retry counter so active albums keep draining."""
+    fpath1 = Path("/test/file1.mp3")
+    fpath2 = Path("/test/file2.mp3")
+    file1 = _make_file(File.State.PENDING)
+    file2 = _make_file(File.State.PENDING)
+    track1 = _make_track("recording-1")
+    track2 = _make_track("recording-2")
+    track_mover.tagger.files = {str(fpath1): file1, str(fpath2): file2}
+    mock_album.tracks = [track1, track2]
+
+    queue: deque = deque()
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr("PyQt6.QtCore.QTimer.singleShot", lambda _delay, cb: queue.append(cb))
+
+        track_mover.move_files_to_tracks(mock_album, [(fpath1, "recording-1"), (fpath2, "recording-2")])
+
+        # Advance to the tick right before the cap, where file1 finally finishes.
+        for _ in range(SessionConstants.MAX_TRACK_MOVE_RETRIES - 2):
+            queue.popleft()()
+        file1.state = File.State.NORMAL
+        queue.popleft()()
+        file1.move.assert_called_once_with(track1)
+        file2.move.assert_not_called()
+
+        # Advance past the original cap; file2 should still move because attempts reset.
+        queue.popleft()()
+        file2.state = File.State.NORMAL
+        queue.popleft()()
+        file2.move.assert_called_once_with(track2)
+        assert not queue
 
 
 def test_track_mover_move_file_to_nat_success(track_mover: TrackMover) -> None:
@@ -279,17 +324,9 @@ def test_track_mover_move_file_to_nat_drops_terminal_state(track_mover: TrackMov
 def test_track_mover_move_file_to_nat_stops_polling_after_cap(track_mover: TrackMover) -> None:
     """Missing NAT file stops polling after MAX_TRACK_MOVE_RETRIES attempts."""
     fpath = Path("/test/missing_nat.mp3")
-    attempts = 0
-
-    def run_immediately(_delay: int, cb) -> None:
-        nonlocal attempts
-        attempts += 1
-        cb()
 
     with pytest.MonkeyPatch.context() as mp:
-        mp.setattr("PyQt6.QtCore.QTimer.singleShot", run_immediately)
-
-        track_mover.move_file_to_nat(fpath, "recording-123")
+        attempts = _drain_single_shot_queue(mp, lambda: track_mover.move_file_to_nat(fpath, "recording-123"))
 
     track_mover.tagger.move_file_to_nat.assert_not_called()
     assert attempts == SessionConstants.MAX_TRACK_MOVE_RETRIES - 1

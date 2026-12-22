@@ -91,6 +91,7 @@ class TrackMover:
             # Rebuild per tick so track-list refreshes during pending file loads aren't stale.
             rec_to_track = {t.id: t for t in album.tracks}
             remaining: list[tuple[Path, str]] = []
+            moved_any = False
             for fpath, recording_id in pending:
                 track = rec_to_track.get(recording_id)
                 if track is None:
@@ -103,11 +104,14 @@ class TrackMover:
                 if file.state in _TERMINAL_FILE_STATES:
                     continue
                 file.move(track)
+                moved_any = True
 
             pending[:] = remaining
             if not pending:
                 return
-            if attempts >= SessionConstants.MAX_TRACK_MOVE_RETRIES:
+            if moved_any:
+                attempts = 0
+            elif attempts >= SessionConstants.MAX_TRACK_MOVE_RETRIES:
                 log.debug(
                     "Giving up moving %d pending file(s) for album %s after %d attempts",
                     len(pending),
