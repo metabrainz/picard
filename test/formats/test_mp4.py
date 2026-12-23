@@ -97,6 +97,64 @@ class CommonMP4Tests:
                 self.assertNotIn('----:com.apple.iTunes:' + name.upper(), raw_metadata)
 
         @skipUnlessTestfile
+        def test_freeform_tags_of_known_tags_are_not_duplicated(self):
+            # PICARD-1977: Some converters copy tags into freeform atoms that
+            # Picard stores elsewhere, e.g. copyright in cprt or acoustid_id
+            # in "Acoustid Id". Those must not be read in addition, else each
+            # save adds the value again.
+            tags = mutagen.mp4.MP4Tags()
+            tags['cprt'] = ['2020 Label']
+            tags['----:com.apple.iTunes:COPYRIGHT'] = [b'2020 Label']
+            tags['----:com.apple.iTunes:Acoustid Id'] = [b'fa428b28-5c56-4d3f-a9ec-bb7295debc4c']
+            tags['----:com.apple.iTunes:ACOUSTID_ID'] = [b'fa428b28-5c56-4d3f-a9ec-bb7295debc4c']
+            save_raw(self.filename, tags)
+            for _ in range(2):
+                metadata = load_metadata(self.format_registry, self.filename)
+                self.assertEqual(['2020 Label'], metadata.getall('copyright'))
+                self.assertEqual(['fa428b28-5c56-4d3f-a9ec-bb7295debc4c'], metadata.getall('acoustid_id'))
+                save_metadata(self.format_registry, self.filename, metadata)
+            raw_metadata = load_raw(self.filename)
+            self.assertEqual(['2020 Label'], raw_metadata['cprt'])
+            self.assertEqual(
+                [b'fa428b28-5c56-4d3f-a9ec-bb7295debc4c'], raw_metadata['----:com.apple.iTunes:Acoustid Id']
+            )
+
+        @skipUnlessTestfile
+        def test_freeform_tag_in_another_case_is_not_duplicated(self):
+            # LABEL is where Picard stores label; Label only differs in case.
+            tags = mutagen.mp4.MP4Tags()
+            tags['----:com.apple.iTunes:LABEL'] = [b'Warp']
+            tags['----:com.apple.iTunes:Label'] = [b'Warp']
+            save_raw(self.filename, tags)
+            for _ in range(2):
+                metadata = load_metadata(self.format_registry, self.filename)
+                self.assertEqual(['Warp'], metadata.getall('label'))
+                save_metadata(self.format_registry, self.filename, metadata)
+            raw_metadata = load_raw(self.filename)
+            self.assertEqual([b'Warp'], raw_metadata['----:com.apple.iTunes:LABEL'])
+
+        @skipUnlessTestfile
+        def test_freeform_total_is_read_if_the_atom_has_no_total(self):
+            tags = mutagen.mp4.MP4Tags()
+            tags['trkn'] = [(3, 0)]
+            tags['disk'] = [(1, 0)]
+            tags['----:com.apple.iTunes:TOTALTRACKS'] = [b'10']
+            tags['----:com.apple.iTunes:TOTALDISCS'] = [b'2']
+            save_raw(self.filename, tags)
+            metadata = load_metadata(self.format_registry, self.filename)
+            self.assertEqual(['3'], metadata.getall('tracknumber'))
+            self.assertEqual(['10'], metadata.getall('totaltracks'))
+            self.assertEqual(['2'], metadata.getall('totaldiscs'))
+
+        @skipUnlessTestfile
+        def test_freeform_tag_of_a_known_tag_is_read_if_alone(self):
+            tags = mutagen.mp4.MP4Tags()
+            tags['----:com.apple.iTunes:COPYRIGHT'] = [b'2020 Label']
+            save_raw(self.filename, tags)
+            metadata = load_metadata(self.format_registry, self.filename)
+            self.assertEqual(['2020 Label'], metadata.getall('copyright'))
+
+        @skipUnlessTestfile
         def test_delete_freeform_tags(self):
             metadata = Metadata()
             metadata['foo'] = 'bar'

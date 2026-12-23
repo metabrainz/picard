@@ -206,6 +206,7 @@ class MP4File(File):
         file = MP4(filename)
         tags = file.tags or {}
         metadata = Metadata()
+        skipped = {}
         for name, values in tags.items():
             name_lower = name.lower()
             if name in self.__text_tags:
@@ -261,16 +262,22 @@ class MP4File(File):
             # Read other freeform tags always case insensitive
             elif name.startswith('----:com.apple.iTunes:'):
                 tag_name = name_lower[22:]
-                self.__casemap[tag_name] = name[22:]
-                if (
-                    name not in self.__r_text_tags
-                    and name not in self.__r_bool_tags
-                    and name not in self.__r_int_tags
-                    and name not in self.__r_freeform_tags
-                    and name_lower not in self.__r_freeform_tags_ci
-                    and name not in self.__other_supported_tags
-                ):
+                # Skip a tag Picard stores in another atom (e.g. COPYRIGHT in
+                # cprt) if that atom is set too, else every save would add the
+                # values of both again.
+                atom = self._get_tag_name(tag_name)
+                if atom is None or atom == name or atom not in tags:
+                    self.__casemap[tag_name] = name[22:]
                     _add_text_values_to_metadata(metadata, tag_name, values)
+                else:
+                    skipped[tag_name] = (name, values)
+
+        # The other atom may hold no value for the tag, e.g. trkn without a
+        # total: then the freeform tag is the only one.
+        for tag_name, (name, values) in skipped.items():
+            if not metadata.getall(tag_name):
+                self.__casemap[tag_name] = name[22:]
+                _add_text_values_to_metadata(metadata, tag_name, values)
 
         self._info(metadata, file)
         return metadata
