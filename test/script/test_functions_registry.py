@@ -100,6 +100,7 @@ class FunctionSignatureTest(PicardTestCase):
             'NAME_LOOKUP': ('countryname', 'languagename'),
             'NO_VALUES_FALSE': ('eq_any', 'ne_any'),
             'NO_VALUES_TRUE': ('eq_all', 'ne_all'),
+            'PREFIX_LANG_MATCHING': ('delprefix_lang', 'swapprefix_lang'),
             'PREFIX_MATCHING': ('delprefix', 'swapprefix'),
             'TWO_OR_MORE_ARGUMENTS': ('and', 'or'),
             'WHITESPACE': ('strip', 'trim'),

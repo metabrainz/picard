@@ -42,8 +42,17 @@ import operator
 import re
 import unicodedata
 
+from PyQt6.QtCore import QLocale
+
+from picard.config import get_config
 from picard.const.countries import RELEASE_COUNTRIES
 from picard.const.language_names import LANGUAGE_NAMES
+from picard.const.language_rules import (
+    DEFAULT_PREFIXES,
+    LANGUAGE_PREFIXES,
+    LOCALE_TO_ISO_639_3,
+    TITLECASE_LOWERCASE_WORDS,
+)
 from picard.extension_points.script_functions import (
     ScriptExample,
     ScriptFunctionCategory as Category,
@@ -158,6 +167,23 @@ class SharedDoc:
         PREFIX_MATCHING = N_(
             "Matching is case-sensitive.\n"
             'If no prefixes are given, "A" and "The" are used by default.\n'
+            "Leading and trailing whitespace is removed from `text`."
+        )
+        PREFIX_LANG_MATCHING = N_(
+            "Matching is case-sensitive.\n"
+            'Supports language-specific articles (including "An" in English and apostrophe prefixes such as French '
+            '"L\'" and "L’").\n'
+            "If no languages are given, `%language%` and `%_releaselanguage%` (`_metadata`) are used, falling back "
+            "to English (`eng`) if no supported language is found.\n"
+            "If explicit languages are given and none are supported, no prefixes are matched.\n"
+            "Language arguments can be ISO 639-3 codes (such as `eng`, `fra`, `deu`), locale codes "
+            "(such as `fr`, `de_DE`), or special keywords:\n\n"
+            "- `_metadata`: languages from `%language%` and `%_releaselanguage%`\n"
+            "- `_auto`: the user interface language (or system locale if unset)\n"
+            "- `_all`: all defined languages (if `_all` appears anywhere in the list, all defined languages are used)\n\n"
+            "Caution: Using `_all` can cause false matches when a prefix in one language is an ordinary word in "
+            'another (for example, German "Die" or Italian "I" in English titles).\n'
+            "The built-in language prefix tables are best-effort.\n"
             "Leading and trailing whitespace is removed from `text`."
         )
         DATE_PART = N_(
@@ -1476,16 +1502,57 @@ def func_delprefix(parser, text, *prefixes):
     return _delete_prefix(parser, text, *prefixes)[0]
 
 
+@script_function(
+    category=Category.TEXT,
+    signature=N_("$swapprefix_lang(text[,lang1,lang2,…])"),
+    documentation=(
+        N_("Moves a language-specific prefix from the beginning of `text` to the end."),
+        SharedDoc.Paragraph.PREFIX_LANG_MATCHING,
+    ),
+    examples=(
+        ScriptExample('$swapprefix_lang(Le Monde,fra)', result='Monde, Le'),
+        ScriptExample('$swapprefix_lang(L’Étranger,fra)', result='Étranger, L’'),
+        ScriptExample('$swapprefix_lang(Der Spiegel,_all)', result='Spiegel, Der'),
+        ScriptExample('$swapprefix_lang(An Example,eng)', result='Example, An'),
+    ),
+    since='3.1',
+)
+def func_swapprefix_lang(parser, text, *langs):
+    text, prefix = _delete_prefix_for_langs(parser, text, *langs)
+    if prefix != '':
+        return text + ', ' + prefix
+    return text
+
+
+@script_function(
+    category=Category.TEXT,
+    signature=N_("$delprefix_lang(text[,lang1,lang2,…])"),
+    documentation=(
+        N_("Removes a language-specific prefix from the beginning of `text`."),
+        SharedDoc.Paragraph.PREFIX_LANG_MATCHING,
+    ),
+    examples=(
+        ScriptExample('$delprefix_lang(Le Monde,fra)', result='Monde'),
+        ScriptExample('$delprefix_lang(L’Étranger,fra)', result='Étranger'),
+        ScriptExample('$delprefix_lang(Der Spiegel,_all)', result='Spiegel'),
+        ScriptExample('$delprefix_lang(An Example,eng)', result='Example'),
+    ),
+    since='3.1',
+)
+def func_delprefix_lang(parser, text, *langs):
+    return _delete_prefix_for_langs(parser, text, *langs)[0]
+
+
 def _delete_prefix(parser, text, *prefixes):
     """
-    Worker function to deletes the specified prefixes.
+    Worker function to delete the specified prefixes.
     Returns remaining string and deleted part separately.
-    If no prefix is specified 'A' and 'The' used.
+    If no prefix is specified 'A' and 'The' are used.
     """
     # Inspired by the swapprefix plugin by Philipp Wolfer.
 
     if not prefixes:
-        prefixes = ('A', 'The')
+        prefixes = DEFAULT_PREFIXES
     text = text.strip()
     rx = '(' + r'\s+)|('.join(map(re.escape, prefixes)) + r'\s+)'
     match_ = re.match(rx, text)
@@ -1493,6 +1560,101 @@ def _delete_prefix(parser, text, *prefixes):
         pref = match_.group()
         return text[len(pref) :], pref.strip()
     return text, ''
+
+
+def _prefix_pattern(prefix):
+    escaped = re.escape(prefix)
+    if prefix.endswith(("'", "’")):
+        return f'({escaped}\\s*(?=\\w))'
+    return f'({escaped}\\s+)'
+
+
+def _split_script_values(values):
+    items = []
+    for value in values:
+        for part in str(value).split(';'):
+            part = part.strip()
+            if part:
+                items.append(part)
+    return items
+
+
+def _normalize_language_code(value):
+    code = str(value).strip().lower().replace('-', '_')
+    if not code:
+        return ''
+    if code in LOCALE_TO_ISO_639_3:
+        return LOCALE_TO_ISO_639_3[code]
+    primary = code.split('_', 1)[0]
+    if primary in LOCALE_TO_ISO_639_3:
+        return LOCALE_TO_ISO_639_3[primary]
+    return code
+
+
+def _ui_locale_language():
+    locale = ''
+    try:
+        config = get_config()
+    except RuntimeError:
+        config = None
+    if config is not None:
+        locale = config.setting['ui_language'] or ''
+    if not locale:
+        locale = QLocale.system().name()
+    return _normalize_language_code(locale)
+
+
+def _metadata_languages(parser):
+    codes = []
+    for tag in ('language', '~releaselanguage'):
+        for value in parser.context.getall(tag):
+            code = _normalize_language_code(value)
+            if code:
+                codes.append(code)
+    return uniqify(codes)
+
+
+def _resolve_lang_codes(parser, langs, valid_codes):
+    if not langs:
+        codes = [c for c in _metadata_languages(parser) if c in valid_codes]
+        return codes or ['eng']
+    resolved = []
+    for lang in _split_script_values(langs):
+        keyword = lang.lower()
+        if keyword == '_all':
+            return list(valid_codes)
+        if keyword == '_metadata':
+            resolved.extend(c for c in _metadata_languages(parser) if c in valid_codes)
+        elif keyword == '_auto':
+            ui_lang = _ui_locale_language()
+            if ui_lang in valid_codes:
+                resolved.append(ui_lang)
+        else:
+            code = _normalize_language_code(lang)
+            if code in valid_codes:
+                resolved.append(code)
+    return uniqify(resolved)
+
+
+def _delete_prefix_lang_with_list(text, prefixes):
+    text = text.strip()
+    prefixes = tuple(p for p in prefixes if p)
+    if not text or not prefixes:
+        return text, ''
+    rx = '|'.join(_prefix_pattern(p) for p in prefixes)
+    match_ = re.match(rx, text)
+    if match_:
+        pref = match_.group()
+        return text[len(pref) :], pref.strip()
+    return text, ''
+
+
+def _delete_prefix_for_langs(parser, text, *langs):
+    codes = _resolve_lang_codes(parser, langs, LANGUAGE_PREFIXES)
+    prefixes = []
+    for code in codes:
+        prefixes.extend(LANGUAGE_PREFIXES[code])
+    return _delete_prefix_lang_with_list(text, uniqify(prefixes))
 
 
 @script_function(
@@ -1586,22 +1748,69 @@ def func_ne_any(parser, x, *args):
 
 @script_function(
     category=Category.TEXT,
-    signature=N_("$title(text)"),
+    signature=N_("$title(text[,word1,word2,…])"),
     documentation=N_(
         """Returns `text` with the first letter of every word capitalized.
 
-Other characters are left unchanged."""
+Other characters are left unchanged.
+
+If optional `word1, word2, …` arguments are given, those words are kept lowercase when they are not the first or last word of a title or major punctuation segment (`:`, `?`, `!`, `—`, `：`, `？`, `！`)."""
     ),
     examples=(
         ScriptExample('$title(aBc deF ghi)', result='ABc DeF Ghi'),
+        ScriptExample('$title(the lord of the rings,of,the)', result='The Lord of the Rings'),
         ScriptExample('$set(album,$title(%album%))'),
         ScriptExample('$title(THIS TEXT IS ALL CAPITALS)', result='THIS TEXT IS ALL CAPITALS'),
         ScriptExample('$title($lower(THIS TEXT IS ALL CAPITALS))', result='This Text Is All Capitals'),
     ),
     since='2.1',
 )
-def func_title(parser, text):
-    return titlecase(text)
+def func_title(parser, text, *lowercase_words):
+    words = _split_script_values(lowercase_words) if lowercase_words else None
+    return titlecase(text, words)
+
+
+def _lowercase_words_for_languages(codes):
+    words = set()
+    for code in codes:
+        if code in TITLECASE_LOWERCASE_WORDS:
+            words.update(TITLECASE_LOWERCASE_WORDS[code])
+    return words
+
+
+@script_function(
+    category=Category.TEXT,
+    signature=N_("$title_lang(text[,lang1,lang2,…])"),
+    documentation=N_(
+        """Returns `text` converted to title case using language-specific rules for minor words.
+
+Language arguments can be ISO 639-3 codes (such as `eng`, `fra`, `deu`), locale codes (such as `fr`, `de_DE`), or special keywords:
+
+- `_metadata`: languages from `%language%` and `%_releaselanguage%`
+- `_auto`: the user interface language (or system locale if unset)
+- `_all`: all defined languages (if `_all` appears anywhere in the list, all defined languages are used)
+
+If no languages are given, `_metadata` is used, falling back to English (`eng`) if no supported language is found.
+If explicit languages are given and none are supported, no minor-word lowercase rules are applied (matching `$title()`).
+
+For all supported Latin-script languages, words are kept lowercase only between the first and last words of a title or major punctuation segment (`:`, `?`, `!`, `—`, `：`, `？`, `！`).
+Unicase scripts (such as Japanese and Chinese) are left unchanged.
+Quoted segments and part-of-speech distinctions (such as prepositions used as adverbs like "Plug In Baby") are not detected automatically.
+Elided articles with an apostrophe (such as French `l'amour` or Italian `dell'amore`) are treated as a single word and are not split or lowercased mid-title.
+
+Note: The built-in minor-word lists are best-effort. Matching also checks unaccented forms for accented minor words (to support ASCII-converted tags), which increases the risk of false matches across languages when using `_all` or combining multiple languages."""
+    ),
+    examples=(
+        ScriptExample('$title_lang(the lord of the rings,eng)', result='The Lord of the Rings'),
+        ScriptExample('$title_lang(le seigneur des anneaux,fra)', result='Le Seigneur des Anneaux'),
+        ScriptExample('$title_lang(live: the best of it,eng)', result='Live: The Best of It'),
+        ScriptExample('$title_lang(voyage a paris,fra)', result='Voyage a Paris'),
+    ),
+    since='3.1',
+)
+def func_title_lang(parser, text, *langs):
+    codes = _resolve_lang_codes(parser, langs, TITLECASE_LOWERCASE_WORDS)
+    return titlecase(text, _lowercase_words_for_languages(codes))
 
 
 @script_function(
