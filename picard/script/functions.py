@@ -380,8 +380,7 @@ def func_upper(parser, text):
             """If `mode` is '=', copies of `character` (in full or partially) are added to the beginning of `text` such that the total length is exactly `length`."""
         ),
         N_(
-            """If `mode` is '+', copies of `character` are added to the beginning of `text` such that the total length is at least `length` (it can be longer).
-            """
+            """If `mode` is '+', copies of `character` are added to the beginning of `text` such that the total length is at least `length` (it can be longer)."""
         ),
         N_("""If `mode` is not specified or is not valid, the default behavior is used."""),
         SharedDoc.Paragraph.LENGTH_NOT_INTEGER,
