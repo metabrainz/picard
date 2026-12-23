@@ -30,6 +30,7 @@ from dataclasses import dataclass
 import gzip
 import io
 from pathlib import Path
+import threading
 from typing import (
     TYPE_CHECKING,
     Any,
@@ -69,6 +70,10 @@ if TYPE_CHECKING:
 
 
 _YAML_LOADER = getattr(yaml, 'CSafeLoader', yaml.SafeLoader)
+
+
+class SessionOperationCancelled(Exception):
+    """Raised when a session save or load operation is cancelled."""
 
 
 class ProgressReporter(Protocol):
@@ -634,20 +639,21 @@ class SessionLoader(QtCore.QObject):
     def load_from_path(self, path: str | Path) -> None:
         """Load and restore a Picard session from file.
 
-        Parameters
-        ----------
-        path : str | Path
-            The file path to load the session from.
-
-        Notes
-        -----
-        Executes a small pipeline: read file → restore options →
-        configure albums → group items → preload cache → load items →
-        apply overrides/metadata → restore UI.
+        Reads and groups session data before clearing the current workspace, so
+        a read or parse error leaves existing state untouched.
         """
-        try:
-            ctx = self._build_context(Path(path))
+        p = Path(path)
+        self._progress.emit("read", details={'path': str(p)})
+        ctx = prepare_load_context(p, file_reader=self._file_reader, grouper=self._grouper)
+        self.load_from_context(ctx)
 
+    def load_from_context(self, ctx: "SessionLoadContext") -> None:
+        """Restore a session from an already-parsed ``SessionLoadContext``.
+
+        Must be called on the main Qt thread.
+        """
+        self._apply_context_settings(ctx.data)
+        try:
             # Preload albums from embedded cache if available
             if self._mb_cache:
                 self._progress.emit("preload_cache", details={'albums': len(self._mb_cache)})
@@ -680,22 +686,8 @@ class SessionLoader(QtCore.QObject):
 
     # --- Internal pipeline helpers --------------------------------------------------
 
-    def _build_context(self, path: Path) -> "SessionLoadContext":
-        """Build immutable inputs and compute initial grouping context.
-
-        Parameters
-        ----------
-        path : Path
-            Session file path to read.
-
-        Returns
-        -------
-        SessionLoadContext
-            Context holding parsed data, grouping, and metadata map.
-        """
-        self._progress.emit("read", details={'path': str(path)})
-        data = self._file_reader.read(path)
-
+    def _apply_context_settings(self, data: dict[str, Any]) -> None:
+        """Clear current session and apply options/configuration from parsed data."""
         self._config_mgr.prepare_session(self.tagger)
         self._config_mgr.restore_options(data.get('options', {}))
 
@@ -707,18 +699,14 @@ class SessionLoader(QtCore.QObject):
 
         saved_expanded_albums = set(data.get('expanded_albums', [])) if 'expanded_albums' in data else None
         self._albums.configure(self._suppress_mb_requests, saved_expanded_albums)
-
-        items = data.get('items', [])
-        grouped_items = self._grouper.group(items)
-        metadata_map = self._grouper.extract_metadata(items)
         self._mb_cache = data.get('mb_cache') or {}
 
-        return SessionLoadContext(
-            path=path,
-            data=data,
-            grouped_items=grouped_items,
-            metadata_map=metadata_map,
-        )
+    def _build_context(self, path: Path) -> "SessionLoadContext":
+        """Build immutable inputs and compute initial grouping context."""
+        self._progress.emit("read", details={'path': str(path)})
+        ctx = prepare_load_context(path, file_reader=self._file_reader, grouper=self._grouper)
+        self._apply_context_settings(ctx.data)
+        return ctx
 
     def _compute_total_files(self, grouped_items: GroupedItems) -> int:
         """Compute total number of files to be loaded from grouped items.
@@ -821,3 +809,38 @@ class SessionLoadContext:
     data: dict[str, Any]
     grouped_items: GroupedItems
     metadata_map: dict[Path, dict[str, list[Any]]]
+
+
+def prepare_load_context(
+    path: str | Path,
+    file_reader: SessionFileReader | None = None,
+    grouper: ItemGrouper | None = None,
+    cancel_event: threading.Event | None = None,
+) -> SessionLoadContext:
+    """Read, validate, and group a session file without touching Qt or Workspace state.
+
+    Safe to execute on a worker thread.
+    """
+    if cancel_event is not None and cancel_event.is_set():
+        raise SessionOperationCancelled()
+
+    p = Path(path)
+    reader = file_reader or SessionFileReader()
+    item_grouper = grouper or ItemGrouper()
+    data = reader.read(p)
+
+    if cancel_event is not None and cancel_event.is_set():
+        raise SessionOperationCancelled()
+
+    if not isinstance(data, dict):
+        raise ValueError("Invalid session file: expected a mapping")
+
+    items = data.get('items', [])
+    grouped_items = item_grouper.group(items)
+    metadata_map = item_grouper.extract_metadata(items)
+    return SessionLoadContext(
+        path=p,
+        data=data,
+        grouped_items=grouped_items,
+        metadata_map=metadata_map,
+    )

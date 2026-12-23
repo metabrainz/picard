@@ -17,6 +17,7 @@
 
 
 from pathlib import Path
+import threading
 from unittest.mock import patch
 
 from picard.util import (
@@ -147,6 +148,43 @@ def test_atomic_write_stream_cleans_up_on_exception(tmp_path):
         with atomic_write_stream(target) as fh:
             fh.write(b"partial")
             raise RuntimeError("boom")
+
+    assert target.read_bytes() == b"original"
+    assert list(tmp_path.iterdir()) == [target]
+
+
+def test_atomic_write_stream_runs_before_replace_under_commit_lock(tmp_path):
+    """Test that before_replace executes while commit_lock is held, prior to replace."""
+    target = tmp_path / "session.mbps.gz"
+    target.write_bytes(b"old")
+    lock = threading.Lock()
+    events: list[str] = []
+
+    def check() -> None:
+        assert lock.locked()
+        assert target.read_bytes() == b"old"
+        events.append("checked")
+
+    with atomic_write_stream(target, before_replace=check, commit_lock=lock) as fh:
+        assert not lock.locked()
+        fh.write(b"new")
+        events.append("written")
+
+    assert events == ["written", "checked"]
+    assert target.read_bytes() == b"new"
+
+
+def test_atomic_write_stream_cleans_up_when_before_replace_raises(tmp_path):
+    """Test that raising in before_replace preserves target and removes temp file."""
+    target = tmp_path / "session.mbps.gz"
+    target.write_bytes(b"original")
+
+    def abort() -> None:
+        raise RuntimeError("superseded")
+
+    with pytest.raises(RuntimeError, match="superseded"):
+        with atomic_write_stream(target, before_replace=abort) as fh:
+            fh.write(b"stale")
 
     assert target.read_bytes() == b"original"
     assert list(tmp_path.iterdir()) == [target]

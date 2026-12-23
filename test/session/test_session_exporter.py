@@ -20,6 +20,8 @@
 
 """Tests for session exporter."""
 
+import gzip
+import json
 from pathlib import Path
 from unittest.mock import (
     Mock,
@@ -30,6 +32,7 @@ from picard.album import (
     Album,
     NatAlbum,
 )
+import picard.config as picard_config
 from picard.file import File
 from picard.metadata import Metadata
 from picard.session.constants import SessionConstants
@@ -40,6 +43,7 @@ from picard.session.session_loader import (
     ItemGrouper,
     OverrideApplicator,
 )
+from picard.util.datahash import DataHash
 
 import pytest
 
@@ -525,3 +529,84 @@ def test_session_exporter_export_metadata_overrides_excludes_internal_tags(
 
     assert data['album_track_overrides'] == {}
     assert data['unmatched_albums'] == [album_mock.id]
+
+
+def test_collect_export_snapshot_defers_datahash_and_is_idempotent(
+    session_exporter: SessionExporter, cfg_options
+) -> None:
+    """collect_export_snapshot keeps DataHash refs; materialize_snapshot doesn't mutate them."""
+    picard_config.get_config().setting['session_include_mb_data'] = True
+    release_node = {'id': 'album-dh', 'title': 'Cached'}
+    blob = gzip.compress(json.dumps(release_node).encode('utf-8'))
+    dh = Mock(spec=DataHash)
+    dh.data.return_value = blob
+
+    album = Mock(spec=Album)
+    album.id = 'album-dh'
+    album.metadata = Metadata()
+    album.orig_metadata = Metadata()
+    album.tracks = []
+    album.ui_item = None
+    album._release_node_cache_datahash = dh
+
+    tagger_mock = Mock()
+    tagger_mock.iter_all_files.return_value = []
+    tagger_mock.albums = {'album-dh': album}
+
+    snapshot = session_exporter.collect_export_snapshot(tagger_mock)
+    dh.data.assert_not_called()
+    assert snapshot.mb_cache_sources == {'album-dh': dh}
+
+    first = SessionExporter.materialize_snapshot(snapshot)
+    second = SessionExporter.materialize_snapshot(snapshot)
+    assert first['mb_cache'] == {'album-dh': release_node}
+    assert second['mb_cache'] == {'album-dh': release_node}
+    assert snapshot.mb_cache_sources == {'album-dh': dh}
+
+
+def test_collect_export_snapshot_deepcopies_live_node(session_exporter: SessionExporter, cfg_options) -> None:
+    """Live _release_node fallback is deep-copied so main-thread edits don't race."""
+    picard_config.get_config().setting['session_include_mb_data'] = True
+    live_node = {'id': 'album-live', 'media': [{'tracks': [{'title': 'A'}]}]}
+    album = Mock(spec=Album)
+    album.id = 'album-live'
+    album.metadata = Metadata()
+    album.orig_metadata = Metadata()
+    album.tracks = []
+    album.ui_item = None
+    album._release_node_cache_datahash = None
+    album._release_node_cache = None
+    album._release_node = live_node
+
+    tagger_mock = Mock()
+    tagger_mock.iter_all_files.return_value = []
+    tagger_mock.albums = {'album-live': album}
+
+    snapshot = session_exporter.collect_export_snapshot(tagger_mock)
+    live_node['media'][0]['tracks'][0]['title'] = 'Mutated'
+
+    data = SessionExporter.materialize_snapshot(snapshot)
+    assert data['mb_cache']['album-live']['media'][0]['tracks'][0]['title'] == 'A'
+
+
+def test_materialize_snapshot_skips_unreadable_datahash(session_exporter: SessionExporter, cfg_options) -> None:
+    """Unreadable DataHash backing files are skipped cleanly."""
+    picard_config.get_config().setting['session_include_mb_data'] = True
+    dh = Mock(spec=DataHash)
+    dh.data.side_effect = OSError("missing temp file")
+    album = Mock(spec=Album)
+    album.id = 'album-gone'
+    album.metadata = Metadata()
+    album.orig_metadata = Metadata()
+    album.tracks = []
+    album.ui_item = None
+    album._release_node_cache_datahash = dh
+
+    tagger_mock = Mock()
+    tagger_mock.iter_all_files.return_value = []
+    tagger_mock.albums = {'album-gone': album}
+
+    snapshot = session_exporter.collect_export_snapshot(tagger_mock)
+    data = SessionExporter.materialize_snapshot(snapshot)
+
+    assert data['mb_cache'] == {}

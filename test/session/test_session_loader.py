@@ -21,6 +21,7 @@
 """Tests for session loader."""
 
 from pathlib import Path
+import threading
 from unittest.mock import (
     Mock,
     patch,
@@ -33,7 +34,11 @@ import PyQt6.QtCore
 import picard.config as picard_config
 from picard.metadata import Metadata
 from picard.services import set_services_provider
-from picard.session.session_loader import SessionLoader
+from picard.session.session_loader import (
+    SessionLoader,
+    SessionOperationCancelled,
+    prepare_load_context,
+)
 from picard.workspace import (
     Workspace,
     set_workspace_provider,
@@ -425,5 +430,56 @@ def test_load_from_path_handles_null_mb_cache(tmp_path: Path, mock_single_shot, 
     )
 
     loader.load_from_path(path)
+
+    assert loader._mb_cache == {}
+
+
+def test_load_from_path_parse_error_leaves_workspace_untouched(tmp_path: Path, cfg_options) -> None:
+    """A corrupt session file must fail before clearing the current session."""
+    bad = tmp_path / "broken.mbps"
+    bad.write_text("version: [unclosed\n", encoding="utf-8")
+
+    tagger = MockQtTagger()
+    loader = SessionLoader(tagger)  # type: ignore
+
+    with patch.object(loader._config_mgr, "prepare_session") as mock_prepare:
+        with pytest.raises(yaml.YAMLError):
+            loader.load_from_path(bad)
+
+    mock_prepare.assert_not_called()
+
+
+def test_prepare_load_context_rejects_non_mapping(tmp_path: Path) -> None:
+    """Non-mapping YAML payloads raise ValueError."""
+    bad = tmp_path / "list.mbps"
+    bad.write_text("- item1\n- item2\n", encoding="utf-8")
+
+    with pytest.raises(ValueError, match="expected a mapping"):
+        prepare_load_context(bad)
+
+
+def test_prepare_load_context_respects_cancel_event(tmp_path: Path) -> None:
+    """Setting cancel_event aborts prepare_load_context before returning."""
+    path = _write_session(tmp_path, {'version': 1, 'items': []})
+    cancel = threading.Event()
+    cancel.set()
+
+    with pytest.raises(SessionOperationCancelled):
+        prepare_load_context(path, cancel_event=cancel)
+
+
+def test_load_from_context_handles_null_mb_cache(tmp_path: Path, mock_single_shot, cfg_options) -> None:
+    """load_from_context handles mb_cache: null without raising in finally."""
+    cfg = picard_config.get_config()
+    cfg.setting['session_include_mb_data'] = True
+    cfg.setting['session_no_mb_requests_on_load'] = True
+    cfg.setting['session_safe_restore'] = False
+
+    path = _write_session(tmp_path, {'version': 1, 'options': {}, 'items': [], 'mb_cache': None})
+    ctx = prepare_load_context(path)
+    tagger = MockQtTagger()
+    loader = SessionLoader(tagger)  # type: ignore
+
+    loader.load_from_context(ctx)
 
     assert loader._mb_cache == {}
