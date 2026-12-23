@@ -51,3 +51,11 @@ class UserPreservedTags:
 
     def __contains__(self, key):
         return self._normalize_tag(key) in self._tags
+
+    def has_rating(self, email):
+        """Whether to preserve the rating of the user `email`, which can be empty.
+
+        `rating` stands for the ratings of all users, `rating:email` for that of a single one.
+        `rating:` without an email is ignored.
+        """
+        return 'rating' in self or (bool(email.strip()) and f'rating:{email}' in self)

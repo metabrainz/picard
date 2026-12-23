@@ -75,6 +75,7 @@ from picard.tags import (
     create_lang_desc_tag,
     parse_lang_desc_tag,
 )
+from picard.tags.preserved import UserPreservedTags
 from picard.util import (
     sanitize_date,
 )
@@ -407,13 +408,14 @@ class ID3File(File):
         file = self._get_file(filename)
         tags = file.tags or {}
         config = get_config()
+        self.rating_user_email = id3_rating_user_email(config, tags)
 
         return tags, {
             'file': file,
             'filename': filename,
             'file_length': file.info.length,
             'itunes_compatible': config.setting['itunes_compatible_grouping'],
-            'rating_user_email': id3_rating_user_email(config, tags),
+            'rating_user_email': self.rating_user_email,
         }
 
     def _upgrade_23_frames(self, tags):
@@ -606,6 +608,7 @@ class ID3File(File):
             'itunes_compatible': itunes_compatible,
             'rating_user_email': rating_user_email,
             'write_id3v23': config.setting['write_id3v23'],
+            'clear_existing_tags': config.setting['clear_existing_tags'],
         }
 
         self._save_track_disc_movement_numbers(tags, metadata)
@@ -667,9 +670,13 @@ class ID3File(File):
         """Initialize tags for saving, handling existing tag clearing and image preservation."""
         if config.setting['clear_existing_tags']:
             cover = tags.getall('APIC') if config.setting['preserve_images'] else None
+            preserved_tags = UserPreservedTags()
+            ratings = [frame for frame in tags.getall('POPM') if preserved_tags.has_rating(frame.email)]
             tags.clear()
             if cover:
                 tags.setall('APIC', cover)
+            for frame in ratings:
+                tags.add(frame)
 
     @classmethod
     def supports_tag(cls, name):
@@ -906,6 +913,8 @@ class ID3File(File):
         # Search for an existing POPM frame to get the current playcount
         for frame in tags.values():
             if frame.FrameID == 'POPM' and frame.email == rating_user_email:
+                if config_params['clear_existing_tags'] and values == self.orig_metadata.getall('~rating'):
+                    return  # Preserved and not changed, keep the exact value
                 count = getattr(frame, 'count', 0)
                 break
         else:
