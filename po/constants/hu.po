@@ -10,7 +10,7 @@ msgstr ""
 "Project-Id-Version: picard 2.9.1\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
 "POT-Creation-Date: 2026-11-26 15:16+0100\n"
-"PO-Revision-Date: 2026-12-22 10:11+0000\n"
+"PO-Revision-Date: 2026-12-23 11:15+0000\n"
 "Last-Translator: BáthoryPéter <bathory86p@gmail.com>\n"
 "Language-Team: Hungarian <https://translations.metabrainz.org/projects/"
 "picard/3/constants/hu/>\n"
@@ -3383,39 +3383,39 @@ msgstr "Jakut (Oroszország)"
 
 #: picard/const/locales.py:830
 msgid "Samburu"
-msgstr ""
+msgstr "Szamburu"
 
 #: picard/const/locales.py:831
 msgid "Samburu (Kenya)"
-msgstr ""
+msgstr "Szamburu (Kenya)"
 
 #: picard/const/locales.py:832
 msgid "Santali"
-msgstr ""
+msgstr "Szantáli"
 
 #: picard/const/locales.py:833
 msgid "Santali (Devanagari)"
-msgstr ""
+msgstr "Szantáli (dévanágari)"
 
 #: picard/const/locales.py:834
 msgid "Santali (Devanagari) (India)"
-msgstr ""
+msgstr "Szantáli (dévanágari) (India)"
 
 #: picard/const/locales.py:835
 msgid "Santali (Ol Chiki)"
-msgstr ""
+msgstr "Szantáli (ol csiki)"
 
 #: picard/const/locales.py:836
 msgid "Santali (Ol Chiki) (India)"
-msgstr ""
+msgstr "Szantáli (ol csiki) (India)"
 
 #: picard/const/locales.py:837
 msgid "Sangu"
-msgstr ""
+msgstr "Szangu"
 
 #: picard/const/locales.py:838
 msgid "Sangu (Tanzania)"
-msgstr ""
+msgstr "Szangu (Tanzánia)"
 
 #: picard/const/locales.py:839
 msgid "Sardinian"
@@ -3423,15 +3423,15 @@ msgstr "Szárd"
 
 #: picard/const/locales.py:840
 msgid "Sardinian (Italy)"
-msgstr ""
+msgstr "Szárd (Olaszország)"
 
 #: picard/const/locales.py:841
 msgid "Sicilian"
-msgstr ""
+msgstr "Szicíliai"
 
 #: picard/const/locales.py:842
 msgid "Sicilian (Italy)"
-msgstr ""
+msgstr "Szicíliai (Olaszország)"
 
 #: picard/const/locales.py:843
 msgid "Sindhi"
@@ -3439,63 +3439,63 @@ msgstr "Szindhi"
 
 #: picard/const/locales.py:844
 msgid "Sindhi (Arabic)"
-msgstr ""
+msgstr "Szindhi (arab)"
 
 #: picard/const/locales.py:845
 msgid "Sindhi (Arabic) (Pakistan)"
-msgstr ""
+msgstr "Szindhi (arab) (Pakisztán)"
 
 #: picard/const/locales.py:846
 msgid "Sindhi (Devanagari)"
-msgstr ""
+msgstr "Szindhi (dévanágari)"
 
 #: picard/const/locales.py:847
 msgid "Sindhi (Devanagari) (India)"
-msgstr ""
+msgstr "Szindhi (dévanágari) (India)"
 
 #: picard/const/locales.py:848
 msgid "Southern Kurdish"
-msgstr ""
+msgstr "Dél-kurd"
 
 #: picard/const/locales.py:849
 msgid "Southern Kurdish (Iraq)"
-msgstr ""
+msgstr "Dél-kurd (Irak)"
 
 #: picard/const/locales.py:850
 msgid "Southern Kurdish (Iran)"
-msgstr ""
+msgstr "Dél-kurd (Irán)"
 
 #: picard/const/locales.py:851
 msgid "Northern Sami"
-msgstr ""
+msgstr "Északi számi"
 
 #: picard/const/locales.py:852
 msgid "Northern Sami (Finland)"
-msgstr ""
+msgstr "Északi számi (Finnország)"
 
 #: picard/const/locales.py:853
 msgid "Northern Sami (Norway)"
-msgstr ""
+msgstr "Északi számi (Norvégia)"
 
 #: picard/const/locales.py:854
 msgid "Northern Sami (Sweden)"
-msgstr ""
+msgstr "Északi számi (Svédország)"
 
 #: picard/const/locales.py:855
 msgid "Sena"
-msgstr ""
+msgstr "Szena"
 
 #: picard/const/locales.py:856
 msgid "Sena (Mozambique)"
-msgstr ""
+msgstr "Szena (Mozambik)"
 
 #: picard/const/locales.py:857
 msgid "Koyraboro Senni"
-msgstr ""
+msgstr "Kojraboro szenni"
 
 #: picard/const/locales.py:858
 msgid "Koyraboro Senni (Mali)"
-msgstr ""
+msgstr "Kojraboro szenni (Mali)"
 
 #: picard/const/locales.py:859
 msgid "Sango"
@@ -3503,39 +3503,39 @@ msgstr "Szangó"
 
 #: picard/const/locales.py:860
 msgid "Sango (Central African Republic)"
-msgstr ""
+msgstr "Szangó (Közép-afrikai Köztársaság)"
 
 #: picard/const/locales.py:861
 msgid "Tachelhit"
-msgstr ""
+msgstr "Taselhit"
 
 #: picard/const/locales.py:862
 msgid "Tachelhit (Latin)"
-msgstr ""
+msgstr "Taselhit (latin)"
 
 #: picard/const/locales.py:863
 msgid "Tachelhit (Latin) (Morocco)"
-msgstr ""
+msgstr "Taselhit (latin) (Marokkó)"
 
 #: picard/const/locales.py:864
 msgid "Tachelhit (Tifinagh)"
-msgstr ""
+msgstr "Taselhit (tifinag)"
 
 #: picard/const/locales.py:865
 msgid "Tachelhit (Tifinagh) (Morocco)"
-msgstr ""
+msgstr "Taselhit (tifinag) (Marokkó)"
 
 #: picard/const/locales.py:866
 msgid "Shan"
-msgstr ""
+msgstr "San"
 
 #: picard/const/locales.py:867
 msgid "Shan (Myanmar (Burma))"
-msgstr ""
+msgstr "San (Mianmar (Burma))"
 
 #: picard/const/locales.py:868
 msgid "Shan (Thailand)"
-msgstr ""
+msgstr "San (Thaiföld)"
 
 #: picard/const/locales.py:869
 msgid "Sinhala"
@@ -3543,63 +3543,63 @@ msgstr "Szingaléz"
 
 #: picard/const/locales.py:870
 msgid "Sinhala (Sri Lanka)"
-msgstr ""
+msgstr "Szingaléz (Srí Lanka)"
 
 #: picard/const/locales.py:871
 msgid "Sidamo"
-msgstr ""
+msgstr "Szidamó"
 
 #: picard/const/locales.py:872
 msgid "Sidamo (Ethiopia)"
-msgstr ""
+msgstr "Szidamó (Etiópia)"
 
 #: picard/const/locales.py:874
 msgid "Slovak (Slovakia)"
-msgstr ""
+msgstr "Szlovák (Szlovákia)"
 
 #: picard/const/locales.py:876
 msgid "Slovenian (Slovenia)"
-msgstr ""
+msgstr "Szlovén (Szlovénia)"
 
 #: picard/const/locales.py:877
 msgid "Southern Sami"
-msgstr ""
+msgstr "Déli számi"
 
 #: picard/const/locales.py:878
 msgid "Southern Sami (Norway)"
-msgstr ""
+msgstr "Déli számi (Norvégia)"
 
 #: picard/const/locales.py:879
 msgid "Southern Sami (Sweden)"
-msgstr ""
+msgstr "Déli számi (Svédország)"
 
 #: picard/const/locales.py:880
 msgid "Lule Sami"
-msgstr ""
+msgstr "Lulei számi"
 
 #: picard/const/locales.py:881
 msgid "Lule Sami (Norway)"
-msgstr ""
+msgstr "Lulei számi (Norvégia)"
 
 #: picard/const/locales.py:882
 msgid "Lule Sami (Sweden)"
-msgstr ""
+msgstr "Lulei számi (Svédország)"
 
 #: picard/const/locales.py:883
 msgid "Inari Sami"
-msgstr ""
+msgstr "Inari számi"
 
 #: picard/const/locales.py:884
 msgid "Inari Sami (Finland)"
-msgstr ""
+msgstr "Inari számi (Finnország)"
 
 #: picard/const/locales.py:885
 msgid "Skolt Sami"
-msgstr ""
+msgstr "Kolta számi"
 
 #: picard/const/locales.py:886
 msgid "Skolt Sami (Finland)"
-msgstr ""
+msgstr "Kolta számi (Finnország)"
 
 #: picard/const/locales.py:887
 msgid "Shona"
@@ -3607,7 +3607,7 @@ msgstr "Sona"
 
 #: picard/const/locales.py:888
 msgid "Shona (Zimbabwe)"
-msgstr ""
+msgstr "Sona (Zimbabwe)"
 
 #: picard/const/locales.py:889
 msgid "Somali"
@@ -3619,27 +3619,27 @@ msgstr ""
 
 #: picard/const/locales.py:891
 msgid "Somali (Ethiopia)"
-msgstr ""
+msgstr "szomáli (Etiópia)"
 
 #: picard/const/locales.py:892
 msgid "Somali (Kenya)"
-msgstr ""
+msgstr "szomáli (Kenya)"
 
 #: picard/const/locales.py:893
 msgid "Somali (Somalia)"
-msgstr ""
+msgstr "szomáli (Szomália)"
 
 #: picard/const/locales.py:895
 msgid "Albanian (Albania)"
-msgstr ""
+msgstr "albán (Albánia)"
 
 #: picard/const/locales.py:896
 msgid "Albanian (North Macedonia)"
-msgstr ""
+msgstr "albán (Észak-Macedónia)"
 
 #: picard/const/locales.py:897
 msgid "Albanian (Kosovo)"
-msgstr ""
+msgstr "albán (Koszovó)"
 
 #: picard/const/locales.py:898
 msgid "Serbian"
@@ -3647,43 +3647,43 @@ msgstr "Szerb"
 
 #: picard/const/locales.py:899
 msgid "Serbian (Cyrillic)"
-msgstr ""
+msgstr "szerb (cirill)"
 
 #: picard/const/locales.py:900
 msgid "Serbian (Cyrillic) (Bosnia & Herzegovina)"
-msgstr ""
+msgstr "szerb (cirill) (Bosznia-Hercegovina)"
 
 #: picard/const/locales.py:901
 msgid "Serbian (Cyrillic) (Montenegro)"
-msgstr ""
+msgstr "szerb (cirill) (Montenegró)"
 
 #: picard/const/locales.py:902
 msgid "Serbian (Cyrillic) (Serbia)"
-msgstr ""
+msgstr "szerb (cirill) (Szerbia)"
 
 #: picard/const/locales.py:903
 msgid "Serbian (Cyrillic) (Kosovo)"
-msgstr ""
+msgstr "szerb (cirill) (Koszovó)"
 
 #: picard/const/locales.py:904
 msgid "Serbian (Latin)"
-msgstr ""
+msgstr "szerb (latin)"
 
 #: picard/const/locales.py:905
 msgid "Serbian (Latin) (Bosnia & Herzegovina)"
-msgstr ""
+msgstr "szerb (latin) (Bosznia-Hercegovina)"
 
 #: picard/const/locales.py:906
 msgid "Serbian (Latin) (Montenegro)"
-msgstr ""
+msgstr "szerb (latin) (Montenegró)"
 
 #: picard/const/locales.py:907
 msgid "Serbian (Latin) (Serbia)"
-msgstr ""
+msgstr "szerb (latin) (Szerbia)"
 
 #: picard/const/locales.py:908
 msgid "Serbian (Latin) (Kosovo)"
-msgstr ""
+msgstr "szerb (latin) (Koszovó)"
 
 #: picard/const/locales.py:909
 msgid "Swati"
@@ -3691,31 +3691,31 @@ msgstr "Szvázi"
 
 #: picard/const/locales.py:910
 msgid "Swati (Eswatini)"
-msgstr ""
+msgstr "szvázi (Szváziföld)"
 
 #: picard/const/locales.py:911
 msgid "Swati (South Africa)"
-msgstr ""
+msgstr "szvázi (Dél-afrikai Köztársaság)"
 
 #: picard/const/locales.py:912
 msgid "Saho"
-msgstr ""
+msgstr "szaho"
 
 #: picard/const/locales.py:913
 msgid "Saho (Eritrea)"
-msgstr ""
+msgstr "szaho (Eritrea)"
 
 #: picard/const/locales.py:914
 msgid "Southern Sotho"
-msgstr ""
+msgstr "déli szeszotó"
 
 #: picard/const/locales.py:915
 msgid "Southern Sotho (Lesotho)"
-msgstr ""
+msgstr "déli szeszotó (Lesotho)"
 
 #: picard/const/locales.py:916
 msgid "Southern Sotho (South Africa)"
-msgstr ""
+msgstr "déli szeszotó (Dél-afrikai Köztársaság)"
 
 #: picard/const/locales.py:917
 msgid "Sundanese"
@@ -3723,23 +3723,23 @@ msgstr "Szundai"
 
 #: picard/const/locales.py:918
 msgid "Sundanese (Latin)"
-msgstr ""
+msgstr "szundanéz (latin)"
 
 #: picard/const/locales.py:919
 msgid "Sundanese (Latin) (Indonesia)"
-msgstr ""
+msgstr "szundanéz (latin) (Indonézia)"
 
 #: picard/const/locales.py:921
 msgid "Swedish (Åland Islands)"
-msgstr ""
+msgstr "svéd (Åland-szigetek)"
 
 #: picard/const/locales.py:922
 msgid "Swedish (Finland)"
-msgstr ""
+msgstr "svéd (Finnország)"
 
 #: picard/const/locales.py:923
 msgid "Swedish (Sweden)"
-msgstr ""
+msgstr "svéd (Svédország)"
 
 #: picard/const/locales.py:924
 msgid "Swahili"
@@ -3747,19 +3747,19 @@ msgstr "Szuahéli"
 
 #: picard/const/locales.py:925
 msgid "Swahili (Congo - Kinshasa)"
-msgstr ""
+msgstr "szuahéli (Kongó - Kinshasa)"
 
 #: picard/const/locales.py:926
 msgid "Swahili (Kenya)"
-msgstr ""
+msgstr "szuahéli (Kenya)"
 
 #: picard/const/locales.py:927
 msgid "Swahili (Tanzania)"
-msgstr ""
+msgstr "szuahéli (Tanzánia)"
 
 #: picard/const/locales.py:928
 msgid "Swahili (Uganda)"
-msgstr ""
+msgstr "szuahéli (Uganda)"
 
 #: picard/const/locales.py:929
 msgid "Syriac"
@@ -3767,19 +3767,19 @@ msgstr "Szír"
 
 #: picard/const/locales.py:930
 msgid "Syriac (Iraq)"
-msgstr ""
+msgstr "szír (Irak)"
 
 #: picard/const/locales.py:931
 msgid "Syriac (Syria)"
-msgstr ""
+msgstr "szír (Szíria)"
 
 #: picard/const/locales.py:932
 msgid "Silesian"
-msgstr ""
+msgstr "sziléziai"
 
 #: picard/const/locales.py:933
 msgid "Silesian (Poland)"
-msgstr ""
+msgstr "sziléziai (Lengyelország)"
 
 #: picard/const/locales.py:934
 msgid "Tamil"
@@ -3787,19 +3787,19 @@ msgstr "Tamil"
 
 #: picard/const/locales.py:935
 msgid "Tamil (India)"
-msgstr ""
+msgstr "tamil (India)"
 
 #: picard/const/locales.py:936
 msgid "Tamil (Sri Lanka)"
-msgstr ""
+msgstr "tamil (Srí Lanka)"
 
 #: picard/const/locales.py:937
 msgid "Tamil (Malaysia)"
-msgstr ""
+msgstr "tamil (Malajzia)"
 
 #: picard/const/locales.py:938
 msgid "Tamil (Singapore)"
-msgstr ""
+msgstr "tamil (Szingapúr)"
 
 #: picard/const/locales.py:939
 msgid "Telugu"
@@ -3807,19 +3807,19 @@ msgstr "Telugu"
 
 #: picard/const/locales.py:940
 msgid "Telugu (India)"
-msgstr ""
+msgstr "telugu (India)"
 
 #: picard/const/locales.py:941
 msgid "Teso"
-msgstr ""
+msgstr "teszo"
 
 #: picard/const/locales.py:942
 msgid "Teso (Kenya)"
-msgstr ""
+msgstr "teszo (Kenya)"
 
 #: picard/const/locales.py:943
 msgid "Teso (Uganda)"
-msgstr ""
+msgstr "teszo (Uganda)"
 
 #: picard/const/locales.py:944
 msgid "Tajik"
@@ -3827,15 +3827,15 @@ msgstr "Tádzsik"
 
 #: picard/const/locales.py:945
 msgid "Tajik (Cyrillic)"
-msgstr ""
+msgstr "tádzsik (cirill)"
 
 #: picard/const/locales.py:946
 msgid "Tajik (Cyrillic) (Tajikistan)"
-msgstr ""
+msgstr "tádzsik (cirill) (Tádzsikisztán)"
 
 #: picard/const/locales.py:947
 msgid "Tajik (Tajikistan)"
-msgstr ""
+msgstr "tádzsik (Tádzsikisztán)"
 
 #: picard/const/locales.py:948 picard/const/scripts.py:39
 msgid "Thai"
@@ -3843,7 +3843,7 @@ msgstr "Thai"
 
 #: picard/const/locales.py:949
 msgid "Thai (Thailand)"
-msgstr ""
+msgstr "thai (Thaiföld)"
 
 #: picard/const/locales.py:950
 msgid "Tigrinya"
@@ -3851,19 +3851,19 @@ msgstr "Tigrinya"
 
 #: picard/const/locales.py:951
 msgid "Tigrinya (Eritrea)"
-msgstr ""
+msgstr "tigrinya (Eritrea)"
 
 #: picard/const/locales.py:952
 msgid "Tigrinya (Ethiopia)"
-msgstr ""
+msgstr "tigrinya (Etiópia)"
 
 #: picard/const/locales.py:953
 msgid "Tigre"
-msgstr ""
+msgstr "tigré"
 
 #: picard/const/locales.py:954
 msgid "Tigre (Eritrea)"
-msgstr ""
+msgstr "tigré (Eritrea)"
 
 #: picard/const/locales.py:955
 msgid "Turkmen"
@@ -3871,7 +3871,7 @@ msgstr "Türkmén"
 
 #: picard/const/locales.py:956
 msgid "Turkmen (Turkmenistan)"
-msgstr ""
+msgstr "türkmén (Türkmenisztán)"
 
 #: picard/const/locales.py:957
 msgid "Tswana"
@@ -3879,59 +3879,59 @@ msgstr "Csvana"
 
 #: picard/const/locales.py:958
 msgid "Tswana (Botswana)"
-msgstr ""
+msgstr "csavana (Botswana)"
 
 #: picard/const/locales.py:959
 msgid "Tswana (South Africa)"
-msgstr ""
+msgstr "csavana (Dél-afrikai Köztársaság)"
 
 #: picard/const/locales.py:960
 msgid "Tongan"
-msgstr ""
+msgstr "tongai"
 
 #: picard/const/locales.py:961
 msgid "Tongan (Tonga)"
-msgstr ""
+msgstr "tongai (Tonga)"
 
 #: picard/const/locales.py:962
 msgid "Toki Pona"
-msgstr ""
+msgstr "toki pona"
 
 #: picard/const/locales.py:963
 msgid "Toki Pona (world)"
-msgstr ""
+msgstr "toki pona (világ)"
 
 #: picard/const/locales.py:964
 msgid "Tok Pisin"
-msgstr ""
+msgstr "tok pisin"
 
 #: picard/const/locales.py:965
 msgid "Tok Pisin (Papua New Guinea)"
-msgstr ""
+msgstr "tok pisin (Pápua Új-Guinea)"
 
 #: picard/const/locales.py:967
 msgid "Turkish (Cyprus)"
-msgstr ""
+msgstr "török (Ciprus)"
 
 #: picard/const/locales.py:968
 msgid "Turkish (Türkiye)"
-msgstr ""
+msgstr "török (Törökország)"
 
 #: picard/const/locales.py:969
 msgid "Taroko"
-msgstr ""
+msgstr "taroko"
 
 #: picard/const/locales.py:970
 msgid "Taroko (Taiwan)"
-msgstr ""
+msgstr "taroko (Tajvan)"
 
 #: picard/const/locales.py:971
 msgid "Torwali"
-msgstr ""
+msgstr "torvali"
 
 #: picard/const/locales.py:972
 msgid "Torwali (Pakistan)"
-msgstr ""
+msgstr "torvali (Pakisztán)"
 
 #: picard/const/locales.py:973
 msgid "Tsonga"
@@ -3939,7 +3939,7 @@ msgstr "Conga"
 
 #: picard/const/locales.py:974
 msgid "Tsonga (South Africa)"
-msgstr ""
+msgstr "conga (Dél-afrikai Köztársaság)"
 
 #: picard/const/locales.py:975
 msgid "Tatar"
@@ -3947,39 +3947,39 @@ msgstr "Tatár"
 
 #: picard/const/locales.py:976
 msgid "Tatar (Russia)"
-msgstr ""
+msgstr "tatár (Oroszország)"
 
 #: picard/const/locales.py:977
 msgid "Tasawaq"
-msgstr ""
+msgstr "taszavak"
 
 #: picard/const/locales.py:978
 msgid "Tasawaq (Niger)"
-msgstr ""
+msgstr "taszavak (Niger)"
 
 #: picard/const/locales.py:979
 msgid "Central Atlas Tamazight"
-msgstr ""
+msgstr "közép-atlaszi tamazight"
 
 #: picard/const/locales.py:980
 msgid "Central Atlas Tamazight (Morocco)"
-msgstr ""
+msgstr "közép-atlaszi tamazight (Marokkó)"
 
 #: picard/const/locales.py:981
 msgid "Uyghur"
-msgstr ""
+msgstr "ujgur"
 
 #: picard/const/locales.py:982
 msgid "Uyghur (China)"
-msgstr ""
+msgstr "ujgur (Kína)"
 
 #: picard/const/locales.py:984
 msgid "Ukrainian (Ukraine)"
-msgstr ""
+msgstr "ukrán (Ukrajna)"
 
 #: picard/const/locales.py:985
 msgid "Unknown language"
-msgstr ""
+msgstr "Ismeretlen nyelv"
 
 #: picard/const/locales.py:986
 msgid "Urdu"
@@ -3987,11 +3987,11 @@ msgstr "Urdu"
 
 #: picard/const/locales.py:987
 msgid "Urdu (India)"
-msgstr ""
+msgstr "urdu (India)"
 
 #: picard/const/locales.py:988
 msgid "Urdu (Pakistan)"
-msgstr ""
+msgstr "urdu (Pakisztán)"
 
 #: picard/const/locales.py:989
 msgid "Uzbek"
@@ -3999,47 +3999,47 @@ msgstr "Üzbég"
 
 #: picard/const/locales.py:990
 msgid "Uzbek (Arabic)"
-msgstr ""
+msgstr "üzbég (arab)"
 
 #: picard/const/locales.py:991
 msgid "Uzbek (Arabic) (Afghanistan)"
-msgstr ""
+msgstr "üzbég (arab) (Afganisztán)"
 
 #: picard/const/locales.py:992
 msgid "Uzbek (Cyrillic)"
-msgstr ""
+msgstr "üzbég (cirill)"
 
 #: picard/const/locales.py:993
 msgid "Uzbek (Cyrillic) (Uzbekistan)"
-msgstr ""
+msgstr "üzbég (cirill) (Üzbegisztán)"
 
 #: picard/const/locales.py:994
 msgid "Uzbek (Latin)"
-msgstr ""
+msgstr "üzbég (latin)"
 
 #: picard/const/locales.py:995
 msgid "Uzbek (Latin) (Uzbekistan)"
-msgstr ""
+msgstr "üzbég (latin) (Üzbegisztán)"
 
 #: picard/const/locales.py:996
 msgid "Vai"
-msgstr ""
+msgstr "vai"
 
 #: picard/const/locales.py:997
 msgid "Vai (Latin)"
-msgstr ""
+msgstr "vai (latin)"
 
 #: picard/const/locales.py:998
 msgid "Vai (Latin) (Liberia)"
-msgstr ""
+msgstr "vai (latin) (Libéria)"
 
 #: picard/const/locales.py:999
 msgid "Vai (Vai)"
-msgstr ""
+msgstr "vai (vai)"
 
 #: picard/const/locales.py:1000
 msgid "Vai (Vai) (Liberia)"
-msgstr ""
+msgstr "vai (vai) (Libéria)"
 
 #: picard/const/locales.py:1001
 msgid "Venda"
@@ -4047,15 +4047,15 @@ msgstr "Venda"
 
 #: picard/const/locales.py:1002
 msgid "Venda (South Africa)"
-msgstr ""
+msgstr "venda (Dél-afrikai Köztársaság)"
 
 #: picard/const/locales.py:1003
 msgid "Venetian"
-msgstr ""
+msgstr "velencei"
 
 #: picard/const/locales.py:1004
 msgid "Venetian (Italy)"
-msgstr ""
+msgstr "velencei (Olaszország)"
 
 #: picard/const/locales.py:1005
 msgid "Vietnamese"
@@ -4063,7 +4063,7 @@ msgstr "Vietnámi"
 
 #: picard/const/locales.py:1006
 msgid "Vietnamese (Vietnam)"
-msgstr ""
+msgstr "vietnámi (Vietnám)"
 
 #: picard/const/locales.py:1007
 msgid "Volapük"
@@ -4071,15 +4071,15 @@ msgstr "Volapük"
 
 #: picard/const/locales.py:1008
 msgid "Volapük (world)"
-msgstr ""
+msgstr "volapük (világ)"
 
 #: picard/const/locales.py:1009
 msgid "Vunjo"
-msgstr ""
+msgstr "vundzso"
 
 #: picard/const/locales.py:1010
 msgid "Vunjo (Tanzania)"
-msgstr ""
+msgstr "vundzso (Tanzánia)"
 
 #: picard/const/locales.py:1011
 msgid "Walloon"
@@ -4087,15 +4087,15 @@ msgstr "Vallon"
 
 #: picard/const/locales.py:1012
 msgid "Walloon (Belgium)"
-msgstr ""
+msgstr "vallon (Belgium)"
 
 #: picard/const/locales.py:1013
 msgid "Walser"
-msgstr ""
+msgstr "walser"
 
 #: picard/const/locales.py:1014
 msgid "Walser (Switzerland)"
-msgstr ""
+msgstr "walser (Svájc)"
 
 #: picard/const/locales.py:1015
 msgid "Wolaytta"
