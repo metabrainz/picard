@@ -610,3 +610,55 @@ def test_materialize_snapshot_skips_unreadable_datahash(session_exporter: Sessio
     data = SessionExporter.materialize_snapshot(snapshot)
 
     assert data['mb_cache'] == {}
+
+
+def test_collect_export_snapshot_isolates_live_metadata_mutations(
+    session_exporter: SessionExporter, cfg_options
+) -> None:
+    """Mutating live file/album/track metadata after snapshot does not affect materialized data."""
+    file_mock = Mock(spec=File)
+    file_mock.filename = "/test/song.mp3"
+    file_mock.is_saved.return_value = False
+    file_mock.parent_item = None
+    file_mock.orig_metadata = Metadata({'title': 'Orig'})
+    file_mock.metadata = Metadata({'title': 'Edited', 'artist': ['A1', 'A2']})
+
+    track_mock = Mock()
+    track_mock.id = 'track-1'
+    track_mock.scripted_metadata = Metadata({'title': 'Scripted'})
+    track_mock.metadata = Metadata({'title': 'Track Edit', 'genre': ['Rock']})
+
+    album_mock = Mock(spec=Album)
+    album_mock.id = 'album-1'
+    album_mock.orig_metadata = Metadata({'albumartist': 'Old'})
+    album_mock.metadata = Metadata({'albumartist': 'New', 'comment': ['Keep']})
+    album_mock.tracks = [track_mock]
+    album_mock.ui_item = None
+    album_mock._release_node_cache_datahash = None
+    album_mock._release_node_cache = None
+    album_mock._release_node = None
+
+    tagger_mock = Mock()
+    tagger_mock.iter_all_files.return_value = [file_mock]
+    tagger_mock.albums = {'album-1': album_mock}
+    tagger_mock.unclustered_files.files = [file_mock]
+    tagger_mock.clusters = []
+
+    snapshot = session_exporter.collect_export_snapshot(tagger_mock)
+
+    # Mutate every live Metadata dict and underlying value list in place after snapshotting.
+    dict(file_mock.metadata.rawitems())['artist'].append('InPlace')
+    file_mock.metadata['extra'] = 'Added'
+    dict(track_mock.metadata.rawitems())['genre'].append('Jazz')
+    track_mock.metadata['new_tag'] = 'X'
+    dict(album_mock.metadata.rawitems())['comment'].append('Changed')
+    album_mock.metadata['extra_album'] = 'Y'
+
+    # Also verify no live list object is shared between snapshot and Metadata internals.
+    data = SessionExporter.materialize_snapshot(snapshot)
+    assert data['items'][0]['metadata']['tags']['artist'] == ['A1', 'A2']
+    assert 'extra' not in data['items'][0]['metadata']['tags']
+    assert data['album_track_overrides']['album-1']['track-1']['genre'] == ['Rock']
+    assert 'new_tag' not in data['album_track_overrides']['album-1']['track-1']
+    assert data['album_overrides']['album-1']['comment'] == ['Keep']
+    assert 'extra_album' not in data['album_overrides']['album-1']

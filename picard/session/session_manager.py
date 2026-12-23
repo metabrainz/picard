@@ -75,6 +75,8 @@ def _save_path_key(path: Path) -> str:
 
 
 def _next_save_generation(path_key: str) -> int:
+    # Shared with commit_lock, which workers hold only around the final
+    # generation check and atomic rename syscall (never during YAML/gzip work).
     with _save_lock:
         gen = _save_generations.get(path_key, 0) + 1
         _save_generations[path_key] = gen
