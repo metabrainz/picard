@@ -23,6 +23,7 @@ from unittest.mock import (
     patch,
 )
 
+from picard.session.session_loader import SessionOperationCancelled
 from picard.tagger import Tagger
 
 
@@ -105,3 +106,27 @@ def test_autosave_runs_async_and_clears_flag_on_done(monkeypatch) -> None:
         callback(result='/tmp/autosave.mbps.gz', error=None)
 
     assert tagger._session_autosave_in_progress is False
+
+
+def test_autosave_done_logs_cancelled_at_debug() -> None:
+    tagger = _make_mock_tagger()
+    tagger._session_autosave_in_progress = True
+
+    with patch('picard.tagger.log.debug') as mock_debug, patch('picard.tagger.log.warning') as mock_warning:
+        Tagger._autosave_done(tagger, error=SessionOperationCancelled("Superseded by a newer save"))
+
+    assert tagger._session_autosave_in_progress is False
+    mock_debug.assert_called_once()
+    mock_warning.assert_not_called()
+
+
+def test_autosave_done_logs_real_error_at_warning() -> None:
+    tagger = _make_mock_tagger()
+    tagger._session_autosave_in_progress = True
+
+    with patch('picard.tagger.log.debug') as mock_debug, patch('picard.tagger.log.warning') as mock_warning:
+        Tagger._autosave_done(tagger, error=OSError("No space left on device"))
+
+    assert tagger._session_autosave_in_progress is False
+    mock_warning.assert_called_once()
+    mock_debug.assert_not_called()

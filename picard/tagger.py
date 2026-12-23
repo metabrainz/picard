@@ -160,6 +160,7 @@ from picard.notification import (
 from picard.remotecommands import RemoteCommands
 from picard.script import iter_unknown_script_functions
 from picard.session.constants import SessionConstants
+from picard.session.session_loader import SessionOperationCancelled
 from picard.session.session_manager import (
     load_session_from_path,
     save_session_to_path,
@@ -828,7 +829,10 @@ class Tagger(WorkspaceHost, QtWidgets.QApplication):
     def _autosave_done(self, result=None, error=None) -> None:
         self._session_autosave_in_progress = False
         if error is not None:
-            log.debug("Autosave failed: %s", error)
+            if isinstance(error, SessionOperationCancelled):
+                log.debug("Autosave skipped: %s", error)
+            else:
+                log.warning("Autosave failed: %s", error)
 
     def _autosave_session(self) -> None:
         if getattr(self, '_session_autosave_in_progress', False) or self.stopping:
