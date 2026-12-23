@@ -371,8 +371,19 @@ def func_upper(parser, text):
 `character` is expected to be a single character. A longer value is added in full for each missing character, so the result is longer than `length` (for example, `$pad(abc,5,xy)` returns `xyxyabc`: two characters are missing, so `xy` is added twice)."""
         ),
         N_(
-            """If `character` is a string of more than one character, the default behavior can be overridden by the optional `mode` parameter. Valid values for `mode` are '-', '=' and '+'. If `mode` is '-', copies of `character` are added to the left of the text such that the total length does not exceed `length` (it can be shorter). If `mode` is '=', copies of `character` (in full or partially) are added to the left of the text such that the total length is exactly `length`. If `mode` is '+', copies of `character` are added to the left of the text such that the total length is at least `length` (it can be longer). If `mode` is not specified or is not valid, the default behavior is used."""
+            """If `character` is a string of more than one character, the default behavior can be overridden by the optional `mode` parameter. Valid values for `mode` are '-', '=' and '+'."""
         ),
+        N_(
+            """If `mode` is '-', copies of `character` are added to the beginning of `text` such that the total length does not exceed `length` (it can be shorter)."""
+        ),
+        N_(
+            """If `mode` is '=', copies of `character` (in full or partially) are added to the beginning of `text` such that the total length is exactly `length`."""
+        ),
+        N_(
+            """If `mode` is '+', copies of `character` are added to the beginning of `text` such that the total length is at least `length` (it can be longer).
+            """
+        ),
+        N_("""If `mode` is not specified or is not valid, the default behavior is used."""),
         SharedDoc.Paragraph.LENGTH_NOT_INTEGER,
     ),
     examples=(
