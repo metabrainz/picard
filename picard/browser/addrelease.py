@@ -31,6 +31,7 @@ from picard import (
     tagger_instance,
 )
 from picard.const import BROWSER_INTEGRATION_LOCALHOST
+from picard.const.language_names import LANGUAGE_NAMES
 from picard.i18n import gettext as _
 from picard.metadata import Metadata
 from picard.util import (
@@ -287,12 +288,18 @@ def _clean_values(values: list[str]) -> list[str]:
     return [value.strip() for value in values if value.strip()]
 
 
+def _valid_languages(values: list[str]) -> set[str]:
+    """Returns normalized ISO 639-3 language codes recognized by MusicBrainz."""
+    return {code for value in values if (code := value.strip().lower()) in LANGUAGE_NAMES}
+
+
 def _add_track_data(data, files):
     def mkey(disc, track, name):
         return 'mediums.%i.track.%i.%s' % (disc, track, name)
 
     labels = set()
     release_dates = set()
+    languages = set()
     barcode = None
 
     disc_counter = 0
@@ -317,6 +324,14 @@ def _add_track_data(data, files):
             release_dates.add((date, m['releasecountry']))
         elif date := PartialDate.parse(m['date']):
             release_dates.add((date, m['releasecountry']))
+        # ~releaselanguage is a hidden (unsaved) variable, so this only applies
+        # to files still matched to an album in memory.
+        if release_languages := _valid_languages(m.getall('~releaselanguage')):
+            languages.update(release_languages)
+        # In Picard `language` is the work (lyrics) language rather than the
+        # release title language, but they usually match (see PICARD-2244).
+        elif track_languages := _valid_languages(m.getall('language')):
+            languages.update(track_languages)
         data[mkey(disc_counter, track_counter, 'name')] = m['title']
         data.update(_artist_credit_data(mkey(disc_counter, track_counter, 'artist_credit'), m, 'artist'))
         data[mkey(disc_counter, track_counter, 'number')] = m['tracknumber'] or str(track_counter + 1)
@@ -344,6 +359,13 @@ def _add_track_data(data, files):
                     data['events.0.date.day'] = str(date.day)
         if country:
             data['events.0.country'] = country
+
+    # Drop 'zxx' (no linguistic content) and 'und' (undetermined): the release
+    # language is for titles, not lyrics, and 'und' conveys no useful info.
+    # Only seed the language if it is not ambiguous.
+    languages -= {'zxx', 'und'}
+    if len(languages) == 1:
+        data['language'] = next(iter(languages))
 
 
 def _get_form(title, action, label, form_data, query_args=None, method='post'):
