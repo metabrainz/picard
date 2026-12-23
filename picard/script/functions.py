@@ -363,12 +363,15 @@ def func_upper(parser, text):
 
 @script_function(
     category=Category.TEXT,
-    signature=N_("$pad(text,length,character)"),
+    signature=N_("$pad(text,length,character[,mode])"),
     documentation=(
         N_("Adds copies of `character` to the beginning of `text`, one for each character missing to reach `length`."),
         N_(
             """`length` is limited to 1000 characters.
 `character` is expected to be a single character. A longer value is added in full for each missing character, so the result is longer than `length` (for example, `$pad(abc,5,xy)` returns `xyxyabc`: two characters are missing, so `xy` is added twice)."""
+        ),
+        N_(
+            """If `character` is a string of more than one character, the default behavior can be overridden by the optional `mode` parameter. Valid values for `mode` are '-', '=' and '+'. If `mode` is '-', copies of `character` are added to the left of the text such that the total length does not exceed `length` (it can be shorter). If `mode` is '=', copies of `character` (in full or partially) are added to the left of the text such that the total length is exactly `length`. If `mode` is '+', copies of `character` are added to the left of the text such that the total length is at least `length` (it can be longer). If `mode` is not specified or is not valid, the default behavior is used."""
         ),
         SharedDoc.Paragraph.LENGTH_NOT_INTEGER,
     ),
@@ -379,14 +382,33 @@ def func_upper(parser, text):
         ScriptExample('$pad(abc,0,+)', result='abc'),
         ScriptExample('$pad(abc,5,)', result='abc'),
         ScriptExample('$pad(abc,x,+)', result=''),
+        ScriptExample('$pad(abc,6,xy,-)', result='xyabc'),
+        ScriptExample('$pad(abc,6,xy,+)', result='xyxyabc'),
+        ScriptExample('$pad(abc,6,xy,=)', result='xyxabc'),
     ),
+    since=Since(comment=N_('`mode` parameter added in Picard 3.1')),
 )
-def func_pad(parser, text, length, character):
+def func_pad(parser, text, length, character, mode=None):
     try:
-        length = min(int(length), PAD_MAX_LENGTH)
-        return character * (length - len(text)) + text
+        # length = min(int(length), PAD_MAX_LENGTH)
+        # return character * (length - len(text)) + text
+        missing = min(int(length), PAD_MAX_LENGTH) - len(text)
     except ValueError:
         return ''
+
+    # Default historical behavior.
+    if len(character) < 2 or (not mode or mode not in ('-', '=', '+')):
+        return character * missing + text
+
+    if mode == '-':
+        # Pad with full copies of character, but don't exceed length.
+        return character * (missing // len(character)) + text
+    elif mode == '+':
+        # Pad with full copies of character, but allow exceeding length.
+        return character * (missing // len(character) + (1 if missing % len(character) > 0 else 0)) + text
+
+    # Pad with full or partial copies of character, such that the total length is exactly `length`.
+    return (character * (missing // len(character) + 1))[:missing] + text
 
 
 @script_function(
