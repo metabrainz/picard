@@ -16,7 +16,7 @@ msgstr ""
 "Project-Id-Version: MusicBrainz\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
 "POT-Creation-Date: 2025-01-09 09:10+0100\n"
-"PO-Revision-Date: 2026-12-21 23:13+0000\n"
+"PO-Revision-Date: 2026-12-23 00:13+0000\n"
 "Last-Translator: BáthoryPéter <bathory86p@gmail.com>\n"
 "Language-Team: Hungarian <https://translations.metabrainz.org/projects/"
 "picard/2/app/hu/>\n"
@@ -520,9 +520,8 @@ msgid "File Naming"
 msgstr "Fájlelnevezés"
 
 #: picard/profile.py:156
-#, fuzzy
 msgid "Move files"
-msgstr "&Fájlok mozgatása"
+msgstr "Fájlok mozgatása"
 
 #: picard/profile.py:157
 msgid "Destination directory"
@@ -598,9 +597,8 @@ msgid "Show icons in menus"
 msgstr "Ikonok megjelenítése a menüben"
 
 #: picard/profile.py:188
-#, fuzzy
 msgid "User interface language"
-msgstr "Felhasználói felület nyelve:"
+msgstr "Felhasználói felület nyelve"
 
 #: picard/profile.py:189
 msgid "User interface color theme"
@@ -615,9 +613,8 @@ msgid "Use builtin search rather than looking in browser"
 msgstr "Beépített kereső használata a böngészőben történő keresés helyett"
 
 #: picard/profile.py:192
-#, fuzzy
 msgid "Use advanced search syntax"
-msgstr "Összetett lekérdezés használata"
+msgstr "Speciális keresési szintaxis használata"
 
 #: picard/profile.py:193
 msgid "Show a usage warning dialog when Picard starts"
@@ -1999,10 +1996,9 @@ msgid ""
 msgstr ""
 
 #: picard/script/serializer.py:202
-#, fuzzy, python-format
-#| msgid "Error loading collections: %(error)s"
+#, python-format
 msgid "Error exporting file \"%(filename)s\": %(error)s."
-msgstr "Hiba történt a gyűjtemények betöltésekor: %(error)s"
+msgstr "Hiba történt a(z) „%(filename)s” fájl exportálásakor: %(error)s."
 
 #: picard/script/serializer.py:209
 msgid "Export Script File"
@@ -2207,9 +2203,8 @@ msgid "Date"
 msgstr "Dátum"
 
 #: picard/ui/cdlookup.py:73 picard/ui/searchdialog/album.py:158
-#, fuzzy
 msgid "Labels"
-msgstr "Kiadó"
+msgstr "Kiadók"
 
 #: picard/ui/cdlookup.py:73 picard/ui/searchdialog/album.py:159
 msgid "Catalog #s"
@@ -2422,19 +2417,17 @@ msgid "Channels:"
 msgstr "Csatornák:"
 
 #: picard/ui/infodialog.py:316
-#, fuzzy
 msgid "Album:"
-msgstr "Album"
+msgstr "Album:"
 
 #: picard/ui/infodialog.py:317
-#, fuzzy
 msgid "Artist:"
-msgstr "Előadó"
+msgstr "Előadó:"
 
 #: picard/ui/infodialog.py:347
-#, fuzzy, python-format
+#, python-format
 msgid "Disc %d"
-msgstr "lemez azonosító"
+msgstr "%d. lemez"
 
 #: picard/ui/infodialog.py:349
 msgid "Tracklist:"
@@ -2473,9 +2466,8 @@ msgid "Files"
 msgstr "Fájlok"
 
 #: picard/ui/infostatus.py:72
-#, fuzzy
 msgid "Albums"
-msgstr "Album"
+msgstr "Albumok"
 
 #: picard/ui/infostatus.py:73
 msgid "Pending files"
@@ -2578,11 +2570,11 @@ msgstr "Kitűnő egyezés"
 
 #: picard/ui/itemviews.py:398
 msgid "Restore default columns"
-msgstr ""
+msgstr "Alapértelmezett oszlopok visszaállítása"
 
 #: picard/ui/itemviews.py:403
 msgid "Lock columns"
-msgstr ""
+msgstr "Oszlopok zárolása"
 
 #: picard/ui/itemviews.py:455
 msgid "&Expand all"
@@ -2622,9 +2614,8 @@ msgid "Collections"
 msgstr "Gyűjtemények"
 
 #: picard/ui/itemviews.py:634
-#, fuzzy
 msgid "P&lugins"
-msgstr "Bővítmények"
+msgstr "&Bővítmények"
 
 #: picard/ui/itemviews.py:650
 msgid "&Run scripts"
@@ -3011,9 +3002,8 @@ msgid "Ctrl+B"
 msgstr "Ctrl+B"
 
 #: picard/ui/mainwindow.py:716
-#, fuzzy
 msgid "&Metadata"
-msgstr "Metaadat"
+msgstr "&Metaadatok"
 
 #: picard/ui/mainwindow.py:720
 msgid "Ctrl+Shift+M"
@@ -3033,9 +3023,8 @@ msgid "Search"
 msgstr "Keresés"
 
 #: picard/ui/mainwindow.py:754 picard/ui/mainwindow.py:761
-#, fuzzy
 msgid "Lookup &CD…"
-msgstr "CD keresés"
+msgstr "&CD lekérdezése…"
 
 #: picard/ui/mainwindow.py:755
 msgid "Lookup the details of the CD in your drive"
@@ -3236,7 +3225,7 @@ msgstr "&Eszközök"
 #: picard/ui/mainwindow.py:1068 picard/ui/scripteditor.py:646
 #: picard/ui/util.py:51
 msgid "&Help"
-msgstr "Segítség"
+msgstr "&Súgó"
 
 #: picard/ui/mainwindow.py:1103 picard/ui/ui_options_plugins.py:134
 msgid "Actions"
@@ -3312,7 +3301,6 @@ msgid "%(filename)s (%(similarity)d%%)"
 msgstr "%(filename)s (%(similarity)d%%)"
 
 #: picard/ui/mainwindow.py:1725
-#, fuzzy
 msgid "Authentication Required"
 msgstr "Hitelesítés szükséges"
 
@@ -3447,11 +3435,12 @@ msgstr ""
 "jelszavát."
 
 #: picard/ui/passworddialog.py:64
-#, fuzzy, python-format
+#, python-format
 msgid ""
 "The proxy %s requires you to login. Please enter your username and password."
 msgstr ""
-"%s kiszolgálóra be kell jelentkezni. Kérem adja meg a nevét és a kódszót."
+"A(z) %s proxy hitelesítést igényel. Kérjük, adja meg a felhasználónevét és a "
+"jelszavát."
 
 #: picard/ui/playertoolbar.py:174
 msgid "Internal player: The format of a media resource isn't (fully) supported"
@@ -3607,7 +3596,7 @@ msgstr "Fájlmentési figyelmeztetés"
 
 #: picard/ui/scripteditor.py:146
 msgid "Renaming options are disabled"
-msgstr ""
+msgstr "Az átnevezési beállítások le vannak tiltva"
 
 #: picard/ui/scripteditor.py:219
 #, python-format
@@ -3617,16 +3606,22 @@ msgid ""
 "as file naming examples.  If you have not selected any files, then some "
 "default examples will be provided."
 msgstr ""
+"Ha a Beállítások ablak megnyitása előtt fájlokat jelöl ki a Csoport vagy az "
+"Album panelen, a program legfeljebb %u fájlt választ ki véletlenszerűen a "
+"kijelölésből fájlelnevezési példaként. Ha nem jelölt ki egyetlen fájlt sem, "
+"alapértelmezett példák jelennek meg."
 
 #: picard/ui/scripteditor.py:231
 #, python-format
 msgid ""
 "Reload up to %u items chosen at random from files selected in the main window"
 msgstr ""
+"Legfeljebb %u elem újratöltése véletlenszerűen kiválasztva a főablakban "
+"kijelölt fájlok közül"
 
 #: picard/ui/scripteditor.py:351 picard/ui/scripteditor.py:1259
 msgid "Confirm"
-msgstr ""
+msgstr "Megerősítés"
 
 #: picard/ui/scripteditor.py:425
 msgid "File naming script editor"
@@ -3666,19 +3661,19 @@ msgstr "Az összes szkript visszaállítása a mentett értékekre"
 
 #: picard/ui/scripteditor.py:586
 msgid "&Save and exit"
-msgstr ""
+msgstr "&Mentés és kilépés"
 
 #: picard/ui/scripteditor.py:587
 msgid "Save changes to the script settings and exit"
-msgstr ""
+msgstr "Szkriptbeállítások módosításainak mentése és kilépés"
 
 #: picard/ui/scripteditor.py:592
 msgid "E&xit without saving"
-msgstr ""
+msgstr "&Kilépés mentés nélkül"
 
 #: picard/ui/scripteditor.py:593
 msgid "Close the script editor without saving changes"
-msgstr ""
+msgstr "Szkriptszerkesztő bezárása a módosítások mentése nélkül"
 
 #: picard/ui/scripteditor.py:598
 msgid "&Script"
@@ -3686,11 +3681,11 @@ msgstr "&Szkript"
 
 #: picard/ui/scripteditor.py:601
 msgid "View/Edit Script &Metadata"
-msgstr ""
+msgstr "Szkript meta&adatainak megtekintése/szerkesztése"
 
 #: picard/ui/scripteditor.py:602
 msgid "Display the details for the script"
-msgstr ""
+msgstr "A szkript részleteinek megjelenítése"
 
 #: picard/ui/scripteditor.py:604
 msgid "Ctrl+M"
@@ -3698,47 +3693,47 @@ msgstr "Ctrl+M"
 
 #: picard/ui/scripteditor.py:607
 msgid "Add a &new script"
-msgstr ""
+msgstr "Ú&j szkript hozzáadása"
 
 #: picard/ui/scripteditor.py:612
 msgid "&Copy the current script"
-msgstr ""
+msgstr "Aktuális szkript &másolása"
 
 #: picard/ui/scripteditor.py:613
 msgid "Save a copy of the script as a new script"
-msgstr ""
+msgstr "A szkript másolatának mentése új szkriptként"
 
 #: picard/ui/scripteditor.py:618
 msgid "&Delete the current script"
-msgstr ""
+msgstr "Aktuális szkript &törlése"
 
 #: picard/ui/scripteditor.py:619
 msgid "Delete the script"
-msgstr ""
+msgstr "A szkript törlése"
 
 #: picard/ui/scripteditor.py:628
 msgid "&Reload random example files"
-msgstr ""
+msgstr "Véletlenszerű példafájlok &újratöltése"
 
 #: picard/ui/scripteditor.py:637
 msgid "&Show documentation"
-msgstr ""
+msgstr "&Dokumentáció megjelenítése"
 
 #: picard/ui/scripteditor.py:638
 msgid "View the scripting documentation in a sidebar"
-msgstr ""
+msgstr "A szkriptelési dokumentáció megtekintése az oldalsávon"
 
 #: picard/ui/scripteditor.py:654
 msgid "&Scripting documentation…"
-msgstr ""
+msgstr "&Szkriptelési dokumentáció…"
 
 #: picard/ui/scripteditor.py:655
 msgid "Open the scripting documentation in your browser"
-msgstr ""
+msgstr "A szkriptelési dokumentáció megnyitása a böngészőben"
 
 #: picard/ui/scripteditor.py:673
 msgid "Empty / blank script"
-msgstr ""
+msgstr "Üres szkript"
 
 #: picard/ui/scripteditor.py:673
 msgid "New Script"
@@ -3757,19 +3752,30 @@ msgid ""
 "\n"
 "Are you sure that you want to continue?"
 msgstr ""
+"Legalább egy nem mentett szkript egy beállítási profilhoz van csatolva.\n"
+"\n"
+"   Profil: {profile_title}\n"
+"   Szkript: {old_script_title}\n"
+"\n"
+"Ha mentés nélkül folytatja, a profilban kiválasztott szkript visszaáll "
+"erre:\n"
+"\n"
+"   {new_script_title}\n"
+"\n"
+"Biztosan folytatni szeretné?"
 
 #: picard/ui/scripteditor.py:889
 msgid "There is already a script with that title."
-msgstr ""
+msgstr "Már létezik szkript ezzel a címmel."
 
 #: picard/ui/scripteditor.py:892 picard/ui/scripteditor.py:1198
 #: picard/ui/scripteditor.py:1427
 msgid "The script title must not be empty."
-msgstr ""
+msgstr "A szkript címe nem lehet üres."
 
 #: picard/ui/scripteditor.py:1143
 msgid "Error Deleting Script"
-msgstr ""
+msgstr "Hiba a szkript törlésekor"
 
 #: picard/ui/scripteditor.py:1144
 #, python-format
@@ -3779,10 +3785,14 @@ msgid ""
 "\n"
 "Profile: %s"
 msgstr ""
+"A szkript nem törölhető, mert használatban van az egyik felhasználói "
+"profilban.\n"
+"\n"
+"Profil: %s"
 
 #: picard/ui/scripteditor.py:1154
 msgid "Are you sure that you want to delete the script?"
-msgstr ""
+msgstr "Biztosan törölni szeretné a szkriptet?"
 
 #: picard/ui/options/scripting.py:164 picard/ui/scripteditor.py:1240
 msgid "File Error"
@@ -3794,10 +3804,13 @@ msgid ""
 "\n"
 "Do you want to overwrite it, add as a copy or cancel?"
 msgstr ""
+"Már létezik „{script_name}” nevű szkript.\n"
+"\n"
+"Felülírja, hozzáadja másolatként, vagy megszakítja a műveletet?"
 
 #: picard/ui/scripteditor.py:1268
 msgid "Overwrite"
-msgstr ""
+msgstr "Felülírás"
 
 #: picard/ui/options/profiles.py:120 picard/ui/scripteditor.py:1270
 msgid "Copy"
@@ -3809,7 +3822,7 @@ msgstr "Fájl elnevezés formátuma nem lehet üres."
 
 #: picard/ui/scripteditor.py:1353
 msgid "Script Details"
-msgstr ""
+msgstr "Szkript részletei"
 
 #: picard/ui/scripteditor.py:1406
 msgid ""
@@ -3817,6 +3830,9 @@ msgid ""
 "\n"
 "Do you want to continue and lose these changes?"
 msgstr ""
+"Nem mentett módosítások vannak az aktuális metaadatokban.\n"
+"\n"
+"Folytatja és elveti ezeket a módosításokat?"
 
 #: picard/ui/scriptsmenu.py:62
 #, python-format
@@ -3918,9 +3934,8 @@ msgid "Available Language Scripts"
 msgstr "Elérhető írásrendszerek"
 
 #: picard/ui/ui_infodialog.py:82
-#, fuzzy
 msgid "&Error"
-msgstr "Hiba"
+msgstr "&Hiba"
 
 #: picard/ui/ui_infodialog.py:83
 msgid "A&rtwork"
@@ -3961,9 +3976,8 @@ msgid "Available Locales"
 msgstr "Elérhető területi beállítások"
 
 #: picard/ui/ui_options.py:50
-#, fuzzy
 msgid "Options"
-msgstr "&Beállítások"
+msgstr "Beállítások"
 
 #: picard/ui/ui_options_advanced.py:138
 msgid "Advanced options"
@@ -4118,7 +4132,6 @@ msgid "Server address:"
 msgstr "A kiszolgáló címe:"
 
 #: picard/ui/ui_options_general.py:205
-#, fuzzy
 msgid "Log in"
 msgstr "Bejelentkezés"
 
@@ -4292,10 +4305,8 @@ msgid "Ignore artist name translation for these language scripts:"
 msgstr ""
 
 #: picard/ui/ui_options_metadata.py:138
-#, fuzzy
-#| msgid "Use track relationships"
 msgid "Use track relationships"
-msgstr "Zeneszám összefüggések használata"
+msgstr "Zeneszám-kapcsolatok használata"
 
 #: picard/ui/ui_options_metadata.py:140
 msgid "Custom Fields"
@@ -4696,9 +4707,8 @@ msgid "Select the file naming script to load into the editor"
 msgstr "Válassza ki a szerkesztőbe betöltendő fájlelnevezési szkriptet"
 
 #: picard/ui/ui_scripteditor.py:210 picard/ui/ui_scripteditor_details.py:99
-#, fuzzy
 msgid "Title:"
-msgstr "Cím"
+msgstr "Cím:"
 
 #: picard/ui/ui_scripteditor_details.py:91
 msgid "File Naming Script Metadata"
@@ -5269,7 +5279,7 @@ msgstr ""
 
 #: picard/ui/options/plugins.py:159
 msgid "Enabled"
-msgstr ""
+msgstr "Engedélyezve"
 
 #: picard/ui/options/plugins.py:163
 msgid "Disabled"
@@ -5498,15 +5508,15 @@ msgstr ""
 
 #: picard/ui/searchdialog/__init__.py:187
 msgid "Search in browser"
-msgstr ""
+msgstr "Keresés böngészőben"
 
 #: picard/ui/searchdialog/__init__.py:210
 msgid "<strong>Loading…</strong>"
-msgstr ""
+msgstr "<strong>Betöltés…</strong>"
 
 #: picard/ui/searchdialog/__init__.py:241
 msgid "Retry"
-msgstr ""
+msgstr "Újra"
 
 #: picard/ui/searchdialog/__init__.py:259
 #, python-format
@@ -5519,14 +5529,16 @@ msgstr ""
 #: picard/ui/searchdialog/__init__.py:264
 msgid "<strong>No results found. Please try a different search query.</strong>"
 msgstr ""
+"<strong>Nem található eredmény. Kérjük, próbáljon meg egy másik keresési "
+"lekérdezést.</strong>"
 
 #: picard/ui/searchdialog/album.py:145 picard/ui/searchdialog/track.py:63
 msgid "Load into Picard"
-msgstr ""
+msgstr "Betöltés a Picardba"
 
 #: picard/ui/searchdialog/album.py:150
 msgid "Album Search Results"
-msgstr ""
+msgstr "Albumkeresési eredmények"
 
 #: picard/ui/searchdialog/album.py:161 picard/util/tags.py:71
 msgid "Language"
@@ -5539,43 +5551,43 @@ msgstr "Állapot"
 #: picard/ui/searchdialog/album.py:165 picard/ui/searchdialog/artist.py:62
 #: picard/ui/searchdialog/track.py:76
 msgid "Score"
-msgstr ""
+msgstr "Pontszám"
 
 #: picard/ui/searchdialog/artist.py:50
 msgid "Show in browser"
-msgstr ""
+msgstr "Megjelenítés böngészőben"
 
 #: picard/ui/searchdialog/artist.py:52
 msgid "Artist Search Dialog"
-msgstr ""
+msgstr "Előadókeresési párbeszédablak"
 
 #: picard/ui/searchdialog/artist.py:56
 msgid "Gender"
-msgstr ""
+msgstr "Nem"
 
 #: picard/ui/searchdialog/artist.py:57
 msgid "Area"
-msgstr ""
+msgstr "Terület"
 
 #: picard/ui/searchdialog/artist.py:58
 msgid "Begin"
-msgstr ""
+msgstr "Kezdet"
 
 #: picard/ui/searchdialog/artist.py:59
 msgid "Begin Area"
-msgstr ""
+msgstr "Kezdeti terület"
 
 #: picard/ui/searchdialog/artist.py:60
 msgid "End"
-msgstr ""
+msgstr "Vég"
 
 #: picard/ui/searchdialog/artist.py:61
 msgid "End Area"
-msgstr ""
+msgstr "Végső terület"
 
 #: picard/ui/searchdialog/track.py:67
 msgid "Track Search Results"
-msgstr ""
+msgstr "Zeneszám-keresési eredmények"
 
 #: picard/ui/searchdialog/track.py:72
 msgid "Release"
@@ -5583,43 +5595,43 @@ msgstr "Kiadás"
 
 #: picard/ui/searchdialog/track.py:175
 msgid "Standalone Recording"
-msgstr ""
+msgstr "Önálló felvétel"
 
 #: picard/ui/widgets/profilelistwidget.py:45
 msgid "Rename profile"
-msgstr ""
+msgstr "Profil átnevezése"
 
 #: picard/ui/widgets/profilelistwidget.py:48
 msgid "Remove profile"
-msgstr ""
+msgstr "Profil eltávolítása"
 
 #: picard/ui/widgets/profilelistwidget.py:83
 msgid "Are you sure you want to remove this profile?"
-msgstr ""
+msgstr "Biztosan el szeretné távolítani ezt a profilt?"
 
 #: picard/ui/widgets/scriptdocumentation.py:109
 msgid "Open Scripting Documentation in your browser"
-msgstr ""
+msgstr "Szkriptelési dokumentáció megnyitása a böngészőben"
 
 #: picard/ui/widgets/scriptlistwidget.py:54
 msgid "Rename script"
-msgstr ""
+msgstr "Szkript átnevezése"
 
 #: picard/ui/widgets/scriptlistwidget.py:57
 msgid "Remove script"
-msgstr ""
+msgstr "Szkript eltávolítása"
 
 #: picard/ui/widgets/scriptlistwidget.py:89
 msgid "Are you sure you want to remove this script?"
-msgstr ""
+msgstr "Biztosan el szeretné távolítani ezt a szkriptet?"
 
 #: picard/ui/widgets/scripttextedit.py:329
 msgid "&Word wrap script"
-msgstr ""
+msgstr "Szkript &sortörése"
 
 #: picard/ui/widgets/scripttextedit.py:330
 msgid "Word wrap long lines in the editor"
-msgstr ""
+msgstr "Hosszú sorok tördelése a szerkesztőben"
 
 #: picard/ui/widgets/scripttextedit.py:332
 msgid "Ctrl+Shift+W"
@@ -5627,21 +5639,23 @@ msgstr "Ctrl+Shift+W"
 
 #: picard/ui/widgets/scripttextedit.py:338
 msgid "Show help &tooltips"
-msgstr ""
+msgstr "Súgó-&buborékok megjelenítése"
 
 #: picard/ui/widgets/scripttextedit.py:339
 msgid "Show tooltips for script elements"
-msgstr ""
+msgstr "Súgóbuborékok megjelenítése a szkript elemeihez"
 
 #: picard/ui/widgets/tristatesortheaderview.py:54
 msgid ""
 "The table is locked. To enable sorting and column resizing\n"
 "unlock the table in the table header's context menu."
 msgstr ""
+"A táblázat zárolva van. A rendezés és az oszlopok átméretezésének\n"
+"engedélyezéséhez oldja fel a zárolást a táblázat fejlécének helyi menüjében."
 
 #: picard/util/__init__.py:383
 msgid "No Title"
-msgstr ""
+msgstr "Nincs cím"
 
 #: picard/util/bytes2human.py:37
 #, python-format
@@ -5700,18 +5714,20 @@ msgstr "%(value)s PiB"
 
 #: picard/util/checkupdate.py:101
 msgid "Error loading Picard releases list: {error_message}"
-msgstr ""
+msgstr "Hiba a Picard-kiadások listájának betöltésekor: {error_message}"
 
 #: picard/util/checkupdate.py:105 picard/util/checkupdate.py:139
 #: picard/util/checkupdate.py:159
 msgid "Picard Update"
-msgstr ""
+msgstr "Picard frissítése"
 
 #: picard/util/checkupdate.py:106
 msgid ""
 "Unable to retrieve the latest version information from the website.\n"
 "({url})"
 msgstr ""
+"Nem sikerült lekérni a legújabb verzió adatait a weboldalról.\n"
+"({url})"
 
 #: picard/util/checkupdate.py:140
 msgid ""
@@ -5722,6 +5738,12 @@ msgid ""
 "\n"
 "Would you like to download the new version?"
 msgstr ""
+"Elérhető a Picard új verziója.\n"
+"\n"
+"Jelenlegi verzió: {picard_old_version}\n"
+"Új verzió: {picard_new_version}\n"
+"\n"
+"Szeretné letölteni az új verziót?"
 
 #: picard/util/checkupdate.py:156
 msgid "unknown"
@@ -5734,6 +5756,10 @@ msgid ""
 "\n"
 "Your version: {picard_old_version}\n"
 msgstr ""
+"Jelenleg nem érhető el frissítés a kívánt frissítési szinthez: {update_level}"
+"\n"
+"\n"
+"Az Ön verziója: {picard_old_version}\n"
 
 #: picard/util/tags.py:36
 msgid "AcoustID Fingerprint"
@@ -6035,7 +6061,7 @@ msgstr "Rendezés cím szerint"
 
 #: picard/util/tags.py:125
 msgid "Total Discs"
-msgstr "Lemezes száma összesen"
+msgstr "Összes lemez"
 
 #: picard/util/tags.py:126
 msgid "Total Tracks"
@@ -6060,26 +6086,26 @@ msgstr ""
 #: picard/util/time.py:48
 #, python-format
 msgid "%(days).2dd %(hours).2dh"
-msgstr ""
+msgstr "%(days).2d n %(hours).2d ó"
 
 #: picard/util/time.py:50
 #, python-format
 msgid "%(hours).2dh %(minutes).2dm"
-msgstr ""
+msgstr "%(hours).2d ó %(minutes).2d p"
 
 #: picard/util/time.py:52
 #, python-format
 msgid "%(minutes).2dm %(seconds).2ds"
-msgstr ""
+msgstr "%(minutes).2d p %(seconds).2d mp"
 
 #: picard/util/time.py:54
 #, python-format
 msgid "%(seconds).2ds"
-msgstr ""
+msgstr "%(seconds).2d mp"
 
 #: picard/util/versions.py:66
 msgid "is not installed"
-msgstr ""
+msgstr "nincs telepítve"
 
 #: picard/util/webbrowser2.py:45
 msgid "Web Browser Error"
