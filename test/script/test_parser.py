@@ -10,7 +10,7 @@
 # Copyright (C) 2017 Antonio Larrosa
 # Copyright (C) 2017-2018, 2021 Wieland Hoffmann
 # Copyright (C) 2018 virusMac
-# Copyright (C) 2020-2022, 2025 Bob Swift
+# Copyright (C) 2020-2022, 2025-2026 Bob Swift
 # Copyright (C) 2021 Adam James
 # Copyright (C) 2025 Thuna-Cing
 #
@@ -565,6 +565,18 @@ class ScriptParserTest(PicardTestCase):
             ("$pad(,3,0)", "000"),
             ("$pad(abc,5,)", "abc"),
             ("$pad(abc,6,xy)", "xyxyxyabc"),
+            ("$pad(abc,6,xy,)", "xyxyxyabc"),
+            ("$pad(abc,6,xy,x)", "xyxyxyabc"),
+            ("$pad(abc,6,xy,-)", "xyabc"),
+            ("$pad(abc,7,xy,-)", "xyxyabc"),
+            ("$pad(abc,6,xy,+)", "xyxyabc"),
+            ("$pad(abc,7,xy,+)", "xyxyabc"),
+            ("$pad(abc,6,xy,=)", "xyxabc"),
+            ("$pad(abc,7,xy,=)", "xyxyabc"),
+            ("$pad(abcdef,3,xy,=)", "abcdef"),
+            ("$pad(abc,0,xy,-)", "abc"),
+            ("$pad(abc,5,,-)", "abc"),
+            ("$pad(abc,x,xy,-)", ""),
         ],
     )
     def test_cmd_pad(self, expression, expected):
@@ -576,6 +588,7 @@ class ScriptParserTest(PicardTestCase):
         self.assertScriptResultEquals("$pad(a,1001,-)", "-" * 999 + "a")
         self.assertScriptResultEquals("$pad(a,999999999999,-)", "-" * 999 + "a")
         self.assertScriptResultEquals("$pad(,999999999999,-)", "-" * 1000)
+        self.assertScriptResultEquals("$pad(a,999999999999,xy,=)", "xy" * 499 + "xa")
 
     def test_cmd_replace(self):
         self.assertScriptResultEquals("$replace(abc ab abd a,ab,test)", "testc test testd a")
