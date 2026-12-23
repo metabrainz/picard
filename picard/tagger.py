@@ -811,7 +811,7 @@ class Tagger(WorkspaceHost, QtWidgets.QApplication):
                     self.load_session_from_path(last_path)
                 except FileNotFoundError:
                     show_session_not_found_dialog(self.window, last_path)
-                except (OSError, PermissionError, yaml.YAMLError, KeyError) as e:
+                except (OSError, PermissionError, yaml.YAMLError, KeyError, ValueError) as e:
                     # Surface startup load errors to user similar to interactive load
                     log.debug(f"Error loading session from {last_path}: {e}")
                     QtWidgets.QMessageBox.critical(
@@ -833,9 +833,9 @@ class Tagger(WorkspaceHost, QtWidgets.QApplication):
     def _autosave_session(self) -> None:
         if getattr(self, '_session_autosave_in_progress', False) or self.stopping:
             return
-        if getattr(self.window, '_session_op_in_progress', False):
-            return
         if getattr(self._workspace, 'restoring_session', False):
+            return
+        if getattr(self._workspace, 'pending_files_count', 0):
             return
 
         config = get_config()

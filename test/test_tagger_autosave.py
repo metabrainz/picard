@@ -39,18 +39,17 @@ def _make_mock_tagger() -> Mock:
     tagger = Mock(spec=Tagger)
     tagger._session_autosave_in_progress = False
     tagger.stopping = False
-    tagger.window = Mock()
-    tagger.window._session_op_in_progress = False
     tagger._workspace = Mock()
     tagger._workspace.restoring_session = False
+    tagger._workspace.pending_files_count = 0
     tagger._autosave_done = Tagger._autosave_done.__get__(tagger, Tagger)
     return tagger
 
 
-def test_autosave_skips_when_session_op_in_progress(monkeypatch) -> None:
+def test_autosave_skips_when_pending_files_present(monkeypatch) -> None:
     monkeypatch.setattr('picard.tagger.get_config', _make_config)
     tagger = _make_mock_tagger()
-    tagger.window._session_op_in_progress = True
+    tagger._workspace.pending_files_count = 5
 
     with patch('picard.tagger.save_session_to_path_async') as mock_save:
         Tagger._autosave_session(tagger)

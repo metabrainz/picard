@@ -30,7 +30,6 @@ from dataclasses import dataclass
 import gzip
 import io
 from pathlib import Path
-import threading
 from typing import (
     TYPE_CHECKING,
     Any,
@@ -701,13 +700,6 @@ class SessionLoader(QtCore.QObject):
         self._albums.configure(self._suppress_mb_requests, saved_expanded_albums)
         self._mb_cache = data.get('mb_cache') or {}
 
-    def _build_context(self, path: Path) -> "SessionLoadContext":
-        """Build immutable inputs and compute initial grouping context."""
-        self._progress.emit("read", details={'path': str(path)})
-        ctx = prepare_load_context(path, file_reader=self._file_reader, grouper=self._grouper)
-        self._apply_context_settings(ctx.data)
-        return ctx
-
     def _compute_total_files(self, grouped_items: GroupedItems) -> int:
         """Compute total number of files to be loaded from grouped items.
 
@@ -815,22 +807,15 @@ def prepare_load_context(
     path: str | Path,
     file_reader: SessionFileReader | None = None,
     grouper: ItemGrouper | None = None,
-    cancel_event: threading.Event | None = None,
 ) -> SessionLoadContext:
     """Read, validate, and group a session file without touching Qt or Workspace state.
 
     Safe to execute on a worker thread.
     """
-    if cancel_event is not None and cancel_event.is_set():
-        raise SessionOperationCancelled()
-
     p = Path(path)
     reader = file_reader or SessionFileReader()
     item_grouper = grouper or ItemGrouper()
     data = reader.read(p)
-
-    if cancel_event is not None and cancel_event.is_set():
-        raise SessionOperationCancelled()
 
     if not isinstance(data, dict):
         raise ValueError("Invalid session file: expected a mapping")

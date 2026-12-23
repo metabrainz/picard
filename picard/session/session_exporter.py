@@ -206,11 +206,6 @@ class SessionExporter:
                 sources[album_id] = copy.deepcopy(node)
         return sources
 
-    def _export_mb_cache(self, tagger: Any) -> MbReleaseCache:
-        """Export MB release data for currently loaded albums."""
-        sources = self._collect_mb_cache_sources(tagger)
-        return self.materialize_snapshot(SessionExportSnapshot(data={}, mb_cache_sources=sources))['mb_cache']
-
     def _export_expanded_albums(self, tagger: Any) -> list[str]:
         """Export UI expansion state for albums in album view.
 

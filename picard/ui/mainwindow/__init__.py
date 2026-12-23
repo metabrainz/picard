@@ -1647,7 +1647,7 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
             except FileNotFoundError:
                 show_session_not_found_dialog(self, path)
                 return
-            except (OSError, PermissionError, yaml.YAMLError, KeyError) as e:
+            except (OSError, PermissionError, yaml.YAMLError, KeyError, ValueError) as e:
                 log.debug(f"Error loading session from {path}: {e}")
                 QtWidgets.QMessageBox.critical(
                     self,
@@ -1673,7 +1673,7 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
             show_session_not_found_dialog(self, path)
             self._remove_from_recent_sessions(path)
             return
-        except (OSError, PermissionError, yaml.YAMLError, KeyError) as e:
+        except (OSError, PermissionError, yaml.YAMLError, KeyError, ValueError) as e:
             log.debug(f"Error loading session from {path}: {e}")
             QtWidgets.QMessageBox.critical(
                 self,

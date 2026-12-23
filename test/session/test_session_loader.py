@@ -21,7 +21,6 @@
 """Tests for session loader."""
 
 from pathlib import Path
-import threading
 from unittest.mock import (
     Mock,
     patch,
@@ -36,7 +35,6 @@ from picard.metadata import Metadata
 from picard.services import set_services_provider
 from picard.session.session_loader import (
     SessionLoader,
-    SessionOperationCancelled,
     prepare_load_context,
 )
 from picard.workspace import (
@@ -456,16 +454,6 @@ def test_prepare_load_context_rejects_non_mapping(tmp_path: Path) -> None:
 
     with pytest.raises(ValueError, match="expected a mapping"):
         prepare_load_context(bad)
-
-
-def test_prepare_load_context_respects_cancel_event(tmp_path: Path) -> None:
-    """Setting cancel_event aborts prepare_load_context before returning."""
-    path = _write_session(tmp_path, {'version': 1, 'items': []})
-    cancel = threading.Event()
-    cancel.set()
-
-    with pytest.raises(SessionOperationCancelled):
-        prepare_load_context(path, cancel_event=cancel)
 
 
 def test_load_from_context_handles_null_mb_cache(tmp_path: Path, mock_single_shot, cfg_options) -> None:
