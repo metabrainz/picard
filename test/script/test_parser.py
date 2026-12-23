@@ -588,7 +588,7 @@ class ScriptParserTest(PicardTestCase):
         self.assertScriptResultEquals("$pad(a,1001,-)", "-" * 999 + "a")
         self.assertScriptResultEquals("$pad(a,999999999999,-)", "-" * 999 + "a")
         self.assertScriptResultEquals("$pad(,999999999999,-)", "-" * 1000)
-        self.assertScriptResultEquals("$pad(a,999999999999,-,=)", "-" * 999 + "a")
+        self.assertScriptResultEquals("$pad(a,999999999999,xy,=)", "xy" * 499 + "xa")
 
     def test_cmd_replace(self):
         self.assertScriptResultEquals("$replace(abc ab abd a,ab,test)", "testc test testd a")
