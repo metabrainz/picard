@@ -114,6 +114,10 @@ class SessionConstants:
     # Local readiness checks (files/albums becoming ready, track moves).
     # Too short ⇒ high CPU/race flapping; too long ⇒ sluggish moves/restore.
 
+    # Maximum retry attempts before TrackMover stops polling for missing/pending files
+    # (~60 s at FAST_RETRY_DELAY_MS, ~80 s at DEFAULT_RETRY_DELAY_MS).
+    MAX_TRACK_MOVE_RETRIES = 400
+
     # Location types
     LOCATION_UNCLUSTERED = "unclustered"
     LOCATION_TRACK = "track"
