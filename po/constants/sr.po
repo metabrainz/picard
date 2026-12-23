@@ -8,7 +8,7 @@ msgstr ""
 "Project-Id-Version: picard 2.9.1\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
 "POT-Creation-Date: 2023-12-13 22:31+0100\n"
-"PO-Revision-Date: 2026-12-21 23:13+0000\n"
+"PO-Revision-Date: 2026-12-23 00:13+0000\n"
 "Last-Translator: eevan <ivan.pesic@gmail.com>\n"
 "Language-Team: Serbian <https://translations.metabrainz.org/projects/picard/"
 "2/constants/sr/>\n"
@@ -2806,11 +2806,11 @@ msgstr "бурмешки (Мјанмар (Бурма))"
 
 #: picard/const/locales.py:699
 msgid "Erzya"
-msgstr "ерзја"
+msgstr "ерзјански"
 
 #: picard/const/locales.py:700
 msgid "Erzya (Russia)"
-msgstr "ерзја (Русија)"
+msgstr "ерзјански (Русија)"
 
 #: picard/const/locales.py:701
 msgid "Mazanderani"
@@ -3442,11 +3442,11 @@ msgstr "ташелхит (тифинаг) (Мароко)"
 
 #: picard/const/locales.py:866
 msgid "Shan"
-msgstr "шански"
+msgstr "шан"
 
 #: picard/const/locales.py:867
 msgid "Shan (Myanmar (Burma))"
-msgstr "шански (Мјанмар (Бурма))"
+msgstr "шан (Мјанмар (Бурма))"
 
 #: picard/const/locales.py:868
 msgid "Shan (Thailand)"
