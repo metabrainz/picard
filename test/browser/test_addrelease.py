@@ -575,10 +575,11 @@ class LanguageDataTest(PicardTestCase):
         {
             'single valid language': ([{'language': 'eng'}], 'eng'),
             'normalizes case and whitespace': ([{'language': ' ENG '}], 'eng'),
-            'no linguistic content code': ([{'language': 'zxx'}], 'zxx'),
+            'no linguistic content code ignored': ([{'language': 'zxx'}], None),
             'instrumental track ignored': ([{'language': 'eng'}, {'language': 'zxx'}], 'eng'),
             'multiple languages code': ([{'language': 'mul'}], 'mul'),
-            'undetermined code': ([{'language': 'und'}], 'und'),
+            'undetermined code ignored': ([{'language': 'und'}], None),
+            'undetermined ignored alongside valid language': ([{'language': 'eng'}, {'language': 'und'}], 'eng'),
             'same language across files': ([{'language': 'eng'}, {'language': 'ENG'}], 'eng'),
             'missing language on one file': ([{'language': 'eng'}, {}], 'eng'),
             'conflicting languages across files': ([{'language': 'eng'}, {'language': 'jpn'}], None),

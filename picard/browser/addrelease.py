@@ -360,10 +360,10 @@ def _add_track_data(data, files):
         if country:
             data['events.0.country'] = country
 
-    # Ignore 'zxx' (instrumental / no linguistic content) when other languages
-    # are present, and only seed the language if it is not ambiguous.
-    if len(languages) > 1:
-        languages.discard('zxx')
+    # Drop 'zxx' (no linguistic content) and 'und' (undetermined): the release
+    # language is for titles, not lyrics, and 'und' conveys no useful info.
+    # Only seed the language if it is not ambiguous.
+    languages -= {'zxx', 'und'}
     if len(languages) == 1:
         data['language'] = next(iter(languages))
 
