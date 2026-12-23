@@ -573,6 +573,10 @@ class ScriptParserTest(PicardTestCase):
             ("$pad(abc,7,xy,+)", "xyxyabc"),
             ("$pad(abc,6,xy,=)", "xyxabc"),
             ("$pad(abc,7,xy,=)", "xyxyabc"),
+            ("$pad(abcdef,3,xy,=)", "abcdef"),
+            ("$pad(abc,0,xy,-)", "abc"),
+            ("$pad(abc,5,,-)", "abc"),
+            ("$pad(abc,x,xy,-)", ""),
         ],
     )
     def test_cmd_pad(self, expression, expected):
@@ -584,6 +588,7 @@ class ScriptParserTest(PicardTestCase):
         self.assertScriptResultEquals("$pad(a,1001,-)", "-" * 999 + "a")
         self.assertScriptResultEquals("$pad(a,999999999999,-)", "-" * 999 + "a")
         self.assertScriptResultEquals("$pad(,999999999999,-)", "-" * 1000)
+        self.assertScriptResultEquals("$pad(a,999999999999,-,=)", "-" * 999 + "a")
 
     def test_cmd_replace(self):
         self.assertScriptResultEquals("$replace(abc ab abd a,ab,test)", "testc test testd a")
