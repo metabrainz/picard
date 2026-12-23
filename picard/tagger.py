@@ -1168,6 +1168,8 @@ def process_cmdline_args():
         "files/directories that come after it, or load them with -e load:\n"
         "  picard -e cluster -e lookup clustered -- /path/to/music\n"
         "  picard -e load /path/to/music -e cluster -e lookup clustered\n"
+        "Use absolute paths with -e load: unlike files after --, relative paths are\n"
+        "passed as is to the running instance\n"
         "\n" + get_subcommands_help()
     )
 
@@ -1199,7 +1201,7 @@ def process_cmdline_args():
         nargs='+',
         action='append',
         help="send command (arguments can be entered after space) to a running instance "
-        "(use `-e help` for a list of the available commands, see below for combining "
+        "(use `-e help` for a list of the available commands; see below for combining "
         "it with files)",
         metavar='COMMAND',
     )
