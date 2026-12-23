@@ -48,6 +48,7 @@
 from functools import partial
 
 from PyQt6 import (
+    QtCore,
     QtGui,
     QtWidgets,
 )
@@ -236,8 +237,30 @@ def _create_remove_action(parent):
     action = create_qaction(_("&Remove"), icontheme.lookup('list-remove'), parent)
     action.setStatusTip(_("Remove selected files/albums"))
     action.setEnabled(False)
+    # The shortcut is only shown in menus (WidgetShortcut).
+    # Delete itself is handled by MainWindow.keyPressEvent(),
+    # which removes tags when the metadata box has focus (PICARD-1754).
+    # Not on macOS, see show_remove_shortcut_while_open().
+    if not IS_MACOS:
+        action.setShortcut(QtGui.QKeySequence(QtGui.QKeySequence.StandardKey.Delete))
+        action.setShortcutContext(QtCore.Qt.ShortcutContext.WidgetShortcut)
     action.triggered.connect(parent.remove_selected_objects)
     return action
+
+
+def show_remove_shortcut_while_open(menu, action):
+    """On macOS, give the Remove action its shortcut only while the menu is open.
+
+    The native macOS menu bar ignores shortcut contexts, so with a permanent
+    shortcut Delete would trigger Remove from any widget or window, e.g. the
+    log window. This way the menu still shows the shortcut, but there is
+    nothing to trigger once it is closed.
+    """
+    if not IS_MACOS:
+        return
+    shortcut = QtGui.QKeySequence(QtGui.QKeySequence.StandardKey.Delete)
+    menu.aboutToShow.connect(lambda: action.setShortcut(shortcut))
+    menu.aboutToHide.connect(lambda: action.setShortcut(QtGui.QKeySequence()))
 
 
 @add_action(MainAction.BROWSER_LOOKUP)
