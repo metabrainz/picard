@@ -292,6 +292,31 @@ class SessionOptions:
             section.set_profiles_override(profiles)
             section.set_settings_override(settings)
 
+    @contextmanager
+    def persistent(self, *names: str) -> Iterator[None]:
+        """Write to the saved configuration, not to the session, for what is done inside.
+
+        For what is not an option of the session but a value the user keeps, like
+        the API key of a service: it goes to the profile that sets it, as the GUI
+        would write it. A session value of ``names`` is forgotten, so that the
+        value written is the one in effect.
+        """
+        if not self._installed:
+            # Nothing of the session is in the configuration yet.
+            yield
+            return
+        try:
+            with self._without_session():
+                yield
+            # Only once the write is done: if it failed, the session keeps its values.
+            for name in names:
+                self._values.pop(name, None)
+        finally:
+            # A profile of the user may have been written to: start again from
+            # the saved state rather than from the copy taken when the session began.
+            self._installed = False
+            self._install()
+
     def set(self, name: str, text: str) -> dict[str, Any]:
         """Set ``name`` for the session, from its text form."""
         option = self._option(name)

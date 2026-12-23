@@ -76,6 +76,16 @@ class EngineCommandTest(PicardTestCase):
         self.assertEqual('ls', cmd.noun)
         self.assertEqual('', cmd.verb)
 
+    def test_the_secret_is_one_of_the_args(self):
+        cmd = EngineCommand(name='login', run=lambda s, a: EngineResult(), args=('address',), secret='address')
+        self.assertEqual('address', cmd.secret)
+
+    def test_a_secret_that_is_not_an_arg_is_refused(self):
+        with self.assertRaises(ValueError):
+            EngineCommand(name='login', run=lambda s, a: EngineResult(), args=('address',), secret='adress')
+        with self.assertRaises(ValueError):
+            EngineCommand(name='login', run=lambda s, a: EngineResult(), secret='address')
+
 
 class EngineCommandRegistryTest(PicardTestCase):
     def setUp(self):

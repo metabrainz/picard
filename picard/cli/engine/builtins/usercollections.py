@@ -16,7 +16,7 @@
 
 """The commands on the release collections of the user: ``collection ls``, ``add`` and ``rm``.
 
-The user has to be logged in (see ``login``). As in the GUI, the releases are
+The user has to be logged in (see ``service login``). As in the GUI, the releases are
 those of the albums (not the standalone recordings) and the collections are
 the ones of the user, as MusicBrainz last told.
 """
@@ -57,7 +57,7 @@ from picard.workspace import workspace
 def _unavailable(name: str) -> 'str | None':
     """Why the collections cannot be used by ``name``, or None if they can."""
     if not metabrainz_oauth_manager().is_authorized():
-        return f"{name}: not logged in (see 'login')"
+        return f"{name}: not logged in (see 'service login musicbrainz')"
     if not get_config().setting['enable_user_collections']:
         return f"{name}: the user collections are disabled (option enable_user_collections)"
     return None

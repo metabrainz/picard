@@ -160,7 +160,7 @@ class CollectionLsTest(CollectionCommandTestCase):
         self.oauth.is_authorized.return_value = False
         result = self.run_command('collection ls')
         self.assertFalse(result.ok)
-        self.assertIn("not logged in (see 'login')", result.error)
+        self.assertIn("not logged in (see 'service login musicbrainz')", result.error)
         self.api.get_collection_list.assert_not_called()
 
     def test_disabled(self):

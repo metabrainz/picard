@@ -50,6 +50,7 @@ from picard.cli.engine.dispatch import (
 from picard.cli.engine.handles import HANDLE_KINDS
 from picard.cli.engine.topics import TOPICS
 from picard.const.sys import IS_WIN
+from picard.extension_points.external_services import external_services
 
 
 _WILDCARDS = ('*', 'f*', 'c*', 'a*', 't*', 'm*', 'v*', 'k*', 'u')
@@ -315,6 +316,8 @@ def complete(line: str, text: str, registry, session) -> list[str]:
         if kind == 'confirmation-all':
             words.append('all')
         arg_matches = [word for word in words if word.startswith(text)]
+    elif kind == 'service':
+        arg_matches = [service.id for service in external_services() if service.id.startswith(text)]
     elif kind == 'history':
         arg_matches = [word for word in ('clear',) if word.startswith(text)]
     elif kind == 'handle-kind':

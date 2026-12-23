@@ -804,22 +804,30 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
                 history(message)
         thread.to_main(self.statusBar().showMessage, message, timeout)
 
+    def _show_acoustid_apikey_info(self, title, text):
+        """Tell that the AcoustID user API key is missing.
+
+        Returns True if the user chose to open the AcoustID options.
+        """
+        msg = QtWidgets.QMessageBox(self)
+        msg.setIcon(QtWidgets.QMessageBox.Icon.Information)
+        msg.setWindowModality(QtCore.Qt.WindowModality.WindowModal)
+        msg.setWindowTitle(title)
+        msg.setText(text)
+        open_options = QtWidgets.QPushButton(icontheme.lookup('preferences-desktop'), _("Open AcoustID options"))
+        msg.addButton(QtWidgets.QMessageBox.StandardButton.Cancel)
+        msg.addButton(open_options, QtWidgets.QMessageBox.ButtonRole.YesRole)
+        msg.exec()
+        return msg.clickedButton() == open_options
+
     def _on_submit_acoustid(self):
         if self.tagger.use_acoustid:
             config = get_config()
             if not config.setting['acoustid_apikey']:
-                msg = QtWidgets.QMessageBox(self)
-                msg.setIcon(QtWidgets.QMessageBox.Icon.Information)
-                msg.setWindowModality(QtCore.Qt.WindowModality.WindowModal)
-                msg.setWindowTitle(_("AcoustID submission not configured"))
-                msg.setText(_("You need to configure your AcoustID API key before you can submit fingerprints."))
-                open_options = QtWidgets.QPushButton(
-                    icontheme.lookup('preferences-desktop'), _("Open AcoustID options")
-                )
-                msg.addButton(QtWidgets.QMessageBox.StandardButton.Cancel)
-                msg.addButton(open_options, QtWidgets.QMessageBox.ButtonRole.YesRole)
-                msg.exec()
-                if msg.clickedButton() == open_options:
+                if self._show_acoustid_apikey_info(
+                    _("AcoustID submission not configured"),
+                    _("You need to configure your AcoustID API key before you can submit fingerprints."),
+                ):
                     self.show_options('fingerprinting')
             else:
                 self.tagger.acoustid_manager.submit()
@@ -1695,10 +1703,13 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
         self.panel.remove(self.selected_objects)
 
     def analyze(self):
+        def scan():
+            self.tagger.analyze(self.selected_objects)
+            self.tutorial.show('scan')
+
         def callback(fingerprinting_system):
             if fingerprinting_system:
-                self.tagger.analyze(self.selected_objects)
-                self.tutorial.show('scan')
+                self._ensure_acoustid_apikey(scan)
 
         self._ensure_fingerprinting_configured(callback)
 
@@ -1749,6 +1760,28 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
                 dialog.finished.connect(on_finished)
         else:
             callback(config.setting['fingerprinting_system'])
+
+    def _ensure_acoustid_apikey(self, callback):
+        """Call `callback` once AcoustID has the user API key it needs to look up fingerprints.
+
+        If the key is missing, offer to open the AcoustID options; `callback` is
+        called only if a key is set when the options are closed.
+        """
+        config = get_config()
+
+        if not self.tagger.use_acoustid or config.setting['acoustid_apikey']:
+            callback()
+        elif self._show_acoustid_apikey_info(
+            _("AcoustID API key required"),
+            _("You need to configure your AcoustID API key before you can scan files."),
+        ):
+
+            def on_finished(result):
+                if config.setting['acoustid_apikey']:
+                    callback()
+
+            dialog = self.show_options('fingerprinting')
+            dialog.finished.connect(on_finished)
 
     def _show_analyze_settings_info(self):
         ret = QtWidgets.QMessageBox.question(

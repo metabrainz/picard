@@ -158,8 +158,18 @@ def find_command(registry: EngineCommandRegistry, line: str) -> 'EngineCommand |
     return registry.get(name)
 
 
-def dispatch(session: EngineSession, registry: EngineCommandRegistry, line: str) -> EngineResult:
-    """Parse ``line`` and run the matching command against ``session``."""
+def dispatch(
+    session: EngineSession,
+    registry: EngineCommandRegistry,
+    line: str,
+    secrets: 'dict[str, str] | None' = None,
+) -> EngineResult:
+    """Parse ``line`` and run the matching command against ``session``.
+
+    ``secrets`` gives the value of args that were not typed on the line (see
+    ``EngineResult.ask_secret``), by name: they are not parsed, so that they
+    need no quoting.
+    """
     try:
         tokens = split_line(line)
     except ValueError as e:
@@ -177,6 +187,7 @@ def dispatch(session: EngineSession, registry: EngineCommandRegistry, line: str)
         return EngineResult.failure(f"unknown command: {name!r}")
 
     args = _bind_args(command.args, rest)
+    args.update({name: value for name, value in (secrets or {}).items() if name in command.args})
     try:
         result = command.run(session, args)
     except UsageError:
