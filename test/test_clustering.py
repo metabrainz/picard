@@ -113,6 +113,12 @@ class ClusterTest(PicardTestCase):
         self.assertEqual(self.cluster.column('test'), 'foo')
         self.assertEqual(self.cluster.column('unknown'), '')
 
+    def test_title_text(self):
+        self.assertEqual(self.cluster.title_text, 'Test')
+        self.cluster.files.append(File('somefile.opus'))
+        self.assertEqual(self.cluster.title_text, 'Test')
+        self.assertEqual(self.cluster.column('title'), 'Test (1)')
+
     def test_column_special(self):
         self.cluster.metadata['album'] = 'Foo'
         self.cluster.metadata.images.append(Mock())

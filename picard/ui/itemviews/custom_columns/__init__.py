@@ -33,6 +33,7 @@ from picard.ui.itemviews.custom_columns.factory import (
     make_numeric_field_column,
     make_provider_column,
     make_script_column,
+    make_title_field_column,
     make_transformed_column,
 )
 from picard.ui.itemviews.custom_columns.protocols import (
@@ -53,6 +54,7 @@ from picard.ui.itemviews.custom_columns.sorting_adapters import (
     NullsFirstAdapter,
     NullsLastAdapter,
     NumericSortAdapter,
+    TitleSortAdapter,
 )
 
 
@@ -66,6 +68,7 @@ __all__ = [
     "IconColumn",
     "make_field_column",
     "make_numeric_field_column",
+    "make_title_field_column",
     "make_provider_column",
     "make_script_column",
     "make_callable_column",
@@ -84,4 +87,5 @@ __all__ = [
     "NullsLastAdapter",
     "NullsFirstAdapter",
     "CachedSortAdapter",
+    "TitleSortAdapter",
 ]

@@ -1159,14 +1159,19 @@ class Album(MetadataItem):
     def _iter_unsaved_files(self):
         yield from (file for file in self.iterfiles(save=True) if not file.is_saved())
 
+    @property
+    def title_text(self) -> str:
+        """Album title as displayed, without the counters."""
+        if self.status == AlbumStatus.LOADING:
+            return _("[loading album information]")
+        elif self.status == AlbumStatus.ERROR:
+            return _("[could not load album %s]") % self.id
+        else:
+            return self.metadata['album']
+
     def column(self, column: str) -> str:
         if column == 'title':
-            if self.status == AlbumStatus.LOADING:
-                title = _("[loading album information]")
-            elif self.status == AlbumStatus.ERROR:
-                title = _("[could not load album %s]") % self.id
-            else:
-                title = self.metadata['album']
+            title = self.title_text
 
             if self.tracks:
                 elems = ['%d/%d' % (self.get_num_matched_tracks(), len(self.tracks))]
