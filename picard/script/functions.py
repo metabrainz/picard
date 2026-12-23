@@ -401,20 +401,19 @@ def func_upper(parser, text):
 )
 def func_pad(parser, text, length, character, mode=None):
     try:
-        # length = min(int(length), PAD_MAX_LENGTH)
-        # return character * (length - len(text)) + text
         missing = min(int(length), PAD_MAX_LENGTH) - len(text)
     except ValueError:
         return ''
 
     # Default historical behavior.
-    if len(character) < 2 or (not mode or mode not in ('-', '=', '+')):
+    if len(character) < 2 or mode not in {'-', '=', '+'}:
         return character * missing + text
 
     if mode == '-':
         # Pad with full copies of character, but don't exceed length.
         return character * (missing // len(character)) + text
-    elif mode == '+':
+
+    if mode == '+':
         # Pad with full copies of character, but allow exceeding length.
         return character * (missing // len(character) + (1 if missing % len(character) > 0 else 0)) + text
 
