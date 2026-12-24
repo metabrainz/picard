@@ -68,7 +68,9 @@ from collections.abc import (
     Sequence,
 )
 from contextlib import (
+    AbstractContextManager,
     contextmanager,
+    nullcontext,
     suppress,
 )
 from datetime import (
@@ -1408,7 +1410,11 @@ def parse_versioning_scheme(versioning_scheme: str) -> re.Pattern | None:
 
 
 @contextmanager
-def atomic_write_stream(path: str | Path):
+def atomic_write_stream(
+    path: str | Path,
+    before_replace: Callable[[], None] | None = None,
+    commit_lock: AbstractContextManager[Any] | None = None,
+):
     """Open a temporary binary file in the target directory and replace atomically on exit.
 
     On any exception inside the ``with`` block (or on rename failure), the
@@ -1417,6 +1423,10 @@ def atomic_write_stream(path: str | Path):
 
     Args:
         path: Target file path (str or Path)
+        before_replace: Optional check invoked immediately before replacing
+            ``path`` (while holding ``commit_lock``, if provided).
+        commit_lock: Optional context manager held around ``before_replace``
+            and the final atomic replace.
 
     Yields:
         A writable binary file object.
@@ -1434,7 +1444,10 @@ def atomic_write_stream(path: str | Path):
         ) as f:
             temp_path = Path(f.name)
             yield f
-        temp_path.replace(p)
+        with commit_lock if commit_lock is not None else nullcontext():
+            if before_replace is not None:
+                before_replace()
+            temp_path.replace(p)
     except BaseException:
         if temp_path and temp_path.exists():
             with suppress(OSError, PermissionError):

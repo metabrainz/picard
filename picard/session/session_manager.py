@@ -34,6 +34,8 @@ export_session
     Export current session data to a dictionary.
 save_session_to_path
     Save session data to a file.
+save_session_to_path_async
+    Snapshot on the main thread and save session data on a worker thread.
 load_session_from_path
     Load session data from a file.
 
@@ -43,15 +45,54 @@ Session files use the .mbps.gz extension and contain gzip-compressed YAML data
 with version information, options, file locations, and metadata overrides.
 """
 
+from collections.abc import Callable
 import gzip
 import io
+import os
 from pathlib import Path
+import threading
 from typing import Any
 
 from picard.session.constants import SessionConstants
 from picard.session.session_exporter import SessionExporter
-from picard.session.session_loader import SessionLoader
-from picard.util import atomic_write_stream
+from picard.session.session_loader import (
+    SessionLoader,
+    SessionOperationCancelled,
+)
+from picard.util import (
+    atomic_write_stream,
+    thread,
+)
+from picard.workspace import workspace
+
+
+_save_lock = threading.Lock()
+_save_generations: dict[str, int] = {}
+
+
+def _save_path_key(path: Path) -> str:
+    return os.path.normcase(str(path.resolve()))
+
+
+def _next_save_generation(path_key: str) -> int:
+    # Shared with commit_lock, which workers hold only around the final
+    # generation check and atomic rename syscall (never during YAML/gzip work).
+    with _save_lock:
+        gen = _save_generations.get(path_key, 0) + 1
+        _save_generations[path_key] = gen
+        return gen
+
+
+def _check_save_generation(path_key: str, generation: int) -> None:
+    if _save_generations.get(path_key) != generation:
+        raise SessionOperationCancelled("Superseded by a newer save")
+
+
+def _normalize_session_path(path: str | Path) -> Path:
+    p = Path(path)
+    if not str(p).lower().endswith(SessionConstants.SESSION_FILE_EXTENSION):
+        p = Path(str(p) + SessionConstants.SESSION_FILE_EXTENSION)
+    return p
 
 
 def _dump_yaml_gzip(raw_fh: Any, data: dict[str, Any], yaml_mod: Any, dumper: Any) -> None:
@@ -65,6 +106,34 @@ def _dump_yaml_gzip(raw_fh: Any, data: dict[str, Any], yaml_mod: Any, dumper: An
                 allow_unicode=True,
                 sort_keys=False,
             )
+
+
+def _write_session_data_to_path(
+    path: Path,
+    data: dict[str, Any],
+    generation: int | None = None,
+    path_key: str | None = None,
+) -> None:
+    # Local import to avoid module-level dependency during static analysis
+    import yaml
+
+    def _before_replace() -> None:
+        if generation is not None and path_key is not None:
+            _check_save_generation(path_key, generation)
+
+    dumper = getattr(yaml, 'CSafeDumper', yaml.SafeDumper)
+    commit_lock = _save_lock if generation is not None and path_key is not None else None
+    with atomic_write_stream(path, before_replace=_before_replace, commit_lock=commit_lock) as raw_fh:
+        try:
+            _dump_yaml_gzip(raw_fh, data, yaml, dumper)
+        except UnicodeEncodeError:
+            if dumper is yaml.SafeDumper:
+                raise
+            # CSafeDumper rejects surrogateescape paths (non-UTF-8 Linux filenames);
+            # retry with SafeDumper, which escapes them as \uDCxx sequences.
+            raw_fh.seek(0)
+            raw_fh.truncate()
+            _dump_yaml_gzip(raw_fh, data, yaml, yaml.SafeDumper)
 
 
 def export_session(tagger: Any) -> dict[str, Any]:
@@ -113,27 +182,51 @@ def save_session_to_path(tagger: Any, path: str | Path) -> None:
     file already exists, it will be overwritten. The write operation is atomic
     to prevent file corruption in case of crashes.
     """
-    p = Path(path)
-    if not str(p).lower().endswith(SessionConstants.SESSION_FILE_EXTENSION):
-        p = Path(str(p) + SessionConstants.SESSION_FILE_EXTENSION)
-
-    # Local import to avoid module-level dependency during static analysis
-    import yaml
-
+    p = _normalize_session_path(path)
+    path_key = _save_path_key(p)
+    generation = _next_save_generation(path_key)
     data = export_session(tagger)
-    dumper = getattr(yaml, 'CSafeDumper', yaml.SafeDumper)
+    _write_session_data_to_path(p, data, generation=generation, path_key=path_key)
 
-    with atomic_write_stream(p) as raw_fh:
-        try:
-            _dump_yaml_gzip(raw_fh, data, yaml, dumper)
-        except UnicodeEncodeError:
-            if dumper is yaml.SafeDumper:
-                raise
-            # CSafeDumper rejects surrogateescape paths (non-UTF-8 Linux filenames);
-            # retry with SafeDumper, which escapes them as \uDCxx sequences.
-            raw_fh.seek(0)
-            raw_fh.truncate()
-            _dump_yaml_gzip(raw_fh, data, yaml, yaml.SafeDumper)
+
+def save_session_to_path_async(
+    tagger: Any,
+    path: str | Path,
+    on_complete: Callable[..., Any] | None = None,
+) -> None:
+    """Snapshot on the main thread and serialize/write on a background worker.
+
+    ``on_complete`` is invoked on the main thread with ``result=Path`` on
+    success or ``error=BaseException`` on failure. If a newer save to the same
+    path supersedes this one before the atomic replace, the target file is left
+    untouched and ``SessionOperationCancelled`` is reported.
+    """
+    p = _normalize_session_path(path)
+    path_key = _save_path_key(p)
+    generation = _next_save_generation(path_key)
+    snapshot = SessionExporter().collect_export_snapshot(tagger)
+
+    def _is_superseded() -> bool:
+        with _save_lock:
+            return _save_generations.get(path_key) != generation
+
+    def _worker() -> Path:
+        if _is_superseded():
+            raise SessionOperationCancelled("Superseded by a newer save")
+        data = SessionExporter.materialize_snapshot(snapshot)
+        if _is_superseded():
+            raise SessionOperationCancelled("Superseded by a newer save")
+        _write_session_data_to_path(p, data, generation=generation, path_key=path_key)
+        return p
+
+    def _done(result: Path | None = None, error: BaseException | None = None) -> None:
+        # Release DataHash references on the main thread so DataHash.__del__()
+        # never touches periodictouch's QTimer/global set from a worker thread.
+        snapshot.mb_cache_sources.clear()
+        if on_complete is not None:
+            on_complete(result=result, error=error)
+
+    thread.run_task(_worker, _done, traceback=False)
 
 
 def load_session_from_path(tagger: Any, path: str | Path) -> None:
@@ -162,6 +255,7 @@ def load_session_from_path(tagger: Any, path: str | Path) -> None:
     try:
         loader.load_from_path(path)
     except BaseException:
+        workspace().restoring_session = False
         loader.deleteLater()
         raise
     loader.finalize_loading()

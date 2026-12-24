@@ -22,6 +22,7 @@
 
 import gzip
 from pathlib import Path
+import threading
 from unittest.mock import (
     Mock,
     patch,
@@ -30,11 +31,16 @@ from unittest.mock import (
 import yaml
 
 from picard.session.constants import SessionConstants
-from picard.session.session_loader import SessionFileReader
+from picard.session.session_exporter import SessionExportSnapshot
+from picard.session.session_loader import (
+    SessionFileReader,
+    SessionOperationCancelled,
+)
 from picard.session.session_manager import (
     export_session,
     load_session_from_path,
     save_session_to_path,
+    save_session_to_path_async,
 )
 
 import pytest
@@ -175,14 +181,19 @@ def test_load_session_from_path_string_path(mock_loader_class: Mock) -> None:
 
 @patch("picard.session.session_manager.SessionLoader")
 def test_load_session_from_path_deletes_loader_on_error(mock_loader_class: Mock) -> None:
-    """Test that loader is deleted when load_from_path raises."""
+    """Test that loader is deleted and restoring_session is cleared when load_from_path raises."""
     mock_loader = Mock()
     mock_loader.load_from_path.side_effect = RuntimeError("load failed")
     mock_loader_class.return_value = mock_loader
+    mock_workspace = Mock(restoring_session=True)
 
-    with pytest.raises(RuntimeError, match="load failed"):
+    with (
+        patch("picard.session.session_manager.workspace", return_value=mock_workspace),
+        pytest.raises(RuntimeError, match="load failed"),
+    ):
         load_session_from_path(Mock(), Path("/test/session.mbps.gz"))
 
+    assert mock_workspace.restoring_session is False
     mock_loader.finalize_loading.assert_not_called()
     mock_loader.deleteLater.assert_called_once()
 
@@ -513,3 +524,121 @@ def test_save_session_to_path_uses_cdumper_when_available(mock_export_session: M
 
     mock_dump.assert_called_once()
     assert mock_dump.call_args.kwargs['Dumper'] is yaml.CSafeDumper
+
+
+def test_save_session_to_path_async_writes_and_clears_sources(tmp_path: Path) -> None:
+    """Async save writes file via worker and clears snapshot sources on main thread."""
+    target = tmp_path / "async.mbps.gz"
+    sources = {'album-1': {'id': 'album-1'}}
+    snapshot = SessionExportSnapshot(data={'version': 1, 'items': []}, mb_cache_sources=sources)
+    results = []
+    traceback_flags = []
+
+    def run_sync(func, done, traceback=True):
+        traceback_flags.append(traceback)
+        try:
+            res = func()
+        except BaseException as exc:
+            done(result=None, error=exc)
+        else:
+            done(result=res, error=None)
+
+    with (
+        patch("picard.session.session_manager.SessionExporter.collect_export_snapshot", return_value=snapshot),
+        patch("picard.session.session_manager.thread.run_task", side_effect=run_sync),
+    ):
+        save_session_to_path_async(Mock(), target, on_complete=lambda **kw: results.append(kw))
+
+    assert traceback_flags == [False]
+    assert results == [{'result': target, 'error': None}]
+    assert sources == {}
+    assert SessionFileReader().read(target)['version'] == 1
+
+
+def test_save_session_to_path_async_error_clears_sources(tmp_path: Path) -> None:
+    """Failed async save leaves target untouched, clears snapshot sources, and disables tracebacks."""
+    target = tmp_path / "failed.mbps.gz"
+    sources = {'album-1': {'id': 'album-1'}}
+    snapshot = SessionExportSnapshot(data={'version': 1, 'items': []}, mb_cache_sources=sources)
+    results = []
+    traceback_flags = []
+
+    def run_sync(func, done, traceback=True):
+        traceback_flags.append(traceback)
+        try:
+            res = func()
+        except BaseException as exc:
+            done(result=None, error=exc)
+        else:
+            done(result=res, error=None)
+
+    with (
+        patch("picard.session.session_manager.SessionExporter.collect_export_snapshot", return_value=snapshot),
+        patch("picard.session.session_manager.SessionExporter.materialize_snapshot", side_effect=OSError("disk full")),
+        patch("picard.session.session_manager.thread.run_task", side_effect=run_sync),
+    ):
+        save_session_to_path_async(Mock(), target, on_complete=lambda **kw: results.append(kw))
+
+    assert traceback_flags == [False]
+    assert len(results) == 1
+    assert isinstance(results[0]['error'], OSError)
+    assert not target.exists()
+    assert sources == {}
+
+
+def test_slower_async_autosave_does_not_overwrite_newer_exit_backup(tmp_path: Path) -> None:
+    """An older in-flight async save must not overwrite a newer sync exit backup."""
+    target = tmp_path / "autosave.mbps.gz"
+    older_snapshot = SessionExportSnapshot(
+        data={'version': 1, 'items': [{'file_path': '/old.mp3'}]},
+        mb_cache_sources={},
+    )
+    newer_payload = {'version': 1, 'items': [{'file_path': '/exit-backup.mp3'}]}
+
+    worker_started = threading.Event()
+    allow_worker_finish = threading.Event()
+    worker_thread: threading.Thread | None = None
+    results = []
+    traceback_flags = []
+
+    def run_in_thread(func, done, traceback=True):
+        nonlocal worker_thread
+        traceback_flags.append(traceback)
+
+        def _entry():
+            try:
+                res = func()
+            except BaseException as exc:
+                done(result=None, error=exc)
+            else:
+                done(result=res, error=None)
+
+        worker_thread = threading.Thread(target=_entry)
+        worker_thread.start()
+
+    def slow_materialize(snap: SessionExportSnapshot) -> dict:
+        worker_started.set()
+        allow_worker_finish.wait(timeout=5)
+        snap.data['mb_cache'] = {}
+        return snap.data
+
+    with (
+        patch("picard.session.session_manager.SessionExporter.collect_export_snapshot", return_value=older_snapshot),
+        patch("picard.session.session_manager.SessionExporter.materialize_snapshot", side_effect=slow_materialize),
+        patch("picard.session.session_manager.export_session", return_value=newer_payload),
+        patch("picard.session.session_manager.thread.run_task", side_effect=run_in_thread),
+    ):
+        save_session_to_path_async(Mock(), target, on_complete=lambda **kw: results.append(kw))
+        assert worker_started.wait(timeout=5)
+
+        # Simulate exit backup completing while the older autosave worker is still running.
+        save_session_to_path(Mock(), target)
+        allow_worker_finish.set()
+        assert worker_thread is not None
+        worker_thread.join(timeout=5)
+
+    assert traceback_flags == [False]
+    assert len(results) == 1
+    assert isinstance(results[0]['error'], SessionOperationCancelled)
+    assert SessionFileReader().read(target) == newer_payload
+    assert list(tmp_path.iterdir()) == [target]

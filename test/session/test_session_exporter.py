@@ -20,6 +20,8 @@
 
 """Tests for session exporter."""
 
+import gzip
+import json
 from pathlib import Path
 from unittest.mock import (
     Mock,
@@ -30,6 +32,7 @@ from picard.album import (
     Album,
     NatAlbum,
 )
+import picard.config as picard_config
 from picard.file import File
 from picard.metadata import Metadata
 from picard.session.constants import SessionConstants
@@ -40,6 +43,7 @@ from picard.session.session_loader import (
     ItemGrouper,
     OverrideApplicator,
 )
+from picard.util.datahash import DataHash
 
 import pytest
 
@@ -525,3 +529,136 @@ def test_session_exporter_export_metadata_overrides_excludes_internal_tags(
 
     assert data['album_track_overrides'] == {}
     assert data['unmatched_albums'] == [album_mock.id]
+
+
+def test_collect_export_snapshot_defers_datahash_and_is_idempotent(
+    session_exporter: SessionExporter, cfg_options
+) -> None:
+    """collect_export_snapshot keeps DataHash refs; materialize_snapshot doesn't mutate them."""
+    picard_config.get_config().setting['session_include_mb_data'] = True
+    release_node = {'id': 'album-dh', 'title': 'Cached'}
+    blob = gzip.compress(json.dumps(release_node).encode('utf-8'))
+    dh = Mock(spec=DataHash)
+    dh.data.return_value = blob
+
+    album = Mock(spec=Album)
+    album.id = 'album-dh'
+    album.metadata = Metadata()
+    album.orig_metadata = Metadata()
+    album.tracks = []
+    album.ui_item = None
+    album._release_node_cache_datahash = dh
+
+    tagger_mock = Mock()
+    tagger_mock.iter_all_files.return_value = []
+    tagger_mock.albums = {'album-dh': album}
+
+    snapshot = session_exporter.collect_export_snapshot(tagger_mock)
+    dh.data.assert_not_called()
+    assert snapshot.mb_cache_sources == {'album-dh': dh}
+
+    first = SessionExporter.materialize_snapshot(snapshot)
+    second = SessionExporter.materialize_snapshot(snapshot)
+    assert first['mb_cache'] == {'album-dh': release_node}
+    assert second['mb_cache'] == {'album-dh': release_node}
+    assert snapshot.mb_cache_sources == {'album-dh': dh}
+
+
+def test_collect_export_snapshot_deepcopies_live_node(session_exporter: SessionExporter, cfg_options) -> None:
+    """Live _release_node fallback is deep-copied so main-thread edits don't race."""
+    picard_config.get_config().setting['session_include_mb_data'] = True
+    live_node = {'id': 'album-live', 'media': [{'tracks': [{'title': 'A'}]}]}
+    album = Mock(spec=Album)
+    album.id = 'album-live'
+    album.metadata = Metadata()
+    album.orig_metadata = Metadata()
+    album.tracks = []
+    album.ui_item = None
+    album._release_node_cache_datahash = None
+    album._release_node_cache = None
+    album._release_node = live_node
+
+    tagger_mock = Mock()
+    tagger_mock.iter_all_files.return_value = []
+    tagger_mock.albums = {'album-live': album}
+
+    snapshot = session_exporter.collect_export_snapshot(tagger_mock)
+    live_node['media'][0]['tracks'][0]['title'] = 'Mutated'
+
+    data = SessionExporter.materialize_snapshot(snapshot)
+    assert data['mb_cache']['album-live']['media'][0]['tracks'][0]['title'] == 'A'
+
+
+def test_materialize_snapshot_skips_unreadable_datahash(session_exporter: SessionExporter, cfg_options) -> None:
+    """Unreadable DataHash backing files are skipped cleanly."""
+    picard_config.get_config().setting['session_include_mb_data'] = True
+    dh = Mock(spec=DataHash)
+    dh.data.side_effect = OSError("missing temp file")
+    album = Mock(spec=Album)
+    album.id = 'album-gone'
+    album.metadata = Metadata()
+    album.orig_metadata = Metadata()
+    album.tracks = []
+    album.ui_item = None
+    album._release_node_cache_datahash = dh
+
+    tagger_mock = Mock()
+    tagger_mock.iter_all_files.return_value = []
+    tagger_mock.albums = {'album-gone': album}
+
+    snapshot = session_exporter.collect_export_snapshot(tagger_mock)
+    data = SessionExporter.materialize_snapshot(snapshot)
+
+    assert data['mb_cache'] == {}
+
+
+def test_collect_export_snapshot_isolates_live_metadata_mutations(
+    session_exporter: SessionExporter, cfg_options
+) -> None:
+    """Mutating live file/album/track metadata after snapshot does not affect materialized data."""
+    file_mock = Mock(spec=File)
+    file_mock.filename = "/test/song.mp3"
+    file_mock.is_saved.return_value = False
+    file_mock.parent_item = None
+    file_mock.orig_metadata = Metadata({'title': 'Orig'})
+    file_mock.metadata = Metadata({'title': 'Edited', 'artist': ['A1', 'A2']})
+
+    track_mock = Mock()
+    track_mock.id = 'track-1'
+    track_mock.scripted_metadata = Metadata({'title': 'Scripted'})
+    track_mock.metadata = Metadata({'title': 'Track Edit', 'genre': ['Rock']})
+
+    album_mock = Mock(spec=Album)
+    album_mock.id = 'album-1'
+    album_mock.orig_metadata = Metadata({'albumartist': 'Old'})
+    album_mock.metadata = Metadata({'albumartist': 'New', 'comment': ['Keep']})
+    album_mock.tracks = [track_mock]
+    album_mock.ui_item = None
+    album_mock._release_node_cache_datahash = None
+    album_mock._release_node_cache = None
+    album_mock._release_node = None
+
+    tagger_mock = Mock()
+    tagger_mock.iter_all_files.return_value = [file_mock]
+    tagger_mock.albums = {'album-1': album_mock}
+    tagger_mock.unclustered_files.files = [file_mock]
+    tagger_mock.clusters = []
+
+    snapshot = session_exporter.collect_export_snapshot(tagger_mock)
+
+    # Mutate every live Metadata dict and underlying value list in place after snapshotting.
+    dict(file_mock.metadata.rawitems())['artist'].append('InPlace')
+    file_mock.metadata['extra'] = 'Added'
+    dict(track_mock.metadata.rawitems())['genre'].append('Jazz')
+    track_mock.metadata['new_tag'] = 'X'
+    dict(album_mock.metadata.rawitems())['comment'].append('Changed')
+    album_mock.metadata['extra_album'] = 'Y'
+
+    # Also verify no live list object is shared between snapshot and Metadata internals.
+    data = SessionExporter.materialize_snapshot(snapshot)
+    assert data['items'][0]['metadata']['tags']['artist'] == ['A1', 'A2']
+    assert 'extra' not in data['items'][0]['metadata']['tags']
+    assert data['album_track_overrides']['album-1']['track-1']['genre'] == ['Rock']
+    assert 'new_tag' not in data['album_track_overrides']['album-1']['track-1']
+    assert data['album_overrides']['album-1']['comment'] == ['Keep']
+    assert 'extra_album' not in data['album_overrides']['album-1']
