@@ -5860,10 +5860,10 @@ msgstr ""
 msgid "The date the recording was broadcast."
 msgstr ""
 
-#: picard/const/language_rules.py:36
+#: picard/const/language_rules.py:38
 msgid "script_language_rules.prefixes"
 msgstr "El, La, Las, Los, Un, Una, Unas, Unos"
 
-#: picard/const/language_rules.py:42
+#: picard/const/language_rules.py:45
 msgid "script_language_rules.titlecase_lowercase_words"
 msgstr "a, al, con, de, del, e, el, en, la, las, los, o, para, por, sin, sobre, u, un, una, unas, unos, y"

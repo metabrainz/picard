@@ -5892,10 +5892,10 @@ msgstr ""
 msgid "The date the recording was broadcast."
 msgstr ""
 
-#: picard/const/language_rules.py:36
+#: picard/const/language_rules.py:38
 msgid "script_language_rules.prefixes"
 msgstr "Das, Der, Die, Ein, Eine"
 
-#: picard/const/language_rules.py:42
+#: picard/const/language_rules.py:45
 msgid "script_language_rules.titlecase_lowercase_words"
 msgstr "am, an, auf, aus, bei, das, dem, den, der, des, die, ein, eine, einem, einen, einer, eines, für, im, in, mit, nach, oder, um, und, vom, von, vor, zu, zum, zur, über"

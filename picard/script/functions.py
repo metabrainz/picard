@@ -1671,7 +1671,7 @@ def _resolve_lang_codes(parser, langs, valid_codes):
 
 def _delete_prefix_lang_with_list(text, prefixes):
     text = text.strip()
-    prefixes = tuple(p for p in prefixes if p)
+    prefixes = tuple(sorted((p for p in prefixes if p), key=len, reverse=True))
     if not text or not prefixes:
         return text, ''
     rx = '|'.join(_prefix_pattern(p) for p in prefixes)

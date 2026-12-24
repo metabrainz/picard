@@ -5864,10 +5864,10 @@ msgstr ""
 msgid "The date the recording was broadcast."
 msgstr ""
 
-#: picard/const/language_rules.py:36
+#: picard/const/language_rules.py:38
 msgid "script_language_rules.prefixes"
 msgstr "A, Az, Egy"
 
-#: picard/const/language_rules.py:42
+#: picard/const/language_rules.py:45
 msgid "script_language_rules.titlecase_lowercase_words"
 msgstr "a, az, is, vagy, és"

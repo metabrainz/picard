@@ -19,6 +19,7 @@
 import os
 import struct
 import unittest
+from unittest.mock import patch
 
 from test.picardtestcase import PicardTestCase
 
@@ -154,6 +155,47 @@ class TranslatableLanguageRulesTest(PicardTestCase):
             )
             setup_i18n(tmpdir, 'en')
             self.assertEqual(('第',), get_language_prefixes('zho'))
+
+    def test_non_ascii_commas_are_split(self):
+        tmpdir = self.mktmpdir()
+        _write_mo(
+            os.path.join(tmpdir, 'ar', 'LC_MESSAGES', 'picard-constants.mo'),
+            {
+                SCRIPT_PREFIXES_KEY: 'A، B, ,C',
+                SCRIPT_TITLECASE_LOWERCASE_KEY: 'a、b，c',
+            },
+        )
+        setup_i18n(tmpdir, 'en')
+        self.assertEqual(('A', 'B', 'C'), get_language_prefixes('ara'))
+        self.assertEqual(frozenset({'a', 'b', 'c'}), get_titlecase_lowercase_words('ara'))
+
+    def test_empty_or_all_comma_translation_logs_debug_and_falls_back(self):
+        tmpdir = self.mktmpdir()
+        _write_mo(
+            os.path.join(tmpdir, 'fr', 'LC_MESSAGES', 'picard-constants.mo'),
+            {
+                SCRIPT_PREFIXES_KEY: ' , ، , ',
+                SCRIPT_TITLECASE_LOWERCASE_KEY: '   ',
+            },
+        )
+        setup_i18n(tmpdir, 'en')
+        with patch('picard.log.debug') as mock_debug:
+            self.assertEqual(LANGUAGE_PREFIXES['fra'], get_language_prefixes('fra'))
+            self.assertEqual(TITLECASE_LOWERCASE_WORDS['fra'], get_titlecase_lowercase_words('fra'))
+        self.assertEqual(2, mock_debug.call_count)
+
+    def test_longest_prefix_matches_first(self):
+        tmpdir = self.mktmpdir()
+        _write_mo(
+            os.path.join(tmpdir, 'fr', 'LC_MESSAGES', 'picard-constants.mo'),
+            {
+                SCRIPT_PREFIXES_KEY: "L', L'e",
+            },
+        )
+        setup_i18n(tmpdir, 'en')
+        parser = ScriptParser()
+        self.assertEqual("Monde, L'e", parser.eval("$swapprefix_lang(L'e Monde,fra)", Metadata()))
+        self.assertEqual('Monde', parser.eval("$delprefix_lang(L'e Monde,fra)", Metadata()))
 
     @unittest.skipUnless(
         os.path.exists(os.path.join(localedir, 'fr', 'LC_MESSAGES', 'picard-constants.mo')),
