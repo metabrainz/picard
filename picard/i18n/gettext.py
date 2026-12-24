@@ -19,7 +19,10 @@
 # along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
-from collections.abc import Callable
+from collections.abc import (
+    Callable,
+    Iterable,
+)
 import gettext as module_gettext
 import locale
 import os
@@ -43,6 +46,8 @@ _translation = {
     'countries': _null_translations,
     'languages': _null_translations,
 }
+_constants_translations: dict[tuple[str, ...], module_gettext.NullTranslations] = {}
+_constants_localedir: str | None = None
 
 
 def get_default_localedir() -> str:
@@ -283,7 +288,9 @@ def setup_gettext(localedir: str | None, ui_language: str | None, logger: Callab
     _logger("Using locale: %r", current_locale)
     QLocale.setDefault(QLocale(current_locale))
 
-    global _translation
+    global _translation, _constants_localedir
+    _constants_localedir = localedir
+    _constants_translations.clear()
     _translation = {
         'main': _load_translation('picard', localedir, language=current_locale),
         'attributes': _load_translation('picard-attributes', localedir, language=current_locale),
@@ -335,3 +342,31 @@ def gettext_languages(message: str) -> str:
 
 def gettext_constants(message: str) -> str:
     return _translation['constants'].gettext(message)
+
+
+def gettext_constants_for_languages(message: str, languages: Iterable[str]) -> str:
+    """Translate a constants-domain message for explicit catalog languages."""
+    if message == "":
+        return message
+    langs = tuple(lang for lang in languages if lang)
+    if not langs:
+        return message
+    translation = _constants_translations.get(langs)
+    if translation is None:
+        localedir = _constants_localedir if _constants_localedir is not None else get_default_localedir()
+        if module_gettext.find('picard-constants', localedir, languages=langs) is None:
+            translation = _null_translations
+        else:
+            try:
+                _logger(
+                    "Loading gettext translation for %s, localedir=%r, languages=%r",
+                    'picard-constants',
+                    localedir,
+                    langs,
+                )
+                translation = module_gettext.translation('picard-constants', localedir, languages=langs)
+            except OSError as e:
+                _logger(e)
+                translation = _null_translations
+        _constants_translations[langs] = translation
+    return translation.gettext(message)

@@ -5840,3 +5840,11 @@ msgstr ""
 #: picard/const/tags.py:1377
 msgid "The date the recording was broadcast."
 msgstr ""
+
+#: picard/const/language_rules.py:38
+msgid "script_language_rules.prefixes"
+msgstr "De, Den, Det, En, Et"
+
+#: picard/const/language_rules.py:45
+msgid "script_language_rules.titlecase_lowercase_words"
+msgstr "af, at, de, den, det, en, et, for, fra, i, med, og, om, på, til"

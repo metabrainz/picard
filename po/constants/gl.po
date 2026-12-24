@@ -5872,3 +5872,11 @@ msgstr ""
 #: picard/const/tags.py:1377
 msgid "The date the recording was broadcast."
 msgstr ""
+
+#: picard/const/language_rules.py:38
+msgid "script_language_rules.prefixes"
+msgstr "A, As, O, Os, Un, Unha, Unhas, Uns"
+
+#: picard/const/language_rules.py:45
+msgid "script_language_rules.titlecase_lowercase_words"
+msgstr "a, ao, as, con, da, das, de, do, dos, e, en, na, no, o, os, ou, para, por, un, unha, unhas, uns"
