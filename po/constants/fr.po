@@ -6075,10 +6075,10 @@ msgstr "Date de diffusion"
 msgid "The date the recording was broadcast."
 msgstr "La date à laquelle l’enregistrement a été diffusé."
 
-#: picard/const/language_rules.py:36
+#: picard/const/language_rules.py:38
 msgid "script_language_rules.prefixes"
 msgstr "L', L’, La, Le, Les, Un, Une"
 
-#: picard/const/language_rules.py:42
+#: picard/const/language_rules.py:45
 msgid "script_language_rules.titlecase_lowercase_words"
 msgstr "au, aux, avec, dans, de, des, du, en, et, la, le, les, ou, par, pour, sur, un, une, à"

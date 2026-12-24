@@ -35,7 +35,6 @@ from picard.i18n import (
     N_,
     get_default_localedir,
     get_locale_bcp47,
-    get_translations_generation,
     gettext as _,
     gettext_constants,
     gettext_constants_for_languages,
@@ -315,9 +314,7 @@ class TranslationFilesTest(PicardTestCase):
             os.path.join(tmpdir, 'pt', 'LC_MESSAGES', 'picard-constants.mo'),
             {'script_language_rules.prefixes': 'A, O'},
         )
-        gen_before = get_translations_generation()
         setup_i18n(tmpdir, 'en')
-        self.assertGreater(get_translations_generation(), gen_before)
         self.assertEqual('L’, La, Le', gettext_constants_for_languages('script_language_rules.prefixes', ('fr',)))
         self.assertEqual('A, O', gettext_constants_for_languages('script_language_rules.prefixes', ('pt_BR', 'pt')))
         setup_i18n(self.mktmpdir(), 'en')

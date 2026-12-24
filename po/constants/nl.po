@@ -6119,10 +6119,10 @@ msgstr ""
 msgid "The date the recording was broadcast."
 msgstr "De URL van de podcast (als de opname een podcast is)."
 
-#: picard/const/language_rules.py:36
+#: picard/const/language_rules.py:38
 msgid "script_language_rules.prefixes"
 msgstr "De, Een, Het"
 
-#: picard/const/language_rules.py:42
+#: picard/const/language_rules.py:45
 msgid "script_language_rules.titlecase_lowercase_words"
 msgstr "aan, bij, de, een, en, het, in, met, naar, of, om, op, over, te, tot, uit, van, voor"

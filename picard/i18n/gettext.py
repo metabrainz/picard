@@ -48,7 +48,6 @@ _translation = {
 }
 _constants_translations: dict[tuple[str, ...], module_gettext.NullTranslations] = {}
 _constants_localedir: str | None = None
-_translations_generation: int = 0
 
 
 def get_default_localedir() -> str:
@@ -289,10 +288,9 @@ def setup_gettext(localedir: str | None, ui_language: str | None, logger: Callab
     _logger("Using locale: %r", current_locale)
     QLocale.setDefault(QLocale(current_locale))
 
-    global _translation, _constants_localedir, _translations_generation
+    global _translation, _constants_localedir
     _constants_localedir = localedir
     _constants_translations.clear()
-    _translations_generation += 1
     _translation = {
         'main': _load_translation('picard', localedir, language=current_locale),
         'attributes': _load_translation('picard-attributes', localedir, language=current_locale),
@@ -344,11 +342,6 @@ def gettext_languages(message: str) -> str:
 
 def gettext_constants(message: str) -> str:
     return _translation['constants'].gettext(message)
-
-
-def get_translations_generation() -> int:
-    """Return a counter incremented whenever setup_gettext() reloads catalogs."""
-    return _translations_generation
 
 
 def gettext_constants_for_languages(message: str, languages: Iterable[str]) -> str:
