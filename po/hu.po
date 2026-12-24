@@ -16,7 +16,7 @@ msgstr ""
 "Project-Id-Version: MusicBrainz\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
 "POT-Creation-Date: 2026-12-07 15:52+0100\n"
-"PO-Revision-Date: 2026-12-22 10:11+0000\n"
+"PO-Revision-Date: 2026-12-24 22:40+0000\n"
 "Last-Translator: BáthoryPéter <bathory86p@gmail.com>\n"
 "Language-Team: Hungarian <https://translations.metabrainz.org/projects/"
 "picard/3/app/hu/>\n"
@@ -5484,7 +5484,7 @@ msgstr "Segítsen a fordításban!"
 #: picard/ui/forms/ui_options_cdlookup_select.py:56
 #: picard/ui/options/cdlookup.py:52
 msgid "CD Lookup"
-msgstr "CD beolvasása"
+msgstr "CD-lekérdezés"
 
 #: picard/ui/forms/ui_cdlookup.py:92
 msgid "The following releases on MusicBrainz match the CD:"
@@ -7616,7 +7616,7 @@ msgstr "AcoustID-beállítások megnyitása"
 
 #: picard/ui/mainwindow/__init__.py:864
 msgid "Lookup by…"
-msgstr "Lekérdezés…"
+msgstr "Lekérdezés ezzel…"
 
 #: picard/ui/mainwindow/__init__.py:872 picard/ui/mainwindow/actions.py:407
 msgid "Lookup &CD…"
@@ -8829,7 +8829,7 @@ msgstr "Megnyitás lejátszóban"
 
 #: picard/ui/options/interface_toolbar.py:149
 msgid "Lookup CD…"
-msgstr "CD keresése…"
+msgstr "CD lekérdezése…"
 
 #: picard/ui/options/interface_toolbar.py:201
 msgid "Drag and Drop to re-order"
