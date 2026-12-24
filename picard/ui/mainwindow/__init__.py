@@ -324,14 +324,18 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
         self._suspend_while_loading_funcs.append(funcs)
 
     def suspend_while_loading_enter(self):
-        if self._suspend_while_loading_depth == 0:
+        first_enter = self._suspend_while_loading_depth == 0
+        # Increment before running callbacks so a raising on_enter does not leave
+        # depth at 0 and turn the paired exit() into a no-op.
+        self._suspend_while_loading_depth += 1
+        if first_enter:
             for func in self._suspend_while_loading_funcs:
                 if func.on_enter:
                     func.on_enter()
-        self._suspend_while_loading_depth += 1
 
     def suspend_while_loading_exit(self):
         if self._suspend_while_loading_depth == 0:
+            log.warning("suspend_while_loading_exit() called with depth already 0")
             return
         self._suspend_while_loading_depth -= 1
         if self._suspend_while_loading_depth == 0:

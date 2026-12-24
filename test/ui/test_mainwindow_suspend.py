@@ -17,7 +17,14 @@
 
 """Tests for MainWindow.suspend_while_loading_enter / exit refcounting."""
 
-from types import SimpleNamespace
+from unittest.mock import (
+    Mock,
+    patch,
+)
+
+from picard.util import IgnoreUpdatesContext
+
+import pytest
 
 from picard.ui.mainwindow import (
     MainWindow,
@@ -25,41 +32,70 @@ from picard.ui.mainwindow import (
 )
 
 
-def _make_stub_window(events: list[str]) -> SimpleNamespace:
-    return SimpleNamespace(
-        _suspend_while_loading_depth=0,
-        _suspend_while_loading_funcs=[
-            SuspendWhileLoadingFuncs(
-                on_enter=lambda: events.append('enter'),
-                on_exit=lambda: events.append('exit'),
-            )
-        ],
+def _make_window(events: list[str], on_enter=None) -> Mock:
+    window = Mock(spec=MainWindow)
+    window._suspend_while_loading_depth = 0
+    window._suspend_while_loading_funcs = [
+        SuspendWhileLoadingFuncs(
+            on_enter=on_enter if on_enter is not None else (lambda: events.append('enter')),
+            on_exit=lambda: events.append('exit'),
+        )
+    ]
+    window.suspend_while_loading_enter = MainWindow.suspend_while_loading_enter.__get__(window, MainWindow)
+    window.suspend_while_loading_exit = MainWindow.suspend_while_loading_exit.__get__(window, MainWindow)
+    window.suspend_while_loading = IgnoreUpdatesContext(
+        on_first_enter=window.suspend_while_loading_enter,
+        on_last_exit=window.suspend_while_loading_exit,
     )
+    return window
 
 
-def test_suspend_while_loading_refcounts_nested_calls() -> None:
+def test_suspend_while_loading_nested_context_and_direct_enter() -> None:
     events: list[str] = []
-    window = _make_stub_window(events)
+    window = _make_window(events)
 
-    MainWindow.suspend_while_loading_enter(window)  # type: ignore[arg-type]
-    MainWindow.suspend_while_loading_enter(window)  # type: ignore[arg-type]
-    assert events == ['enter']
-    assert window._suspend_while_loading_depth == 2
+    with window.suspend_while_loading:
+        assert events == ['enter']
+        assert window._suspend_while_loading_depth == 1
+        window.suspend_while_loading_enter()
+        assert events == ['enter']
+        assert window._suspend_while_loading_depth == 2
 
-    MainWindow.suspend_while_loading_exit(window)  # type: ignore[arg-type]
+    # Context exited, but the direct enter is still active.
     assert events == ['enter']
     assert window._suspend_while_loading_depth == 1
 
-    MainWindow.suspend_while_loading_exit(window)  # type: ignore[arg-type]
+    window.suspend_while_loading_exit()
     assert events == ['enter', 'exit']
     assert window._suspend_while_loading_depth == 0
 
 
-def test_suspend_while_loading_exit_at_zero_is_noop() -> None:
+def test_suspend_while_loading_increments_depth_before_on_enter() -> None:
     events: list[str] = []
-    window = _make_stub_window(events)
 
-    MainWindow.suspend_while_loading_exit(window)  # type: ignore[arg-type]
+    def failing_enter() -> None:
+        events.append('enter')
+        raise RuntimeError("callback failed")
+
+    window = _make_window(events, on_enter=failing_enter)
+
+    with pytest.raises(RuntimeError, match="callback failed"):
+        window.suspend_while_loading_enter()
+
+    assert window._suspend_while_loading_depth == 1
+    window.suspend_while_loading_exit()
+    assert events == ['enter', 'exit']
+    assert window._suspend_while_loading_depth == 0
+
+
+def test_suspend_while_loading_exit_at_zero_logs_warning() -> None:
+    events: list[str] = []
+    window = _make_window(events)
+
+    with patch('picard.ui.mainwindow.log.warning') as mock_warning:
+        window.suspend_while_loading_exit()
 
     assert events == []
     assert window._suspend_while_loading_depth == 0
+    mock_warning.assert_called_once()
+    assert "depth already 0" in mock_warning.call_args.args[0]
