@@ -26,7 +26,10 @@ from operator import attrgetter
 import re
 from secrets import token_bytes
 from types import ModuleType
-from typing import Literal
+from typing import (
+    Literal,
+    TypeVar,
+)
 
 from picard import (
     log,
@@ -54,11 +57,13 @@ except ImportError:
 __key = token_bytes()  # Generating a new secret on each startup
 __algorithm = 'HS256'
 
-ARTIST_TAG_CHOICES = ('auto', 'artists', 'artist')
-DATE_TAG_CHOICES = ('auto', 'releasedate', 'date')
-
 ArtistTagChoice = Literal['auto', 'artists', 'artist']
 DateTagChoice = Literal['auto', 'releasedate', 'date']
+
+ARTIST_TAG_CHOICES: tuple[ArtistTagChoice, ...] = ('auto', 'artists', 'artist')
+DATE_TAG_CHOICES: tuple[DateTagChoice, ...] = ('auto', 'releasedate', 'date')
+
+_ChoiceT = TypeVar('_ChoiceT', bound=str)
 
 _form_template = '''<!doctype html>
 <meta charset="UTF-8">
@@ -98,6 +103,22 @@ def _parse_bool_arg(args: Mapping[str, list[str]], key: str, default: bool) -> b
     return default
 
 
+def _parse_choice_arg(
+    args: Mapping[str, list[str]],
+    key: str,
+    choices: tuple[_ChoiceT, ...],
+    default: _ChoiceT,
+) -> _ChoiceT:
+    values = args.get(key)
+    if not values:
+        return default
+    val = values[-1]
+    for choice in choices:
+        if val == choice:
+            return choice
+    return default
+
+
 @dataclass(frozen=True)
 class SeedingOptions:
     """User-configurable choices controlling how metadata is seeded to MusicBrainz."""
@@ -106,11 +127,6 @@ class SeedingOptions:
     join_phrase: str | None = None
     artist_tag: ArtistTagChoice = 'auto'
     date_tag: DateTagChoice = 'auto'
-    include_artist_mbids: bool = True
-    include_recording_mbids: bool = True
-    include_barcode: bool = True
-    include_labels: bool = True
-    include_medium_info: bool = True
 
     @classmethod
     def from_query_args(cls, args: Mapping[str, list[str]] | None) -> 'SeedingOptions':
@@ -124,27 +140,15 @@ class SeedingOptions:
         if 'join_phrase' in args and args['join_phrase']:
             join_phrase = args['join_phrase'][-1]
 
-        artist_tag: ArtistTagChoice = defaults.artist_tag
-        if raw_artist_tag := (args.get('artist_tag') or [None])[-1]:
-            if raw_artist_tag in ARTIST_TAG_CHOICES:
-                artist_tag = raw_artist_tag  # type: ignore[assignment]
-
-        date_tag: DateTagChoice = defaults.date_tag
-        if raw_date_tag := (args.get('date_tag') or [None])[-1]:
-            if raw_date_tag in DATE_TAG_CHOICES:
-                date_tag = raw_date_tag  # type: ignore[assignment]
-
         return cls(
             split_artists=_parse_bool_arg(args, 'split_artists', defaults.split_artists),
             join_phrase=join_phrase,
-            artist_tag=artist_tag,
-            date_tag=date_tag,
-            include_artist_mbids=_parse_bool_arg(args, 'include_artist_mbids', defaults.include_artist_mbids),
-            include_recording_mbids=_parse_bool_arg(args, 'include_recording_mbids', defaults.include_recording_mbids),
-            include_barcode=_parse_bool_arg(args, 'include_barcode', defaults.include_barcode),
-            include_labels=_parse_bool_arg(args, 'include_labels', defaults.include_labels),
-            include_medium_info=_parse_bool_arg(args, 'include_medium_info', defaults.include_medium_info),
+            artist_tag=_parse_choice_arg(args, 'artist_tag', ARTIST_TAG_CHOICES, defaults.artist_tag),
+            date_tag=_parse_choice_arg(args, 'date_tag', DATE_TAG_CHOICES, defaults.date_tag),
         )
+
+
+DEFAULT_SEEDING_OPTIONS = SeedingOptions()
 
 
 def is_available():
@@ -164,9 +168,8 @@ def submit_file(file, as_release=False):
     _open_url_with_token({'file': file.filename, 'as_release': as_release})
 
 
-def serve_form(token, options: SeedingOptions | None = None):
+def serve_form(token, options: SeedingOptions = DEFAULT_SEEDING_OPTIONS):
     assert jwt, "jwt is not available"
-    options = options or SeedingOptions()
     try:
         payload = jwt.decode(token, __key, algorithms=__algorithm)
         log.debug("received JWT token %r", payload)
@@ -217,7 +220,7 @@ def _find_file(tagger, path):
     return tagger.files.get(path, None)
 
 
-def _get_cluster_form(cluster, tport, options: SeedingOptions | None = None):
+def _get_cluster_form(cluster, tport, options: SeedingOptions = DEFAULT_SEEDING_OPTIONS):
     return _get_form(
         _("Add cluster as release"),
         '/release/add',
@@ -227,7 +230,7 @@ def _get_cluster_form(cluster, tport, options: SeedingOptions | None = None):
     )
 
 
-def _get_file_as_release_form(file, tport, options: SeedingOptions | None = None):
+def _get_file_as_release_form(file, tport, options: SeedingOptions = DEFAULT_SEEDING_OPTIONS):
     return _get_form(
         _("Add file as release"),
         '/release/add',
@@ -237,7 +240,7 @@ def _get_file_as_release_form(file, tport, options: SeedingOptions | None = None
     )
 
 
-def _get_file_as_recording_form(file, tport, options: SeedingOptions | None = None):
+def _get_file_as_recording_form(file, tport, options: SeedingOptions = DEFAULT_SEEDING_OPTIONS):
     data = _get_file_as_recording_data(file, options=options)
     return _get_form(
         _("Add file as recording"),
@@ -250,9 +253,8 @@ def _get_file_as_recording_form(file, tport, options: SeedingOptions | None = No
     )
 
 
-def _get_cluster_data(cluster, options: SeedingOptions | None = None):
+def _get_cluster_data(cluster, options: SeedingOptions = DEFAULT_SEEDING_OPTIONS):
     # See https://musicbrainz.org/doc/Development/Release_Editor_Seeding
-    options = options or SeedingOptions()
     metadata = cluster.metadata
     data = {
         'name': metadata['album'],
@@ -263,12 +265,15 @@ def _get_cluster_data(cluster, options: SeedingOptions | None = None):
     return data
 
 
-def _get_file_as_release_data(file, options: SeedingOptions | None = None):
+def _get_file_as_release_data(file, options: SeedingOptions = DEFAULT_SEEDING_OPTIONS):
     # See https://musicbrainz.org/doc/Development/Release_Editor_Seeding
-    options = options or SeedingOptions()
     metadata = file.metadata
     if options.artist_tag == 'artists':
-        artist_tag = 'albumartist' if _clean_values(metadata.getall('albumartists')) else 'artist'
+        artist_tag = (
+            'albumartist'
+            if _clean_values(metadata.getall('albumartists')) or _clean_values(metadata.getall('albumartist'))
+            else 'artist'
+        )
     else:
         artist_tag = 'albumartist' if _clean_values(metadata.getall('albumartist')) else 'artist'
     data = {
@@ -280,8 +285,7 @@ def _get_file_as_release_data(file, options: SeedingOptions | None = None):
     return data
 
 
-def _get_file_as_recording_data(file, options: SeedingOptions | None = None):
-    options = options or SeedingOptions()
+def _get_file_as_recording_data(file, options: SeedingOptions = DEFAULT_SEEDING_OPTIONS):
     metadata = file.metadata
     artist_credit = _artist_credit_data('edit-recording.artist_credit', metadata, 'artist', options=options)
     # The recording form has no MBID field in its artist credit (MBS-14038),
@@ -301,7 +305,7 @@ def _artist_credit_data(
     prefix: str,
     metadata: Metadata,
     tag: str,
-    options: SeedingOptions | None = None,
+    options: SeedingOptions = DEFAULT_SEEDING_OPTIONS,
 ) -> dict[str, str]:
     """Returns seeding fields for an artist credit with one name per artist.
 
@@ -311,10 +315,8 @@ def _artist_credit_data(
     from the credit. Otherwise the names are joined as "A, B & C". No name at
     all seeds a single empty name. Artist MBIDs are added when there is one for
     each name, see `_artist_mbids()`. `options` can disable splitting, force
-    reading only the singular or plural tag, override the join phrase, or omit
-    artist MBIDs.
+    reading the singular or plural tag, or override the join phrase.
     """
-    options = options or SeedingOptions()
     credits = _clean_values(metadata.getall(tag))
     plural = _clean_values(metadata.getall(tag + 's'))
 
@@ -322,7 +324,7 @@ def _artist_credit_data(
     if options.artist_tag == 'artist':
         names = credits or ['']
     elif options.artist_tag == 'artists':
-        names = plural or ['']
+        names = plural or credits or ['']
     elif len(credits) == 1 and len(plural) > 1:
         names = plural
         if options.split_artists:
@@ -342,7 +344,7 @@ def _artist_credit_data(
     elif join_phrases is None:
         join_phrases = [', '] * (len(names) - 2) + [' & ', ''] if len(names) > 1 else ['']
 
-    mbids = _artist_mbids(metadata, tag, names) if options.include_artist_mbids else []
+    mbids = _artist_mbids(metadata, tag, names)
     data = {}
     for i, (name, join_phrase) in enumerate(zip(names, join_phrases, strict=True)):
         # Without 'name' the credit falls back to the artist's current name
@@ -401,9 +403,7 @@ def _parse_release_date(metadata: Metadata, date_tag: DateTagChoice) -> 'Partial
     return PartialDate.parse(metadata['releasedate']) or PartialDate.parse(metadata['date'])
 
 
-def _add_track_data(data, files, options: SeedingOptions | None = None):
-    options = options or SeedingOptions()
-
+def _add_track_data(data, files, options: SeedingOptions = DEFAULT_SEEDING_OPTIONS):
     def mkey(disc, track, name):
         return 'mediums.%i.track.%i.%s' % (disc, track, name)
 
@@ -422,15 +422,14 @@ def _add_track_data(data, files, options: SeedingOptions | None = None):
             disc_counter += 1
             track_counter = 0
         last_discnumber = discnumber
-        if options.include_labels and (m['label'] or m['catalognumber']):
+        if m['label'] or m['catalognumber']:
             labels.add((m['label'], m['catalognumber']))
-        if options.include_barcode and m['barcode']:
+        if m['barcode']:
             barcode = m['barcode']
-        if options.include_medium_info:
-            if m['discsubtitle'] and not data.get(f'mediums.{disc_counter}.name'):
-                data[f'mediums.{disc_counter}.name'] = m['discsubtitle']
-            if m['media'] and not data.get(f'mediums.{disc_counter}.format'):
-                data[f'mediums.{disc_counter}.format'] = m['media']
+        if m['discsubtitle'] and not data.get(f'mediums.{disc_counter}.name'):
+            data[f'mediums.{disc_counter}.name'] = m['discsubtitle']
+        if m['media'] and not data.get(f'mediums.{disc_counter}.format'):
+            data[f'mediums.{disc_counter}.format'] = m['media']
         if date := _parse_release_date(m, options.date_tag):
             release_dates.add((date, m['releasecountry']))
         # ~releaselanguage is a hidden (unsaved) variable, so this only applies
@@ -447,17 +446,16 @@ def _add_track_data(data, files, options: SeedingOptions | None = None):
         )
         data[mkey(disc_counter, track_counter, 'number')] = m['tracknumber'] or str(track_counter + 1)
         data[mkey(disc_counter, track_counter, 'length')] = str(m.length)
-        if options.include_recording_mbids and m['musicbrainz_recordingid']:
+        if m['musicbrainz_recordingid']:
             data[mkey(disc_counter, track_counter, 'recording')] = m['musicbrainz_recordingid']
         track_counter += 1
 
-    if options.include_labels:
-        for i, label in enumerate(labels):
-            (label, catalog_number) = label
-            data['labels.%i.name' % i] = label
-            data['labels.%i.catalog_number' % i] = catalog_number
+    for i, label in enumerate(labels):
+        (label, catalog_number) = label
+        data['labels.%i.name' % i] = label
+        data['labels.%i.catalog_number' % i] = catalog_number
 
-    if options.include_barcode and barcode:
+    if barcode:
         data['barcode'] = barcode
 
     # Only use the date if it is not ambiguous

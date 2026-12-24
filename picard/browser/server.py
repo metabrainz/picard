@@ -223,7 +223,7 @@ class RequestHandler(BaseHTTPRequestHandler):
         elif action == '/opennat':
             self._load_mbid('nat', args)
         elif action == '/add' and addrelease.is_available():
-            self._add_release(args)
+            self._add_release(parsed.query)
         elif action == '/auth':
             self._auth(parsed.query)
         elif action.startswith('/coverart/'):
@@ -245,10 +245,13 @@ class RequestHandler(BaseHTTPRequestHandler):
         else:
             self._response(400, 'Missing parameter "id".')
 
-    def _add_release(self, args):
-        if 'token' in args and args['token']:
+    def _add_release(self, query):
+        args = parse_qs(query, keep_blank_values=True)
+        token = args.get('token', [''])[0]
+        if token:
             try:
-                content = addrelease.serve_form(args['token'][0])
+                options = addrelease.SeedingOptions.from_query_args(args)
+                content = addrelease.serve_form(token, options=options)
                 self._response(200, content, 'text/html')
             except addrelease.NotFoundError as err:
                 self._response(404, str(err))

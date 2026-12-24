@@ -628,11 +628,6 @@ class SeedingOptionsTest(PicardTestCase):
                 'join_phrase': [' & '],
                 'artist_tag': ['artists'],
                 'date_tag': ['date'],
-                'include_artist_mbids': ['false'],
-                'include_recording_mbids': ['no'],
-                'include_barcode': ['0'],
-                'include_labels': ['false'],
-                'include_medium_info': ['off'],
             }
         )
         self.assertEqual(
@@ -642,11 +637,6 @@ class SeedingOptionsTest(PicardTestCase):
                 join_phrase=' & ',
                 artist_tag='artists',
                 date_tag='date',
-                include_artist_mbids=False,
-                include_recording_mbids=False,
-                include_barcode=False,
-                include_labels=False,
-                include_medium_info=False,
             ),
         )
 
@@ -654,11 +644,9 @@ class SeedingOptionsTest(PicardTestCase):
         options = SeedingOptions.from_query_args(
             {
                 'split_artists': ['0', '1'],
-                'include_barcode': ['0', 'on'],
             }
         )
         self.assertTrue(options.split_artists)
-        self.assertTrue(options.include_barcode)
 
     def test_from_query_args_empty_join_phrase_preserved(self):
         options = SeedingOptions.from_query_args({'join_phrase': ['']})
@@ -670,7 +658,6 @@ class SeedingOptionsTest(PicardTestCase):
                 'split_artists': ['maybe'],
                 'artist_tag': ['unknown'],
                 'date_tag': ['invalid'],
-                'include_barcode': ['nope'],
             }
         )
         self.assertEqual(options, SeedingOptions())
@@ -747,10 +734,35 @@ class SeedingDataOptionsTest(PicardTestCase):
         self.assertEqual(data_artists['ac.names.0.join_phrase'], ' & ')
         self.assertEqual(data_artists['ac.names.1.name'], 'Multi 2')
 
-    def test_include_artist_mbids_false(self):
-        metadata = Metadata({'artist': 'Alice', 'musicbrainz_artistid': ARTIST_ID_A})
-        data = _artist_credit_data('ac', metadata, 'artist', options=SeedingOptions(include_artist_mbids=False))
-        self.assertNotIn('ac.names.0.mbid', data)
+    def test_artist_tag_artists_falls_back_when_plural_missing(self):
+        file1 = self._make_file(
+            {
+                'title': 'Song 1',
+                'artist': 'Alice feat. Bob',
+                'artists': ['Alice', 'Bob'],
+            },
+            tracknumber=1,
+        )
+        file2 = self._make_file(
+            {
+                'title': 'Song 2',
+                'artist': 'Solo Artist',
+            },
+            tracknumber=2,
+        )
+        cluster = MagicMock()
+        cluster.files = [file1, file2]
+        # Cluster.metadata has albumartist but no albumartists
+        cluster.metadata = Metadata({'album': 'The Album', 'albumartist': 'Album Artist'})
+
+        data = _get_cluster_data(cluster, options=SeedingOptions(artist_tag='artists'))
+        self.assertEqual(data['artist_credit.names.0.name'], 'Album Artist')
+        self.assertEqual(data['artist_credit.names.0.artist.name'], 'Album Artist')
+        self.assertEqual(data['mediums.0.track.0.artist_credit.names.0.name'], 'Alice')
+        self.assertEqual(data['mediums.0.track.0.artist_credit.names.0.join_phrase'], ' & ')
+        self.assertEqual(data['mediums.0.track.0.artist_credit.names.1.name'], 'Bob')
+        self.assertEqual(data['mediums.0.track.1.artist_credit.names.0.name'], 'Solo Artist')
+        self.assertEqual(data['mediums.0.track.1.artist_credit.names.0.artist.name'], 'Solo Artist')
 
     def test_date_tag_selection(self):
         file1 = self._make_file(
@@ -780,36 +792,6 @@ class SeedingDataOptionsTest(PicardTestCase):
         data_releasedate_only = _get_cluster_data(cluster, options=SeedingOptions(date_tag='releasedate'))
         self.assertNotIn('events.0.date.year', data_releasedate_only)
 
-    def test_optional_field_toggles(self):
-        file1 = self._make_file(
-            {
-                'title': 'Song',
-                'label': 'The Label',
-                'catalognumber': 'CAT-001',
-                'barcode': '1234567890123',
-                'discsubtitle': 'Bonus Disc',
-                'media': 'CD',
-                'musicbrainz_recordingid': 'rec-id-1',
-            }
-        )
-        cluster = MagicMock()
-        cluster.files = [file1]
-        cluster.metadata = Metadata({'album': 'Album', 'albumartist': 'Artist'})
-
-        options = SeedingOptions(
-            include_barcode=False,
-            include_labels=False,
-            include_recording_mbids=False,
-            include_medium_info=False,
-        )
-        data = _get_cluster_data(cluster, options=options)
-        self.assertNotIn('barcode', data)
-        self.assertNotIn('labels.0.name', data)
-        self.assertNotIn('labels.0.catalog_number', data)
-        self.assertNotIn('mediums.0.name', data)
-        self.assertNotIn('mediums.0.format', data)
-        self.assertNotIn('mediums.0.track.0.recording', data)
-
     def test_file_as_release_and_recording_options(self):
         file = self._make_file(
             {
@@ -820,14 +802,14 @@ class SeedingDataOptionsTest(PicardTestCase):
             },
             length=102000,
         )
-        options = SeedingOptions(split_artists=False, include_artist_mbids=False)
+        options = SeedingOptions(split_artists=False)
 
         release_data = _get_file_as_release_data(file, options=options)
         self.assertEqual(release_data['artist_credit.names.0.name'], 'Artist A feat. Artist B')
         self.assertNotIn('artist_credit.names.1.name', release_data)
-        self.assertNotIn('artist_credit.names.0.mbid', release_data)
+        self.assertEqual(release_data['artist_credit.names.0.mbid'], ARTIST_ID_A)
 
         recording_data = _get_file_as_recording_data(file, options=options)
         self.assertEqual(recording_data['edit-recording.artist_credit.names.0.name'], 'Artist A feat. Artist B')
-        self.assertNotIn('artist', recording_data)
+        self.assertEqual(recording_data['artist'], ARTIST_ID_A)
         self.assertEqual(recording_data['edit-recording.length'], '1:42')
