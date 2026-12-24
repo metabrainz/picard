@@ -275,6 +275,7 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
         self.ignore_selection_changes = IgnoreUpdatesContext(on_exit=self._selection_changes_resumed)
 
         self._suspend_while_loading_funcs = []
+        self._suspend_while_loading_depth = 0
         self.suspend_while_loading = IgnoreUpdatesContext(
             on_first_enter=self.suspend_while_loading_enter,
             on_last_exit=self.suspend_while_loading_exit,
@@ -323,14 +324,20 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
         self._suspend_while_loading_funcs.append(funcs)
 
     def suspend_while_loading_enter(self):
-        for func in self._suspend_while_loading_funcs:
-            if func.on_enter:
-                func.on_enter()
+        if self._suspend_while_loading_depth == 0:
+            for func in self._suspend_while_loading_funcs:
+                if func.on_enter:
+                    func.on_enter()
+        self._suspend_while_loading_depth += 1
 
     def suspend_while_loading_exit(self):
-        for func in self._suspend_while_loading_funcs:
-            if func.on_exit:
-                func.on_exit()
+        if self._suspend_while_loading_depth == 0:
+            return
+        self._suspend_while_loading_depth -= 1
+        if self._suspend_while_loading_depth == 0:
+            for func in self._suspend_while_loading_funcs:
+                if func.on_exit:
+                    func.on_exit()
 
     def setupUi(self):
         self.setWindowTitle(_("MusicBrainz Picard"))

@@ -849,6 +849,46 @@ class WorkspaceLoadFilesTest(PicardTestCase):
         self.assertEqual(self.wks.pending_files_count, 0)
         self.mock_view_updates.return_value.suspend_while_loading_enter.assert_not_called()
 
+    def test_overlapping_load_files_enters_once_and_resumes_views(self):
+        events = []
+        depth = 0
+
+        def on_enter():
+            nonlocal depth
+            if depth == 0:
+                events.append('suspend')
+            depth += 1
+
+        def on_exit():
+            nonlocal depth
+            if depth == 0:
+                return
+            depth -= 1
+            if depth == 0:
+                events.append('resume')
+
+        self.mock_view_updates.return_value.suspend_while_loading_enter.side_effect = on_enter
+        self.mock_view_updates.return_value.suspend_while_loading_exit.side_effect = on_exit
+
+        first = MagicMock()
+        second = MagicMock()
+        with (
+            patch('picard.workspace.thread.process_in_batches', side_effect=run_batches),
+            patch.object(Workspace, 'place_loaded_file'),
+        ):
+            self.wks.load_files([first])
+            self.wks.load_files([second])
+            self.assertEqual(self.wks.pending_files_count, 2)
+            self.mock_view_updates.return_value.suspend_while_loading_enter.assert_called_once_with()
+
+            self.wks.file_load_finished(first)
+            self.assertEqual(events, ['suspend'])
+            self.wks.file_load_finished(second)
+
+        self.assertEqual(self.wks.pending_files_count, 0)
+        self.assertEqual(depth, 0)
+        self.assertEqual(events, ['suspend', 'resume'])
+
 
 class WorkspaceAddFilesTest(PicardTestCase):
     def test_opens_then_loads_the_new_files(self):
