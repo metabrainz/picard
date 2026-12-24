@@ -26,14 +26,7 @@ from typing import Any
 
 from picard import log
 from picard.i18n import gettext as _
-
-
-def _format(message: str, params: Any) -> str:
-    """``message`` with its placeholders filled in; as it is if they do not fit (a status must not raise)."""
-    try:
-        return message % params
-    except (TypeError, ValueError, KeyError):
-        return message
+from picard.notification import format_status_message
 
 
 class ShellStatus:
@@ -66,10 +59,10 @@ class ShellStatus:
             self.latest = None
             return
         if echo:
-            echo(_format(message, params))
+            echo(format_status_message(message, params))
         if translate:
             message = translate(message)
-        self.latest = _format(message, params)
+        self.latest = format_status_message(message, params)
 
     # The rest of the sink is about a graphical interface.
 
