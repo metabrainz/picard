@@ -759,10 +759,25 @@ class SeedingDataOptionsTest(PicardTestCase):
         self.assertEqual(data['artist_credit.names.0.name'], 'Album Artist')
         self.assertEqual(data['artist_credit.names.0.artist.name'], 'Album Artist')
         self.assertEqual(data['mediums.0.track.0.artist_credit.names.0.name'], 'Alice')
-        self.assertEqual(data['mediums.0.track.0.artist_credit.names.0.join_phrase'], ' & ')
+        self.assertEqual(data['mediums.0.track.0.artist_credit.names.0.join_phrase'], ' feat. ')
         self.assertEqual(data['mediums.0.track.0.artist_credit.names.1.name'], 'Bob')
         self.assertEqual(data['mediums.0.track.1.artist_credit.names.0.name'], 'Solo Artist')
         self.assertEqual(data['mediums.0.track.1.artist_credit.names.0.artist.name'], 'Solo Artist')
+
+    def test_artist_tag_artists_preserves_credit_join_phrases(self):
+        metadata = Metadata({'artist': 'A feat. B', 'artists': ['A', 'B']})
+        data = _artist_credit_data('ac', metadata, 'artist', options=SeedingOptions(artist_tag='artists'))
+        self.assertEqual(data['ac.names.0.name'], 'A')
+        self.assertEqual(data['ac.names.0.join_phrase'], ' feat. ')
+        self.assertEqual(data['ac.names.1.name'], 'B')
+
+        data_override = _artist_credit_data(
+            'ac',
+            metadata,
+            'artist',
+            options=SeedingOptions(artist_tag='artists', join_phrase=' / '),
+        )
+        self.assertEqual(data_override['ac.names.0.join_phrase'], ' / ')
 
     def test_date_tag_selection(self):
         file1 = self._make_file(

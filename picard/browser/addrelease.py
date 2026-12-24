@@ -327,8 +327,6 @@ def _artist_credit_data(
         names = plural or credits or ['']
     elif len(credits) == 1 and len(plural) > 1:
         names = plural
-        if options.split_artists:
-            join_phrases = _split_credit(credits[0], names)
     else:
         names = credits or ['']
 
@@ -341,8 +339,11 @@ def _artist_credit_data(
         join_phrases = ['']
     elif options.join_phrase is not None:
         join_phrases = [options.join_phrase] * (len(names) - 1) + ['']
-    elif join_phrases is None:
-        join_phrases = [', '] * (len(names) - 2) + [' & ', ''] if len(names) > 1 else ['']
+    else:
+        if options.artist_tag != 'artist' and len(credits) == 1 and len(plural) > 1:
+            join_phrases = _split_credit(credits[0], names)
+        if join_phrases is None:
+            join_phrases = [', '] * (len(names) - 2) + [' & ', ''] if len(names) > 1 else ['']
 
     mbids = _artist_mbids(metadata, tag, names)
     data = {}
