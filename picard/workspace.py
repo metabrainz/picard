@@ -796,31 +796,20 @@ class Workspace:
             return
         clusters = list(result or ())
         view_updates().suspend_while_loading_enter()
-        exited = False
-
-        def exit_suspension():
-            nonlocal exited
-            if not exited:
-                exited = True
-                view_updates().suspend_while_loading_exit()
 
         def apply(file_cluster):
             try:
                 self.apply_file_cluster(file_cluster)
             except BaseException:
-                exit_suspension()
+                view_updates().suspend_while_loading_exit()
                 raise
 
         def finished():
-            exit_suspension()
+            view_updates().suspend_while_loading_exit()
             if on_complete:
                 on_complete()
 
-        try:
-            thread.process_in_batches(clusters, apply, "Clustering", on_complete=finished)
-        except BaseException:
-            exit_suspension()
-            raise
+        thread.process_in_batches(clusters, apply, "Clustering", on_complete=finished)
 
     def refresh(self, objs: Iterable[Item]) -> None:
         """Reload from MusicBrainz the objects of ``objs`` that can be refreshed.
