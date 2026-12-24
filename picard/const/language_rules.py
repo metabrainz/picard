@@ -468,6 +468,9 @@ def _parse_comma_separated(value: str) -> tuple[str, ...]:
     return tuple(item.strip() for item in _COMMA_SPLIT_RE.split(value) if item.strip())
 
 
+_logged_invalid_translations: set[tuple[str, str, str]] = set()
+
+
 def _translated_items(code: str, key: str) -> tuple[str, ...] | None:
     locales = ISO_639_3_TO_LOCALES.get(code)
     if not locales:
@@ -477,15 +480,18 @@ def _translated_items(code: str, key: str) -> tuple[str, ...] | None:
         return None
     items = _parse_comma_separated(translated)
     if not items:
-        from picard import log
+        log_key = (code, key, translated)
+        if log_key not in _logged_invalid_translations:
+            _logged_invalid_translations.add(log_key)
+            from picard import log
 
-        log.debug(
-            'Ignoring empty or invalid translation for %r (language=%r, locales=%r): %r; falling back to defaults',
-            key,
-            code,
-            locales,
-            translated,
-        )
+            log.debug(
+                'Ignoring empty or invalid translation for %r (language=%r, locales=%r): %r; falling back to defaults',
+                key,
+                code,
+                locales,
+                translated,
+            )
         return None
     return items
 

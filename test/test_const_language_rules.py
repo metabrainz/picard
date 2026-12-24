@@ -179,8 +179,13 @@ class TranslatableLanguageRulesTest(PicardTestCase):
             },
         )
         setup_i18n(tmpdir, 'en')
-        with patch('picard.log.debug') as mock_debug:
+        with (
+            patch('picard.const.language_rules._logged_invalid_translations', set()),
+            patch('picard.log.debug') as mock_debug,
+        ):
             self.assertEqual(LANGUAGE_PREFIXES['fra'], get_language_prefixes('fra'))
+            self.assertEqual(LANGUAGE_PREFIXES['fra'], get_language_prefixes('fra'))
+            self.assertEqual(TITLECASE_LOWERCASE_WORDS['fra'], get_titlecase_lowercase_words('fra'))
             self.assertEqual(TITLECASE_LOWERCASE_WORDS['fra'], get_titlecase_lowercase_words('fra'))
         self.assertEqual(2, mock_debug.call_count)
 
