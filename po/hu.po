@@ -16,7 +16,7 @@ msgstr ""
 "Project-Id-Version: MusicBrainz\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
 "POT-Creation-Date: 2025-01-09 09:10+0100\n"
-"PO-Revision-Date: 2026-12-23 00:13+0000\n"
+"PO-Revision-Date: 2026-12-25 12:13+0000\n"
 "Last-Translator: BáthoryPéter <bathory86p@gmail.com>\n"
 "Language-Team: Hungarian <https://translations.metabrainz.org/projects/"
 "picard/2/app/hu/>\n"
@@ -2538,7 +2538,7 @@ msgstr "Ujjlenyomat állapota"
 
 #: picard/ui/itemviews.py:175 picard/util/tags.py:96
 msgid "Original Release Date"
-msgstr "Első megjelenés dátuma"
+msgstr "Eredeti megjelenési dátum"
 
 #: picard/ui/itemviews.py:176 picard/util/tags.py:107
 msgid "Release Date"
@@ -3851,7 +3851,7 @@ msgstr "A Picardról"
 #: picard/ui/ui_options_cdlookup.py:40
 #: picard/ui/ui_options_cdlookup_select.py:47
 msgid "CD Lookup"
-msgstr "CD beolvasása"
+msgstr "CD-lekérdezés"
 
 #: picard/ui/ui_cdlookup.py:86
 msgid "The following releases on MusicBrainz match the CD:"
@@ -5135,7 +5135,7 @@ msgstr "Megnyitás lejátszóban"
 
 #: picard/ui/options/interface_toolbar.py:116
 msgid "Lookup CD…"
-msgstr "CD keresése…"
+msgstr "CD lekérdezése…"
 
 #: picard/ui/options/interface_toolbar.py:187
 msgid "Drag and Drop to re-order"
@@ -5763,7 +5763,7 @@ msgstr ""
 
 #: picard/util/tags.py:36
 msgid "AcoustID Fingerprint"
-msgstr "AcoustID ujjenyomat"
+msgstr "AcoustID ujjlenyomat"
 
 #: picard/util/tags.py:37
 msgid "AcoustID"
@@ -5771,24 +5771,23 @@ msgstr "AcoustID"
 
 #: picard/util/tags.py:39
 msgid "Album Artist Sort Order"
-msgstr "Rendezés album előadó szerint"
+msgstr "Albumelőadó rendezési sorrendje"
 
 #: picard/util/tags.py:41
 msgid "Album Sort Order"
-msgstr "Renzdezés albumok szerint"
+msgstr "Album rendezési sorrendje"
 
 #: picard/util/tags.py:42
 msgid "Arranger"
 msgstr "Átíró"
 
 #: picard/util/tags.py:44
-#, fuzzy
 msgid "Artists"
-msgstr "Előadó"
+msgstr "Előadók"
 
 #: picard/util/tags.py:45
 msgid "Artist Sort Order"
-msgstr "Rendezés előadó szerint"
+msgstr "Előadó rendezési sorrendje"
 
 #: picard/util/tags.py:46
 msgid "ASIN"
@@ -5800,7 +5799,7 @@ msgstr "Ütem/perc"
 
 #: picard/util/tags.py:49
 msgid "Catalog Number"
-msgstr "katalógusszám"
+msgstr "Katalógusszám"
 
 #: picard/util/tags.py:50
 msgid "Comment"
@@ -5812,7 +5811,7 @@ msgstr "Válogatás (iTunes)"
 
 #: picard/util/tags.py:53
 msgid "Composer Sort Order"
-msgstr ""
+msgstr "Zeneszerző rendezési sorrendje"
 
 #: picard/util/tags.py:54
 msgid "Conductor"
@@ -5824,7 +5823,7 @@ msgstr "Copyright"
 
 #: picard/util/tags.py:57
 msgid "Director"
-msgstr ""
+msgstr "Rendező"
 
 #: picard/util/tags.py:58
 msgid "Disc Id"
@@ -5840,11 +5839,11 @@ msgstr "DJ-Mixer"
 
 #: picard/util/tags.py:62
 msgid "Encoded By"
-msgstr "Kódolta:"
+msgstr "Kódolta"
 
 #: picard/util/tags.py:63
 msgid "Encoder Settings"
-msgstr ""
+msgstr "Kódoló beállításai"
 
 #: picard/util/tags.py:64
 msgid "Engineer"
@@ -5852,7 +5851,7 @@ msgstr "Hangmérnök"
 
 #: picard/util/tags.py:65
 msgid "Gapless Playback"
-msgstr ""
+msgstr "Szünetmentes lejátszás"
 
 #: picard/util/tags.py:67
 msgid "Grouping"
@@ -5864,7 +5863,7 @@ msgstr "ISRC"
 
 #: picard/util/tags.py:69
 msgid "Key"
-msgstr ""
+msgstr "Hangnem"
 
 #: picard/util/tags.py:70
 msgid "Record Label"
@@ -5872,7 +5871,7 @@ msgstr "Lemezkiadó cég"
 
 #: picard/util/tags.py:74
 msgid "Lyricist"
-msgstr "Dalszöveg"
+msgstr "Dalszövegíró"
 
 #: picard/util/tags.py:75
 msgid "Lyrics"
@@ -5888,15 +5887,15 @@ msgstr "Hangulat"
 
 #: picard/util/tags.py:79
 msgid "Movement"
-msgstr ""
+msgstr "Tétel"
 
 #: picard/util/tags.py:80
 msgid "Movement Number"
-msgstr ""
+msgstr "Tételszám"
 
 #: picard/util/tags.py:81
 msgid "Movement Count"
-msgstr ""
+msgstr "Tételek száma"
 
 #: picard/util/tags.py:82
 msgid "MusicBrainz Release Artist Id"
@@ -5941,7 +5940,7 @@ msgstr ""
 
 #: picard/util/tags.py:92
 msgid "MusicIP Fingerprint"
-msgstr "MusicIP ujjenyomat"
+msgstr "MusicIP ujjlenyomat"
 
 #: picard/util/tags.py:93
 msgid "MusicIP PUID"
@@ -5949,19 +5948,19 @@ msgstr "MusicIP PUID"
 
 #: picard/util/tags.py:94
 msgid "Original Album"
-msgstr ""
+msgstr "Eredeti album"
 
 #: picard/util/tags.py:95
 msgid "Original Artist"
-msgstr ""
+msgstr "Eredeti előadó"
 
 #: picard/util/tags.py:97
 msgid "Original Filename"
-msgstr ""
+msgstr "Eredeti fájlnév"
 
 #: picard/util/tags.py:98
 msgid "Original Year"
-msgstr ""
+msgstr "Eredeti év"
 
 #: picard/util/tags.py:99
 msgid "Performer"
@@ -5969,11 +5968,11 @@ msgstr "Előadó"
 
 #: picard/util/tags.py:100
 msgid "Podcast"
-msgstr ""
+msgstr "Podcast"
 
 #: picard/util/tags.py:101
 msgid "Podcast URL"
-msgstr ""
+msgstr "Podcast URL"
 
 #: picard/util/tags.py:102
 msgid "Producer"
@@ -5981,11 +5980,11 @@ msgstr "Producer"
 
 #: picard/util/tags.py:103
 msgid "R128 Album Gain"
-msgstr ""
+msgstr "R128 album-erősítés"
 
 #: picard/util/tags.py:104
 msgid "R128 Track Gain"
-msgstr ""
+msgstr "R128 számerősítés"
 
 #: picard/util/tags.py:105
 msgid "Rating"
@@ -6009,31 +6008,31 @@ msgstr "Remixer"
 
 #: picard/util/tags.py:111
 msgid "ReplayGain Album Gain"
-msgstr ""
+msgstr "ReplayGain album-erősítés"
 
 #: picard/util/tags.py:112
 msgid "ReplayGain Album Peak"
-msgstr ""
+msgstr "ReplayGain album-csúcsérték"
 
 #: picard/util/tags.py:113
 msgid "ReplayGain Album Range"
-msgstr ""
+msgstr "ReplayGain album-tartomány"
 
 #: picard/util/tags.py:114
 msgid "ReplayGain Reference Loudness"
-msgstr ""
+msgstr "ReplayGain referencia-hangerő"
 
 #: picard/util/tags.py:115
 msgid "ReplayGain Track Gain"
-msgstr ""
+msgstr "ReplayGain számerősítés"
 
 #: picard/util/tags.py:116
 msgid "ReplayGain Track Peak"
-msgstr ""
+msgstr "ReplayGain szám-csúcsérték"
 
 #: picard/util/tags.py:117
 msgid "ReplayGain Track Range"
-msgstr ""
+msgstr "ReplayGain szám-tartomány"
 
 #: picard/util/tags.py:118
 msgid "Script"
@@ -6041,23 +6040,23 @@ msgstr "Szkript"
 
 #: picard/util/tags.py:119
 msgid "Show Name"
-msgstr ""
+msgstr "Műsor címe"
 
 #: picard/util/tags.py:120
 msgid "Show Name Sort Order"
-msgstr ""
+msgstr "Műsor címének rendezési sorrendje"
 
 #: picard/util/tags.py:121
 msgid "Show Work & Movement"
-msgstr ""
+msgstr "Mű és tétel megjelenítése"
 
 #: picard/util/tags.py:122
 msgid "Subtitle"
-msgstr "Felirat"
+msgstr "Alcím"
 
 #: picard/util/tags.py:124
 msgid "Title Sort Order"
-msgstr "Rendezés cím szerint"
+msgstr "Cím rendezési sorrendje"
 
 #: picard/util/tags.py:125
 msgid "Total Discs"
@@ -6065,7 +6064,7 @@ msgstr "Összes lemez"
 
 #: picard/util/tags.py:126
 msgid "Total Tracks"
-msgstr "összes szám"
+msgstr "Összes szám"
 
 #: picard/util/tags.py:127
 msgid "Track Number"
@@ -6073,15 +6072,15 @@ msgstr "Zeneszám sorszáma"
 
 #: picard/util/tags.py:128
 msgid "Artist Website"
-msgstr ""
+msgstr "Előadó webhelye"
 
 #: picard/util/tags.py:129
 msgid "Work"
-msgstr ""
+msgstr "Mű"
 
 #: picard/util/tags.py:130
 msgid "Writer"
-msgstr ""
+msgstr "Író"
 
 #: picard/util/time.py:48
 #, python-format
