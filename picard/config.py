@@ -1007,7 +1007,7 @@ def load_new_config(filename: str):
 # name: option name within its section
 # title: option title (N_() string for core, plugin-supplied string otherwise)
 # key: setting_profile_key — bare name for core, 'plugin.<uuid>/name' for plugins
-# group_title: options-page title, used to disambiguate plugin rows in the menu
+# group_title: plugin name for a plugin row, used in the tooltip and when titles clash
 QuickMenuItem = namedtuple('QuickMenuItem', ['name', 'title', 'key', 'group_title'])
 _quick_menu_items: dict[str, dict] = {}
 
@@ -1061,6 +1061,7 @@ def register_quick_menu_item(
     group_parent: str | None,
     group_title: str,
     option: Option,
+    plugin_name: str | None = None,
     listed_on_page: bool = True,
 ):
     """Register a BoolOption for the quick settings menu.
@@ -1074,6 +1075,7 @@ def register_quick_menu_item(
         group_parent: Parent group name, or None/empty for top-level.
         group_title: Display title for the group.
         option: The Option to register. Must have qtype=bool.
+        plugin_name: Plugin name for the menu tooltip. Falls back to group_title.
         listed_on_page: True when this page lists the option in OPTIONS. A later
             page that lists a plugin key already registered elsewhere takes the row.
     """
@@ -1099,6 +1101,7 @@ def register_quick_menu_item(
             'parent': group_parent,
             'options': [],
         }
+    item_plugin_name = plugin_name or group_title
     # Keep the first title. Registering the same key again does not replace
     # it, so a renamed option is picked up only after this section was
     # unregistered (disable, then enable).
@@ -1112,11 +1115,13 @@ def register_quick_menu_item(
                 item = next(entry for entry in options if entry.key == key)
                 options.remove(item)
                 _drop_empty_quick_menu_group(existing_group)
-                _quick_menu_items[group_name]['options'].append(item)
+                _quick_menu_items[group_name]['options'].append(
+                    QuickMenuItem(item.name, item.title, item.key, item_plugin_name)
+                )
             elif created_group:
                 _drop_empty_quick_menu_group(group_name)
             return
-    _quick_menu_items[group_name]['options'].append(QuickMenuItem(option.name, title, key, group_title))
+    _quick_menu_items[group_name]['options'].append(QuickMenuItem(option.name, title, key, item_plugin_name))
 
 
 def unregister_quick_menu_section(section: str) -> None:
@@ -1174,7 +1179,7 @@ def quick_menu_item_label(item: QuickMenuItem) -> str:
 
 
 def _quick_menu_plugin_name(item: QuickMenuItem) -> str:
-    """Return the plugin page title, or '' for a core option."""
+    """Return the plugin name, or '' for a core option."""
     if not is_plugin_profile_key(item.key) or not item.group_title:
         return ''
     return item.group_title

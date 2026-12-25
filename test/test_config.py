@@ -1286,6 +1286,35 @@ class TestPicardConfigQuickMenuItems(TestPicardConfigCommon):
         self.assertEqual(keys.count(f'{section}/enabled'), 1)
         self.assertEqual(keys.count(f'{section}/verbose'), 1)
 
+    def test_plugin_quick_menu_tooltip_uses_plugin_name(self):
+        from unittest.mock import Mock
+
+        from picard.ui.options import OptionsPage
+
+        self._use_empty_quick_menu()
+        section = 'plugin.page-name'
+        BoolOption(section, 'enabled', True, title='Enabled')
+
+        class Page(OptionsPage):
+            NAME = 'quick_menu_page_name'
+            TITLE = 'Advanced'
+            PARENT = 'plugins'
+            SORT_ORDER = 1
+            OPTION_SECTION = section
+            api = Mock()
+
+        Page.api.manifest.name_i18n.return_value = 'Real Plugin'
+        Page.api.tr.side_effect = lambda text: text
+        self.addCleanup(OptionsPage._registered_settings.pop, Page.NAME, None)
+        Page.register_setting('enabled')
+
+        item = get_quick_menu_item(f'{section}/enabled')
+        self.assertEqual(item.group_title, 'Real Plugin')
+        groups = {group['name']: group for group in self._get_menu_items()}
+        self.assertEqual(groups['quick_menu_page_name']['title'], 'Advanced')
+        [(_label, tooltip)] = label_quick_menu_items([item])
+        self.assertEqual(tooltip, 'Plugin: Real Plugin')
+
     def test_merge_quick_menu_selection(self):
         saved = ['rename_files', 'plugin.gone/enabled', 'plugin.live/enabled', 'plugin.live/enabled']
         visible = {'rename_files', 'plugin.live/enabled', 'move_files'}

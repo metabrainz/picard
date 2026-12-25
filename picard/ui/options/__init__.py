@@ -243,12 +243,17 @@ class OptionsPage(QtWidgets.QWidget, HasDisplayTitle):
             raise Exception(f"Cannot register setting for non-existing option {name}")
         if restorable:
             OptionsPage._registered_settings[cls.NAME].append(option)
+        plugin_name = None
+        api = getattr(cls, 'api', None)
+        if api is not None and section.startswith('plugin.'):
+            plugin_name = api.manifest.name_i18n()
         register_quick_menu_item(
             cls.SORT_ORDER,
             cls.NAME,
             cls.PARENT,
             cls.display_title(),
             option,
+            plugin_name=plugin_name,
             listed_on_page=listed_on_page,
         )
         pkey = setting_profile_key(name, section)
