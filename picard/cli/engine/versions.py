@@ -29,7 +29,7 @@ album, and the old ``v`` handles expire. The session holds the current ones
 
 from typing import Any
 
-from picard.releasegroup import ReleaseVersion
+from picard.releasegroup import NamedReleaseVersion
 
 
 # The fields of a version that are shown as they are, if they are not empty.
@@ -49,17 +49,17 @@ _DESCRIBED_FIELDS = (
 class Version:
     """One release of the release group of an album.
 
-    ``version`` is the item of ``ReleaseGroup.versions``, ``group`` how it ranks
-    (see ``alternative_versions``: 0 for each of the track count, the countries
-    and the formats that are like the album's or preferred, 1 otherwise) and
-    ``current`` whether it is the release the album is now.
+    ``version`` is a copy of a ``ReleaseGroup.versions`` item with its display
+    name and tooltip added. ``group`` describes how it ranks. See
+    ``alternative_versions`` for the track count, country and format ranking.
+    ``current`` indicates whether the album currently uses this release.
     """
 
     ENTITY_TYPE = 'release'
 
     __slots__ = ('version', 'group', 'current', '__weakref__')
 
-    def __init__(self, version: ReleaseVersion, group: tuple[int, int, int], current: bool = False):
+    def __init__(self, version: NamedReleaseVersion, group: tuple[int, int, int], current: bool = False):
         self.version = version
         self.group = group
         self.current = current

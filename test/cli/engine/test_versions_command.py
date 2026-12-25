@@ -494,8 +494,8 @@ class VersionsRenderAndCompletionTest(VersionsTestCase):
         buf = io.StringIO()
         render_result(self.versions(), CliOutput(stdout=buf, stderr=buf, color=False))
         text = buf.getvalue()
-        self.assertIn(f"* v1  release:{_CURRENT}  A current", text)
-        self.assertIn(f"  v2  release:{_OTHER}  B other", text)
+        self.assertIn(f"* v1  release:{_CURRENT}  10 / 2001 / XE / CD / — / —", text)
+        self.assertIn(f"  v2  release:{_OTHER}  10 / 2001 / XE / CD / — / —", text)
 
     def test_render_says_when_the_list_is_cut(self):
         self.group.versions_count = 250
