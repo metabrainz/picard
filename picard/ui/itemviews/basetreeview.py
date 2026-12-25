@@ -77,7 +77,11 @@ from picard.extension_points.item_actions import (
 from picard.file import File
 from picard.i18n import gettext as _
 from picard.options import FileDoubleClickAction
-from picard.releasegroup import alternative_versions
+from picard.releasegroup import (
+    alternative_versions,
+    version_columns,
+    version_heading,
+)
 from picard.script import iter_tagging_scripts_from_tuples
 from picard.track import (
     NonAlbumTrack,
@@ -116,8 +120,9 @@ from picard.ui.widgets.configurablecolumnsheader import ConfigurableColumnsHeade
 FILE_FILTERS = {'~filename', '~filepath'}
 
 
-def _build_other_versions_actions(releases_menu, album, alternative_versions):
-    heading = QtGui.QAction(album.release_group.version_headings, parent=releases_menu)
+def _build_other_versions_actions(releases_menu, album, alternative_versions, configure, columns=None):
+    headings = version_heading(version_columns() if columns is None else columns)
+    heading = QtGui.QAction(headings, parent=releases_menu)
     heading.setDisabled(True)
     font = heading.font()
     font.setBold(True)
@@ -141,9 +146,15 @@ def _build_other_versions_actions(releases_menu, album, alternative_versions):
             action.setChecked(True)
         action.triggered.connect(partial(album.switch_release_version, version['id']))
         yield action
+    separator = QtGui.QAction(parent=releases_menu)
+    separator.setSeparator(True)
+    yield separator
+    action = QtGui.QAction(_("Configure…"), parent=releases_menu)
+    action.triggered.connect(lambda _checked=False: configure())
+    yield action
 
 
-def _add_other_versions(releases_menu, album, action_loading):
+def _add_other_versions(releases_menu, album, action_loading, configure):
     if album.release_group.load_error:
         # Say so instead of showing an empty list; reopening the menu asks again.
         action_loading.setText(_("Could not load other versions"))
@@ -151,12 +162,15 @@ def _add_other_versions(releases_menu, album, action_loading):
     if album.release_group.versions_count is not None:
         releases_menu.setTitle(_("&Other versions (%d)") % album.release_group.versions_count)
 
-    actions = _build_other_versions_actions(releases_menu, album, alternative_versions(album))
+    columns = version_columns()
+    actions = _build_other_versions_actions(
+        releases_menu, album, alternative_versions(album, columns=columns), configure, columns
+    )
     releases_menu.insertActions(action_loading, actions)
     releases_menu.removeAction(action_loading)
 
 
-def _load_other_versions(releases_menu, album, before, webservice):
+def _load_other_versions(releases_menu, album, before, webservice, configure):
     action_loading = QtGui.QAction(_("Loading…"), parent=releases_menu)
     action_loading.setDisabled(True)
     action_other_versions_separator = QtGui.QAction(parent=releases_menu)
@@ -166,7 +180,7 @@ def _load_other_versions(releases_menu, album, before, webservice):
     # A failed request (e.g. a timeout) leaves the release group loaded but
     # without versions: ask again instead of showing an empty list.
     if album.release_group.loaded and not album.release_group.load_error:
-        _add_other_versions(releases_menu, album, action_loading)
+        _add_other_versions(releases_menu, album, action_loading, configure)
     else:
         # If the menu is destroyed before the async version lookup
         # completes, disarm the callback and abort the pending
@@ -179,7 +193,7 @@ def _load_other_versions(releases_menu, album, before, webservice):
 
         callback = cancel_on_destroyed(
             releases_menu,
-            partial(_add_other_versions, releases_menu, album, action_loading),
+            partial(_add_other_versions, releases_menu, album, action_loading, configure),
             on_destroyed=_abort_versions_request,
         )
         versions_request = album.release_group.load_versions(callback)
@@ -355,7 +369,13 @@ class BaseTreeView(QtWidgets.QTreeWidget):
 
             album = obj
             if len(self.selectedItems()) == 1 and album.release_group:
-                _load_other_versions(releases_menu, album, action_more_details, self.tagger.webservice)
+                _load_other_versions(
+                    releases_menu,
+                    album,
+                    action_more_details,
+                    self.tagger.webservice,
+                    partial(self.window.show_options, 'interface_other_versions'),
+                )
                 releases_menu.setEnabled(True)
 
         if config.setting['enable_ratings'] and len(self.window.selected_objects) == 1 and isinstance(obj, Track):
