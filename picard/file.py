@@ -244,10 +244,9 @@ def _file_created_time(path: str) -> float:
         try:
             btime = os.statx(path, os.STATX_BTIME).stx_btime
         except OSError:
-            pass
-        else:
-            if btime is not None:
-                return btime
+            btime = None
+        if btime is not None:
+            return btime
     return stat_result.st_ctime
 
 
