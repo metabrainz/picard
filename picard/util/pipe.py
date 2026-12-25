@@ -27,9 +27,13 @@ from abc import (
 from collections.abc import Iterable
 import concurrent.futures
 from contextlib import suppress
+import errno
+import locale
 import os
+import select
 import stat
 from tempfile import NamedTemporaryFile
+import time
 from typing import Any
 
 from picard import (
@@ -297,6 +301,9 @@ class AbstractPipe(metaclass=ABCMeta):
 class UnixPipe(AbstractPipe):
     # How many times to try creating the FIFO while other instances race for the same path
     CREATE_ATTEMPTS: int = 3
+    # How long to wait for a concurrently created FIFO to get a reader
+    TIMEOUT_SECS_CONCURRENT_WRITE: float = 3.0
+    CONCURRENT_POLL_INTERVAL_SECS: float = 0.05
     PIPE_DIRS: tuple[str] = (
         os.getenv('XDG_RUNTIME_DIR'),
         "~/.config/MusicBrainz/Picard/pipes/",
@@ -325,6 +332,74 @@ class UnixPipe(AbstractPipe):
         except FileNotFoundError:
             return False
 
+    def _forward_args(self) -> bool:
+        """Wait for a concurrently created FIFO to get a reader and write self._args to it."""
+        if not hasattr(select, 'poll'):
+            # Not available on every platform
+            log.debug("Can't forward arguments to concurrent pipe %r: select.poll is not available", self.path)
+            return False
+
+        encoding = locale.getpreferredencoding(False)
+        try:
+            chunks = [(arg + self.MESSAGE_TO_IGNORE).encode(encoding) for arg in self._args]
+        except UnicodeEncodeError as exc:
+            log.warning("Couldn't encode arguments for concurrent pipe %r: %s", self.path, exc)
+            return False
+
+        flags = os.O_WRONLY | os.O_NONBLOCK | getattr(os, 'O_NOFOLLOW', 0)
+        deadline = time.monotonic() + self.TIMEOUT_SECS_CONCURRENT_WRITE
+        log.debug("Pipe %r was created concurrently by another instance; waiting to forward arguments", self.path)
+        while True:
+            try:
+                # Non-blocking open avoids both stalling in a worker thread and calling
+                # read_from_pipe() on timeout, which would eat messages meant for the owner.
+                fd = os.open(self.path, flags)
+            except FileNotFoundError:
+                return False
+            except OSError as exc:
+                if exc.errno != errno.ENXIO:
+                    log.warning("Couldn't open concurrent pipe %r: %s", self.path, exc)
+                    return False
+                if not self._is_fifo():
+                    return False
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    return False
+                time.sleep(min(self.CONCURRENT_POLL_INTERVAL_SECS, remaining))
+                continue
+
+            try:
+                if not stat.S_ISFIFO(os.fstat(fd).st_mode):
+                    return False
+                # Write one arg per os.write() so args <= PIPE_BUF stay atomic across writers.
+                for chunk in chunks:
+                    self._write_nonblocking(fd, chunk, deadline)
+                return True
+            except (OSError, TimeoutError) as exc:
+                log.warning("Couldn't write to concurrent pipe %r: %s", self.path, exc)
+                return False
+            finally:
+                os.close(fd)
+
+    @staticmethod
+    def _write_nonblocking(fd: int, data: bytes, deadline: float) -> None:
+        poller = select.poll()
+        poller.register(fd, select.POLLOUT)
+        view = memoryview(data)
+        while view:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise TimeoutError("Timed out writing to concurrent pipe")
+            if not poller.poll(remaining * 1000):
+                raise TimeoutError("Timed out writing to concurrent pipe")
+            try:
+                written = os.write(fd, view)
+            except BlockingIOError:
+                continue
+            if written == 0:
+                raise OSError(errno.EIO, "Short write to concurrent pipe")
+            view = view[written:]
+
     def __create_pipe(self) -> None:
         """
         Create pipe on Unix, if it doesn't exist
@@ -344,10 +419,16 @@ class UnixPipe(AbstractPipe):
                     break
                 except FileExistsError:
                     if self._is_fifo():
-                        log.warning(
-                            "Pipe %r was created concurrently by another instance; acting as remote instance, arguments not passed on",
-                            self.path,
-                        )
+                        if self._forward_args():
+                            log.debug(
+                                "Pipe %r was created concurrently by another instance; arguments forwarded",
+                                self.path,
+                            )
+                        else:
+                            log.warning(
+                                "Pipe %r was created concurrently by another instance; acting as remote instance, arguments not passed on",
+                                self.path,
+                            )
                         return
                     if attempt == self.CREATE_ATTEMPTS:
                         raise
