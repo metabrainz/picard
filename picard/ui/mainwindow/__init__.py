@@ -111,6 +111,7 @@ from picard.script import (
     iter_unknown_script_functions,
 )
 from picard.session.constants import SessionConstants
+from picard.session.session_loader import SessionOperationCancelled
 from picard.session.session_manager import (
     load_session_from_path_async,
     save_session_to_path,
@@ -686,14 +687,16 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
             _('Saving session to "%(path)s"…') % {'path': path},
             parent=self,
         )
-        dialog.disable_cancel()
         dialog.show()
 
         def _done(result=None, error=None) -> None:
             self._session_op_in_progress = False
             dialog.finish()
             if error is not None:
-                QtWidgets.QMessageBox.critical(self, _("Failed to save session"), str(error))
+                if isinstance(error, SessionOperationCancelled):
+                    self.set_statusbar_message(N_("Session save cancelled"))
+                else:
+                    QtWidgets.QMessageBox.critical(self, _("Failed to save session"), str(error))
                 if on_complete is not None:
                     on_complete(False)
                 return
@@ -704,7 +707,12 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
                 on_complete(True)
 
         try:
-            save_session_to_path_async(self.tagger, path, on_complete=_done)
+            save_session_to_path_async(
+                self.tagger,
+                path,
+                on_complete=_done,
+                cancel_event=dialog.cancel_event,
+            )
         except (OSError, PermissionError, FileNotFoundError, ValueError, OverflowError) as e:
             _done(error=e)
 
@@ -719,7 +727,6 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
             _('Loading session from "%(path)s"…') % {'path': path},
             parent=self,
         )
-        dialog.disable_cancel()
         dialog.show()
 
         def _on_progress(stage: str, done: int, total: int) -> None:
@@ -730,10 +737,18 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
                     _('Preloading albums (%(done)d/%(total)d)…') % {'done': done, 'total': total},
                 )
 
+        def _on_restore_started() -> None:
+            # Once the old workspace is about to be cleared, disable Cancel so
+            # cancellation cannot leave the user with an empty workspace.
+            dialog.disable_cancel(_("Restoring session (cannot be cancelled)…"))
+
         def _done(result=None, error=None) -> None:
             self._session_op_in_progress = False
             dialog.finish()
             if error is not None:
+                if isinstance(error, SessionOperationCancelled):
+                    self.set_statusbar_message(N_("Session load cancelled"))
+                    return
                 if isinstance(error, FileNotFoundError):
                     show_session_not_found_dialog(self, path)
                     if remove_recent_on_missing:
@@ -758,6 +773,8 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
             on_complete=_done,
             on_progress=_on_progress,
             batched=True,
+            cancel_event=dialog.cancel_event,
+            on_restore_started=_on_restore_started,
         )
 
     def _save_session_to_known_path_or_prompt_async(self, on_complete=None) -> None:

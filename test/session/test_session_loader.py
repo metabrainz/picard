@@ -21,6 +21,7 @@
 """Tests for session loader."""
 
 from pathlib import Path
+import threading
 from unittest.mock import (
     Mock,
     patch,
@@ -35,6 +36,7 @@ from picard.metadata import Metadata
 from picard.services import set_services_provider
 from picard.session.session_loader import (
     SessionLoader,
+    SessionOperationCancelled,
     prepare_load_context,
 )
 from picard.workspace import (
@@ -583,3 +585,12 @@ def test_load_from_context_batched_error_exits_once_and_clears_cache(
     assert loader._mb_cache == {}
     mock_vu.suspend_while_loading_enter.assert_called_once_with()
     mock_vu.suspend_while_loading_exit.assert_called_once_with()
+
+
+def test_prepare_load_context_respects_cancel_event(tmp_path: Path) -> None:
+    path = _write_session(tmp_path, {'version': 1, 'items': []})
+    cancel = threading.Event()
+    cancel.set()
+
+    with pytest.raises(SessionOperationCancelled):
+        prepare_load_context(path, cancel_event=cancel)

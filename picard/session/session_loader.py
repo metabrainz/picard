@@ -31,6 +31,7 @@ from dataclasses import dataclass
 import gzip
 import io
 from pathlib import Path
+import threading
 from typing import (
     TYPE_CHECKING,
     Any,
@@ -932,15 +933,22 @@ def prepare_load_context(
     path: str | Path,
     file_reader: SessionFileReader | None = None,
     grouper: ItemGrouper | None = None,
+    cancel_event: threading.Event | None = None,
 ) -> SessionLoadContext:
     """Read, validate, and group a session file without touching Qt or Workspace state.
 
     Safe to execute on a worker thread.
     """
+    if cancel_event is not None and cancel_event.is_set():
+        raise SessionOperationCancelled()
+
     p = Path(path)
     reader = file_reader or SessionFileReader()
     item_grouper = grouper or ItemGrouper()
     data = reader.read(p)
+
+    if cancel_event is not None and cancel_event.is_set():
+        raise SessionOperationCancelled()
 
     if not isinstance(data, dict):
         raise ValueError("Invalid session file: expected a mapping")

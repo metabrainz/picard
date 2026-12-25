@@ -113,6 +113,7 @@ def _dump_yaml_gzip(raw_fh: Any, data: dict[str, Any], yaml_mod: Any, dumper: An
 def _write_session_data_to_path(
     path: Path,
     data: dict[str, Any],
+    cancel_event: threading.Event | None = None,
     generation: int | None = None,
     path_key: str | None = None,
 ) -> None:
@@ -120,6 +121,8 @@ def _write_session_data_to_path(
     import yaml
 
     def _before_replace() -> None:
+        if cancel_event is not None and cancel_event.is_set():
+            raise SessionOperationCancelled()
         if generation is not None and path_key is not None:
             _check_save_generation(path_key, generation)
 
@@ -195,13 +198,15 @@ def save_session_to_path_async(
     tagger: Any,
     path: str | Path,
     on_complete: Callable[..., Any] | None = None,
+    cancel_event: threading.Event | None = None,
 ) -> None:
     """Snapshot on the main thread and serialize/write on a background worker.
 
     ``on_complete`` is invoked on the main thread with ``result=Path`` on
-    success or ``error=BaseException`` on failure. If a newer save to the same
-    path supersedes this one before the atomic replace, the target file is left
-    untouched and ``SessionOperationCancelled`` is reported.
+    success or ``error=BaseException`` on failure. If ``cancel_event`` is set
+    or a newer save to the same path supersedes this one before the atomic
+    replace, the target file is left untouched and ``SessionOperationCancelled``
+    is reported.
     """
     p = _normalize_session_path(path)
     path_key = _save_path_key(p)
@@ -213,12 +218,16 @@ def save_session_to_path_async(
             return _save_generations.get(path_key) != generation
 
     def _worker() -> Path:
+        if cancel_event is not None and cancel_event.is_set():
+            raise SessionOperationCancelled()
         if _is_superseded():
             raise SessionOperationCancelled("Superseded by a newer save")
         data = SessionExporter.materialize_snapshot(snapshot)
+        if cancel_event is not None and cancel_event.is_set():
+            raise SessionOperationCancelled()
         if _is_superseded():
             raise SessionOperationCancelled("Superseded by a newer save")
-        _write_session_data_to_path(p, data, generation=generation, path_key=path_key)
+        _write_session_data_to_path(p, data, cancel_event=cancel_event, generation=generation, path_key=path_key)
         return p
 
     def _done(result: Path | None = None, error: BaseException | None = None) -> None:
@@ -269,17 +278,21 @@ def load_session_from_path_async(
     on_complete: Callable[..., Any] | None = None,
     on_progress: Callable[[str, int, int], Any] | None = None,
     batched: bool = False,
+    cancel_event: threading.Event | None = None,
+    on_restore_started: Callable[[], Any] | None = None,
 ) -> None:
     """Read, validate, and group a session file on a worker, then restore on main thread.
 
-    If reading or parsing fails, the existing workspace is left untouched and
-    ``on_complete`` receives ``error=<exception>``. When ``batched=True``, cached
-    albums are preloaded incrementally across event-loop ticks.
+    If reading or parsing fails (or ``cancel_event`` is set before restoration
+    begins), the existing workspace is left untouched and ``on_complete``
+    receives ``error=<exception>``. Once restoration is about to clear the old
+    workspace, ``on_restore_started`` is invoked on the main thread so callers
+    can disable Cancel (Option A).
     """
     p = Path(path)
 
     def _worker() -> SessionLoadContext:
-        return prepare_load_context(p)
+        return prepare_load_context(p, cancel_event=cancel_event)
 
     def _cleanup_failed_loader(loader: SessionLoader) -> None:
         workspace().restoring_session = False
@@ -291,6 +304,12 @@ def load_session_from_path_async(
             if on_complete is not None:
                 on_complete(result=None, error=error)
             return
+        if cancel_event is not None and cancel_event.is_set():
+            if on_complete is not None:
+                on_complete(result=None, error=SessionOperationCancelled())
+            return
+        if on_restore_started is not None:
+            on_restore_started()
         loader = SessionLoader(tagger)
         try:
             if batched:
