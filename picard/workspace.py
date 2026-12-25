@@ -797,12 +797,19 @@ class Workspace:
         clusters = list(result or ())
         view_updates().suspend_while_loading_enter()
 
+        def apply(file_cluster):
+            try:
+                self.apply_file_cluster(file_cluster)
+            except BaseException:
+                view_updates().suspend_while_loading_exit()
+                raise
+
         def finished():
             view_updates().suspend_while_loading_exit()
             if on_complete:
                 on_complete()
 
-        thread.process_in_batches(clusters, self.apply_file_cluster, "Clustering", on_complete=finished)
+        thread.process_in_batches(clusters, apply, "Clustering", on_complete=finished)
 
     def refresh(self, objs: Iterable[Item]) -> None:
         """Reload from MusicBrainz the objects of ``objs`` that can be refreshed.
@@ -1056,7 +1063,8 @@ class Workspace:
         """
         if not files:
             return
-        view_updates().suspend_while_loading_enter()
+        if self.pending_files_count == 0:
+            view_updates().suspend_while_loading_enter()
         self.add_pending_files(len(files))
         callback = partial(self.file_load_finished, target=target, unmatched_files=[])
         thread.process_in_batches(list(files), lambda f: f.load(callback), "File load dispatch")

@@ -221,15 +221,28 @@ class WorkspaceAsyncClusterTest(PicardTestCase):
         ):
             self.wks._clustering_finished(on_complete, result=(fc1, fc2))
             mock_vu.return_value.suspend_while_loading_enter.assert_called_once_with()
-            # Application is handed to the batch helper with our apply function.
+            # Application is handed to the batch helper wrapping apply_file_cluster.
             mock_thread.process_in_batches.assert_called_once()
             args, kwargs = mock_thread.process_in_batches.call_args
             self.assertEqual([fc1, fc2], args[0])
-            self.assertIs(mock_apply, args[1])
+            args[1](fc1)
+            mock_apply.assert_called_once_with(fc1)
             # The finished callback exits the suspension and runs on_complete.
             kwargs['on_complete']()
             mock_vu.return_value.suspend_while_loading_exit.assert_called_once_with()
             on_complete.assert_called_once_with()
+
+    def test_clustering_finished_resumes_views_when_apply_raises(self):
+        fc1 = MagicMock()
+        with (
+            patch('picard.workspace.view_updates') as mock_vu,
+            patch('picard.workspace.thread.process_in_batches', side_effect=run_batches),
+            patch.object(self.wks, 'apply_file_cluster', side_effect=RuntimeError("boom")),
+        ):
+            with self.assertRaisesRegex(RuntimeError, "boom"):
+                self.wks._clustering_finished(None, result=(fc1,))
+            mock_vu.return_value.suspend_while_loading_enter.assert_called_once_with()
+            mock_vu.return_value.suspend_while_loading_exit.assert_called_once_with()
 
     def test_clustering_finished_logs_and_returns_on_error(self):
         on_complete = MagicMock()
@@ -848,6 +861,25 @@ class WorkspaceLoadFilesTest(PicardTestCase):
         mock_batches.assert_not_called()
         self.assertEqual(self.wks.pending_files_count, 0)
         self.mock_view_updates.return_value.suspend_while_loading_enter.assert_not_called()
+
+    def test_overlapping_load_files_enters_once_and_resumes_views(self):
+        first = MagicMock()
+        second = MagicMock()
+        with (
+            patch('picard.workspace.thread.process_in_batches', side_effect=run_batches),
+            patch.object(Workspace, 'place_loaded_file'),
+        ):
+            self.wks.load_files([first])
+            self.wks.load_files([second])
+            self.assertEqual(self.wks.pending_files_count, 2)
+            self.mock_view_updates.return_value.suspend_while_loading_enter.assert_called_once_with()
+
+            self.wks.file_load_finished(first)
+            self.mock_view_updates.return_value.suspend_while_loading_exit.assert_not_called()
+            self.wks.file_load_finished(second)
+
+        self.assertEqual(self.wks.pending_files_count, 0)
+        self.mock_view_updates.return_value.suspend_while_loading_exit.assert_called_once_with()
 
 
 class WorkspaceAddFilesTest(PicardTestCase):
