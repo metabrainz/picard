@@ -58,7 +58,7 @@ def test_new_session_clears_previous_selection(mock_mainwindow, config, monkeypa
     mock_mainwindow.player = None
     mock_mainwindow.ignore_selection_changes = False
     mock_mainwindow.update_selection = MainWindow.update_selection.__get__(mock_mainwindow)
-    mock_mainwindow.show_close_session_confirmation.return_value = True
+    mock_mainwindow._confirm_close_session_then.side_effect = lambda cb: cb()
 
     MainWindow.close_session(mock_mainwindow)
 
