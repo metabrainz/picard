@@ -837,6 +837,8 @@ class Tagger(WorkspaceHost, QtWidgets.QApplication):
     def _autosave_session(self) -> None:
         if getattr(self, '_session_autosave_in_progress', False) or self.stopping:
             return
+        if getattr(self.window, '_session_op_in_progress', False):
+            return
         if getattr(self._workspace, 'restoring_session', False):
             return
         if getattr(self._workspace, 'pending_files_count', 0):

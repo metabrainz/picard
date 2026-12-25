@@ -20,9 +20,13 @@
 """Tests for main window session actions and filenames."""
 
 from typing import Any
-from unittest.mock import Mock
+from unittest.mock import (
+    Mock,
+    patch,
+)
 
 from picard.metadata import Metadata
+from picard.session.session_loader import SessionOperationCancelled
 
 import pytest
 
@@ -58,7 +62,7 @@ def test_new_session_clears_previous_selection(mock_mainwindow, config, monkeypa
     mock_mainwindow.player = None
     mock_mainwindow.ignore_selection_changes = False
     mock_mainwindow.update_selection = MainWindow.update_selection.__get__(mock_mainwindow)
-    mock_mainwindow.show_close_session_confirmation.return_value = True
+    mock_mainwindow._confirm_close_session_then.side_effect = lambda cb: cb()
 
     MainWindow.close_session(mock_mainwindow)
 
@@ -284,3 +288,141 @@ def test_get_default_session_filename_whitespace_handling(mock_mainwindow: Mock,
         result = mock_mainwindow._get_default_session_filename_from_metadata()
 
         assert result == expected, f"Failed for artist value: {repr(artist_value)}"
+
+
+def test_run_async_session_load_wires_cancel_and_disables_on_restore_started(mock_mainwindow: Mock, config) -> None:
+    """Async load passes cancel_event, disables Cancel on restore start, and ignores cancel errors."""
+    mock_mainwindow._session_op_in_progress = False
+    mock_mainwindow._PROGRESS_DIALOG_DELAY_MS = MainWindow._PROGRESS_DIALOG_DELAY_MS
+    dialog = Mock()
+    dialog.cancel_event = Mock()
+    captured: dict[str, Any] = {}
+
+    def fake_load(tagger, path, **kwargs):
+        captured.update(kwargs)
+
+    with (
+        patch('picard.ui.mainwindow.get_config', return_value=config),
+        patch('picard.ui.mainwindow.SessionProgressDialog', return_value=dialog),
+        patch('picard.ui.mainwindow.load_session_from_path_async', side_effect=fake_load),
+        patch('picard.ui.mainwindow.QtWidgets.QMessageBox.critical') as mock_critical,
+        patch('picard.ui.mainwindow.QtCore.QTimer.singleShot'),
+    ):
+        MainWindow._run_async_session_load(mock_mainwindow, '/tmp/test.mbps')
+
+        assert captured['cancel_event'] is dialog.cancel_event
+        captured['on_restore_started']()
+        dialog.disable_cancel.assert_called_once()
+        cancel_msg = dialog.disable_cancel.call_args.args[0]
+        assert 'cannot be cancelled' in cancel_msg
+
+        captured['on_complete'](result=None, error=SessionOperationCancelled())
+
+    assert mock_mainwindow._session_op_in_progress is False
+    dialog.finish.assert_called_once_with()
+    mock_critical.assert_not_called()
+    assert mock_mainwindow.set_statusbar_message.call_args.args[0] == "Session load cancelled"
+
+
+def test_run_async_session_save_handles_cancellation_without_error_dialog(mock_mainwindow: Mock, config) -> None:
+    """Async save passes cancel_event and reports cancellation on the status bar without an error popup."""
+    mock_mainwindow._session_op_in_progress = False
+    mock_mainwindow._PROGRESS_DIALOG_DELAY_MS = MainWindow._PROGRESS_DIALOG_DELAY_MS
+    dialog = Mock()
+    dialog.cancel_event = Mock()
+    captured: dict[str, Any] = {}
+    completions: list[bool] = []
+
+    def fake_save(tagger, path, **kwargs):
+        captured.update(kwargs)
+
+    with (
+        patch('picard.ui.mainwindow.get_config', return_value=config),
+        patch('picard.ui.mainwindow.SessionProgressDialog', return_value=dialog),
+        patch('picard.ui.mainwindow.save_session_to_path_async', side_effect=fake_save),
+        patch('picard.ui.mainwindow.QtWidgets.QMessageBox.critical') as mock_critical,
+        patch('picard.ui.mainwindow.QtCore.QTimer.singleShot'),
+    ):
+        MainWindow._run_async_session_save(mock_mainwindow, '/tmp/test.mbps', on_complete=completions.append)
+
+        assert captured['cancel_event'] is dialog.cancel_event
+        captured['on_complete'](result=None, error=SessionOperationCancelled())
+
+    assert mock_mainwindow._session_op_in_progress is False
+    assert completions == [False]
+    dialog.finish.assert_called_once_with()
+    mock_critical.assert_not_called()
+    assert mock_mainwindow.set_statusbar_message.call_args.args[0] == "Session save cancelled"
+
+
+def test_close_event_ignored_while_session_op_in_progress(mock_mainwindow: Mock) -> None:
+    """Window closeEvent is ignored while an async session save or load is running."""
+    mock_mainwindow._session_op_in_progress = True
+    event = Mock()
+
+    MainWindow.closeEvent(mock_mainwindow, event)
+
+    event.ignore.assert_called_once_with()
+    mock_mainwindow.show_quit_confirmation.assert_not_called()
+
+
+def test_run_async_session_save_runtime_error_closes_dialog(mock_mainwindow: Mock, config) -> None:
+    """Unexpected snapshot errors must still close the modal dialog and clear the op flag."""
+    mock_mainwindow._session_op_in_progress = False
+    dialog = Mock()
+    dialog.cancel_event = Mock()
+    completions: list[bool] = []
+
+    with (
+        patch('picard.ui.mainwindow.get_config', return_value=config),
+        patch('picard.ui.mainwindow.SessionProgressDialog', return_value=dialog),
+        patch('picard.ui.mainwindow.save_session_to_path_async', side_effect=RuntimeError("snapshot boom")),
+        patch('picard.ui.mainwindow.QtWidgets.QMessageBox.critical') as mock_critical,
+        patch('picard.ui.mainwindow.QtCore.QTimer.singleShot'),
+    ):
+        MainWindow._run_async_session_save(mock_mainwindow, '/tmp/test.mbps', on_complete=completions.append)
+
+    assert mock_mainwindow._session_op_in_progress is False
+    assert completions == [False]
+    dialog.finish.assert_called_once_with()
+    mock_critical.assert_called_once()
+
+
+def test_run_async_session_save_delays_dialog_show(mock_mainwindow: Mock, config) -> None:
+    """Progress dialog is delayed so fast saves do not flash it, and never shown if finished early."""
+    mock_mainwindow._session_op_in_progress = False
+    mock_mainwindow._PROGRESS_DIALOG_DELAY_MS = MainWindow._PROGRESS_DIALOG_DELAY_MS
+    dialog = Mock()
+    dialog.cancel_event = Mock()
+    captured_timers: list[tuple[int, Any]] = []
+    captured_complete: list[Any] = []
+
+    def fake_single_shot(delay_ms, callback):
+        captured_timers.append((delay_ms, callback))
+
+    def fake_save(tagger, path, **kwargs):
+        captured_complete.append(kwargs['on_complete'])
+
+    with (
+        patch('picard.ui.mainwindow.get_config', return_value=config),
+        patch('picard.ui.mainwindow.SessionProgressDialog', return_value=dialog),
+        patch('picard.ui.mainwindow.save_session_to_path_async', side_effect=fake_save),
+        patch('picard.ui.mainwindow.QtCore.QTimer.singleShot', side_effect=fake_single_shot),
+    ):
+        # Fast save finishes before timer fires: dialog.show() is never called.
+        MainWindow._run_async_session_save(mock_mainwindow, '/tmp/fast.mbps')
+        assert len(captured_timers) == 1
+        assert captured_timers[0][0] == MainWindow._PROGRESS_DIALOG_DELAY_MS
+        dialog.show.assert_not_called()
+        captured_complete[0](result='/tmp/fast.mbps', error=None)
+        captured_timers[0][1]()
+        dialog.show.assert_not_called()
+
+        # Slow save still running when timer fires: dialog.show() is called.
+        dialog.reset_mock()
+        captured_timers.clear()
+        captured_complete.clear()
+        MainWindow._run_async_session_save(mock_mainwindow, '/tmp/slow.mbps')
+        captured_timers[0][1]()
+        dialog.show.assert_called_once_with()
+        captured_complete[0](result='/tmp/slow.mbps', error=None)
