@@ -1118,6 +1118,7 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
 
         self.quick_settings_menu = create_qmenu(_("&Quick settings"), icontheme.lookup('applications-system'))
         self.quick_settings_menu.aboutToHide.connect(self._schedule_profile_script_check)
+        self.quick_settings_menu.aboutToShow.connect(self._make_quick_settings_menu)
         # Custom menu rows cover the action, so the popup itself has to allow
         # tooltips. Plugin rows use them to name the plugin.
         self.quick_settings_menu.setEnabled(True)
