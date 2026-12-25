@@ -89,6 +89,8 @@ from picard.debug_opts import DebugOpt
 from picard.extension_points.item_actions import add_action_to_menu
 from picard.extension_points.plugin_tools_menu import (
     ext_point_plugin_tools_items,
+    is_plugin_action_id,
+    plugin_action_toolbar_id,
     signaler,
 )
 from picard.external_services.metabrainz import METABRAINZ_PROVIDER
@@ -290,6 +292,8 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
         )
 
         self.toolbar = None
+        # Maps toolbar ids to the action instances of the Plugin Tools menu.
+        self._plugin_actions = {}
         self.player = None
         self.plugin_updates_button = None
         self.status_indicators = []
@@ -399,6 +403,11 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
         if self.plugin_manager:
             signaler.plugin_tools_updated.connect(self._make_plugin_tools_menu)
             self.plugin_manager.plugin_state_changed.connect(self._make_plugin_tools_menu)
+            # The toolbar shows the action instances of the menu, so rebuild it after
+            # the menu. Both signals are needed: plugin_state_changed is not emitted
+            # for the plugins enabled at startup.
+            signaler.plugin_tools_updated.connect(self._rebuild_action_toolbar)
+            self.plugin_manager.plugin_state_changed.connect(self._rebuild_action_toolbar)
             self.plugin_manager.refresh_updates_available.connect(self._update_statusbar_plugin_updates_available)
 
         # Initially set the plugin updates available status in the status bar.
@@ -1248,6 +1257,8 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
         if self.toolbar:
             self.toolbar.clear()
             self.removeToolBar(self.toolbar)
+            # removeToolBar() does not delete the toolbar, so delete it explicitly.
+            self.toolbar.deleteLater()
         self.toolbar = toolbar = QtWidgets.QToolBar(_("Actions"))
         self.insertToolBar(self.search_toolbar, self.toolbar)
         toolbar.setObjectName('main_toolbar')
@@ -1257,29 +1268,55 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
         if IS_MACOS:
             toolbar.setMovable(False)
 
-        def add_toolbar_action(action_id):
-            action = self.action_map[action_id]
+        def add_toolbar_action(action):
             toolbar.addAction(action)
             widget = toolbar.widgetForAction(action)
             widget.setFocusPolicy(QtCore.Qt.FocusPolicy.TabFocus)
             widget.setAttribute(QtCore.Qt.WidgetAttribute.WA_MacShowFocusRect)
 
+        # Maps each toolbar-layout entry to its action, for both built-in and
+        # plugin actions, so set_tab_order() can resolve it without re-deriving.
+        self._toolbar_actions = {}
         config = get_config()
         for action_name in config.setting['toolbar_layout']:
             if action_name in {'-', 'separator'}:
                 toolbar.addSeparator()
+            elif is_plugin_action_id(action_name):
+                # The same instance as in the Plugin Tools menu, so that both follow
+                # when the plugin changes it, e.g. with setEnabled().
+                action = self._plugin_actions.get(action_name)
+                if action is None:
+                    log.warning("Warning: Plugin toolbar action '%s' not available. Ignored.", action_name)
+                    continue
+                self._toolbar_actions[action_name] = action
+                add_toolbar_action(action)
             else:
                 try:
-                    action_id = MainAction(action_name)
-                    add_toolbar_action(action_id)
+                    action = self.action_map[MainAction(action_name)]
                 except (ValueError, KeyError) as e:
                     log.warning("Warning: Unknown action name '%s' found in config. Ignored. %s", action_name, e)
+                    continue
+                self._toolbar_actions[action_name] = action
+                add_toolbar_action(action)
         self._create_cd_lookup_menu()
 
         if theme.is_dark_theme:
             self._apply_toolbar_extension_button_dark_theme_styling(toolbar)
 
         self.show_toolbar()
+
+    def _rebuild_action_toolbar(self):
+        """Rebuild the action toolbar so plugin actions track enable/disable.
+
+        Only rebuilds when a plugin action is actually on the toolbar, so the
+        common case (no plugin actions) is not disturbed when plugins change.
+        """
+        config = get_config()
+        if not any(is_plugin_action_id(name) for name in config.setting['toolbar_layout']):
+            return
+        self.create_action_toolbar()
+        self.update_toolbar_style()
+        self.set_tab_order()
 
     def _create_player_toolbar(self):
         """Create a toolbar with internal player control elements"""
@@ -1331,12 +1368,9 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
         config = get_config()
         for action_name in config.setting['toolbar_layout']:
             if action_name not in {'-', 'separator'}:
-                try:
-                    action_id = MainAction(action_name)
-                    action = self.action_map[action_id]
+                action = self._toolbar_actions.get(action_name)
+                if action is not None:
                     current_action = self.toolbar.widgetForAction(action)
-                except (ValueError, KeyError) as e:
-                    log.debug("Warning: Unknown action name '%s' found in config. Ignored. %s", action_name, e)
 
             if prev_action is not None and prev_action != current_action:
                 tab_order(prev_action, current_action)
@@ -2601,6 +2635,7 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
 
     def _make_plugin_tools_menu(self):
         """Update the Plugin Tools menu"""
+        self._plugin_actions = {}
         actions = list(ext_point_plugin_tools_items)
 
         plugin_tools_menu = self.plugin_tools_menu
@@ -2618,7 +2653,8 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
         for ActionClass in actions:
             # Instantiate action with API
             try:
-                add_action_to_menu(ActionClass, plugin_tools_menu, plugin_menus)
+                action = add_action_to_menu(ActionClass, plugin_tools_menu, plugin_menus)
+                self._plugin_actions[plugin_action_toolbar_id(ActionClass)] = action
             except Exception as ex:
                 log.error("Error adding plugin action", exc_info=ex)
 

@@ -1335,6 +1335,23 @@ def enable(api):
 **Note**: Pass the class, not an instance. Picard makes `self.api` available inside
 the class to access the `PluginApi` instance of the plugin.
 
+#### Add a Tools menu action to the action toolbar
+
+An action registered with `register_tools_menu_action` can also be placed on the
+main action toolbar. The user adds it under **Options → Interface → Action
+Toolbar**; a plugin cannot add itself to the toolbar.
+
+- The toolbar button has no icon and shows the action's `TITLE`. A `MENU`
+  (submenu) is ignored on the toolbar; only the top-level action is placed.
+- The button's callback receives the currently selected objects, the same as the
+  menu action.
+- The toolbar entry is identified by the action class's module and
+  `__qualname__`, for example `plugin_action:myplugin.actions:MyAction`. This id
+  is what Picard stores in the `toolbar_layout` setting to remember the button.
+  Renaming the class or moving it to another module changes the id, so the user's
+  saved toolbar entry is dropped and must be added again.
+- Keyboard shortcuts for toolbar actions are not supported yet.
+
 #### Place actions in submenus
 
 Plugin actions can be placed in submenus by setting the `MENU` attribute of the action class.
