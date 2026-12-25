@@ -18,7 +18,10 @@
 # along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
-from test.picardtestcase import PicardTestCase
+from test.picardtestcase import (
+    PicardTestCase,
+    subtest_cases,
+)
 
 from picard import config
 from picard.tags.preserved import UserPreservedTags
@@ -71,3 +74,19 @@ class PreservedTagsTest(PicardTestCase):
         preserved.add('tag1')
         preserved.discard('tag2')
         self.assertEqual(config.setting[UserPreservedTags.opt_name], ['tag1', 'tag3'])
+
+    @subtest_cases(
+        'preserved_tag,email,expected',
+        [
+            ('rating', '', True),
+            ('rating', 'user@example.com', True),
+            ('rating:User@example.com', 'user@example.com', True),
+            ('rating:other', 'user@example.com', False),
+            ('rating:', '', False),
+            ('rating:', ' ', False),
+            ('rating:', 'user@example.com', False),
+        ],
+    )
+    def test_has_rating(self, preserved_tag, email, expected):
+        self.set_config_values({UserPreservedTags.opt_name: [preserved_tag]})
+        self.assertIs(expected, UserPreservedTags().has_rating(email))

@@ -25,6 +25,7 @@ from mutagen.asf import ASFByteArrayAttribute
 from test.picardtestcase import (
     PicardTestCase,
     create_fake_png,
+    subtest_cases,
 )
 
 from picard.formats import asf
@@ -62,6 +63,41 @@ class CommonAsfTests:
             metadata = Metadata({'albumartists': ['Artist1', 'Artist2']})
             loaded_metadata = save_and_load_metadata(self.format_registry, self.filename, metadata)
             self.assertEqual(loaded_metadata.getall('albumartists'), ['Artist1', 'Artist2'])
+
+        @skipUnlessTestfile
+        @subtest_cases(
+            'preserved_tags,new_rating,expected',
+            [
+                (['rating'], '3', [50]),
+                (['rating'], '2', [39]),
+                (['rating'], None, [50]),
+                (['artist'], None, []),
+            ],
+        )
+        def test_preserve_rating(self, preserved_tags, new_rating, expected):
+            # PICARD-3088
+            filename = self.copy_of_original_testfile()
+            self.set_config_values({'clear_existing_tags': True, 'preserved_tags': preserved_tags})
+            save_raw(filename, {'WM/SharedUserRating': 50})
+            file = self.format_registry.open(filename)
+            file._copy_loaded_metadata(file._load(filename))
+            self.assertEqual('3', file.metadata['~rating'])
+            metadata = Metadata({'title': 'New title'})
+            if new_rating:
+                metadata['~rating'] = new_rating
+            file._save(filename, metadata)
+            self.assertEqual(expected, [int(v) for v in load_raw(filename).tags.get('WM/SharedUserRating', [])])
+
+        @skipUnlessTestfile
+        @subtest_cases('preserved_tag,expected', [('rating', '3'), ('rating:user@example.com', '1')])
+        def test_copy_metadata_preserves_loaded_rating(self, preserved_tag, expected):
+            filename = self.copy_of_original_testfile()
+            self.set_config_values({'rating_user_email': 'user@example.com', 'preserved_tags': [preserved_tag]})
+            save_raw(filename, {'WM/SharedUserRating': 50})
+            file = self.format_registry.open(filename)
+            file._copy_loaded_metadata(file._load(filename))
+            file.copy_metadata(Metadata({'~rating': '1'}))
+            self.assertEqual(expected, file.metadata['~rating'])
 
         @skipUnlessTestfile
         def test_ci_tags_preserve_case(self):

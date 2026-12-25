@@ -111,6 +111,87 @@ class CommonVorbisTests:
 
         @skipUnlessTestfile
         @subtest_cases(
+            'preserved_tags,expected',
+            [
+                (['rating'], {'rating': ['0.85'], 'rating:user@example.com': ['80'], 'rating:other': ['Clean']}),
+                (['Rating:User@Example.com'], {'rating:user@example.com': ['80']}),
+                (['rating:other', 'rating:unknown'], {'rating:other': ['Clean']}),
+                (['rating:'], {}),
+                (['artist'], {}),
+            ],
+        )
+        def test_preserve_rating_tags(self, preserved_tags, expected):
+            # PICARD-3088
+            filename = self.copy_of_original_testfile()
+            self.set_config_values(
+                {
+                    'enable_ratings': False,
+                    'rating_user_email': '',
+                    'clear_existing_tags': True,
+                    'preserved_tags': preserved_tags,
+                }
+            )
+            save_raw(filename, {'RATING': '0.85', 'RaTiNg:User@Example.com': '80', 'RATING:other': 'Clean'})
+            save_metadata(self.format_registry, filename, Metadata({'title': 'Matched title'}))
+            tags = load_raw(filename)
+            self.assertEqual(expected, {name: tags[name] for name in tags.keys() if name.startswith('rating')})
+
+        @skipUnlessTestfile
+        @subtest_cases(
+            'email,tag,new_rating,expected',
+            [
+                ('', 'rating', ['4', '2'], ['0.85', '0.35']),
+                ('', 'rating', ['2'], ['0.4']),
+                ('User@Example.com', 'rating:User@Example.com', ['4', '2'], ['0.85', '0.35']),
+            ],
+        )
+        def test_preserved_rating_is_only_rewritten_if_changed(self, email, tag, new_rating, expected):
+            filename = self.copy_of_original_testfile()
+            self.set_config_values(
+                {'rating_user_email': email, 'clear_existing_tags': True, 'preserved_tags': ['rating']}
+            )
+            save_raw(filename, {tag: ['0.85', '0.35']})
+            file = self.format_registry.open(filename)
+            file._copy_loaded_metadata(file._load(filename))
+            self.assertEqual(['4', '2'], file.metadata.getall('~rating'))
+            file.metadata['~rating'] = new_rating
+            file._save(filename, file.metadata)
+            self.assertEqual(expected, load_raw(filename)[tag])
+
+        @skipUnlessTestfile
+        @subtest_cases(
+            'enabled,email,tag,preserved_tag,expected',
+            [
+                (True, 'User@Example.com', 'rating:user@example.com', 'rating:user@example.com', '4'),
+                # Vorbis comment names can't contain "="
+                (True, 'us=er@example.com', 'rating:user@example.com', 'rating:user@example.com', '4'),
+                # The rating without a user is loaded instead of the configured one
+                (False, 'user@example.com', 'rating', 'rating:user@example.com', '1'),
+                (False, 'user@example.com', 'rating', 'rating', '4'),
+            ],
+        )
+        def test_copy_metadata_preserves_loaded_rating(self, enabled, email, tag, preserved_tag, expected):
+            filename = self.copy_of_original_testfile()
+            self.set_config_values(
+                {'enable_ratings': enabled, 'rating_user_email': email, 'preserved_tags': [preserved_tag]}
+            )
+            save_raw(filename, {tag: '0.85'})
+            file = self.format_registry.open(filename)
+            file._copy_loaded_metadata(file._load(filename))
+            self.assertEqual('4', file.metadata['~rating'])
+            file.copy_metadata(Metadata({'~rating': '1'}))
+            self.assertEqual(expected, file.metadata['~rating'])
+
+        @skipUnlessTestfile
+        def test_script_can_replace_preserved_rating(self):
+            filename = self.copy_of_original_testfile()
+            self.set_config_values({'clear_existing_tags': True, 'preserved_tags': ['rating']})
+            save_raw(filename, {'rating': '0.85'})
+            save_metadata(self.format_registry, filename, Metadata({'rating': '80'}))
+            self.assertEqual(['80'], load_raw(filename)['rating'])
+
+        @skipUnlessTestfile
+        @subtest_cases(
             'enabled,email,selected,other,expected',
             [
                 (False, 'user@example.com', 'rating:user@example.com', 'rating', '3'),

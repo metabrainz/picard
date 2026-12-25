@@ -55,6 +55,7 @@ from picard.file import File
 from picard.i18n import N_
 from picard.metadata import Metadata
 from picard.services import services
+from picard.tags.preserved import UserPreservedTags
 from picard.util import sanitize_date
 
 
@@ -169,7 +170,7 @@ class VCommentFile(File):
         log.debug("Loading file %r", filename)
         file = self._File(filename)
         file.tags = file.tags or {}
-        rating_user_email = self._rating_user_email(file.tags)
+        self.rating_user_email = rating_user_email = self._rating_user_email(file.tags)
         metadata = Metadata()
         for origname, values in file.tags.items():
             for value in values:
@@ -297,12 +298,17 @@ class VCommentFile(File):
         assert file.tags is not None
         rating_user_email = self._rating_user_email(file.tags)
         remove_images = metadata.images.should_remove_images_from_tags(previous_images=self.orig_metadata.images)
+        preserved_values = {}
         if config.setting['clear_existing_tags']:
             preserve_tags = ['waveformatextensible_channel_mask']
+            user_preserved_tags = UserPreservedTags()
+            for name in file.tags.keys():
+                prefix, _sep, email = name.partition(':')
+                if prefix == 'rating' and user_preserved_tags.has_rating(email):
+                    preserve_tags.append(name)
             if not is_flac and not remove_images and config.setting['preserve_images']:
                 preserve_tags.append('metadata_block_picture')
                 preserve_tags.append('coverart')
-            preserved_values = {}
             for name in preserve_tags:
                 if name in file.tags and file.tags[name]:
                     preserved_values[name] = file.tags[name]
@@ -329,6 +335,8 @@ class VCommentFile(File):
                     name = 'rating:%s' % rating_user_email
                 else:
                     name = 'rating'
+                if name in preserved_values and metadata.getall('~rating') == self.orig_metadata.getall('~rating'):
+                    continue  # Not changed, keep the exact value
                 value = str(float(value) / (RATING_STEPS - 1))
             # don't save private tags
             elif name.startswith("~") or not self.supports_tag(name):

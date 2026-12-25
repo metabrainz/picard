@@ -44,6 +44,7 @@ from picard.coverart.utils import types_from_id3
 from picard.file import File
 from picard.formats.mutagenext import delall_ci
 from picard.metadata import Metadata
+from picard.tags.preserved import UserPreservedTags
 
 
 def unpack_image(data):
@@ -279,11 +280,17 @@ class ASFFile(File):
         if not tags:
             return
 
+        preserved_rating = None
         if config.setting['clear_existing_tags']:
             cover = tags.get('WM/Picture') if config.setting['preserve_images'] else None
+            # ASF has no per-user ratings, so only `rating` applies, not `rating:email`
+            if UserPreservedTags().has_rating(''):
+                preserved_rating = tags.get('WM/SharedUserRating')
             tags.clear()
             if cover:
                 tags['WM/Picture'] = cover
+            if preserved_rating:
+                tags['WM/SharedUserRating'] = preserved_rating
         cover = []
         for image in metadata.images.to_be_saved_to_tags(previous_images=self.orig_metadata.images):
             tag_data = pack_image(image.mimetype, image.data, image.id3_type, image.comment)
@@ -298,6 +305,8 @@ class ASFFile(File):
             if name.startswith('lyrics:'):
                 name = 'lyrics'
             elif name == '~rating':
+                if preserved_rating and values == self.orig_metadata.getall('~rating'):
+                    continue  # Not changed, keep the exact value
                 values = [int(values[0]) * 99 // (RATING_STEPS - 1)]
             elif name == 'discnumber' and 'totaldiscs' in metadata:
                 values = ['%s/%s' % (metadata['discnumber'], metadata['totaldiscs'])]

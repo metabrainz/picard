@@ -1141,6 +1141,93 @@ class CommonId3Tests:
             self.assertEqual(expected, sorted((frame.email, frame.rating) for frame in frames))
 
         @skipUnlessTestfile
+        @subtest_cases(
+            'enabled,email,preserved_tags,expected',
+            [
+                (
+                    False,
+                    'users@musicbrainz.org',
+                    ['rating'],
+                    [('', 1, 0), ('User@example.com', 128, 7), ('other', 200, 3)],
+                ),
+                (False, 'users@musicbrainz.org', ['rating:user@example.com'], [('User@example.com', 128, 7)]),
+                (False, 'users@musicbrainz.org', ['artist'], []),
+                (True, 'User@example.com', ['rating:other'], [('other', 200, 3)]),
+                (True, '', ['rating:other'], [('other', 200, 3)]),
+                (False, 'users@musicbrainz.org', ['rating:'], []),
+            ],
+        )
+        def test_preserve_rating_tags(self, enabled, email, preserved_tags, expected):
+            # PICARD-3088
+            if not self.supports_ratings:
+                self.skipTest('Ratings not supported')
+            filename = self.copy_of_original_testfile()
+            self.set_config_values(
+                {
+                    'enable_ratings': enabled,
+                    'rating_user_email': email,
+                    'clear_existing_tags': True,
+                    'preserved_tags': preserved_tags,
+                }
+            )
+            tags = mutagen.id3.ID3Tags()
+            for popm_email, rating, count in [('', 1, 0), ('User@example.com', 128, 7), ('other', 200, 3)]:
+                tags.add(mutagen.id3.POPM(email=popm_email, rating=rating, count=count))
+            save_raw(filename, tags)
+            save_metadata(self.format_registry, filename, Metadata({'title': 'Matched title'}))
+            frames = load_raw(filename).tags.getall('POPM')
+            self.assertEqual(expected, sorted((frame.email, frame.rating, frame.count) for frame in frames))
+
+        @skipUnlessTestfile
+        @subtest_cases('clear,new_rating,expected', [(True, '3', 128), (True, '2', 102), (False, '3', 153)])
+        def test_preserved_rating_is_only_rewritten_if_changed(self, clear, new_rating, expected):
+            if not self.supports_ratings:
+                self.skipTest('Ratings not supported')
+            filename = self.copy_of_original_testfile()
+            self.set_config_values(
+                {
+                    'rating_user_email': 'user@example.com',
+                    'clear_existing_tags': clear,
+                    'preserved_tags': ['rating'],
+                }
+            )
+            tags = mutagen.id3.ID3Tags()
+            tags.add(mutagen.id3.POPM(email='user@example.com', rating=128, count=7))
+            save_raw(filename, tags)
+            file = self.format_registry.open(filename)
+            file._copy_loaded_metadata(file._load(filename))
+            self.assertEqual('3', file.metadata['~rating'])
+            file.metadata['~rating'] = new_rating
+            file._save(filename, file.metadata)
+            frames = load_raw(filename).tags.getall('POPM')
+            self.assertEqual([(expected, 7)], [(frame.rating, frame.count) for frame in frames])
+
+        @skipUnlessTestfile
+        @subtest_cases(
+            'enabled,email,preserved_tag,expected',
+            [
+                (True, 'user@example.com', 'rating:user@example.com', '3'),
+                # The only rating in the file is loaded if no email is configured
+                (False, '', 'rating:user@example.com', '3'),
+                (False, '', 'rating:other', '1'),
+            ],
+        )
+        def test_copy_metadata_preserves_loaded_rating(self, enabled, email, preserved_tag, expected):
+            if not self.supports_ratings:
+                self.skipTest('Ratings not supported')
+            filename = self.copy_of_original_testfile()
+            self.set_config_values(
+                {'enable_ratings': enabled, 'rating_user_email': email, 'preserved_tags': [preserved_tag]}
+            )
+            tags = mutagen.id3.ID3Tags()
+            tags.add(mutagen.id3.POPM(email='user@example.com', rating=128))
+            save_raw(filename, tags)
+            file = self.format_registry.open(filename)
+            file._copy_loaded_metadata(file._load(filename))
+            file.copy_metadata(Metadata({'~rating': '1'}))
+            self.assertEqual(expected, file.metadata['~rating'])
+
+        @skipUnlessTestfile
         def test_rating_email_non_latin1(self):
             config.setting['rating_user_email'] = 'foo€'
             for rating in range(6):

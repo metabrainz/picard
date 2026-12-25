@@ -290,6 +290,10 @@ class File(MetadataItem):
         self.acoustid_length = 0
         self.match_recordingid = None
 
+        # User of the rating loaded as `~rating`, as found in the file. Set by the formats
+        # that support ratings per user, empty for a rating without a user.
+        self.rating_user_email = ''
+
     @property
     def parent_item(self) -> 'Cluster | Track | None':
         if self._parent_item is None:
@@ -461,6 +465,10 @@ class File(MetadataItem):
         # Keep original values of preserved tags
         preserved_tags = UserPreservedTags()
         default_preserved_tags = set(preserved_tag_names())
+        # Like all preserved tags, a preserved rating is not replaced by the one from MusicBrainz,
+        # even if "Clear existing tags" is disabled.
+        if preserved_tags.has_rating(self.rating_user_email):
+            default_preserved_tags.add('~rating')
         for tag, values in self.orig_metadata.rawitems():
             if tag in preserved_tags or tag in default_preserved_tags:
                 saved_metadata[tag] = values

@@ -33,6 +33,7 @@ from unittest.mock import (
 from test.picardtestcase import (
     PicardTestCase,
     create_image,
+    subtest_cases,
 )
 
 from picard import config
@@ -1189,6 +1190,22 @@ class FileCopyMetadataTest(PicardTestCase):
         self.assertEqual(self.file.metadata['album'], 'otheralbum')
         self.assertEqual(self.file.metadata['artist'], 'origartist')
         self.assertEqual(self.file.metadata['title'], 'origtitle')
+
+    @subtest_cases(
+        'preserved_tag,expected',
+        [
+            ('rating', '5'),
+            ('rating:User@example.com', '5'),
+            ('rating:other', '1'),
+        ],
+    )
+    def test_copy_metadata_with_preserved_rating(self, preserved_tag, expected):
+        self.set_config_values({'preserved_tags': [preserved_tag]})
+        self.file.rating_user_email = 'user@example.com'
+        self.file.metadata['~rating'] = '5'
+        self.file.orig_metadata['~rating'] = '5'
+        self.file.copy_metadata(Metadata({'~rating': '1'}))
+        self.assertEqual(expected, self.file.metadata['~rating'])
 
     def test_copy_metadata_must_always_preserve_technical_variables(self):
         self.file.orig_metadata['~filename'] = 'orig.flac'
