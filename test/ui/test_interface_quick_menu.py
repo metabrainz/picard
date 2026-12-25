@@ -182,6 +182,21 @@ def test_save_keeps_key_for_plugin_that_is_not_installed(page, plugin_quick_menu
     assert OTHER_KEY not in saved
 
 
+def test_plugin_option_registered_by_two_pages_is_listed_once(page, plugin_quick_menu):
+    enabled = picard_config.Option.get(SECTION, 'enabled')
+    register_quick_menu_item(2, 'picard_3341_plugin_advanced', 'plugins', 'Advanced', enabled)
+    picard_config.config.setting['quick_menu_items'] = [ENABLED_KEY]
+    page.load()
+
+    matches = [
+        item for item in page._iter_option_items() if item.data(0, QtCore.Qt.ItemDataRole.UserRole) == ENABLED_KEY
+    ]
+    assert len(matches) == 1
+    matches[0].setCheckState(0, QtCore.Qt.CheckState.Unchecked)
+    page.save()
+    assert ENABLED_KEY not in list(picard_config.config.setting['quick_menu_items'])
+
+
 def test_unchecking_a_plugin_option_removes_its_key(page, plugin_quick_menu):
     picard_config.config.setting['quick_menu_items'] = [ENABLED_KEY, HIDDEN_KEY]
     page.load()

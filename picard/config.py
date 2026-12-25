@@ -1039,8 +1039,29 @@ def get_quick_menu_item(key: str) -> QuickMenuItem | None:
     return None
 
 
+def _quick_menu_group_for_key(key: str) -> str | None:
+    for name, group in _quick_menu_items.items():
+        if any(item.key == key for item in group['options']):
+            return name
+    return None
+
+
+def _drop_empty_quick_menu_group(group_name: str) -> None:
+    group = _quick_menu_items.get(group_name)
+    if group is None or group['options'] or group_name == _PLUGINS_QUICK_MENU_GROUP:
+        return
+    if any(other.get('parent') == group_name for other in _quick_menu_items.values()):
+        return
+    del _quick_menu_items[group_name]
+
+
 def register_quick_menu_item(
-    group_order: int, group_name: str, group_parent: str | None, group_title: str, option: Option
+    group_order: int,
+    group_name: str,
+    group_parent: str | None,
+    group_title: str,
+    option: Option,
+    listed_on_page: bool = True,
 ):
     """Register a BoolOption for the quick settings menu.
 
@@ -1053,6 +1074,8 @@ def register_quick_menu_item(
         group_parent: Parent group name, or None/empty for top-level.
         group_title: Display title for the group.
         option: The Option to register. Must have qtype=bool.
+        listed_on_page: True when this page lists the option in OPTIONS. A later
+            page that lists a plugin key already registered elsewhere takes the row.
     """
     if option.qtype is not bool:
         return
@@ -1068,7 +1091,8 @@ def register_quick_menu_item(
     group_parent = group_parent or ''
     if group_parent == _PLUGINS_QUICK_MENU_GROUP:
         _ensure_plugins_quick_menu_group()
-    if group_name not in _quick_menu_items:
+    created_group = group_name not in _quick_menu_items
+    if created_group:
         _quick_menu_items[group_name] = {
             'order': group_order,
             'title': group_title,
@@ -1080,6 +1104,18 @@ def register_quick_menu_item(
     # unregistered (disable, then enable).
     if any(item.key == key for item in _quick_menu_items[group_name]['options']):
         return
+    if is_plugin_profile_key(key):
+        existing_group = _quick_menu_group_for_key(key)
+        if existing_group is not None:
+            if listed_on_page and existing_group != group_name:
+                options = _quick_menu_items[existing_group]['options']
+                item = next(entry for entry in options if entry.key == key)
+                options.remove(item)
+                _drop_empty_quick_menu_group(existing_group)
+                _quick_menu_items[group_name]['options'].append(item)
+            elif created_group:
+                _drop_empty_quick_menu_group(group_name)
+            return
     _quick_menu_items[group_name]['options'].append(QuickMenuItem(option.name, title, key, group_title))
 
 

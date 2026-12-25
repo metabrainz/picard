@@ -1241,6 +1241,51 @@ class TestPicardConfigQuickMenuItems(TestPicardConfigCommon):
         groups = {group['name']: group for group in self._get_menu_items()}
         self.assertEqual(groups['quick_menu_page_wire']['parent'], 'plugins')
 
+    def test_plugin_bool_is_listed_once_when_two_pages_share_a_section(self):
+        from picard.extension_points.options_pages import (
+            ext_point_options_pages,
+            register_options_page,
+        )
+
+        from picard.ui.options import OptionsPage
+
+        self._use_empty_quick_menu()
+        section = 'plugin.two-pages'
+        BoolOption(section, 'enabled', True, title='Enabled')
+        BoolOption(section, 'verbose', False, title='Verbose')
+
+        class FirstPage(OptionsPage):
+            NAME = 'quick_menu_first_page'
+            TITLE = 'First page'
+            PARENT = 'plugins'
+            SORT_ORDER = 1
+            OPTION_SECTION = section
+            OPTIONS: ClassVar[dict] = {'enabled': {}}
+
+        class SecondPage(OptionsPage):
+            NAME = 'quick_menu_second_page'
+            TITLE = 'Advanced'
+            PARENT = 'plugins'
+            SORT_ORDER = 2
+            OPTION_SECTION = section
+            OPTIONS: ClassVar[dict] = {'verbose': {}}
+
+        for page in (FirstPage, SecondPage):
+            self.addCleanup(OptionsPage._registered_settings.pop, page.NAME, None)
+            self.addCleanup(
+                ext_point_options_pages.unregister,
+                page.__module__,
+                lambda item, page=page: item is page,
+            )
+            register_options_page(page)
+
+        groups = {group['name']: group for group in self._get_menu_items()}
+        self.assertEqual([item.name for item in groups['quick_menu_first_page']['options']], ['enabled'])
+        self.assertEqual([item.name for item in groups['quick_menu_second_page']['options']], ['verbose'])
+        keys = [item.key for group in groups.values() for item in group['options']]
+        self.assertEqual(keys.count(f'{section}/enabled'), 1)
+        self.assertEqual(keys.count(f'{section}/verbose'), 1)
+
     def test_merge_quick_menu_selection(self):
         saved = ['rename_files', 'plugin.gone/enabled', 'plugin.live/enabled', 'plugin.live/enabled']
         visible = {'rename_files', 'plugin.live/enabled', 'move_files'}
