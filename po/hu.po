@@ -16,7 +16,7 @@ msgstr ""
 "Project-Id-Version: MusicBrainz\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
 "POT-Creation-Date: 2026-12-07 15:52+0100\n"
-"PO-Revision-Date: 2026-12-24 22:40+0000\n"
+"PO-Revision-Date: 2026-12-25 23:13+0000\n"
 "Last-Translator: BáthoryPéter <bathory86p@gmail.com>\n"
 "Language-Team: Hungarian <https://translations.metabrainz.org/projects/"
 "picard/3/app/hu/>\n"
@@ -7182,7 +7182,7 @@ msgstr "Műfaj"
 
 #: picard/ui/itemviews/columns.py:264
 msgid "Original Release Date"
-msgstr "Első megjelenés dátuma"
+msgstr "Eredeti megjelenési dátum"
 
 #: picard/ui/itemviews/columns.py:265
 msgid "Release Date"
