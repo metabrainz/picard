@@ -67,4 +67,4 @@ def register_options_page(page_class: type[OptionsPage]) -> None:
                 widgets = None
         page_class.register_setting(opt_name, widgets, restorable=opt_name in reset_names)
     for opt_name in reset_names - set(options):
-        page_class.register_setting(opt_name)
+        page_class.register_setting(opt_name, listed_on_page=False)
