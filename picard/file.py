@@ -230,6 +230,27 @@ class FileIdentity:
             raise FileIdentityError(f"Failed to hash file {self._filepath}") from e
 
 
+def _file_created_time(path: str) -> float:
+    """Return the file's creation (birth) time where the platform exposes it.
+
+    Checks st_birthtime (macOS, BSDs, Windows Python 3.12+), then os.statx
+    with STATX_BTIME (Linux, Python 3.15+), and falls back to st_ctime.
+    """
+    stat_result = os.stat(path)
+    birthtime = getattr(stat_result, 'st_birthtime', None)
+    if birthtime is not None:
+        return birthtime
+    if hasattr(os, 'statx'):
+        try:
+            btime = os.statx(path, os.STATX_BTIME).stx_btime
+        except OSError:
+            pass
+        else:
+            if btime is not None:
+                return btime
+    return stat_result.st_ctime
+
+
 class File(MetadataItem):
     NAME: str | None = None
     # Logical tag format key and description for the family of this handler.
@@ -1192,7 +1213,7 @@ class File(MetadataItem):
         try:
             metadata['~filesize'] = os.path.getsize(filename_encoded)
 
-            created = os.path.getctime(filename_encoded)
+            created = _file_created_time(filename_encoded)
             created_timestamp = time.strftime(DEFAULT_TIME_FORMAT, time.localtime(created))
             metadata['~file_created_timestamp'] = created_timestamp
 

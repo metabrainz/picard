@@ -458,7 +458,11 @@ ALL_TAGS = TagVars(
     TagVar(
         'file_created_timestamp',
         shortdesc=N_('File Created Timestamp'),
-        longdesc=N_('The file creation timestamp in the form `YYYY-MM-DD HH:MM:SS` as reported by the file system.'),
+        longdesc=N_(
+            'The file creation timestamp in the form `YYYY-MM-DD HH:MM:SS` as reported by the file system. '
+            'On Linux this needs Python 3.15 or later and a file system that records creation time; '
+            "otherwise it is the time of the file's last metadata change."
+        ),
         is_hidden=True,
         is_preserved=True,
         is_tag=False,
