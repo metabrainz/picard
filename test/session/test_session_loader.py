@@ -471,3 +471,115 @@ def test_load_from_context_handles_null_mb_cache(tmp_path: Path, mock_single_sho
     loader.load_from_context(ctx)
 
     assert loader._mb_cache == {}
+
+
+def test_load_from_context_batched_with_cache_suspends_and_clears(
+    tmp_path: Path, mock_single_shot, cfg_options
+) -> None:
+    cfg = picard_config.get_config()
+    cfg.setting['session_include_mb_data'] = True
+    cfg.setting['session_no_mb_requests_on_load'] = True
+    cfg.setting['session_safe_restore'] = False
+
+    path = _write_session(
+        tmp_path,
+        {
+            'version': 1,
+            'options': {},
+            'items': [],
+            'mb_cache': {'album-1': {'id': 'album-1'}},
+        },
+    )
+    ctx = prepare_load_context(path)
+    tagger = MockQtTagger()
+    loader = SessionLoader(tagger)  # type: ignore
+    results = []
+    progress = []
+    mock_vu = Mock()
+
+    def run_batches(items, func, _label, on_complete=None):
+        while items:
+            func(items.pop(0))
+        if on_complete is not None:
+            on_complete()
+
+    with (
+        patch("picard.session.session_loader.view_updates", return_value=mock_vu),
+        patch("picard.session.session_loader.thread.process_in_batches", side_effect=run_batches),
+        patch.object(loader._albums, "_build_from_cache", return_value=Mock()),
+    ):
+        loader.load_from_context_batched(
+            ctx,
+            on_complete=lambda err: results.append(err),
+            on_progress=lambda stage, d, t: progress.append((stage, d, t)),
+        )
+
+    assert results == [None]
+    assert progress == [('preload_cache', 1, 1)]
+    assert loader._mb_cache == {}
+    mock_vu.suspend_while_loading_enter.assert_called_once_with()
+    mock_vu.suspend_while_loading_exit.assert_called_once_with()
+
+
+def test_load_from_context_batched_empty_cache_runs_sync(tmp_path: Path, mock_single_shot, cfg_options) -> None:
+    cfg = picard_config.get_config()
+    cfg.setting['session_safe_restore'] = False
+
+    path = _write_session(tmp_path, {'version': 1, 'options': {}, 'items': []})
+    ctx = prepare_load_context(path)
+    tagger = MockQtTagger()
+    loader = SessionLoader(tagger)  # type: ignore
+    results = []
+    progress = []
+    mock_vu = Mock()
+
+    with patch("picard.session.session_loader.view_updates", return_value=mock_vu):
+        loader.load_from_context_batched(
+            ctx,
+            on_complete=lambda err: results.append(err),
+            on_progress=lambda stage, d, t: progress.append((stage, d, t)),
+        )
+
+    assert results == [None]
+    assert progress == []
+    mock_vu.suspend_while_loading_enter.assert_called_once_with()
+    mock_vu.suspend_while_loading_exit.assert_called_once_with()
+
+
+def test_load_from_context_batched_error_exits_once_and_clears_cache(
+    tmp_path: Path, mock_single_shot, cfg_options
+) -> None:
+    cfg = picard_config.get_config()
+    cfg.setting['session_include_mb_data'] = True
+    cfg.setting['session_no_mb_requests_on_load'] = True
+    cfg.setting['session_safe_restore'] = False
+
+    path = _write_session(
+        tmp_path,
+        {'version': 1, 'options': {}, 'items': [], 'mb_cache': {'album-1': {'id': 'album-1'}}},
+    )
+    ctx = prepare_load_context(path)
+    tagger = MockQtTagger()
+    loader = SessionLoader(tagger)  # type: ignore
+    results = []
+    mock_vu = Mock()
+
+    def run_batches(items, func, _label, on_complete=None):
+        while items:
+            func(items.pop(0))
+        if on_complete is not None:
+            on_complete()
+
+    with (
+        patch("picard.session.session_loader.view_updates", return_value=mock_vu),
+        patch("picard.session.session_loader.thread.process_in_batches", side_effect=run_batches),
+        patch.object(loader._albums, "_build_from_cache", side_effect=RuntimeError("preload boom")),
+    ):
+        loader.load_from_context_batched(ctx, on_complete=lambda err: results.append(err))
+
+    assert len(results) == 1
+    assert isinstance(results[0], RuntimeError)
+    assert str(results[0]) == "preload boom"
+    assert loader._mb_cache == {}
+    mock_vu.suspend_while_loading_enter.assert_called_once_with()
+    mock_vu.suspend_while_loading_exit.assert_called_once_with()

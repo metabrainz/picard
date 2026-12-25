@@ -25,6 +25,7 @@ This module handles loading and restoring Picard sessions from files,
 breaking down the complex loading logic into focused, manageable components.
 """
 
+from collections.abc import Callable
 from contextlib import suppress
 from dataclasses import dataclass
 import gzip
@@ -60,6 +61,8 @@ from picard.session.session_data import (
     GroupedItems,
 )
 from picard.session.track_mover import TrackMover
+from picard.util import thread
+from picard.view_updates import view_updates
 from picard.workspace import workspace
 from picard.workspace_events import workspace_events
 
@@ -418,20 +421,73 @@ class AlbumManager:
         self._suppress_network = suppress_network
         self._saved_expanded_albums = saved_expanded_albums
 
+    def _preload_single_album(self, album_id: str, mb_cache: dict[str, Any]) -> None:
+        node = mb_cache.pop(album_id, None)
+        if not node:
+            return
+        album = self._tagger.albums.get(album_id)
+        if not album:
+            album = self._build_from_cache(album_id, node)
+        self.loaded_albums[album_id] = album
+        self._ui_state.ensure_album_visible(album, self._saved_expanded_albums)
+        if not self._suppress_network:
+            album.load()
+
     def preload_from_cache(self, mb_cache: dict[str, Any], grouped_items: GroupedItems) -> None:
         """Preload albums using embedded MB cache data if available."""
         needed_album_ids = set(grouped_items.by_album.keys()) | set(mb_cache.keys())
         for album_id in needed_album_ids:
-            node = mb_cache.get(album_id)
-            if not node:
-                continue
-            album = self._tagger.albums.get(album_id)
-            if not album:
-                album = self._build_from_cache(album_id, node)
-            self.loaded_albums[album_id] = album
-            self._ui_state.ensure_album_visible(album, self._saved_expanded_albums)
-            if not self._suppress_network:
-                album.load()
+            self._preload_single_album(album_id, mb_cache)
+
+    def preload_from_cache_batched(
+        self,
+        mb_cache: dict[str, Any],
+        grouped_items: GroupedItems,
+        on_progress: Callable[[int, int], Any] | None = None,
+        on_complete: Callable[[], Any] | None = None,
+        on_error: Callable[[BaseException], Any] | None = None,
+    ) -> None:
+        """Preload albums from embedded MB cache incrementally across event-loop ticks."""
+        needed_album_ids = set(grouped_items.by_album.keys()) | set(mb_cache.keys())
+        album_ids = [album_id for album_id in needed_album_ids if mb_cache.get(album_id)]
+        total = len(album_ids)
+        if total == 0:
+            if on_complete is not None:
+                on_complete()
+            return
+
+        done = 0
+        first_error: BaseException | None = None
+
+        def _step(album_id: str) -> None:
+            nonlocal done, first_error
+            try:
+                self._preload_single_album(album_id, mb_cache)
+                done += 1
+                if on_progress is not None:
+                    on_progress(done, total)
+            except Exception as exc:
+                # Catch inside _step so exceptions in later process_in_batches()
+                # ticks still drain the list and reach _done() -> on_error.
+                first_error = exc
+                album_ids.clear()
+
+        def _done() -> None:
+            if first_error is not None:
+                if on_error is not None:
+                    on_error(first_error)
+                elif on_complete is not None:
+                    on_complete()
+                return
+            if on_complete is not None:
+                on_complete()
+
+        thread.process_in_batches(
+            album_ids,
+            _step,
+            "Session album preload",
+            on_complete=_done,
+        )
 
     def load_needed_albums(self, grouped_items: GroupedItems, mb_cache: dict[str, Any]) -> None:
         """Ensure albums referenced by grouped items are available."""
@@ -682,6 +738,75 @@ class SessionLoader(QtCore.QObject):
             # Release parsed mb_cache so SessionLoader (parented to Tagger)
             # does not pin full release JSON dicts in RAM after restore.
             self._mb_cache.clear()
+
+    def load_from_context_batched(
+        self,
+        ctx: "SessionLoadContext",
+        on_complete: Callable[[BaseException | None], Any] | None = None,
+        on_progress: Callable[[str, int, int], Any] | None = None,
+    ) -> None:
+        """Restore a session incrementally on the main Qt thread.
+
+        Suspends view updates for the duration of the restore and preloads
+        cached albums in time-budgeted batches so the event loop stays
+        responsive. Sessions with an empty ``mb_cache`` restore synchronously
+        with no preload progress updates. ``on_complete`` is called once with
+        ``None`` on success or the raised exception on failure.
+        """
+        vu = view_updates()
+        vu.suspend_while_loading_enter()
+        finished = False
+
+        def _finish(error: BaseException | None = None) -> None:
+            nonlocal finished
+            if finished:
+                return
+            finished = True
+            self._mb_cache.clear()
+            vu.suspend_while_loading_exit()
+            if on_complete is not None:
+                on_complete(error)
+
+        def _after_preload() -> None:
+            try:
+                self._progress.emit("load_items", details={'files': self._compute_total_files(ctx.grouped_items)})
+                self._albums.load_needed_albums(ctx.grouped_items, self._mb_cache)
+                self._load_grouped_items(ctx.grouped_items)
+                self._albums.load_unmatched_albums(ctx.data.get('unmatched_albums', []), self._mb_cache)
+
+                self._progress.emit("apply_overrides")
+                self._overrides.apply(ctx.data, self._mb_cache)
+                if ctx.metadata_map:
+                    self._schedule_metadata_application(ctx.metadata_map)
+
+                self._progress.emit("finalize")
+                expanded = set(ctx.data.get('expanded_albums', []))
+                self._ui_state.apply_expansions_later(expanded)
+            except Exception as exc:
+                _finish(exc)
+            else:
+                _finish(None)
+
+        try:
+            self._apply_context_settings(ctx.data)
+            if self._mb_cache:
+                self._progress.emit("preload_cache", details={'albums': len(self._mb_cache)})
+
+                def _preload_progress(done: int, total: int) -> None:
+                    if on_progress is not None:
+                        on_progress('preload_cache', done, total)
+
+                self._albums.preload_from_cache_batched(
+                    self._mb_cache,
+                    ctx.grouped_items,
+                    on_progress=_preload_progress,
+                    on_complete=_after_preload,
+                    on_error=_finish,
+                )
+            else:
+                _after_preload()
+        except Exception as exc:
+            _finish(exc)
 
     # --- Internal pipeline helpers --------------------------------------------------
 

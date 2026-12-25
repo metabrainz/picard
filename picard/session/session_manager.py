@@ -56,8 +56,10 @@ from typing import Any
 from picard.session.constants import SessionConstants
 from picard.session.session_exporter import SessionExporter
 from picard.session.session_loader import (
+    SessionLoadContext,
     SessionLoader,
     SessionOperationCancelled,
+    prepare_load_context,
 )
 from picard.util import (
     atomic_write_stream,
@@ -259,3 +261,63 @@ def load_session_from_path(tagger: Any, path: str | Path) -> None:
         loader.deleteLater()
         raise
     loader.finalize_loading()
+
+
+def load_session_from_path_async(
+    tagger: Any,
+    path: str | Path,
+    on_complete: Callable[..., Any] | None = None,
+    on_progress: Callable[[str, int, int], Any] | None = None,
+    batched: bool = False,
+) -> None:
+    """Read, validate, and group a session file on a worker, then restore on main thread.
+
+    If reading or parsing fails, the existing workspace is left untouched and
+    ``on_complete`` receives ``error=<exception>``. When ``batched=True``, cached
+    albums are preloaded incrementally across event-loop ticks.
+    """
+    p = Path(path)
+
+    def _worker() -> SessionLoadContext:
+        return prepare_load_context(p)
+
+    def _cleanup_failed_loader(loader: SessionLoader) -> None:
+        workspace().restoring_session = False
+        loader.loaded_albums.clear()
+        loader.deleteLater()
+
+    def _done(result: SessionLoadContext | None = None, error: BaseException | None = None) -> None:
+        if error is not None or result is None:
+            if on_complete is not None:
+                on_complete(result=None, error=error)
+            return
+        loader = SessionLoader(tagger)
+        try:
+            if batched:
+
+                def _batched_done(error: BaseException | None = None) -> None:
+                    if error is not None:
+                        _cleanup_failed_loader(loader)
+                        if on_complete is not None:
+                            on_complete(result=None, error=error)
+                        return
+                    loader.finalize_loading()
+                    if on_complete is not None:
+                        on_complete(result=p, error=None)
+
+                loader.load_from_context_batched(
+                    result,
+                    on_progress=on_progress,
+                    on_complete=_batched_done,
+                )
+            else:
+                loader.load_from_context(result)
+                loader.finalize_loading()
+                if on_complete is not None:
+                    on_complete(result=p, error=None)
+        except BaseException as exc:
+            _cleanup_failed_loader(loader)
+            if on_complete is not None:
+                on_complete(result=None, error=exc)
+
+    thread.run_task(_worker, _done, traceback=False)
