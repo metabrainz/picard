@@ -29,7 +29,10 @@
 
 
 from functools import lru_cache
-from os.path import isfile
+from os.path import (
+    basename,
+    isfile,
+)
 import re
 from types import MappingProxyType
 
@@ -55,6 +58,7 @@ from picard.util import (
 )
 from picard.util.filenaming import (
     get_available_filename,
+    is_filename_available,
     move_ensure_casing,
     replace_extension,
 )
@@ -343,20 +347,41 @@ class WavPackFile(APEv2File):
     NAME = "WavPack"
     _File = mutagen.wavpack.WavPack
 
+    def _get_rename_destination(self, old_filename, new_filename, settings):
+        return get_available_filename(
+            new_filename,
+            old_filename,
+            companion_extensions=(".wvc",),
+            allow_overwrite=settings['move_overwrite_existing_files'],
+        )
+
     def _move_or_rename_wvc(self, old_filename, new_filename):
         wvc_filename = replace_extension(old_filename, ".wvc")
         if not isfile(wvc_filename):
             return
         wvc_new_filename = replace_extension(new_filename, ".wvc")
-        wvc_new_filename = get_available_filename(wvc_new_filename, wvc_filename)
+        if not is_filename_available(wvc_new_filename, wvc_filename):
+            log.error("Correction file destination %r already exists", wvc_new_filename)
+            return
         log.debug('Moving Wavepack correction file %r => %r', wvc_filename, wvc_new_filename)
         move_ensure_casing(wvc_filename, wvc_new_filename)
 
-    def _move_additional_files(self, old_filename, new_filename, config):
+    def _move_additional_files(self, old_filename, new_filename, config, *, excluded_names=()):
         """Includes an additional check for WavPack correction files"""
         if config.setting['rename_files'] or config.setting['move_files']:
             self._move_or_rename_wvc(old_filename, new_filename)
-        return super()._move_additional_files(old_filename, new_filename, config)
+        return super()._move_additional_files(
+            old_filename,
+            new_filename,
+            config,
+            excluded_names=(
+                *excluded_names,
+                basename(old_filename),
+                basename(new_filename),
+                basename(replace_extension(old_filename, ".wvc")),
+                basename(replace_extension(new_filename, ".wvc")),
+            ),
+        )
 
 
 class OptimFROGFile(APEv2File):
