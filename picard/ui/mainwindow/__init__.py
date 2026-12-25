@@ -114,7 +114,6 @@ from picard.session.constants import SessionConstants
 from picard.session.session_loader import SessionOperationCancelled
 from picard.session.session_manager import (
     load_session_from_path_async,
-    save_session_to_path,
     save_session_to_path_async,
 )
 from picard.track import Track
@@ -612,40 +611,6 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
             return bool(self.tagger.clusters and len(self.tagger.clusters) > 0)
         return False
 
-    def show_close_session_confirmation(self):
-        """Ask the user whether to save the session before closing.
-
-        Returns
-        -------
-        bool
-            True if closing should proceed, False to cancel.
-        """
-        # If there is nothing to save, proceed without asking
-        if not self._has_session_content():
-            return True
-
-        QMessageBox = QtWidgets.QMessageBox
-        msg = QMessageBox(self)
-        msg.setIcon(QMessageBox.Icon.Question)
-        msg.setWindowModality(QtCore.Qt.WindowModality.WindowModal)
-        msg.setWindowTitle(_("Close Session"))
-        msg.setText(_("Do you want to save the current session before continuing?"))
-        msg.setInformativeText(_("Closing the session will clear all files, clusters and albums from the view."))
-        cancel_btn = msg.addButton(QMessageBox.StandardButton.Cancel)
-        save_btn = msg.addButton(_("&Save Session"), QMessageBox.ButtonRole.YesRole)
-        msg.addButton(_("Do&n't Save"), QMessageBox.ButtonRole.NoRole)
-        msg.setDefaultButton(save_btn)
-        msg.exec()
-
-        clicked = msg.clickedButton()
-        if clicked == cancel_btn:
-            return False
-        if clicked == save_btn:
-            # If saving fails or is cancelled, abort closing
-            return self._save_session_to_known_path_or_prompt()
-        # Don't Save
-        return True
-
     def _confirm_close_session_then(self, on_confirmed):
         """Confirm closing/saving the current session without a nested event loop."""
         if not self._has_session_content():
@@ -675,6 +640,8 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
             return
         on_confirmed()
 
+    _PROGRESS_DIALOG_DELAY_MS = 200
+
     def _run_async_session_save(self, path, on_complete=None) -> None:
         if self._session_op_in_progress:
             if on_complete is not None:
@@ -687,9 +654,17 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
             _('Saving session to "%(path)s"…') % {'path': path},
             parent=self,
         )
-        dialog.show()
+        active = True
+
+        def _show_dialog() -> None:
+            if active:
+                dialog.show()
+
+        QtCore.QTimer.singleShot(self._PROGRESS_DIALOG_DELAY_MS, _show_dialog)
 
         def _done(result=None, error=None) -> None:
+            nonlocal active
+            active = False
             self._session_op_in_progress = False
             dialog.finish()
             if error is not None:
@@ -713,7 +688,7 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
                 on_complete=_done,
                 cancel_event=dialog.cancel_event,
             )
-        except (OSError, PermissionError, FileNotFoundError, ValueError, OverflowError) as e:
+        except Exception as e:
             _done(error=e)
 
     def _run_async_session_load(self, path, remove_recent_on_missing: bool = False) -> None:
@@ -727,7 +702,13 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
             _('Loading session from "%(path)s"…') % {'path': path},
             parent=self,
         )
-        dialog.show()
+        active = True
+
+        def _show_dialog() -> None:
+            if active:
+                dialog.show()
+
+        QtCore.QTimer.singleShot(self._PROGRESS_DIALOG_DELAY_MS, _show_dialog)
 
         def _on_progress(stage: str, done: int, total: int) -> None:
             if stage == 'preload_cache':
@@ -743,6 +724,8 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
             dialog.disable_cancel(_("Restoring session (cannot be cancelled)…"))
 
         def _done(result=None, error=None) -> None:
+            nonlocal active
+            active = False
             self._session_op_in_progress = False
             dialog.finish()
             if error is not None:
@@ -772,7 +755,6 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
             path,
             on_complete=_done,
             on_progress=_on_progress,
-            batched=True,
             cancel_event=dialog.cancel_event,
             on_restore_started=_on_restore_started,
         )
@@ -784,33 +766,6 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
             self._run_async_session_save(path, on_complete=on_complete)
             return
         self.save_session_as(on_complete=on_complete)
-
-    def _save_session_to_known_path_or_prompt(self) -> bool:
-        """Save session to last known session path if available; otherwise prompt.
-
-        Returns
-        -------
-        bool
-            True if saved successfully, False otherwise.
-        """
-        config = get_config()
-        path = config.persist['last_session_path'] or ''
-        if path:
-            try:
-                save_session_to_path(self.tagger, path)
-
-                # Ensure the known path remains persisted explicitly
-                config.persist['last_session_path'] = path
-                self.set_statusbar_message(N_('Session saved to "%(path)s"'), {'path': path})
-                self._add_to_recent_sessions(path)
-            except (OSError, PermissionError, FileNotFoundError, ValueError, OverflowError) as e:
-                QtWidgets.QMessageBox.critical(self, _("Failed to save session"), str(e))
-                return False
-            else:
-                return True
-
-        # Fallback to prompting for a path
-        return bool(self.save_session_as())
 
     def saveWindowState(self):
         config = get_config()

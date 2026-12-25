@@ -46,7 +46,7 @@ def test_dialog_stays_visible_when_cancel_button_clicked(qapp) -> None:
     assert not dialog.isVisible()
 
 
-def test_dialog_progress_and_indeterminate_modes(qapp) -> None:
+def test_dialog_starts_indeterminate_and_switches_to_progress(qapp) -> None:
     dialog = SessionProgressDialog("Loading session", "Reading…")
 
     assert dialog._progress_bar.minimum() == 0
@@ -58,10 +58,7 @@ def test_dialog_progress_and_indeterminate_modes(qapp) -> None:
     assert dialog._progress_bar.value() == 3
     assert dialog._label.text() == "Preloading albums (3/10)…"
 
-    dialog.set_indeterminate("Finalizing…")
-    assert dialog._progress_bar.minimum() == 0
-    assert dialog._progress_bar.maximum() == 0
-    assert dialog._label.text() == "Finalizing…"
+    assert not hasattr(dialog, 'set_indeterminate')
 
     dialog.finish()
 

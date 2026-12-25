@@ -61,13 +61,6 @@ class SessionProgressDialog(QtWidgets.QDialog):
         layout.addWidget(self._progress_bar)
         layout.addLayout(button_row)
 
-    def set_indeterminate(self, label: str | None = None) -> None:
-        """Switch the progress bar to busy/indeterminate mode."""
-        if label is not None:
-            self._label.setText(label)
-        if self._progress_bar.minimum() != 0 or self._progress_bar.maximum() != 0:
-            self._progress_bar.setRange(0, 0)
-
     def set_progress(self, done: int, total: int, label: str | None = None) -> None:
         """Switch to determinate progress and update the current count."""
         if label is not None:

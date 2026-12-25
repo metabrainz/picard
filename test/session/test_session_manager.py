@@ -535,7 +535,8 @@ def test_save_session_to_path_async_writes_and_clears_sources(tmp_path: Path) ->
     results = []
     traceback_flags = []
 
-    def run_sync(func, done, traceback=True):
+    def run_sync(func, done, priority=0, traceback=True):
+        assert priority == 2
         traceback_flags.append(traceback)
         try:
             res = func()
@@ -564,7 +565,8 @@ def test_save_session_to_path_async_error_clears_sources(tmp_path: Path) -> None
     results = []
     traceback_flags = []
 
-    def run_sync(func, done, traceback=True):
+    def run_sync(func, done, priority=0, traceback=True):
+        assert priority == 2
         traceback_flags.append(traceback)
         try:
             res = func()
@@ -602,8 +604,9 @@ def test_slower_async_autosave_does_not_overwrite_newer_exit_backup(tmp_path: Pa
     results = []
     traceback_flags = []
 
-    def run_in_thread(func, done, traceback=True):
+    def run_in_thread(func, done, priority=0, traceback=True):
         nonlocal worker_thread
+        assert priority == 2
         traceback_flags.append(traceback)
 
         def _entry():
@@ -650,7 +653,8 @@ def test_load_session_from_path_async_parse_error_leaves_workspace_untouched(tmp
     bad.write_text("version: [unclosed\n", encoding="utf-8")
     results = []
 
-    def run_sync(func, done, traceback=True):
+    def run_sync(func, done, priority=0, traceback=True):
+        assert priority == 2
         assert traceback is False
         try:
             res = func()
@@ -663,7 +667,7 @@ def test_load_session_from_path_async_parse_error_leaves_workspace_untouched(tmp
         patch("picard.session.session_manager.thread.run_task", side_effect=run_sync),
         patch("picard.session.session_manager.SessionLoader") as mock_loader_class,
     ):
-        load_session_from_path_async(Mock(), bad, on_complete=lambda **kw: results.append(kw), batched=True)
+        load_session_from_path_async(Mock(), bad, on_complete=lambda **kw: results.append(kw))
 
     assert len(results) == 1
     assert isinstance(results[0]['error'], yaml.YAMLError)
@@ -678,7 +682,8 @@ def test_load_session_from_path_async_batched_error_cleans_up_loader(tmp_path: P
     mock_workspace = Mock(restoring_session=True)
     results = []
 
-    def run_sync(func, done, traceback=True):
+    def run_sync(func, done, priority=0, traceback=True):
+        assert priority == 2
         assert traceback is False
         res = func()
         done(result=res, error=None)
@@ -692,7 +697,7 @@ def test_load_session_from_path_async_batched_error_cleans_up_loader(tmp_path: P
         patch("picard.session.session_manager.SessionLoader", return_value=mock_loader),
         patch("picard.session.session_manager.workspace", return_value=mock_workspace),
     ):
-        load_session_from_path_async(Mock(), good, on_complete=lambda **kw: results.append(kw), batched=True)
+        load_session_from_path_async(Mock(), good, on_complete=lambda **kw: results.append(kw))
 
     assert len(results) == 1
     assert isinstance(results[0]['error'], RuntimeError)
@@ -708,7 +713,8 @@ def test_load_session_from_path_async_batched_success_finalizes_loader(tmp_path:
     mock_loader = Mock()
     results = []
 
-    def run_sync(func, done, traceback=True):
+    def run_sync(func, done, priority=0, traceback=True):
+        assert priority == 2
         assert traceback is False
         res = func()
         done(result=res, error=None)
@@ -721,7 +727,7 @@ def test_load_session_from_path_async_batched_success_finalizes_loader(tmp_path:
         patch("picard.session.session_manager.thread.run_task", side_effect=run_sync),
         patch("picard.session.session_manager.SessionLoader", return_value=mock_loader),
     ):
-        load_session_from_path_async(Mock(), good, on_complete=lambda **kw: results.append(kw), batched=True)
+        load_session_from_path_async(Mock(), good, on_complete=lambda **kw: results.append(kw))
 
     assert results == [{'result': good, 'error': None}]
     mock_loader.finalize_loading.assert_called_once()
@@ -737,7 +743,8 @@ def test_save_session_to_path_async_cancelled_clears_sources(tmp_path: Path) -> 
     results = []
     traceback_flags = []
 
-    def run_sync(func, done, traceback=True):
+    def run_sync(func, done, priority=0, traceback=True):
+        assert priority == 2
         traceback_flags.append(traceback)
         try:
             res = func()
@@ -767,7 +774,8 @@ def test_load_session_from_path_async_cancelled_leaves_workspace_untouched(tmp_p
     restore_started = []
     results = []
 
-    def run_sync(func, done, traceback=True):
+    def run_sync(func, done, priority=0, traceback=True):
+        assert priority == 2
         assert traceback is False
         try:
             res = func()
@@ -784,7 +792,6 @@ def test_load_session_from_path_async_cancelled_leaves_workspace_untouched(tmp_p
             Mock(),
             good,
             on_complete=lambda **kw: results.append(kw),
-            batched=True,
             cancel_event=cancel,
             on_restore_started=lambda: restore_started.append(True),
         )
@@ -802,7 +809,8 @@ def test_load_session_from_path_async_calls_on_restore_started_before_restore(tm
     mock_loader = Mock()
     results = []
 
-    def run_sync(func, done, traceback=True):
+    def run_sync(func, done, priority=0, traceback=True):
+        assert priority == 2
         assert traceback is False
         res = func()
         done(result=res, error=None)
@@ -820,7 +828,6 @@ def test_load_session_from_path_async_calls_on_restore_started_before_restore(tm
             Mock(),
             good,
             on_complete=lambda **kw: results.append(kw),
-            batched=True,
             on_restore_started=lambda: order.append('on_restore_started'),
         )
 

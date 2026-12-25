@@ -68,6 +68,10 @@ from picard.util import (
 from picard.workspace import workspace
 
 
+# Higher than file loading (priority=1 in picard/file.py) so interactive
+# session save/load and cancellation do not stall behind queued file loads.
+_SESSION_TASK_PRIORITY = 2
+
 _save_lock = threading.Lock()
 _save_generations: dict[str, int] = {}
 
@@ -237,7 +241,7 @@ def save_session_to_path_async(
         if on_complete is not None:
             on_complete(result=result, error=error)
 
-    thread.run_task(_worker, _done, traceback=False)
+    thread.run_task(_worker, _done, priority=_SESSION_TASK_PRIORITY, traceback=False)
 
 
 def load_session_from_path(tagger: Any, path: str | Path) -> None:
@@ -277,7 +281,6 @@ def load_session_from_path_async(
     path: str | Path,
     on_complete: Callable[..., Any] | None = None,
     on_progress: Callable[[str, int, int], Any] | None = None,
-    batched: bool = False,
     cancel_event: threading.Event | None = None,
     on_restore_started: Callable[[], Any] | None = None,
 ) -> None:
@@ -312,31 +315,25 @@ def load_session_from_path_async(
             on_restore_started()
         loader = SessionLoader(tagger)
         try:
-            if batched:
 
-                def _batched_done(error: BaseException | None = None) -> None:
-                    if error is not None:
-                        _cleanup_failed_loader(loader)
-                        if on_complete is not None:
-                            on_complete(result=None, error=error)
-                        return
-                    loader.finalize_loading()
+            def _batched_done(error: BaseException | None = None) -> None:
+                if error is not None:
+                    _cleanup_failed_loader(loader)
                     if on_complete is not None:
-                        on_complete(result=p, error=None)
-
-                loader.load_from_context_batched(
-                    result,
-                    on_progress=on_progress,
-                    on_complete=_batched_done,
-                )
-            else:
-                loader.load_from_context(result)
+                        on_complete(result=None, error=error)
+                    return
                 loader.finalize_loading()
                 if on_complete is not None:
                     on_complete(result=p, error=None)
+
+            loader.load_from_context_batched(
+                result,
+                on_progress=on_progress,
+                on_complete=_batched_done,
+            )
         except BaseException as exc:
             _cleanup_failed_loader(loader)
             if on_complete is not None:
                 on_complete(result=None, error=exc)
 
-    thread.run_task(_worker, _done, traceback=False)
+    thread.run_task(_worker, _done, priority=_SESSION_TASK_PRIORITY, traceback=False)
