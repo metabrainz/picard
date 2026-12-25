@@ -39,6 +39,10 @@ from PyQt6 import (
 from picard import log
 from picard.config import get_config
 from picard.extension_points.options_pages import register_options_page
+from picard.extension_points.plugin_tools_menu import (
+    is_plugin_action_id,
+    plugin_toolbar_actions,
+)
 from picard.i18n import (
     N_,
     gettext as _,
@@ -209,6 +213,9 @@ class InterfaceToolbarOptionsPage(OptionsPage):
                 icon = icontheme.lookup(button.icon, icontheme.ICON_SIZE_MENU)
             list_item.setIcon(icon)
             list_item.setData(QtCore.Qt.ItemDataRole.UserRole, action_id)
+        elif is_plugin_action_id(data):
+            list_item.setText(self._plugin_action_label(data))
+            list_item.setData(QtCore.Qt.ItemDataRole.UserRole, data)
         else:
             list_item.setText(self.SEPARATOR)
             list_item.setData(QtCore.Qt.ItemDataRole.UserRole, '-')
@@ -225,12 +232,26 @@ class InterfaceToolbarOptionsPage(OptionsPage):
     def _added_actions(self):
         return set(data for data in self._itemlist_datas() if isinstance(data, MainAction))
 
+    def _added_plugin_ids(self):
+        return set(data for data in self._itemlist_datas() if is_plugin_action_id(data))
+
+    def _plugin_action_label(self, action_id):
+        action_class = plugin_toolbar_actions().get(action_id)
+        if action_class is not None:
+            return action_class.display_title()
+        return action_id
+
     def populate_action_list(self):
         self.ui.toolbar_layout_list.clear()
         config = get_config()
         for name in config.setting['toolbar_layout']:
             if name in {'-', 'separator'}:
                 self._insert_item('-')
+            elif is_plugin_action_id(name):
+                # Keep the entry even when its plugin is not currently registered,
+                # so it stays in place and its button returns when the plugin does.
+                # _insert_item() labels an unavailable entry with its raw id.
+                self._insert_item(name)
             else:
                 try:
                     action_id = MainAction(name)
@@ -240,15 +261,20 @@ class InterfaceToolbarOptionsPage(OptionsPage):
                     log.debug(e)
 
     def update_action_buttons(self):
-        self.ui.add_button.setEnabled(self._added_actions() != self.ACTION_IDS)
+        has_missing = next(self._make_missing_actions_list(), None) is not None
+        self.ui.add_button.setEnabled(has_missing)
 
     def _make_missing_actions_list(self):
         for action_id in set.difference(self.ACTION_IDS, self._added_actions()):
             button = self.TOOLBAR_BUTTONS[action_id]
             yield DisplayListItem(_(button.label), action_id)
+        added_plugin_ids = self._added_plugin_ids()
+        for action_id, action_class in plugin_toolbar_actions().items():
+            if action_id not in added_plugin_ids:
+                yield DisplayListItem(action_class.display_title(), action_id)
 
     def add_to_toolbar(self):
-        display_list = sorted(self._make_missing_actions_list())
+        display_list = sorted(self._make_missing_actions_list(), key=lambda item: item.translated_label)
         selected_action = AddActionDialog.get_selected_action(display_list, self)
         if selected_action is not None:
             insert_index = self.ui.toolbar_layout_list.currentRow() + 1
