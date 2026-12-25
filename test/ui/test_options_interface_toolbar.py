@@ -18,6 +18,8 @@
 
 from unittest.mock import MagicMock
 
+from PyQt6 import QtWidgets
+
 from picard.extension_points.item_actions import BaseAction
 from picard.extension_points.plugin_tools_menu import (
     PLUGIN_ACTION_ID_PREFIX,
@@ -141,11 +143,13 @@ def test_absent_plugin_action_preserved_in_place_on_save(qapp, patch_tagger_inst
 
 
 def _build_toolbar(config, monkeypatch):
-    # Exercise the real MainWindow.create_action_toolbar() method with a mock
-    # self, the same pattern the other mainwindow tests use.
+    # Exercise the real MainWindow menu and toolbar builders with a mock self,
+    # the same pattern the other mainwindow tests use.
     monkeypatch.setattr(mainwindow_mod, 'get_config', lambda: config)
     win = MagicMock()
     win.toolbar = None
+    win.plugin_tools_menu = QtWidgets.QMenu()
+    MainWindow._make_plugin_tools_menu(win)
     MainWindow.create_action_toolbar(win)
     return win
 
@@ -165,6 +169,20 @@ def test_create_action_toolbar_adds_registered_plugin_action(
     # set_tab_order must handle the plugin action without error.
     MainWindow.set_tab_order(win)
     assert win.setTabOrder.called
+
+
+def test_toolbar_and_plugin_tools_menu_share_the_action(
+    qapp, config, monkeypatch, patch_tagger_instance, registered_plugin_action
+):
+    # A plugin may keep track of its latest action instance only, so a second
+    # instance would not follow when the plugin disables the action.
+    patch_tagger_instance('picard.extension_points.item_actions')
+    config.setting['toolbar_layout'] = [plugin_action_toolbar_id(registered_plugin_action)]
+    win = _build_toolbar(config, monkeypatch)
+    (menu_action,) = win.plugin_tools_menu.actions()
+    assert win.toolbar.actions() == [menu_action]
+    menu_action.setEnabled(False)
+    assert not win.toolbar.widgetForAction(menu_action).isEnabled()
 
 
 def test_create_action_toolbar_skips_absent_plugin_action(qapp, config, monkeypatch):
@@ -196,6 +214,8 @@ def test_rebuild_action_toolbar_runs_when_plugin_action_present(qapp, config, mo
     win = MagicMock()
     MainWindow._rebuild_action_toolbar(win)
     win.create_action_toolbar.assert_called_once()
+    # The new toolbar needs the user's "show labels" setting applied again.
+    win.update_toolbar_style.assert_called_once()
     win.set_tab_order.assert_called_once()
 
 
