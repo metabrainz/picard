@@ -109,7 +109,7 @@
    <item>
     <widget class="QLineEdit" name="companion_file_extensions">
      <property name="toolTip">
-      <string>Space separated list of extensions, e.g. ".lrc .cue". A file is only handled if it has the same name as the audio file, like "song.lrc" or "song.mp3.lrc" next to "song.mp3".</string>
+      <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Space separated list of extensions, e.g. ".lrc .cue". A file is only handled if it has the same name as the audio file, like "song.lrc" or "song.mp3.lrc" next to "song.mp3".&lt;/p&gt;&lt;p&gt;On case sensitive file systems ".lrc" does not match "song.LRC", add both ".lrc" and ".LRC" if needed.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
      </property>
     </widget>
    </item>

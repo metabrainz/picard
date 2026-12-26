@@ -37,6 +37,10 @@ from typing import ClassVar
 from PyQt6 import QtWidgets
 
 from picard.config import get_config
+from picard.extension_points.companion_files import (
+    is_supported_audio_extension,
+    normalize_companion_extension,
+)
 from picard.extension_points.options_pages import register_options_page
 from picard.i18n import (
     N_,
@@ -122,6 +126,25 @@ class RenamingOptionsPage(OptionsPage):
     def check(self):
         if self.ui.move_files.isChecked() and not self.ui.move_files_to.text().strip():
             raise OptionsCheckError(_("Error"), _("The location to move files to must not be empty."))
+        if self.ui.companion_file_extensions.isEnabled():
+            self._check_companion_file_extensions()
+
+    def _check_companion_file_extensions(self):
+        invalid = []
+        for entry in self.ui.companion_file_extensions.text().split():
+            ext = normalize_companion_extension(entry)
+            if ext is None or is_supported_audio_extension(ext):
+                invalid.append(entry)
+        if invalid:
+            raise OptionsCheckError(
+                _("Error"),
+                _(
+                    "Invalid companion file extensions: %s\n\n"
+                    "Enter extensions separated by spaces, without wildcards. "
+                    "Extensions of supported audio formats can't be used."
+                )
+                % ' '.join(invalid),
+            )
 
     def save(self):
         config = get_config()

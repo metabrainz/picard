@@ -1622,7 +1622,7 @@ def enable(api):
 
 **Parameters:**
 - `extension`: The extension, with or without leading dot. Raises `ValueError`
-  if it is empty or contains path separators, `..` or whitespace.
+  if it is empty or contains path separators, `..`, whitespace or any of `*?,;`.
 
 ---
 

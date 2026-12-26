@@ -150,7 +150,7 @@ class Ui_RenamingOptionsPage(object):
         self.move_overwrite_existing_files.setText(_("Overwrite existing files"))
         self.rename_files.setText(_("Rename files when saving"))
         self.companion_file_extensions_label.setText(_("Rename and move files with these extensions together with the audio file:"))
-        self.companion_file_extensions.setToolTip(_("Space separated list of extensions, e.g. \".lrc .cue\". A file is only handled if it has the same name as the audio file, like \"song.lrc\" or \"song.mp3.lrc\" next to \"song.mp3\"."))
+        self.companion_file_extensions.setToolTip(_("<html><head/><body><p>Space separated list of extensions, e.g. \".lrc .cue\". A file is only handled if it has the same name as the audio file, like \"song.lrc\" or \"song.mp3.lrc\" next to \"song.mp3\".</p><p>On case sensitive file systems \".lrc\" does not match \"song.LRC\", add both \".lrc\" and \".LRC\" if needed.</p></body></html>"))
         self.naming_script_label.setText(_("Active file naming script:"))
         self.script_help_label.setText(_("To edit scripts, use the script editor from Options > File naming scripts in the main menu bar."))
         self.examples_group.setTitle(_("Files will be named like this:"))

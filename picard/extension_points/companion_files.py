@@ -33,12 +33,17 @@ from picard.services import services
 ext_point_track_companion_extensions = ExtensionPoint[str](label='track_companion_extensions')
 
 
+# Wildcards and list separators, likely typed by users familiar with the
+# "Move additional files" patterns. They would never match anything useful.
+INVALID_CHARS = frozenset('*?,;')
+
+
 def normalize_companion_extension(extension: str) -> str | None:
     """Returns the extension with a single leading dot, or None if it is invalid.
 
     The casing is kept. Entries that could point outside the file's own name,
-    like ``a/b`` or ``../foo``, entries with whitespace inside, like ``. lrc``,
-    and empty entries are invalid.
+    like ``a/b`` or ``../foo``, entries with whitespace, wildcards or separators
+    inside, like ``. lrc``, ``*.lrc`` or ``.lrc,``, and empty entries are invalid.
     """
     if not isinstance(extension, str):
         return None
@@ -49,7 +54,7 @@ def normalize_companion_extension(extension: str) -> str | None:
         return None
     if '..' in ext:
         return None
-    if any(c.isspace() for c in ext):
+    if any(c.isspace() or c in INVALID_CHARS for c in ext):
         return None
     return '.' + ext
 
@@ -78,7 +83,7 @@ def register_track_companion_extension(module: str, extension: str) -> None:
 
     Raises:
         ValueError: If the extension is empty or contains path separators,
-            ``..`` or whitespace.
+            ``..``, whitespace or any of ``*?,;``.
     """
     ext = normalize_companion_extension(extension)
     if ext is None:

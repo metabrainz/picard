@@ -49,7 +49,22 @@ class NormalizeCompanionExtensionTest(PicardTestCase):
         self.assertEqual('.en.lrc', normalize_companion_extension('.en.lrc'))
 
     def test_invalid(self):
-        for ext in ('', '.', '  ', 'a' + os.sep + 'b', '../foo', 'a..b', '. lrc', 'l rc', None, 42):
+        for ext in (
+            '',
+            '.',
+            '  ',
+            'a' + os.sep + 'b',
+            '../foo',
+            'a..b',
+            '. lrc',
+            'l rc',
+            '*.lrc',
+            'lr?',
+            '.lrc,',
+            '.lrc;.cue',
+            None,
+            42,
+        ):
             with self.subTest(ext=ext):
                 self.assertIsNone(normalize_companion_extension(ext))
 

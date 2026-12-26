@@ -1414,7 +1414,7 @@ class PluginApi:
 
         Raises:
             ValueError: If the extension is empty or contains path
-                separators, ``..`` or whitespace.
+                separators, ``..``, whitespace or any of ``*?,;``.
 
         Example:
             def enable(api):
