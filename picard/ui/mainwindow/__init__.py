@@ -103,6 +103,7 @@ from picard.item import (
     Item,
     MetadataItem,
 )
+from picard.notification import format_status_message
 from picard.options import (
     Option,
     get_option_title,
@@ -810,10 +811,10 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
             mparms = args
         if message:
             if echo:
-                echo(message % mparms)
+                echo(format_status_message(message, mparms))
             if translate:
                 message = translate(message)
-            message = message % mparms
+            message = format_status_message(message, mparms)
             if history:
                 history(message)
         thread.to_main(self.statusBar().showMessage, message, timeout)

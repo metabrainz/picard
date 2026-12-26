@@ -55,6 +55,26 @@ from typing import (
 from picard import log
 
 
+def format_status_message(message: str, params: Any) -> str:
+    """``message`` with its placeholders filled in, unchanged if they do not fit.
+
+    A status message must never raise: callers, plugins in particular, may
+    already have formatted the text themselves, so a literal ``%`` in it (an
+    album title like ``100% Hits``, or a translated string) is not a placeholder.
+
+    With no parameters (``None``, an empty tuple or an empty mapping) there is
+    nothing to substitute, so the message is returned as it is: that leaves an
+    already formatted message alone even when it contains ``%%``. A falsy
+    scalar such as ``0`` or ``''`` is still a parameter and gets formatted.
+    """
+    if params is None or (isinstance(params, (tuple, dict)) and not params):
+        return message
+    try:
+        return message % params
+    except (TypeError, ValueError, KeyError):
+        return message
+
+
 @runtime_checkable
 class NotifierSink(Protocol):
     """Structural interface a frontend provides to receive notifications.
@@ -105,11 +125,7 @@ class Notifier:
             return
         echo = kwargs.get('echo', log.debug)
         if message and echo:
-            params = args[0] if args else ()
-            try:
-                echo(message % params)
-            except (TypeError, ValueError, KeyError):
-                echo(message)
+            echo(format_status_message(message, args[0] if args else ()))
 
     def enable_action(self, action_id, enabled):
         """Enable/disable a named action.
