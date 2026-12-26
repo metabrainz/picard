@@ -1,6 +1,6 @@
 # Form implementation generated from reading ui file 'ui/options_fingerprinting.ui'
 #
-# Created by: PyQt6 UI code generator 6.9.1
+# Created by: PyQt6 UI code generator 6.12.2
 #
 # Automatically generated - do not edit.
 # Use `python setup.py build_ui` to update it.
@@ -59,6 +59,23 @@ class Ui_FingerprintingOptionsPage(object):
         self.fpcalc_threads.setObjectName("fpcalc_threads")
         self.horizontalLayout_3.addWidget(self.fpcalc_threads)
         self.verticalLayout_2.addLayout(self.horizontalLayout_3)
+        self.horizontalLayout_4 = QtWidgets.QHBoxLayout()
+        self.horizontalLayout_4.setContentsMargins(-1, 0, -1, -1)
+        self.horizontalLayout_4.setObjectName("horizontalLayout_4")
+        self.acoustid_max_duration_diff_label = QtWidgets.QLabel(parent=self.acoustid_settings)
+        sizePolicy = QtWidgets.QSizePolicy(QtWidgets.QSizePolicy.Policy.Expanding, QtWidgets.QSizePolicy.Policy.Preferred)
+        sizePolicy.setHorizontalStretch(0)
+        sizePolicy.setVerticalStretch(0)
+        sizePolicy.setHeightForWidth(self.acoustid_max_duration_diff_label.sizePolicy().hasHeightForWidth())
+        self.acoustid_max_duration_diff_label.setSizePolicy(sizePolicy)
+        self.acoustid_max_duration_diff_label.setObjectName("acoustid_max_duration_diff_label")
+        self.horizontalLayout_4.addWidget(self.acoustid_max_duration_diff_label)
+        self.acoustid_max_duration_diff = QtWidgets.QSpinBox(parent=self.acoustid_settings)
+        self.acoustid_max_duration_diff.setMinimum(1)
+        self.acoustid_max_duration_diff.setMaximum(30)
+        self.acoustid_max_duration_diff.setObjectName("acoustid_max_duration_diff")
+        self.horizontalLayout_4.addWidget(self.acoustid_max_duration_diff)
+        self.verticalLayout_2.addLayout(self.horizontalLayout_4)
         self.fingerprint_calculator_label = QtWidgets.QLabel(parent=self.acoustid_settings)
         self.fingerprint_calculator_label.setObjectName("fingerprint_calculator_label")
         self.verticalLayout_2.addWidget(self.fingerprint_calculator_label)
@@ -95,6 +112,7 @@ class Ui_FingerprintingOptionsPage(object):
         spacerItem = QtWidgets.QSpacerItem(181, 21, QtWidgets.QSizePolicy.Policy.Minimum, QtWidgets.QSizePolicy.Policy.Expanding)
         self.verticalLayout.addItem(spacerItem)
         self.maximum_threads_label.setBuddy(self.fpcalc_threads)
+        self.acoustid_max_duration_diff_label.setBuddy(self.acoustid_max_duration_diff)
         self.fingerprint_calculator_label.setBuddy(self.acoustid_fpcalc)
         self.api_key_label.setBuddy(self.acoustid_apikey)
 
@@ -109,6 +127,8 @@ class Ui_FingerprintingOptionsPage(object):
         self.ignore_existing_acoustid_fingerprints.setText(_("Ignore existing AcoustID fingerprints"))
         self.save_acoustid_fingerprints.setText(_("Save AcoustID fingerprints to file tags"))
         self.maximum_threads_label.setText(_("Maximum threads to use for calculator:"))
+        self.acoustid_max_duration_diff_label.setText(_("Maximum duration difference (seconds):"))
+        self.acoustid_max_duration_diff.setToolTip(_("Maximum allowed difference between file duration and AcoustID fingerprint duration (default: 7 seconds, range: 1–30)."))
         self.fingerprint_calculator_label.setText(_("Fingerprint calculator:"))
         self.acoustid_fpcalc_browse.setToolTip(_("Select file"))
         self.acoustid_fpcalc_download.setText(_("Download…"))

@@ -76,6 +76,7 @@ class FingerprintingOptionsPage(OptionsPage):
         'fingerprinting_system': {'widgets': ['disable_fingerprinting', 'use_acoustid']},
         'acoustid_fpcalc': {},
         'acoustid_apikey': {},
+        'acoustid_max_duration_diff': {},
         'ignore_existing_acoustid_fingerprints': {'widgets': ['ignore_existing_acoustid_fingerprints']},
         'save_acoustid_fingerprints': {'widgets': ['save_acoustid_fingerprints']},
         'fpcalc_threads': {},
@@ -89,6 +90,7 @@ class FingerprintingOptionsPage(OptionsPage):
         self.ui = Ui_FingerprintingOptionsPage()
         self.ui.setupUi(self)
         self.apply_option_bounds(self.ui.fpcalc_threads, 'fpcalc_threads')
+        self.apply_option_bounds(self.ui.acoustid_max_duration_diff, 'acoustid_max_duration_diff')
 
         # Set open directory icon on folder browse button
         icon = self.style().standardIcon(QtWidgets.QStyle.StandardPixmap.SP_DirOpenIcon)
@@ -116,6 +118,7 @@ class FingerprintingOptionsPage(OptionsPage):
         )
         self.ui.save_acoustid_fingerprints.setChecked(config.setting['save_acoustid_fingerprints'])
         self.ui.fpcalc_threads.setValue(config.setting['fpcalc_threads'])
+        self.ui.acoustid_max_duration_diff.setValue(config.setting['acoustid_max_duration_diff'])
         self.update_groupboxes()
 
     def save(self):
@@ -131,6 +134,7 @@ class FingerprintingOptionsPage(OptionsPage):
         )
         config.setting['save_acoustid_fingerprints'] = self.ui.save_acoustid_fingerprints.isChecked()
         config.setting['fpcalc_threads'] = self.ui.fpcalc_threads.value()
+        config.setting['acoustid_max_duration_diff'] = self.ui.acoustid_max_duration_diff.value()
 
     def update_groupboxes(self):
         if self.ui.use_acoustid.isChecked():
