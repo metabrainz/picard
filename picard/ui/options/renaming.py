@@ -37,6 +37,10 @@ from typing import ClassVar
 from PyQt6 import QtWidgets
 
 from picard.config import get_config
+from picard.extension_points.companion_files import (
+    is_supported_audio_extension,
+    normalize_companion_extension,
+)
 from picard.extension_points.options_pages import register_options_page
 from picard.i18n import (
     N_,
@@ -73,6 +77,7 @@ class RenamingOptionsPage(OptionsPage):
         'move_additional_files_pattern': {'widgets': ['move_additional_files_pattern']},
         'delete_empty_dirs': {'widgets': ['delete_empty_dirs']},
         'rename_files': {'widgets': ['rename_files']},
+        'companion_file_extensions': {'widgets': ['companion_file_extensions']},
         'active_file_naming_script_id': {'widgets': ['naming_script_selector']},
     }
 
@@ -91,6 +96,11 @@ class RenamingOptionsPage(OptionsPage):
         self.ui.move_files.toggled.connect(self._update_examples)
         self.ui.move_files_to.editingFinished.connect(self._update_examples)
 
+        # Companion files are handled on rename and on move, so the field
+        # lives outside the move files group box
+        self.ui.rename_files.toggled.connect(self._update_companion_files_enabled)
+        self.ui.move_files.toggled.connect(self._update_companion_files_enabled)
+
         self.examples = ScriptEditorExamples(tagger=self.tagger)
         synchronize_vertical_scrollbars((self.ui.example_filename_before, self.ui.example_filename_after))
 
@@ -104,6 +114,8 @@ class RenamingOptionsPage(OptionsPage):
         self.ui.move_additional_files_pattern.setText(config.setting['move_additional_files_pattern'])
         self.ui.delete_empty_dirs.setChecked(config.setting['delete_empty_dirs'])
         self.ui.move_overwrite_existing_files.setChecked(config.setting['move_overwrite_existing_files'])
+        self.ui.companion_file_extensions.setText(' '.join(config.setting['companion_file_extensions']))
+        self._update_companion_files_enabled()
         populate_script_selection_combo_box(
             config.setting['file_renaming_scripts'],
             config.setting['active_file_naming_script_id'],
@@ -114,6 +126,25 @@ class RenamingOptionsPage(OptionsPage):
     def check(self):
         if self.ui.move_files.isChecked() and not self.ui.move_files_to.text().strip():
             raise OptionsCheckError(_("Error"), _("The location to move files to must not be empty."))
+        if self.ui.companion_file_extensions.isEnabled():
+            self._check_companion_file_extensions()
+
+    def _check_companion_file_extensions(self):
+        invalid = []
+        for entry in self.ui.companion_file_extensions.text().split():
+            ext = normalize_companion_extension(entry)
+            if ext is None or is_supported_audio_extension(ext):
+                invalid.append(entry)
+        if invalid:
+            raise OptionsCheckError(
+                _("Error"),
+                _(
+                    "Invalid companion file extensions: %s\n\n"
+                    "Enter extensions separated by spaces, without wildcards. "
+                    "Extensions of supported audio formats can't be used."
+                )
+                % ' '.join(invalid),
+            )
 
     def save(self):
         config = get_config()
@@ -124,10 +155,16 @@ class RenamingOptionsPage(OptionsPage):
         config.setting['move_additional_files_pattern'] = self.ui.move_additional_files_pattern.text()
         config.setting['delete_empty_dirs'] = self.ui.delete_empty_dirs.isChecked()
         config.setting['move_overwrite_existing_files'] = self.ui.move_overwrite_existing_files.isChecked()
+        config.setting['companion_file_extensions'] = self.ui.companion_file_extensions.text().split()
         idx = self.ui.naming_script_selector.currentIndex()
         script_item = self.ui.naming_script_selector.itemData(idx)
         if script_item and script_item['id'] in config.setting['file_renaming_scripts']:
             config.setting['active_file_naming_script_id'] = script_item['id']
+
+    def _update_companion_files_enabled(self):
+        enabled = self.ui.rename_files.isChecked() or self.ui.move_files.isChecked()
+        self.ui.companion_file_extensions_label.setEnabled(enabled)
+        self.ui.companion_file_extensions.setEnabled(enabled)
 
     def _update_examples(self):
         """Update the file naming examples based on current settings."""

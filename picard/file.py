@@ -84,6 +84,11 @@ from picard.const.sys import (
     IS_WIN,
 )
 from picard.debug_opts import DebugOpt
+from picard.extension_points.companion_files import (
+    is_supported_audio_extension,
+    normalize_companion_extension,
+    track_companion_extensions,
+)
 from picard.i18n import (
     N_,
     gettext as _,
@@ -123,10 +128,12 @@ from picard.util import (
 )
 from picard.util.filenaming import (
     get_available_filename,
+    is_filename_available,
     is_same_file_location,
     make_save_path,
     make_short_filename,
     move_ensure_casing,
+    replace_extension,
 )
 from picard.util.imagelist import ImageList
 from picard.util.scripttofilename import script_to_filename_with_metadata
@@ -261,6 +268,12 @@ class File(MetadataItem):
     DATE_SANITIZATION_TOGGLEABLE: bool = False
 
     EXTENSIONS: tuple[str, ...] = tuple()
+    # Format specific companion files that must always match the audio file, like
+    # WavPack correction files. They are moved and renamed with the audio file in
+    # addition to the configured companion_file_extensions. If one of the names is
+    # taken at the destination, a free name is used for the audio file and its
+    # companions together.
+    COMPANION_EXTENSIONS: tuple[str, ...] = tuple()
 
     class State(Enum):
         UNDEFINED = -1
@@ -630,10 +643,14 @@ class File(MetadataItem):
             else:
                 self._retry_on_permission_error(save)
         # Rename files
+        protected_names = set()
         if config.setting['rename_files'] or config.setting['move_files']:
             new_filename = self._rename(old_filename, metadata, config.setting)
-        # Move extra files (images, playlists, etc.)
-        self._move_additional_files(old_filename, new_filename, config)
+            # Rename companion files (lyrics, etc.) together with the audio file
+            protected_names = self._move_companion_files(old_filename, new_filename, config)
+        # Move extra files (images, playlists, etc.), but leave the audio file
+        # and its companions alone, they were already handled above
+        self._move_additional_files(old_filename, new_filename, config, excluded_names=protected_names)
         # Delete empty directories
         if config.setting['delete_empty_dirs']:
             dirname = os.path.dirname(old_filename)
@@ -862,9 +879,12 @@ class File(MetadataItem):
         return new_filename
 
     def _get_rename_destination(self, old_filename, new_filename, settings):
-        if settings['move_overwrite_existing_files']:
-            return new_filename
-        return get_available_filename(new_filename, old_filename)
+        return get_available_filename(
+            new_filename,
+            old_filename,
+            companion_extensions=self.COMPANION_EXTENSIONS,
+            allow_overwrite=settings['move_overwrite_existing_files'],
+        )
 
     def _move_with_retry(self, old_filename: str, new_filename: str) -> None:
         """Move a file, retrying on PermissionError (Windows).
@@ -904,6 +924,120 @@ class File(MetadataItem):
         for image in metadata.images.to_be_saved_to_files(previous_images=self.orig_metadata.images):
             image.save(dirname, metadata, counters)
 
+    @staticmethod
+    def _companion_extensions(config):
+        """Returns the companion file extensions, each with a single leading dot.
+
+        These are the user configured extensions followed by the ones
+        registered by plugins. The casing is kept, so on case sensitive file
+        systems .LRC can be configured to match song.LRC. Invalid entries and
+        extensions of supported audio formats are dropped with a warning."""
+        extensions = []
+        for entry in (*config.setting['companion_file_extensions'], *track_companion_extensions()):
+            ext = normalize_companion_extension(entry)
+            if ext is None:
+                log.warning("Ignoring invalid companion file extension %r", entry)
+            elif is_supported_audio_extension(ext):
+                log.warning("Ignoring companion file extension %r, it belongs to an audio format", entry)
+            elif ext not in extensions:
+                extensions.append(ext)
+        return extensions
+
+    def _companion_files_moves(self, old_filename, new_filename, extensions):
+        """Yields (old path, new path, is format companion) for every possible companion file.
+
+        Format specific companions (e.g. WavPack .wvc) replace the extension.
+        Configured companions are checked both with the extension replaced
+        (song.lrc) and, if the audio file has an extension, appended to the
+        full file name (song.mp3.asd)."""
+        has_extension = bool(os.path.splitext(old_filename)[1])
+        for ext in self.COMPANION_EXTENSIONS:
+            yield replace_extension(old_filename, ext), replace_extension(new_filename, ext), True
+        for ext in extensions:
+            yield replace_extension(old_filename, ext), replace_extension(new_filename, ext), False
+            if has_extension:
+                yield old_filename + ext, new_filename + ext, False
+
+    @staticmethod
+    def _path_identity(path):
+        """Returns (st_dev, st_ino) of an existing file, or None."""
+        try:
+            stat = os.stat(path)
+        except OSError:
+            return None
+        return (stat.st_dev, stat.st_ino)
+
+    def _move_companion_files(self, old_filename, new_filename, config):
+        """Rename and move companion files, like lyrics, together with the audio file.
+
+        The new name always follows the audio file's new name, so the pair
+        stays together. Only the exact file names are checked, there is no
+        directory scan.
+
+        Returns the file names the additional files move must leave alone. These
+        are the old and new names of the audio file and of its companions,
+        whether the companions were moved, skipped or failed."""
+        if old_filename == new_filename:
+            return set()
+        protected_names = {os.path.basename(old_filename), os.path.basename(new_filename)}
+        overwrite = config.setting['move_overwrite_existing_files']
+        # The audio file itself is never a companion. It has already been
+        # renamed, so check both names.
+        audio_identities = {self._path_identity(old_filename), self._path_identity(new_filename)}
+        # Different names can point to the same file: .lrc and .LRC both
+        # configured on a case insensitive file system, or .wvc both configured
+        # and built in. Each file is only handled once.
+        seen = set()
+        for old_path, new_path, is_format_companion in self._companion_files_moves(
+            old_filename, new_filename, self._companion_extensions(config)
+        ):
+            names = {os.path.basename(old_path), os.path.basename(new_path)}
+            if is_format_companion:
+                # Even without a companion an unrelated file must not take its name
+                protected_names |= names
+            if not os.path.isfile(old_path):
+                continue
+            identity = self._path_identity(old_path)
+            if identity is None or identity in audio_identities or identity in seen:
+                continue
+            seen.add(identity)
+            # FIXME we shouldn't do this from a thread!
+            if workspace().files.get(old_path):
+                log.debug("File loaded in the tagger, not moving %r", old_path)
+                continue
+            protected_names |= names
+            try:
+                if os.path.isdir(new_path):
+                    log.warning("%r is a directory, not moving %r", new_path, old_path)
+                    continue
+                # Without overwrite an existing file is kept, like for additional
+                # files. Using another name like "song (1).lrc" would break the
+                # pairing. The names of format companions were checked together
+                # with the audio file and never replace an existing file.
+                if (is_format_companion or not overwrite) and not is_filename_available(new_path, old_path):
+                    log.warning("File %r already exists, not moving %r", new_path, old_path)
+                    continue
+                log.debug("Moving companion file %r => %r", old_path, new_path)
+                move_ensure_casing(old_path, new_path)
+            except OSError as why:
+                log.error("Failed to move companion file %r: %s", old_path, why)
+        return protected_names
+
+    def _companion_names_of_loaded_files(self, path, config):
+        """Returns the possible companion file names of all files in path that are loaded in Picard.
+
+        Those are moved when the file they belong to is saved."""
+        names = set()
+        extensions = self._companion_extensions(config)
+        for name in os.listdir(path):
+            filename = os.path.join(path, name)
+            # FIXME we shouldn't do this from a thread!
+            file = workspace().files.get(filename)
+            if file:
+                moves = file._companion_files_moves(filename, filename, extensions)
+                names.update(os.path.basename(old_path) for old_path, _new_path, _is_format_companion in moves)
+        return names
+
     def _move_additional_files(self, old_filename, new_filename, config, *, excluded_names=()):
         """Move extra files, like images, playlists…"""
         if config.setting['move_files'] and config.setting['move_additional_files']:
@@ -913,6 +1047,8 @@ class File(MetadataItem):
                 patterns_string = config.setting['move_additional_files_pattern']
                 patterns = self._compile_move_additional_files_pattern(patterns_string)
                 try:
+                    # Don't separate companion files from other loaded files
+                    excluded_names = {*excluded_names, *self._companion_names_of_loaded_files(old_path, config)}
                     moves = self._get_additional_files_moves(
                         old_path, new_path, patterns, excluded_names=excluded_names
                     )

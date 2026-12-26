@@ -94,6 +94,26 @@
     </widget>
    </item>
    <item>
+    <widget class="QLabel" name="companion_file_extensions_label">
+     <property name="text">
+      <string>Rename and move files with these extensions together with the audio file:</string>
+     </property>
+     <property name="wordWrap">
+      <bool>true</bool>
+     </property>
+     <property name="buddy">
+      <cstring>companion_file_extensions</cstring>
+     </property>
+    </widget>
+   </item>
+   <item>
+    <widget class="QLineEdit" name="companion_file_extensions">
+     <property name="toolTip">
+      <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Space separated list of extensions, e.g. ".lrc .cue". A file is only handled if it has the same name as the audio file, like "song.lrc" or "song.mp3.lrc" next to "song.mp3".&lt;/p&gt;&lt;p&gt;On case sensitive file systems ".lrc" does not match "song.LRC", add both ".lrc" and ".LRC" if needed.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+     </property>
+    </widget>
+   </item>
+   <item>
     <widget class="QLabel" name="naming_script_label">
      <property name="text">
       <string>Active file naming script:</string>
@@ -238,6 +258,7 @@
   <tabstop>delete_empty_dirs</tabstop>
   <tabstop>move_overwrite_existing_files</tabstop>
   <tabstop>rename_files</tabstop>
+  <tabstop>companion_file_extensions</tabstop>
   <tabstop>naming_script_selector</tabstop>
  </tabstops>
  <resources/>

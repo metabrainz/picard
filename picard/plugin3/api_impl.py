@@ -66,6 +66,7 @@ from picard.coverart.providers import (
     ProviderOptions as _ProviderOptions,
 )
 from picard.debug_opts import DebugOpt
+from picard.extension_points.companion_files import register_track_companion_extension
 from picard.extension_points.cover_art_filters import (
     register_cover_art_filter,
     register_cover_art_metadata_filter,
@@ -1396,6 +1397,30 @@ class PluginApi:
                 api.register_format(MyFormat)
         """
         return services().format_registry.register(format)
+
+    # Companion files
+    def register_track_companion_extension(self, extension: str) -> None:
+        """Register an extension for track companion (sidecar) files.
+
+        Track companions share the audio file's name and are renamed and
+        moved together with it when Picard renames or moves files. Both
+        ``song.ext`` and ``song.mp3.ext`` are handled. They are used in
+        addition to the extensions the user configured in the file naming
+        options.
+
+        Args:
+            extension: The extension, with or without leading dot
+                (e.g. ``".lrc"``).
+
+        Raises:
+            ValueError: If the extension is empty or contains path
+                separators, ``..``, whitespace or any of ``*?,;``.
+
+        Example:
+            def enable(api):
+                api.register_track_companion_extension(".ttml")
+        """
+        return register_track_companion_extension(self.module_path, extension)
 
     # Disc log readers
     def register_disc_log_reader(self, function: Callable[['PluginApi', Path], 'TocNumbers']) -> None:
