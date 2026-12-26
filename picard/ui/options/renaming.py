@@ -73,6 +73,7 @@ class RenamingOptionsPage(OptionsPage):
         'move_additional_files_pattern': {'widgets': ['move_additional_files_pattern']},
         'delete_empty_dirs': {'widgets': ['delete_empty_dirs']},
         'rename_files': {'widgets': ['rename_files']},
+        'companion_file_extensions': {'widgets': ['companion_file_extensions']},
         'active_file_naming_script_id': {'widgets': ['naming_script_selector']},
     }
 
@@ -91,6 +92,11 @@ class RenamingOptionsPage(OptionsPage):
         self.ui.move_files.toggled.connect(self._update_examples)
         self.ui.move_files_to.editingFinished.connect(self._update_examples)
 
+        # Companion files are handled on rename and on move, so the field
+        # lives outside the move files group box
+        self.ui.rename_files.toggled.connect(self._update_companion_files_enabled)
+        self.ui.move_files.toggled.connect(self._update_companion_files_enabled)
+
         self.examples = ScriptEditorExamples(tagger=self.tagger)
         synchronize_vertical_scrollbars((self.ui.example_filename_before, self.ui.example_filename_after))
 
@@ -104,6 +110,8 @@ class RenamingOptionsPage(OptionsPage):
         self.ui.move_additional_files_pattern.setText(config.setting['move_additional_files_pattern'])
         self.ui.delete_empty_dirs.setChecked(config.setting['delete_empty_dirs'])
         self.ui.move_overwrite_existing_files.setChecked(config.setting['move_overwrite_existing_files'])
+        self.ui.companion_file_extensions.setText(' '.join(config.setting['companion_file_extensions']))
+        self._update_companion_files_enabled()
         populate_script_selection_combo_box(
             config.setting['file_renaming_scripts'],
             config.setting['active_file_naming_script_id'],
@@ -124,10 +132,16 @@ class RenamingOptionsPage(OptionsPage):
         config.setting['move_additional_files_pattern'] = self.ui.move_additional_files_pattern.text()
         config.setting['delete_empty_dirs'] = self.ui.delete_empty_dirs.isChecked()
         config.setting['move_overwrite_existing_files'] = self.ui.move_overwrite_existing_files.isChecked()
+        config.setting['companion_file_extensions'] = self.ui.companion_file_extensions.text().split()
         idx = self.ui.naming_script_selector.currentIndex()
         script_item = self.ui.naming_script_selector.itemData(idx)
         if script_item and script_item['id'] in config.setting['file_renaming_scripts']:
             config.setting['active_file_naming_script_id'] = script_item['id']
+
+    def _update_companion_files_enabled(self):
+        enabled = self.ui.rename_files.isChecked() or self.ui.move_files.isChecked()
+        self.ui.companion_file_extensions_label.setEnabled(enabled)
+        self.ui.companion_file_extensions.setEnabled(enabled)
 
     def _update_examples(self):
         """Update the file naming examples based on current settings."""
