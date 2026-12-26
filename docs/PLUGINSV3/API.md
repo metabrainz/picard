@@ -1601,6 +1601,29 @@ def enable(api):
 
 ---
 
+### Companion Files
+
+Companion (sidecar) files share the audio file's name, like `song.lrc` next to
+`song.mp3`. They are renamed and moved together with the audio file.
+
+#### `register_track_companion_extension(extension)`
+
+Register an extension for track companion files. Both `song.ext` and
+`song.mp3.ext` are handled. Plugin extensions are used in addition to the ones
+the user configured in *Options → File Naming*. A file that already exists at
+the destination is only replaced when *Overwrite existing files* is enabled.
+
+```python
+def enable(api):
+    api.register_track_companion_extension(".ttml")
+```
+
+**Parameters:**
+- `extension`: The extension, with or without leading dot. Raises `ValueError`
+  if it is empty or contains path separators, `..` or whitespace.
+
+---
+
 ### Disc Log Readers
 
 #### `register_disc_log_reader(function)`

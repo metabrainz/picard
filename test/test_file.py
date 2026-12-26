@@ -57,6 +57,7 @@ from picard.tags import (
     calculated_tag_names,
     file_info_tag_names,
 )
+from picard.util.filenaming import move_ensure_casing
 from picard.util.imagelist import ImageList
 from picard.workspace import workspace
 
@@ -1474,7 +1475,7 @@ class FileRenameSameFileTest(PicardTestCase):
         mock_move.assert_not_called()
 
     @patch('picard.file.os.makedirs')
-    @patch('picard.file.get_available_filename', side_effect=lambda new, old: new)
+    @patch('picard.file.get_available_filename', side_effect=lambda new, old, **kwargs: new)
     @patch('picard.file.move_ensure_casing')
     @patch('picard.util.filenaming.samefile', return_value=True)
     def test_case_only_rename_is_still_moved(self, mock_samefile, mock_move, mock_avail, mock_makedirs):
@@ -1552,3 +1553,264 @@ class FileCreatedTimeTest(PicardTestCase):
             file_obj._update_filesystem_metadata(metadata)
         expected = time.strftime(DEFAULT_TIME_FORMAT, time.localtime(100.0))
         self.assertEqual(metadata['~file_created_timestamp'], expected)
+
+
+class FileCompanionFilesTest(PicardTestCase):
+    """PICARD-2495: companion files are moved and renamed with the audio file."""
+
+    def setUp(self):
+        super().setUp()
+        self.patch_tagger_instance('picard.item')
+        self.src_dir = self.mktmpdir()
+        self.dst_dir = self.mktmpdir()
+        self.old_filename = os.path.join(self.src_dir, 'track03.mp3')
+        self.new_filename = os.path.join(self.dst_dir, '01 - Bohemian Rhapsody.mp3')
+        self.file = FakeMp3File(self.old_filename)
+
+    @staticmethod
+    def _config(extensions=('.lrc',), overwrite=False):
+        config = Mock()
+        config.setting = {
+            'companion_file_extensions': list(extensions),
+            'move_overwrite_existing_files': overwrite,
+        }
+        return config
+
+    @staticmethod
+    def _touch(path, content=''):
+        with open(path, 'w') as f:
+            f.write(content)
+
+    @staticmethod
+    def _read(path):
+        with open(path) as f:
+            return f.read()
+
+    def _src(self, name):
+        return os.path.join(self.src_dir, name)
+
+    def _dst(self, name):
+        return os.path.join(self.dst_dir, name)
+
+    def test_companion_extensions_normalized(self):
+        config = self._config([' lrc ', '.lrc', '..txt', '.', '', '  '])
+        self.assertEqual(['.lrc', '.txt'], File._companion_extensions(config))
+
+    def test_companion_extensions_keep_casing(self):
+        config = self._config(['.LRC', '.lrc'])
+        self.assertEqual(['.LRC', '.lrc'], File._companion_extensions(config))
+
+    def test_lrc_is_moved_and_renamed(self):
+        self._touch(self._src('track03.lrc'))
+        self.file._move_companion_files(self.old_filename, self.new_filename, self._config())
+        self.assertFalse(os.path.exists(self._src('track03.lrc')))
+        self.assertTrue(os.path.isfile(self._dst('01 - Bohemian Rhapsody.lrc')))
+
+    def test_full_filename_companion_is_moved(self):
+        self._touch(self._src('track03.mp3.asd'))
+        self.file._move_companion_files(self.old_filename, self.new_filename, self._config(['.asd']))
+        self.assertFalse(os.path.exists(self._src('track03.mp3.asd')))
+        self.assertTrue(os.path.isfile(self._dst('01 - Bohemian Rhapsody.mp3.asd')))
+
+    def test_other_files_are_not_touched(self):
+        self._touch(self._src('cover.jpg'))
+        self._touch(self._src('track04.lrc'))
+        self.file._move_companion_files(self.old_filename, self.new_filename, self._config())
+        self.assertTrue(os.path.isfile(self._src('cover.jpg')))
+        self.assertTrue(os.path.isfile(self._src('track04.lrc')))
+        self.assertEqual([], os.listdir(self.dst_dir))
+
+    def test_bare_dot_entry_matches_nothing(self):
+        self._touch(self._src('track03.'))
+        self.file._move_companion_files(self.old_filename, self.new_filename, self._config(['.']))
+        self.assertTrue(os.path.exists(self._src('track03.')))
+        self.assertEqual([], os.listdir(self.dst_dir))
+
+    def test_audio_extension_is_never_a_companion(self):
+        # The audio file still at the old place must not be moved by the companion code
+        self._touch(self.old_filename)
+        self.file._move_companion_files(self.old_filename, self.new_filename, self._config(['.mp3']))
+        self.assertTrue(os.path.isfile(self.old_filename))
+        self.assertFalse(os.path.exists(self.new_filename))
+
+    def test_existing_target_is_kept_without_overwrite(self):
+        self._touch(self._src('track03.lrc'), 'new lyrics')
+        self._touch(self._dst('01 - Bohemian Rhapsody.lrc'), 'old lyrics')
+        with patch('picard.file.log') as mock_log:
+            self.file._move_companion_files(self.old_filename, self.new_filename, self._config())
+        # Nothing is renamed to "... (1).lrc", our file stays where it was
+        self.assertEqual('new lyrics', self._read(self._src('track03.lrc')))
+        self.assertEqual('old lyrics', self._read(self._dst('01 - Bohemian Rhapsody.lrc')))
+        self.assertEqual(['01 - Bohemian Rhapsody.lrc'], os.listdir(self.dst_dir))
+        mock_log.warning.assert_called_once()
+
+    def test_existing_target_is_replaced_with_overwrite(self):
+        self._touch(self._src('track03.lrc'), 'new lyrics')
+        self._touch(self._dst('01 - Bohemian Rhapsody.lrc'), 'old lyrics')
+        self.file._move_companion_files(self.old_filename, self.new_filename, self._config(overwrite=True))
+        self.assertFalse(os.path.exists(self._src('track03.lrc')))
+        self.assertEqual('new lyrics', self._read(self._dst('01 - Bohemian Rhapsody.lrc')))
+        self.assertEqual(['01 - Bohemian Rhapsody.lrc'], os.listdir(self.dst_dir))
+
+    def test_follows_numbered_audio_name(self):
+        # Without overwrite the audio file got "(1)" appended, the lyrics follow it
+        new_filename = self._dst('01 - Bohemian Rhapsody (1).mp3')
+        self._touch(self._src('track03.lrc'))
+        self.file._move_companion_files(self.old_filename, new_filename, self._config())
+        self.assertTrue(os.path.isfile(self._dst('01 - Bohemian Rhapsody (1).lrc')))
+
+    def test_case_only_rename(self):
+        old_filename = self._src('song.mp3')
+        new_filename = self._src('Song.mp3')
+        self._touch(self._src('song.lrc'))
+        self.file._move_companion_files(old_filename, new_filename, self._config())
+        self.assertEqual(['Song.lrc'], os.listdir(self.src_dir))
+
+    def test_same_filename_does_nothing(self):
+        self._touch(self._src('track03.lrc'))
+        with patch('picard.file.move_ensure_casing') as mock_move:
+            self.file._move_companion_files(self.old_filename, self.old_filename, self._config())
+        mock_move.assert_not_called()
+
+    def test_wvc_is_not_handled_for_other_formats(self):
+        self._touch(self._src('track03.wvc'))
+        self.file._move_companion_files(self.old_filename, self.new_filename, self._config([]))
+        self.assertTrue(os.path.isfile(self._src('track03.wvc')))
+
+    def test_format_companion_extensions(self):
+        class FakeWavPackFile(File):
+            EXTENSIONS = ('.wv',)
+            COMPANION_EXTENSIONS = ('.wvc',)
+
+        old_filename = self._src('track03.wv')
+        new_filename = self._dst('01 - Bohemian Rhapsody.wv')
+        self._touch(self._src('track03.wvc'))
+        f = FakeWavPackFile(old_filename)
+        f._move_companion_files(old_filename, new_filename, self._config([]))
+        self.assertTrue(os.path.isfile(self._dst('01 - Bohemian Rhapsody.wvc')))
+
+    def test_move_error_is_logged(self):
+        self._touch(self._src('track03.lrc'))
+        with (
+            patch('picard.file.move_ensure_casing', side_effect=OSError('locked')),
+            patch('picard.file.log') as mock_log,
+        ):
+            self.file._move_companion_files(self.old_filename, self.new_filename, self._config())
+        mock_log.error.assert_called_once()
+
+    def test_invalid_companion_extensions_are_rejected(self):
+        config = self._config(['a' + os.sep + 'b', '../foo', '. lrc', 'a..b', '.lrc'])
+        with patch('picard.file.log') as mock_log:
+            self.assertEqual(['.lrc'], File._companion_extensions(config))
+        self.assertEqual(4, mock_log.warning.call_count)
+
+    def test_lrc_and_upper_lrc_move_once(self):
+        # On case insensitive file systems both entries point to the same file.
+        # With a case only rename the second entry would find the already
+        # renamed Song.lrc and move it again to Song.LRC.
+        old_filename = self._src('song.mp3')
+        new_filename = self._src('Song.mp3')
+        self._touch(self._src('song.lrc'))
+        with patch('picard.file.move_ensure_casing', wraps=move_ensure_casing) as mock_move:
+            self.file._move_companion_files(old_filename, new_filename, self._config(['.lrc', '.LRC']))
+        mock_move.assert_called_once()
+        self.assertEqual(['Song.lrc'], os.listdir(self.src_dir))
+
+    def test_lrc_and_upper_lrc_skipped_once(self):
+        self._touch(self._src('track03.lrc'))
+        self._touch(self._dst('01 - Bohemian Rhapsody.lrc'))
+        with patch('picard.file.log') as mock_log:
+            self.file._move_companion_files(self.old_filename, self.new_filename, self._config(['.lrc', '.LRC']))
+        mock_log.warning.assert_called_once()
+
+    def test_file_without_extension_moves_once(self):
+        old_filename = self._src('track03')
+        new_filename = self._dst('01 - Bohemian Rhapsody')
+        self._touch(self._src('track03.lrc'))
+        with patch('picard.file.move_ensure_casing', wraps=move_ensure_casing) as mock_move:
+            self.file._move_companion_files(old_filename, new_filename, self._config())
+        mock_move.assert_called_once()
+        self.assertEqual(['01 - Bohemian Rhapsody.lrc'], os.listdir(self.dst_dir))
+
+    def test_file_without_extension_skipped_once(self):
+        old_filename = self._src('track03')
+        new_filename = self._dst('01 - Bohemian Rhapsody')
+        self._touch(self._src('track03.lrc'))
+        self._touch(self._dst('01 - Bohemian Rhapsody.lrc'))
+        with patch('picard.file.log') as mock_log:
+            self.file._move_companion_files(old_filename, new_filename, self._config())
+        mock_log.warning.assert_called_once()
+
+    def test_existing_directory_target_is_skipped(self):
+        self._touch(self._src('track03.lrc'))
+        os.mkdir(self._dst('01 - Bohemian Rhapsody.lrc'))
+        with patch('picard.file.log') as mock_log:
+            self.file._move_companion_files(self.old_filename, self.new_filename, self._config(overwrite=True))
+        self.assertTrue(os.path.isfile(self._src('track03.lrc')))
+        self.assertTrue(os.path.isdir(self._dst('01 - Bohemian Rhapsody.lrc')))
+        mock_log.warning.assert_called_once()
+
+    def _move_config(self, pattern, extensions=('.lrc',), overwrite=False):
+        config = self._config(extensions, overwrite)
+        config.setting.update(
+            {
+                'move_files': True,
+                'move_additional_files': True,
+                'move_additional_files_pattern': pattern,
+            }
+        )
+        return config
+
+    def _move_with_additional_files(self, file, old_filename, new_filename, config):
+        """The steps of _save_and_rename that move files next to the audio file"""
+        protected_names = file._move_companion_files(old_filename, new_filename, config)
+        file._move_additional_files(old_filename, new_filename, config, excluded_names=protected_names)
+
+    def test_skipped_companion_is_not_moved_as_additional_file(self):
+        self._touch(self._src('track03.lrc'), 'new lyrics')
+        self._touch(self._dst('01 - Bohemian Rhapsody.lrc'), 'old lyrics')
+        self._touch(self._src('other.lrc'))
+        self._move_with_additional_files(self.file, self.old_filename, self.new_filename, self._move_config('*.lrc'))
+        self.assertEqual(['track03.lrc'], os.listdir(self.src_dir))
+        self.assertEqual(['01 - Bohemian Rhapsody.lrc', 'other.lrc'], sorted(os.listdir(self.dst_dir)))
+        self.assertEqual('old lyrics', self._read(self._dst('01 - Bohemian Rhapsody.lrc')))
+
+    def test_moved_companion_is_not_replaced_by_additional_file(self):
+        # An unrelated file already has the new name of the lyrics in the old folder
+        self._touch(self._src('track03.lrc'), 'right lyrics')
+        self._touch(self._src('01 - Bohemian Rhapsody.lrc'), 'unrelated')
+        config = self._move_config('*.lrc', overwrite=True)
+        self._move_with_additional_files(self.file, self.old_filename, self.new_filename, config)
+        self.assertEqual('right lyrics', self._read(self._dst('01 - Bohemian Rhapsody.lrc')))
+        self.assertEqual('unrelated', self._read(self._src('01 - Bohemian Rhapsody.lrc')))
+
+    def test_upper_audio_extension_does_not_touch_audio_file(self):
+        # Simulates a case insensitive file system, where track03.MP3 is the
+        # audio file itself, so this also runs on case sensitive systems
+        self._touch(self.new_filename)
+        self._touch(self._src('track03.MP3'))
+        real_identity = File._path_identity
+
+        def fake_identity(path):
+            if path in {self.new_filename, self._src('track03.MP3')}:
+                return ('audio', 'file')
+            return real_identity(path)
+
+        with (
+            patch.object(File, '_path_identity', side_effect=fake_identity),
+            patch('picard.file.move_ensure_casing') as mock_move,
+        ):
+            self.file._move_companion_files(self.old_filename, self.new_filename, self._config(['.MP3']))
+        mock_move.assert_not_called()
+        self.assertTrue(os.path.isfile(self._src('track03.MP3')))
+        self.assertTrue(os.path.isfile(self.new_filename))
+
+    def test_plugin_track_extensions_are_added(self):
+        with patch('picard.file.track_companion_extensions', return_value=['.ttml', '.lrc']):
+            self.assertEqual(['.lrc', '.ttml'], File._companion_extensions(self._config()))
+
+    def test_plugin_track_extension_is_moved(self):
+        self._touch(self._src('track03.ttml'))
+        with patch('picard.file.track_companion_extensions', return_value=['.ttml']):
+            self.file._move_companion_files(self.old_filename, self.new_filename, self._config([]))
+        self.assertTrue(os.path.isfile(self._dst('01 - Bohemian Rhapsody.ttml')))
