@@ -1561,6 +1561,7 @@ class FileCompanionFilesTest(PicardTestCase):
     def setUp(self):
         super().setUp()
         self.patch_tagger_instance('picard.item')
+        self.setup_test_format_registry()
         self.src_dir = self.mktmpdir()
         self.dst_dir = self.mktmpdir()
         self.old_filename = os.path.join(self.src_dir, 'track03.mp3')
@@ -1785,14 +1786,16 @@ class FileCompanionFilesTest(PicardTestCase):
         self.assertEqual('unrelated', self._read(self._src('01 - Bohemian Rhapsody.lrc')))
 
     def test_upper_audio_extension_does_not_touch_audio_file(self):
-        # Simulates a case insensitive file system, where track03.MP3 is the
+        # Simulates a case insensitive file system, where track03.XYZ is the
         # audio file itself, so this also runs on case sensitive systems
-        self._touch(self.new_filename)
-        self._touch(self._src('track03.MP3'))
+        old_filename = self._src('track03.xyz')
+        new_filename = self._dst('01 - Bohemian Rhapsody.xyz')
+        self._touch(new_filename)
+        self._touch(self._src('track03.XYZ'))
         real_identity = File._path_identity
 
         def fake_identity(path):
-            if path in {self.new_filename, self._src('track03.MP3')}:
+            if path in {new_filename, self._src('track03.XYZ')}:
                 return ('audio', 'file')
             return real_identity(path)
 
@@ -1800,10 +1803,10 @@ class FileCompanionFilesTest(PicardTestCase):
             patch.object(File, '_path_identity', side_effect=fake_identity),
             patch('picard.file.move_ensure_casing') as mock_move,
         ):
-            self.file._move_companion_files(self.old_filename, self.new_filename, self._config(['.MP3']))
+            self.file._move_companion_files(old_filename, new_filename, self._config(['.XYZ']))
         mock_move.assert_not_called()
-        self.assertTrue(os.path.isfile(self._src('track03.MP3')))
-        self.assertTrue(os.path.isfile(self.new_filename))
+        self.assertTrue(os.path.isfile(self._src('track03.XYZ')))
+        self.assertTrue(os.path.isfile(new_filename))
 
     def test_plugin_track_extensions_are_added(self):
         with patch('picard.file.track_companion_extensions', return_value=['.ttml', '.lrc']):
@@ -1814,3 +1817,34 @@ class FileCompanionFilesTest(PicardTestCase):
         with patch('picard.file.track_companion_extensions', return_value=['.ttml']):
             self.file._move_companion_files(self.old_filename, self.new_filename, self._config([]))
         self.assertTrue(os.path.isfile(self._dst('01 - Bohemian Rhapsody.ttml')))
+
+    def _load(self, name, file_class=FakeMp3File):
+        """Creates a file in the source folder that is loaded in Picard"""
+        path = self._src(name)
+        self._touch(path, name)
+        file = file_class(path)
+        workspace().files[path] = file
+        self.addCleanup(workspace().files.pop, path, None)
+        return file
+
+    def test_loaded_audio_file_is_never_a_companion(self):
+        # .xyz is not a supported extension, but the file was loaded anyway
+        self._load('track03.xyz')
+        self.file._move_companion_files(self.old_filename, self.new_filename, self._config(['.xyz']))
+        self.assertEqual(['track03.xyz'], os.listdir(self.src_dir))
+        self.assertEqual([], os.listdir(self.dst_dir))
+
+    def test_supported_audio_extensions_are_rejected(self):
+        config = self._config(['.flac', '.FLAC', '.live.mp3', '.lrc'])
+        with patch('picard.file.log') as mock_log:
+            self.assertEqual(['.lrc'], File._companion_extensions(config))
+        self.assertEqual(3, mock_log.warning.call_count)
+
+    def test_supported_audio_extensions_from_plugins_are_rejected(self):
+        with patch('picard.file.track_companion_extensions', return_value=['.flac', '.ttml']):
+            self.assertEqual(['.ttml'], File._companion_extensions(self._config([])))
+
+    def test_audio_file_with_companion_extension_is_not_renamed(self):
+        self._touch(self._src('track03.flac'))
+        self.file._move_companion_files(self.old_filename, self.new_filename, self._config(['.flac']))
+        self.assertEqual(['track03.flac'], os.listdir(self.src_dir))

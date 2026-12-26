@@ -27,6 +27,7 @@ formats can declare their own with ``File.COMPANION_EXTENSIONS``.
 import os
 
 from picard.extension_points import ExtensionPoint
+from picard.services import services
 
 
 ext_point_track_companion_extensions = ExtensionPoint[str](label='track_companion_extensions')
@@ -53,12 +54,22 @@ def normalize_companion_extension(extension: str) -> str | None:
     return '.' + ext
 
 
+def is_supported_audio_extension(extension: str) -> bool:
+    """Returns True if files with this extension can be loaded in Picard.
+
+    Such files are audio files of their own and can't be companion files.
+    """
+    ext = os.path.splitext('name' + extension)[1].lower()
+    return ext in services().format_registry.supported_extensions()
+
+
 def register_track_companion_extension(module: str, extension: str) -> None:
     """Registers an extension for track companion files.
 
     Files named like the audio file with this extension (``song.lrc``), or with
     this extension appended to the full name (``song.mp3.lrc``), are renamed
-    and moved together with the audio file.
+    and moved together with the audio file. Extensions of supported audio
+    formats are ignored, an audio file is never a companion of another one.
 
     Args:
         module: Module path of the registering plugin, used to group and

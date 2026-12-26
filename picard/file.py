@@ -85,6 +85,7 @@ from picard.const.sys import (
 )
 from picard.debug_opts import DebugOpt
 from picard.extension_points.companion_files import (
+    is_supported_audio_extension,
     normalize_companion_extension,
     track_companion_extensions,
 )
@@ -928,17 +929,19 @@ class File(MetadataItem):
         """Returns the companion file extensions, each with a single leading dot.
 
         These are the user configured extensions followed by the ones
-        registered by plugins. The casing is kept, so on case sensitive file systems .LRC can be
-        configured to match song.LRC. Invalid entries are dropped with a warning."""
+        registered by plugins. The casing is kept, so on case sensitive file
+        systems .LRC can be configured to match song.LRC. Invalid entries and
+        extensions of supported audio formats are dropped with a warning."""
         extensions = []
-        for entry in config.setting['companion_file_extensions']:
+        for entry in (*config.setting['companion_file_extensions'], *track_companion_extensions()):
             ext = normalize_companion_extension(entry)
             if ext is None:
                 log.warning("Ignoring invalid companion file extension %r", entry)
-                continue
-            extensions.append(ext)
-        extensions.extend(track_companion_extensions())
-        return list(dict.fromkeys(extensions))
+            elif is_supported_audio_extension(ext):
+                log.warning("Ignoring companion file extension %r, it belongs to an audio format", entry)
+            elif ext not in extensions:
+                extensions.append(ext)
+        return extensions
 
     def _companion_files_moves(self, old_filename, new_filename, extensions):
         """Yields (old path, new path, is format companion) for every possible companion file.
@@ -998,6 +1001,10 @@ class File(MetadataItem):
             if identity is None or identity in audio_identities or identity in seen:
                 continue
             seen.add(identity)
+            # FIXME we shouldn't do this from a thread!
+            if workspace().files.get(old_path):
+                log.debug("File loaded in the tagger, not moving %r", old_path)
+                continue
             protected_names |= names
             try:
                 if os.path.isdir(new_path):

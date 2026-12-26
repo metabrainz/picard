@@ -1612,6 +1612,8 @@ Register an extension for track companion files. Both `song.ext` and
 `song.mp3.ext` are handled. Plugin extensions are used in addition to the ones
 the user configured in *Options → File Naming*. A file that already exists at
 the destination is only replaced when *Overwrite existing files* is enabled.
+Extensions of supported audio formats are ignored, an audio file is never a
+companion of another one.
 
 ```python
 def enable(api):
