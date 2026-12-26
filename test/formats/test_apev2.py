@@ -38,6 +38,7 @@ from test.picardtestcase import (
 from picard import config
 from picard.formats import apev2
 from picard.metadata import Metadata
+from picard.workspace import workspace
 
 from .common import (
     TAGS,
@@ -460,6 +461,26 @@ class WavPackTest(CommonApeTests.ApeTestCase):
         self.assertTrue(link.is_symlink())
         self.assertEqual(target.name, 'Song (2).wv')
         self.assertEqual(target.with_suffix('.wvc').read_bytes(), b'correct companion')
+
+    @skipUnlessTestfile
+    def test_save_wavpack_keeps_correction_file_of_other_loaded_file(self):
+        """b.wvc must not be moved under its old name when a.wv is saved."""
+        source = Path(self.mktmpdir())
+        destination = Path(self.mktmpdir())
+        for name in ('a', 'b'):
+            audio = source / (name + '.wv')
+            copyfile(self.filename, audio)
+            audio.with_suffix('.wvc').write_bytes(name.encode())
+            workspace().files[str(audio)] = self.format_registry.open(str(audio))
+            self.addCleanup(workspace().files.pop, str(audio), None)
+
+        self._save_wavpack_fixture(source / 'a.wv', destination, '*.wvc', overwrite=False)
+        self.assertEqual((source / 'b.wvc').read_bytes(), b'b')
+        self._save_wavpack_fixture(source / 'b.wv', destination, '*.wvc', overwrite=False)
+
+        self.assertEqual(os.listdir(source), [])
+        self.assertEqual((destination / 'Song.wvc').read_bytes(), b'a')
+        self.assertEqual((destination / 'Song (1).wvc').read_bytes(), b'b')
 
     @skipUnlessTestfile
     def test_save_wavpack_correction_file_with_move_additional_files(self):

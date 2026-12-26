@@ -1848,3 +1848,27 @@ class FileCompanionFilesTest(PicardTestCase):
         self._touch(self._src('track03.flac'))
         self.file._move_companion_files(self.old_filename, self.new_filename, self._config(['.flac']))
         self.assertEqual(['track03.flac'], os.listdir(self.src_dir))
+
+    def test_companions_of_other_loaded_files_are_not_additional_files(self):
+        file_a = self._load('a.mp3')
+        file_b = self._load('b.mp3')
+        for name in ('a.lrc', 'b.lrc', 'b.mp3.lrc', 'other.lrc'):
+            self._touch(self._src(name), name)
+        config = self._move_config('*.lrc')
+        os.rename(self._src('a.mp3'), self._dst('Song A.mp3'))
+        self._move_with_additional_files(file_a, self._src('a.mp3'), self._dst('Song A.mp3'), config)
+        self.assertEqual(['b.lrc', 'b.mp3', 'b.mp3.lrc'], sorted(os.listdir(self.src_dir)))
+        os.rename(self._src('b.mp3'), self._dst('Song B.mp3'))
+        self._move_with_additional_files(file_b, self._src('b.mp3'), self._dst('Song B.mp3'), config)
+        self.assertEqual([], os.listdir(self.src_dir))
+        self.assertEqual(
+            ['Song A.lrc', 'Song A.mp3', 'Song B.lrc', 'Song B.mp3', 'Song B.mp3.lrc', 'other.lrc'],
+            sorted(os.listdir(self.dst_dir)),
+        )
+
+    def test_companions_of_files_not_loaded_are_additional_files(self):
+        self._touch(self._src('b.mp3'))
+        self._touch(self._src('b.lrc'))
+        config = self._move_config('*.lrc')
+        self._move_with_additional_files(self.file, self.old_filename, self.new_filename, config)
+        self.assertEqual(['b.lrc'], os.listdir(self.dst_dir))

@@ -1023,6 +1023,21 @@ class File(MetadataItem):
                 log.error("Failed to move companion file %r: %s", old_path, why)
         return protected_names
 
+    def _companion_names_of_loaded_files(self, path, config):
+        """Returns the possible companion file names of all files in path that are loaded in Picard.
+
+        Those are moved when the file they belong to is saved."""
+        names = set()
+        extensions = self._companion_extensions(config)
+        for name in os.listdir(path):
+            filename = os.path.join(path, name)
+            # FIXME we shouldn't do this from a thread!
+            file = workspace().files.get(filename)
+            if file:
+                moves = file._companion_files_moves(filename, filename, extensions)
+                names.update(os.path.basename(old_path) for old_path, _new_path, _is_format_companion in moves)
+        return names
+
     def _move_additional_files(self, old_filename, new_filename, config, *, excluded_names=()):
         """Move extra files, like images, playlists…"""
         if config.setting['move_files'] and config.setting['move_additional_files']:
@@ -1032,6 +1047,8 @@ class File(MetadataItem):
                 patterns_string = config.setting['move_additional_files_pattern']
                 patterns = self._compile_move_additional_files_pattern(patterns_string)
                 try:
+                    # Don't separate companion files from other loaded files
+                    excluded_names = {*excluded_names, *self._companion_names_of_loaded_files(old_path, config)}
                     moves = self._get_additional_files_moves(
                         old_path, new_path, patterns, excluded_names=excluded_names
                     )
