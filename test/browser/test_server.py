@@ -30,6 +30,7 @@ from test.picardtestcase import (
     subtest_cases,
 )
 
+from picard.browser.addrelease import SeedingOptions
 from picard.browser.server import (
     RequestHandler,
     clean_header,
@@ -275,3 +276,59 @@ class RequestHandlerCoverArtTest(PicardTestCase):
         with patch.object(DataHash, "data", side_effect=OSError("gone")):
             handler._handle_get()
         self.assertEqual(handler.sent_status, 404)
+
+
+class RequestHandlerAddReleaseTest(PicardTestCase):
+    def setUp(self):
+        super().setUp()
+        self.patch_tagger_instance("picard.browser.server")
+
+    def _make_handler(self, path):
+        handler = RequestHandler.__new__(RequestHandler)
+        handler.server_version = "Test"
+        handler.sys_version = ""
+        handler.path = path
+        handler.headers = {"origin": None}
+        handler.wfile = BytesIO()
+        handler.requestline = f"GET {path} HTTP/1.1"
+        handler.command = "GET"
+        handler.request_version = "HTTP/1.1"
+        handler.responses = {}
+        handler.client_address = ("127.0.0.1", 0)
+        handler.sent_status = None
+        handler.sent_headers = {}
+        handler.send_response = lambda code, message=None: setattr(handler, "sent_status", code)
+        handler.send_header = lambda k, v: handler.sent_headers.__setitem__(k.lower(), v)
+        handler.end_headers = lambda: None
+        return handler
+
+    @patch('picard.browser.server.addrelease.is_available', return_value=True)
+    @patch('picard.browser.server.addrelease.serve_form', return_value='<html>ok</html>')
+    def test_add_passes_default_options(self, mock_serve_form, _mock_available):
+        handler = self._make_handler('/add?token=tok123')
+        handler._handle_get()
+        self.assertEqual(handler.sent_status, 200)
+        mock_serve_form.assert_called_once_with('tok123', options=SeedingOptions())
+
+    @patch('picard.browser.server.addrelease.is_available', return_value=True)
+    @patch('picard.browser.server.addrelease.serve_form', return_value='<html>ok</html>')
+    def test_add_preserves_empty_join_phrase(self, mock_serve_form, _mock_available):
+        handler = self._make_handler('/add?token=tok123&split_artists=0&join_phrase=&artist_tag=artists&date_tag=date')
+        handler._handle_get()
+        self.assertEqual(handler.sent_status, 200)
+        mock_serve_form.assert_called_once_with(
+            'tok123',
+            options=SeedingOptions(
+                split_artists=False,
+                join_phrase='',
+                artist_tag='artists',
+                date_tag='date',
+            ),
+        )
+
+    @patch('picard.browser.server.addrelease.is_available', return_value=True)
+    def test_add_missing_or_empty_token_returns_400(self, _mock_available):
+        for path in ('/add', '/add?token='):
+            handler = self._make_handler(path)
+            handler._handle_get()
+            self.assertEqual(handler.sent_status, 400)
