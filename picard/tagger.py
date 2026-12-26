@@ -58,6 +58,7 @@ import platform
 import shutil
 import signal
 import sys
+import threading
 import time
 from typing import ClassVar
 from urllib.parse import urlparse
@@ -356,9 +357,9 @@ class Tagger(WorkspaceHost, QtWidgets.QApplication):
         # Main thread pool used for most background tasks
         self.thread_pool = QtCore.QThreadPool(self)
         self.register_cleanup(self.thread_pool.waitForDone)
-        # Two threads are needed for the pipe handler and command processing.
+        # One thread is needed for command processing.
         # At least one thread is required to run other Picard background tasks.
-        self.thread_pool.setMaxThreadCount(max(3, QtCore.QThread.idealThreadCount()))
+        self.thread_pool.setMaxThreadCount(max(2, QtCore.QThread.idealThreadCount()))
 
         # Provide a separate thread pool for operations that should not be
         # delayed by longer background processing tasks, e.g. because the user
@@ -379,10 +380,19 @@ class Tagger(WorkspaceHost, QtWidgets.QApplication):
         self.pipe_handler = pipe_handler
 
         if self.pipe_handler:
+            # If the pipe file gets removed, nothing can wake up the thread reading from it.
+            # Use a daemon thread instead of the thread pool, so it can't block the exit.
+            pipe_thread = threading.Thread(
+                target=thread.Runnable(self.pipe_server, self._pipe_server_finished).run,
+                daemon=True,
+            )
+            # Cleanup is done in reverse order: after stop() the thread normally finishes at once,
+            # the time limit is for the removed pipe file. It is the one stop() uses for writing.
+            self.register_cleanup(partial(pipe_thread.join, self.pipe_handler.TIMEOUT_SECS_WRITE))
             self.register_cleanup(self.pipe_handler.stop)
             self._command_thread_running = False
             self.pipe_handler.pipe_running = True
-            thread.run_task(self.pipe_server, self._pipe_server_finished)
+            pipe_thread.start()
 
     def _init_signal_handling(self):
         """Set up signal handling"""
