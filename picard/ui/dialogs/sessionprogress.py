@@ -41,6 +41,10 @@ class SessionProgressDialog(QtWidgets.QDialog):
         self.cancel_event = threading.Event()
         self._cancel_enabled = True
         self._finished = False
+        self._wait_cursor_active = False
+        self._show_timer = QtCore.QTimer(self)
+        self._show_timer.setSingleShot(True)
+        self._show_timer.timeout.connect(self._show_if_pending)
 
         self.setWindowTitle(title)
         self.setWindowModality(QtCore.Qt.WindowModality.ApplicationModal)
@@ -84,9 +88,31 @@ class SessionProgressDialog(QtWidgets.QDialog):
         self._label.setText(_("Cancelling…"))
         self._cancel_button.setEnabled(False)
 
+    def show_delayed(self, delay_ms: int) -> None:
+        """Show a wait cursor immediately and display the dialog after ``delay_ms``."""
+        if self._finished:
+            return
+        if not self._wait_cursor_active:
+            QtWidgets.QApplication.setOverrideCursor(QtCore.Qt.CursorShape.WaitCursor)
+            self._wait_cursor_active = True
+        self._show_timer.start(delay_ms)
+
+    def _show_if_pending(self) -> None:
+        if self._finished:
+            return
+        self._restore_wait_cursor()
+        self.show()
+
+    def _restore_wait_cursor(self) -> None:
+        if self._wait_cursor_active:
+            self._wait_cursor_active = False
+            QtWidgets.QApplication.restoreOverrideCursor()
+
     def finish(self) -> None:
-        """Mark the operation finished and close the dialog."""
+        """Mark the operation finished, stop pending show timer, and close the dialog."""
         self._finished = True
+        self._show_timer.stop()
+        self._restore_wait_cursor()
         self.close()
         self.deleteLater()
 

@@ -306,10 +306,10 @@ def test_run_async_session_load_wires_cancel_and_disables_on_restore_started(moc
         patch('picard.ui.mainwindow.SessionProgressDialog', return_value=dialog),
         patch('picard.ui.mainwindow.load_session_from_path_async', side_effect=fake_load),
         patch('picard.ui.mainwindow.QtWidgets.QMessageBox.critical') as mock_critical,
-        patch('picard.ui.mainwindow.QtCore.QTimer.singleShot'),
     ):
         MainWindow._run_async_session_load(mock_mainwindow, '/tmp/test.mbps')
 
+        dialog.show_delayed.assert_called_once_with(MainWindow._PROGRESS_DIALOG_DELAY_MS)
         assert captured['cancel_event'] is dialog.cancel_event
         captured['on_restore_started']()
         dialog.disable_cancel.assert_called_once()
@@ -341,10 +341,10 @@ def test_run_async_session_save_handles_cancellation_without_error_dialog(mock_m
         patch('picard.ui.mainwindow.SessionProgressDialog', return_value=dialog),
         patch('picard.ui.mainwindow.save_session_to_path_async', side_effect=fake_save),
         patch('picard.ui.mainwindow.QtWidgets.QMessageBox.critical') as mock_critical,
-        patch('picard.ui.mainwindow.QtCore.QTimer.singleShot'),
     ):
         MainWindow._run_async_session_save(mock_mainwindow, '/tmp/test.mbps', on_complete=completions.append)
 
+        dialog.show_delayed.assert_called_once_with(MainWindow._PROGRESS_DIALOG_DELAY_MS)
         assert captured['cancel_event'] is dialog.cancel_event
         captured['on_complete'](result=None, error=SessionOperationCancelled())
 
@@ -378,7 +378,6 @@ def test_run_async_session_save_runtime_error_closes_dialog(mock_mainwindow: Moc
         patch('picard.ui.mainwindow.SessionProgressDialog', return_value=dialog),
         patch('picard.ui.mainwindow.save_session_to_path_async', side_effect=RuntimeError("snapshot boom")),
         patch('picard.ui.mainwindow.QtWidgets.QMessageBox.critical') as mock_critical,
-        patch('picard.ui.mainwindow.QtCore.QTimer.singleShot'),
     ):
         MainWindow._run_async_session_save(mock_mainwindow, '/tmp/test.mbps', on_complete=completions.append)
 
@@ -388,41 +387,21 @@ def test_run_async_session_save_runtime_error_closes_dialog(mock_mainwindow: Moc
     mock_critical.assert_called_once()
 
 
-def test_run_async_session_save_delays_dialog_show(mock_mainwindow: Mock, config) -> None:
-    """Progress dialog is delayed so fast saves do not flash it, and never shown if finished early."""
+def test_run_async_session_load_runtime_error_closes_dialog(mock_mainwindow: Mock, config) -> None:
+    """Unexpected synchronous load errors must still close the modal dialog and clear the op flag."""
     mock_mainwindow._session_op_in_progress = False
     mock_mainwindow._PROGRESS_DIALOG_DELAY_MS = MainWindow._PROGRESS_DIALOG_DELAY_MS
     dialog = Mock()
     dialog.cancel_event = Mock()
-    captured_timers: list[tuple[int, Any]] = []
-    captured_complete: list[Any] = []
-
-    def fake_single_shot(delay_ms, callback):
-        captured_timers.append((delay_ms, callback))
-
-    def fake_save(tagger, path, **kwargs):
-        captured_complete.append(kwargs['on_complete'])
 
     with (
         patch('picard.ui.mainwindow.get_config', return_value=config),
         patch('picard.ui.mainwindow.SessionProgressDialog', return_value=dialog),
-        patch('picard.ui.mainwindow.save_session_to_path_async', side_effect=fake_save),
-        patch('picard.ui.mainwindow.QtCore.QTimer.singleShot', side_effect=fake_single_shot),
+        patch('picard.ui.mainwindow.load_session_from_path_async', side_effect=RuntimeError("load boom")),
+        patch('picard.ui.mainwindow.QtWidgets.QMessageBox.critical') as mock_critical,
     ):
-        # Fast save finishes before timer fires: dialog.show() is never called.
-        MainWindow._run_async_session_save(mock_mainwindow, '/tmp/fast.mbps')
-        assert len(captured_timers) == 1
-        assert captured_timers[0][0] == MainWindow._PROGRESS_DIALOG_DELAY_MS
-        dialog.show.assert_not_called()
-        captured_complete[0](result='/tmp/fast.mbps', error=None)
-        captured_timers[0][1]()
-        dialog.show.assert_not_called()
+        MainWindow._run_async_session_load(mock_mainwindow, '/tmp/test.mbps')
 
-        # Slow save still running when timer fires: dialog.show() is called.
-        dialog.reset_mock()
-        captured_timers.clear()
-        captured_complete.clear()
-        MainWindow._run_async_session_save(mock_mainwindow, '/tmp/slow.mbps')
-        captured_timers[0][1]()
-        dialog.show.assert_called_once_with()
-        captured_complete[0](result='/tmp/slow.mbps', error=None)
+    assert mock_mainwindow._session_op_in_progress is False
+    dialog.finish.assert_called_once_with()
+    mock_critical.assert_called_once()

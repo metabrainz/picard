@@ -654,17 +654,9 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
             _('Saving session to "%(path)s"…') % {'path': path},
             parent=self,
         )
-        active = True
-
-        def _show_dialog() -> None:
-            if active:
-                dialog.show()
-
-        QtCore.QTimer.singleShot(self._PROGRESS_DIALOG_DELAY_MS, _show_dialog)
+        dialog.show_delayed(self._PROGRESS_DIALOG_DELAY_MS)
 
         def _done(result=None, error=None) -> None:
-            nonlocal active
-            active = False
             self._session_op_in_progress = False
             dialog.finish()
             if error is not None:
@@ -702,13 +694,7 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
             _('Loading session from "%(path)s"…') % {'path': path},
             parent=self,
         )
-        active = True
-
-        def _show_dialog() -> None:
-            if active:
-                dialog.show()
-
-        QtCore.QTimer.singleShot(self._PROGRESS_DIALOG_DELAY_MS, _show_dialog)
+        dialog.show_delayed(self._PROGRESS_DIALOG_DELAY_MS)
 
         def _on_progress(stage: str, done: int, total: int) -> None:
             if stage == 'preload_cache':
@@ -724,8 +710,6 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
             dialog.disable_cancel(_("Restoring session (cannot be cancelled)…"))
 
         def _done(result=None, error=None) -> None:
-            nonlocal active
-            active = False
             self._session_op_in_progress = False
             dialog.finish()
             if error is not None:
@@ -750,14 +734,17 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
             self._add_to_recent_sessions(path)
             self.tagger.warn_about_unknown_script_functions()
 
-        load_session_from_path_async(
-            self.tagger,
-            path,
-            on_complete=_done,
-            on_progress=_on_progress,
-            cancel_event=dialog.cancel_event,
-            on_restore_started=_on_restore_started,
-        )
+        try:
+            load_session_from_path_async(
+                self.tagger,
+                path,
+                on_complete=_done,
+                on_progress=_on_progress,
+                cancel_event=dialog.cancel_event,
+                on_restore_started=_on_restore_started,
+            )
+        except Exception as e:
+            _done(error=e)
 
     def _save_session_to_known_path_or_prompt_async(self, on_complete=None) -> None:
         config = get_config()

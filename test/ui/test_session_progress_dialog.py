@@ -89,3 +89,47 @@ def test_dialog_has_no_unused_canceled_signal(qapp) -> None:
     dialog = SessionProgressDialog("Saving", "Saving…")
     assert not hasattr(dialog, 'canceled')
     dialog.finish()
+
+
+def test_show_delayed_wait_cursor_and_early_finish(qapp) -> None:
+    """Finishing before delay stops the timer, keeps the dialog hidden, and restores the cursor."""
+    assert qapp.overrideCursor() is None
+    dialog = SessionProgressDialog("Saving", "Saving…")
+
+    dialog.show_delayed(500)
+    assert not dialog.isVisible()
+    assert dialog._show_timer.isActive()
+    cursor = qapp.overrideCursor()
+    assert cursor is not None
+    assert cursor.shape() == QtCore.Qt.CursorShape.WaitCursor
+
+    dialog.finish()
+    qapp.processEvents()
+    assert not dialog._show_timer.isActive()
+    assert not dialog.isVisible()
+    assert qapp.overrideCursor() is None
+
+    # Calling finish again must not pop an unrelated cursor.
+    dialog.finish()
+    assert qapp.overrideCursor() is None
+
+
+def test_show_delayed_shows_dialog_and_restores_cursor_on_timeout(qapp) -> None:
+    """When delay elapses, dialog appears and wait cursor is restored."""
+    assert qapp.overrideCursor() is None
+    dialog = SessionProgressDialog("Loading", "Loading…")
+
+    dialog.show_delayed(20)
+    assert not dialog.isVisible()
+
+    loop = QtCore.QEventLoop()
+    QtCore.QTimer.singleShot(80, loop.quit)
+    loop.exec()
+
+    assert dialog.isVisible()
+    assert qapp.overrideCursor() is None
+
+    dialog.finish()
+    qapp.processEvents()
+    assert not dialog.isVisible()
+    assert qapp.overrideCursor() is None
