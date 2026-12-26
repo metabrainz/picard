@@ -29,7 +29,6 @@ from collections.abc import (
     Iterator,
 )
 from functools import partial
-from itertools import combinations
 import traceback
 from typing import (
     TYPE_CHECKING,
@@ -42,7 +41,6 @@ from PyQt6.QtNetwork import QNetworkReply
 from picard import log
 from picard.config import get_config
 from picard.i18n import (
-    N_,
     gettext as _,
     pgettext_attributes,
 )
@@ -53,9 +51,10 @@ from picard.mbjson import (
     media_formats_from_node,
 )
 from picard.services import services
-from picard.util import (
-    countries_shortlist,
-    uniqify,
+from picard.util import countries_shortlist
+from picard.version_fields import (
+    DEFAULT_VERSION_COLUMNS,
+    VERSION_FIELDS,
 )
 from picard.webservice import PendingRequest
 from picard.workspace import workspace
@@ -67,37 +66,73 @@ if TYPE_CHECKING:
 
 
 VERSIONS_MAX_TRACKS = 10
-VERSIONS_NAME_KEYS = ('tracks', 'year', 'country', 'format', 'label', 'catnum')
-VERSIONS_HEADINGS = {
-    'tracks': N_("Tracks"),
-    'year': N_("Year"),
-    'country': N_("Country"),
-    'format': N_("Format"),
-    'label': N_("Label"),
-    'catnum': N_("Cat No"),
-}
-# additional keys displayed only for disambiguation
-VERSIONS_EXTRA_HEADINGS = {
-    'packaging': N_("Packaging"),
-    'barcode': N_("Barcode"),
-    'disambiguation': N_("Disambiguation"),
-}
-VERSIONS_EXTRA_KEYS = ('packaging', 'barcode', 'disambiguation')
+
+
+def version_columns(config=None):
+    """Return valid configured columns in their display order."""
+    if config is None:
+        config = get_config()
+    configured = config.setting['other_versions_columns']
+    return list(dict.fromkeys(key for key in configured if key in VERSION_FIELDS)) or list(DEFAULT_VERSION_COLUMNS)
+
+
+def version_heading(columns):
+    """Return the heading for the configured version columns."""
+    return ' / '.join(_(VERSION_FIELDS[key].heading) for key in columns)
+
+
+def format_version_columns(versions, columns, auto_disambiguate):
+    """Format headings and names from the same columns, with optional distinguishing suffixes."""
+    columns = tuple(columns)
+    names, _shown = _format_version_names(versions, columns, auto_disambiguate)
+    return version_heading(columns), names
+
+
+def _format_version_names(versions, columns, auto_disambiguate):
+    """Return names and the fields displayed in each name."""
+    columns = tuple(columns)
+    versions = list(versions)
+    groups = defaultdict(list)
+    for index, version in enumerate(versions):
+        # Keep a visible placeholder so values stay aligned with the heading.
+        name = ' / '.join(version.get(key, '') or '—' for key in columns)
+        groups[name].append((index, version))
+
+    names = [''] * len(versions)
+    shown = [set(columns) for _version in versions]
+    for name, group in groups.items():
+        extra_keys = []
+        if auto_disambiguate and len(group) > 1:
+            extra_keys = [
+                key
+                for key in VERSION_FIELDS
+                if key not in columns and len({version.get(key, '') for _index, version in group}) > 1
+            ]
+        for index, version in group:
+            suffix = []
+            for key in extra_keys:
+                if value := version.get(key, ''):
+                    suffix.append(value)
+                    shown[index].add(key)
+            names[index] = ' / '.join([name, *suffix])
+    return names, shown
+
+
+def _version_tooltip(version, shown):
+    return '\n'.join(
+        "%s: %s" % (_(field.heading), version[key])
+        for key, field in VERSION_FIELDS.items()
+        if key not in shown and version.get(key, '')
+    )
 
 
 class ReleaseVersion(TypedDict):
     """A release of a release group, as offered among the other versions of an album.
 
-    The fields are texts for display (``'????'`` for an unknown year, ``'??'``
-    for an unknown country or packaging, ...). ``name`` joins the fields of
-    :data:`VERSIONS_NAME_KEYS`, plus what tells it apart from a version that
-    would have the same name, and ``extra`` lists those of
-    :data:`VERSIONS_EXTRA_KEYS`, one per line.
+    The parsed fields are texts for display.
     """
 
     id: str
-    name: str
-    extra: str
     tracks: str
     year: str
     country: str
@@ -110,6 +145,13 @@ class ReleaseVersion(TypedDict):
     totaltracks: int
     countries: list[str]
     formats: list[str]
+
+
+class NamedReleaseVersion(ReleaseVersion):
+    """A parsed release version with its configured display name."""
+
+    name: str
+    extra: str
 
 
 def prepare_releases_for_versions(releases: Iterable[dict[str, Any]]) -> Iterator[dict[str, Any]]:
@@ -141,7 +183,6 @@ def prepare_releases_for_versions(releases: Iterable[dict[str, Any]]) -> Iterato
             'barcode': node.get('barcode', '') or _('[no barcode]'),
             'packaging': pgettext_attributes('release_packaging', node.get('packaging', '') or '??'),
             'disambiguation': node.get('disambiguation', ''),
-            '_disambiguate_name': list(),
             'totaltracks': sum(m['track-count'] for m in node['media']),
             'countries': countries,
             'formats': formats,
@@ -153,7 +194,6 @@ class ReleaseGroup(MetadataItem):
         super().__init__(rg_id)
         self.loaded = False
         self.versions: list[ReleaseVersion] = []
-        self.version_headings = " / ".join(_(VERSIONS_HEADINGS[k]) for k in VERSIONS_NAME_KEYS)
         self.loaded_albums: set[str] = set()
         self.refcount = 0
         self.versions_count: int | None = None
@@ -175,37 +215,10 @@ class ReleaseGroup(MetadataItem):
 
         self.versions_count = document.get('release-count', None)
 
-        versions = defaultdict(list)
-
-        # Group versions by same display name
         for release in prepare_releases_for_versions(releases):
-            name = " / ".join(release[k] for k in VERSIONS_NAME_KEYS)
-            if name == release['tracks']:
-                name = "%s / %s" % (_('[no release info]'), name)
-            versions[name].append(release)
-
-        # de-duplicate names if possible
-        for name in versions:
-            for a, b in combinations(versions[name], 2):
-                for key in VERSIONS_EXTRA_KEYS:
-                    (value1, value2) = (a[key], b[key])
-                    if value1 != value2:
-                        a['_disambiguate_name'].append(value1)
-                        b['_disambiguate_name'].append(value2)
-
-        # build the final list of versions, using the disambiguation if needed
-        for name in versions:
-            for release in versions[name]:
-                dis = " / ".join(filter(None, uniqify(release['_disambiguate_name'])))
-                disname = name if not dis else name + ' / ' + dis
-                extra = "\n".join(
-                    "%s: %s" % (_(VERSIONS_EXTRA_HEADINGS[k]), release[k]) for k in VERSIONS_EXTRA_KEYS if release[k]
-                )
-                version: ReleaseVersion = {
+            self.versions.append(
+                {
                     'id': release['id'],
-                    'name': disname,
-                    'extra': extra,
-                    # The parts of the name, and of the disambiguation, each on its own.
                     'tracks': release['tracks'],
                     'year': release['year'],
                     'country': release['country'],
@@ -219,7 +232,7 @@ class ReleaseGroup(MetadataItem):
                     'countries': release['countries'],
                     'formats': release['formats'],
                 }
-                self.versions.append(version)
+            )
 
     def _request_finished(
         self,
@@ -255,7 +268,7 @@ class ReleaseGroup(MetadataItem):
 VersionGroup = tuple[int, int, int]
 
 
-def alternative_versions(album: 'Album') -> list[tuple[VersionGroup, ReleaseVersion]]:
+def alternative_versions(album: 'Album', columns=None) -> list[tuple[VersionGroup, NamedReleaseVersion]]:
     """The versions of the release group of ``album``, in the order to offer them.
 
     The versions with as many tracks as the album come first, then those of the
@@ -263,9 +276,9 @@ def alternative_versions(album: 'Album') -> list[tuple[VersionGroup, ReleaseVers
     (``preferred_release_countries`` and ``preferred_release_formats``). The
     versions of a group are ordered by name, then by release ID.
 
-    Returns ``(group, version)`` pairs, ``version`` being an item of
-    ``album.release_group.versions``, so that a list can be divided by group,
-    and nothing for an album whose release group is not known yet.
+    Returns ``(group, version)`` pairs, where ``version`` is a copy of an item
+    of ``album.release_group.versions`` with its display name added. Returns an
+    empty list for an album whose release group is not known yet.
     """
     release_group = album.release_group
     if release_group is None:
@@ -290,5 +303,14 @@ def alternative_versions(album: 'Album') -> list[tuple[VersionGroup, ReleaseVers
             if not formats or not formats.intersection(preferred_formats):
                 formatmatch = ORDER_AFTER
         alternatives.append(((trackmatch, countrymatch, formatmatch), version))
-    alternatives.sort(key=lambda item: (item[0], item[1]['name'], item[1]['id'], item[1]['extra']))
-    return alternatives
+    names, shown = _format_version_names(
+        release_group.versions,
+        version_columns(config) if columns is None else columns,
+        config.setting['other_versions_auto_disambiguate'],
+    )
+    named_alternatives: list[tuple[VersionGroup, NamedReleaseVersion]] = [
+        (group, {**version, 'name': name, 'extra': _version_tooltip(version, fields)})
+        for (group, version), name, fields in zip(alternatives, names, shown, strict=True)
+    ]
+    named_alternatives.sort(key=lambda item: (item[0], item[1]['name'], item[1]['id'], item[1]['extra']))
+    return named_alternatives

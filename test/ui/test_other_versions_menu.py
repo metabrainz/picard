@@ -27,7 +27,10 @@ from PyQt6 import (
 
 from test.picardtestcase import load_test_json
 
-from picard.releasegroup import ReleaseGroup
+from picard.releasegroup import (
+    ReleaseGroup,
+    alternative_versions,
+)
 
 import pytest
 
@@ -51,7 +54,7 @@ def album():
 
 def _actions(qapp, album, alternatives):
     parent = QtCore.QObject()
-    return parent, list(_build_other_versions_actions(parent, album, alternatives))
+    return parent, list(_build_other_versions_actions(parent, album, alternatives, lambda: None))
 
 
 def test_a_heading_then_the_versions_divided_by_group(qapp, album):
@@ -61,14 +64,22 @@ def test_a_heading_then_the_versions_divided_by_group(qapp, album):
         ((1, 0, 0), _version('c', 'C')),
     ]
     _parent, actions = _actions(qapp, album, alternatives)
-    assert [action.text() for action in actions] == ['Tracks / Year', 'A', 'B', '', 'C']
+    assert [action.text() for action in actions] == [
+        'Tracks / Year / Country / Format / Label / Cat No',
+        'A',
+        'B',
+        '',
+        'C',
+        '',
+        'Configure…',
+    ]
     assert actions[3].isSeparator()
     assert not actions[0].isEnabled()
 
 
 def test_the_version_of_the_album_is_checked(qapp, album):
     _parent, actions = _actions(qapp, album, [((0, 0, 0), _version('a', 'A')), ((0, 0, 0), _version('b', 'B'))])
-    assert [action.isChecked() for action in actions[1:]] == [False, True]
+    assert [action.isChecked() for action in actions[1:3]] == [False, True]
 
 
 def test_an_ampersand_of_a_name_is_shown_as_it_is(qapp, album):
@@ -107,11 +118,19 @@ def test_versions_already_loaded_are_shown_without_a_new_request(menu, album, mo
     album.release_group.load_error = None
     album.release_group.versions_count = 1
     monkeypatch.setattr(
-        'picard.ui.itemviews.basetreeview.alternative_versions', lambda album: [((0, 0, 0), _version('b', 'B'))]
+        'picard.ui.itemviews.basetreeview.alternative_versions',
+        lambda album, **kwargs: [((0, 0, 0), _version('b', 'B'))],
     )
-    _load_other_versions(releases_menu, album, more_details, MagicMock())
+    _load_other_versions(releases_menu, album, more_details, MagicMock(), lambda: None)
     album.release_group.load_versions.assert_not_called()
-    assert _menu_texts(releases_menu) == ['Tracks / Year', 'B', '', 'Show more details']
+    assert _menu_texts(releases_menu) == [
+        'Tracks / Year / Country / Format / Label / Cat No',
+        'B',
+        '',
+        'Configure…',
+        '',
+        'Show more details',
+    ]
 
 
 def test_versions_are_requested_again_after_a_failed_request(menu, album):
@@ -119,7 +138,7 @@ def test_versions_are_requested_again_after_a_failed_request(menu, album):
     releases_menu, more_details = menu
     album.release_group.loaded = True
     album.release_group.load_error = 'Operation canceled'
-    _load_other_versions(releases_menu, album, more_details, MagicMock())
+    _load_other_versions(releases_menu, album, more_details, MagicMock(), lambda: None)
     album.release_group.load_versions.assert_called_once()
     assert _menu_texts(releases_menu) == ['Loading…', '', 'Show more details']
 
@@ -134,7 +153,7 @@ def test_a_failed_request_is_shown_in_the_menu(menu, album):
         callback()
 
     album.release_group.load_versions.side_effect = fail
-    _load_other_versions(releases_menu, album, more_details, MagicMock())
+    _load_other_versions(releases_menu, album, more_details, MagicMock(), lambda: None)
     texts = _menu_texts(releases_menu)
     assert texts == ['Could not load other versions', '', 'Show more details']
     assert not releases_menu.actions()[0].isEnabled()
@@ -166,26 +185,26 @@ def test_the_versions_are_shown_once_a_retry_succeeds(qapp, album, requests):
     album.get_num_total_files.return_value = 5
 
     first = QtWidgets.QMenu()
-    _load_other_versions(first, album, first.addAction('Show more details'), MagicMock())
+    _load_other_versions(first, album, first.addAction('Show more details'), MagicMock(), lambda: None)
     _fail(requests[0])
     assert _menu_texts(first) == ['Could not load other versions', '', 'Show more details']
 
     second = QtWidgets.QMenu()
-    _load_other_versions(second, album, second.addAction('Show more details'), MagicMock())
+    _load_other_versions(second, album, second.addAction('Show more details'), MagicMock(), lambda: None)
     assert len(requests) == 2
     requests[1](load_test_json('release_group_2.json'), MagicMock(), None)
-    names = [version['name'] for version in album.release_group.versions]
+    names = [version['name'] for _group, version in alternative_versions(album)]
     assert len(names) == 3
     texts = _menu_texts(second)
     assert 'Could not load other versions' not in texts
     assert 'Loading…' not in texts
-    assert texts[0] == album.release_group.version_headings
+    assert texts[0] == 'Tracks / Year / Country / Format / Label / Cat No'
     assert sorted(texts[1:4]) == sorted(names)
-    assert texts[4:] == ['', 'Show more details']
+    assert texts[4:] == ['', 'Configure…', '', 'Show more details']
 
     # Once loaded, the versions come from the release group without a new request.
     third = QtWidgets.QMenu()
-    _load_other_versions(third, album, third.addAction('Show more details'), MagicMock())
+    _load_other_versions(third, album, third.addAction('Show more details'), MagicMock(), lambda: None)
     assert len(requests) == 2
     assert _menu_texts(third) == texts
 
@@ -194,7 +213,7 @@ def test_the_pending_request_is_aborted_when_the_menu_is_destroyed(qapp, album, 
     album.release_group = ReleaseGroup('rg')
     webservice = MagicMock()
     releases_menu = QtWidgets.QMenu()
-    _load_other_versions(releases_menu, album, releases_menu.addAction('Show more details'), webservice)
+    _load_other_versions(releases_menu, album, releases_menu.addAction('Show more details'), webservice, lambda: None)
     webservice.abort_task.assert_not_called()
 
     releases_menu.deleteLater()

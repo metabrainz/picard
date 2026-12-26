@@ -76,6 +76,7 @@ from picard.const.defaults import (
 )
 from picard.i18n import N_
 from picard.util.cdrom import has_isrc_support
+from picard.version_fields import DEFAULT_VERSION_COLUMNS
 
 
 # Note: When adding an option:
@@ -627,6 +628,16 @@ BoolOption('setting', 'show_cover_art_details_filesize', True, title=N_("Show co
 BoolOption('setting', 'show_cover_art_details_mimetype', True, title=N_("Show cover art MIME type"), in_profile=True)
 BoolOption('setting', 'show_cover_art_details_type', False, title=N_("Show cover art type"), in_profile=True)
 BoolOption('setting', 'show_menu_icons', DEFAULT_SHOW_MENU_ICONS, title=N_("Show icons in menus"), in_profile=True)
+ListOption(
+    'setting',
+    'other_versions_columns',
+    list(DEFAULT_VERSION_COLUMNS),
+    title=N_("Other versions columns"),
+    in_profile=True,
+)
+BoolOption(
+    'setting', 'other_versions_auto_disambiguate', True, title=N_("Automatically distinguish versions"), in_profile=True
+)
 Option(
     'setting',
     'standardize_artist_names',

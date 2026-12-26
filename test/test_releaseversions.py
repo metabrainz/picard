@@ -35,14 +35,57 @@ from picard.options import StandardizeArtistNames
 from picard.releasegroup import (
     ReleaseGroup,
     alternative_versions,
+    format_version_columns,
     prepare_releases_for_versions,
 )
+from picard.version_fields import DEFAULT_VERSION_COLUMNS
 
 
 settings = {
     "standardize_artist_names": StandardizeArtistNames.NONE,
     "translate_artist_names": False,
 }
+
+
+class VersionColumnFormattingTest(PicardTestCase):
+    def test_columns_follow_the_requested_order_even_when_values_match(self):
+        versions = [
+            {'id': 'a', 'label': '123', 'barcode': '123', 'year': '2020'},
+            {'id': 'b', 'label': 'Other', 'barcode': '', 'year': '2021'},
+        ]
+        heading, names = format_version_columns(versions, ['barcode', 'year', 'label'], False)
+        self.assertEqual('Barcode / Year / Label', heading)
+        self.assertEqual(['123 / 2020 / 123', '— / 2021 / Other'], names)
+
+    def test_automatic_disambiguation_only_adds_differing_unselected_fields(self):
+        versions = [
+            {'id': 'a', 'year': '2020', 'barcode': '123', 'packaging': 'CD case'},
+            {'id': 'b', 'year': '2020', 'barcode': '', 'packaging': 'Digipak'},
+            {'id': 'c', 'year': '2021', 'barcode': '456', 'packaging': 'CD case'},
+        ]
+        heading, names = format_version_columns(versions, ['year', 'packaging'], True)
+        self.assertEqual('Year / Packaging', heading)
+        self.assertEqual('2020 / CD case', names[0])
+        heading, names = format_version_columns(versions, ['year'], True)
+        self.assertEqual('2020 / CD case / 123', names[0])
+        self.assertEqual('2020 / Digipak', names[1])
+        self.assertEqual('2021', names[2])
+        _heading, names = format_version_columns(versions, ['year'], False)
+        self.assertEqual('2020', names[0])
+
+    def test_automatic_disambiguation_includes_unselected_standard_fields(self):
+        versions = [
+            {'id': 'a', 'tracks': '10', 'year': '2020', 'country': 'US', 'format': 'CD'},
+            {'id': 'b', 'tracks': '10', 'year': '2020', 'country': 'DE', 'format': 'Vinyl'},
+        ]
+        heading, names = format_version_columns(versions, ['tracks', 'year'], True)
+        self.assertEqual('Tracks / Year', heading)
+        self.assertEqual(['10 / 2020 / US / CD', '10 / 2020 / DE / Vinyl'], names)
+
+
+def _formatted_versions(group):
+    _heading, names = format_version_columns(group.versions, DEFAULT_VERSION_COLUMNS, True)
+    return names
 
 
 class ReleaseTest(PicardTestCase):
@@ -62,7 +105,6 @@ class ReleaseTest(PicardTestCase):
                 'barcode': '0123456789',
                 'packaging': 'Jewel Case',
                 'disambiguation': 'special',
-                '_disambiguate_name': [],
                 'totaltracks': 5,
                 'countries': [],
                 'formats': ['CD'],
@@ -78,7 +120,6 @@ class ReleaseTest(PicardTestCase):
                 'barcode': '0123456789',
                 'packaging': 'Digipak',
                 'disambiguation': 'special',
-                '_disambiguate_name': [],
                 'totaltracks': 5,
                 'countries': [],
                 'formats': ['CD'],
@@ -94,7 +135,6 @@ class ReleaseTest(PicardTestCase):
                 'barcode': '0123456789',
                 'packaging': 'Digipak',
                 'disambiguation': 'specialx',
-                '_disambiguate_name': [],
                 'totaltracks': 5,
                 'countries': [],
                 'formats': ['CD'],
@@ -103,9 +143,9 @@ class ReleaseTest(PicardTestCase):
         self.assertEqual(releases, expected)
         r = ReleaseGroup(1)
         r._parse_versions(rlist)
-        self.assertEqual(r.versions[0]['name'], '5 / 2009 / GB / CD / label A / cat 123 / Jewel Case / special')
-        self.assertEqual(r.versions[1]['name'], '5 / 2009 / GB / CD / label A / cat 123 / Digipak / special')
-        self.assertEqual(r.versions[2]['name'], '5 / 2009 / GB / CD / label A / cat 123 / Digipak / specialx')
+        self.assertEqual(_formatted_versions(r)[0], '5 / 2009 / GB / CD / label A / cat 123 / Jewel Case / special')
+        self.assertEqual(_formatted_versions(r)[1], '5 / 2009 / GB / CD / label A / cat 123 / Digipak / special')
+        self.assertEqual(_formatted_versions(r)[2], '5 / 2009 / GB / CD / label A / cat 123 / Digipak / specialx')
 
     def test_disambiguate_by_disambiguation_comment(self):
         self.set_config_values(settings)
@@ -123,7 +163,6 @@ class ReleaseTest(PicardTestCase):
                 'barcode': '0123456789',
                 'packaging': '??',
                 'disambiguation': 'special A',
-                '_disambiguate_name': [],
                 'totaltracks': 5,
                 'countries': [],
                 'formats': ['CD'],
@@ -139,7 +178,6 @@ class ReleaseTest(PicardTestCase):
                 'barcode': '0123456789',
                 'packaging': '??',
                 'disambiguation': '',
-                '_disambiguate_name': [],
                 'totaltracks': 5,
                 'countries': [],
                 'formats': ['CD'],
@@ -148,8 +186,8 @@ class ReleaseTest(PicardTestCase):
         self.assertEqual(releases, expected)
         r = ReleaseGroup(1)
         r._parse_versions(rlist)
-        self.assertEqual(r.versions[0]['name'], '5 / 2011 / FR / CD / label A / cat 123 / special A')
-        self.assertEqual(r.versions[1]['name'], '5 / 2011 / FR / CD / label A / cat 123')
+        self.assertEqual(_formatted_versions(r)[0], '5 / 2011 / FR / CD / label A / cat 123 / special A')
+        self.assertEqual(_formatted_versions(r)[1], '5 / 2011 / FR / CD / label A / cat 123')
 
     def test_disambiguate_by_barcode(self):
         self.set_config_values(settings)
@@ -167,7 +205,6 @@ class ReleaseTest(PicardTestCase):
                 'barcode': '0123456789',
                 'packaging': '??',
                 'disambiguation': '',
-                '_disambiguate_name': [],
                 'totaltracks': 5,
                 'countries': [],
                 'formats': ['CD'],
@@ -183,7 +220,6 @@ class ReleaseTest(PicardTestCase):
                 'barcode': '[no barcode]',
                 'packaging': '??',
                 'disambiguation': '',
-                '_disambiguate_name': [],
                 'totaltracks': 5,
                 'countries': [],
                 'formats': ['CD'],
@@ -192,8 +228,8 @@ class ReleaseTest(PicardTestCase):
         self.assertEqual(releases, expected)
         r = ReleaseGroup(1)
         r._parse_versions(rlist)
-        self.assertEqual(r.versions[0]['name'], '5 / 2009 / FR / CD / label A / cat 123 / 0123456789')
-        self.assertEqual(r.versions[1]['name'], '5 / 2009 / FR / CD / label A / cat 123 / [no barcode]')
+        self.assertEqual(_formatted_versions(r)[0], '5 / 2009 / FR / CD / label A / cat 123 / 0123456789')
+        self.assertEqual(_formatted_versions(r)[1], '5 / 2009 / FR / CD / label A / cat 123 / [no barcode]')
 
     @patch('picard.releasegroup.VERSIONS_MAX_TRACKS', 2)
     def test_track_counts_truncated_at_max_tracks(self):
@@ -212,7 +248,6 @@ class ReleaseTest(PicardTestCase):
                 'barcode': '0123456789',
                 'packaging': '??',
                 'disambiguation': '',
-                '_disambiguate_name': [],
                 'totaltracks': 9,
                 'countries': [],
                 'formats': ['CD', 'CD', 'CD'],
@@ -237,7 +272,6 @@ class ReleaseTest(PicardTestCase):
                 'barcode': '0123456789',
                 'packaging': '??',
                 'disambiguation': '',
-                '_disambiguate_name': [],
                 'totaltracks': 9,
                 'countries': [],
                 'formats': ['CD', 'CD', 'CD'],
@@ -250,6 +284,7 @@ def _version(release_id, name, totaltracks=10, countries=(), formats=()):
     return {
         'id': release_id,
         'name': name,
+        'tracks': name,
         'totaltracks': totaltracks,
         'countries': list(countries),
         'formats': list(formats),
@@ -285,8 +320,8 @@ class ReleaseVersionsFieldsTest(PicardTestCase):
         rlist['releases'][0]['label-info'][0]['label']['name'] = 'A&B Records'
         r = ReleaseGroup(1)
         r._parse_versions(rlist)
-        self.assertIn('A&B Records', r.versions[0]['name'])
-        self.assertNotIn('&&', r.versions[0]['name'])
+        self.assertIn('A&B Records', _formatted_versions(r)[0])
+        self.assertNotIn('&&', _formatted_versions(r)[0])
 
 
 class ReleaseVersionsLoadTest(PicardTestCase):
@@ -319,6 +354,20 @@ class AlternativeVersionsTest(PicardTestCase):
 
     def _ids(self, album):
         return [version['id'] for _group, version in alternative_versions(album)]
+
+    def test_configured_columns_are_used_without_changing_cached_versions(self):
+        self.set_config_values(
+            {
+                'other_versions_columns': ['barcode', 'year'],
+                'other_versions_auto_disambiguate': False,
+            }
+        )
+        versions = [
+            {**_version('a', 'Original'), 'barcode': '123', 'year': '2020'},
+        ]
+        result = alternative_versions(_album(versions, 10))
+        self.assertEqual('123 / 2020', result[0][1]['name'])
+        self.assertEqual('Original', versions[0]['name'])
 
     def test_the_versions_with_as_many_tracks_as_the_album_come_first(self):
         versions = [_version('a', 'A', totaltracks=12), _version('b', 'B', totaltracks=10)]
