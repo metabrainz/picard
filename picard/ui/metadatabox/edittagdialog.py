@@ -191,15 +191,15 @@ class ReplaceInValues:
 
     def resolve(self, original):
         """Return the values this row expands to, given an object's original values.
+        For an indexed instruction the row's own text (original_text) is used and original is ignored; with no index, every value in original is replaced.
 
         Values that end up empty after the replacement are dropped.
         """
         if self.index is None:
             candidates = original
-        elif self.index < len(original):
-            candidates = [original[self.index]]
         else:
-            candidates = []
+            candidates = [self.original_text]
+
         results = (v.replace(self.search, self.replacement) for v in candidates)
         return [v for v in results if v]
 
@@ -702,6 +702,7 @@ class EditTagDialog(PicardDialog):
                 for tag, values in modified_tags:
                     if self.is_replace_in_values(values):
                         original = obj.metadata.getall(tag)
+
                         new = self._resolve_values(values, original)
                         if new != original:
                             modified_tags_copy.append((tag, new))

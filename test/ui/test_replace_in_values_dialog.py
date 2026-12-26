@@ -225,6 +225,30 @@ def test_move_replacement_row(monkeypatch, qapp):
     assert_replace_row(dialog, 2, 2)
 
 
+def test_replace_row_when_diff_differs_from_metadata(monkeypatch, qapp):
+    """ID3v2.3: the dialog row is 'xa/xb' while metadata holds two values.
+    Replace must act on the row text, so no value is lost."""
+    monkeypatch.setattr('picard.ui.tagger_instance', lambda: qapp)
+    file_tags = {'artists': ['xa', 'xb']}  # what the objects hold
+    diff_tags = {'artists': ['xa/xb']}  # what the dialog shows
+    selected_files = [make_obj(**file_tags) for _ in range(2)]
+    td = make_tag_diff(diff_tags, diff_tags)
+    metadata_box = FakeMetadataBox(td, objects=selected_files)
+
+    dialog = EditTagDialog(metadata_box, 'artists')
+    assert dialog.value_list.count() == 1
+    assert dialog.value_list.item(0).text() == 'xa/xb'
+
+    dialog.value_list.setCurrentRow(0)
+    set_replace(dialog, 0, 'x', 'Y')
+    assert_replace_row(dialog, 0, 0, tag='artists')
+
+    dialog._update_metadata_with_modified_tags()
+
+    for obj in selected_files:
+        assert obj.metadata.getall('artists') == ['Ya/Yb']
+
+
 def test_grouped_tag(monkeypatch, qapp):
     monkeypatch.setattr('picard.ui.tagger_instance', lambda: qapp)
     tags1 = {'title': ['ax', 'bx']}
@@ -330,3 +354,25 @@ def test_single_file_selected(monkeypatch, qapp):
     dialog = EditTagDialog(metadata_box, 'title')
     dialog.value_list.setCurrentRow(0)
     assert not dialog.ui.replace_in_values.isEnabled()
+
+
+def test_replace_row_for_tag_only_in_original(monkeypatch, qapp):
+    """Rows come from the original values while the new metadata lacks the tag."""
+    monkeypatch.setattr('picard.ui.tagger_instance', lambda: qapp)
+    diff_tags = {'artist': ['xa', 'xb']}
+    file_tags = {'artist': ['xb']}
+    selected_files = [make_obj(**file_tags) for _ in range(2)]
+    td = make_tag_diff(diff_tags, diff_tags)
+    metadata_box = FakeMetadataBox(td, objects=selected_files)
+
+    dialog = EditTagDialog(metadata_box, 'artist')
+
+    dialog.value_list.setCurrentRow(0)
+    assert dialog.value_list.count() == 2
+    assert [dialog.value_list.item(i).text() for i in range(2)] == ['xa', 'xb']
+
+    set_replace(dialog, 0, 'x', 'Y')  # row 0 is 'xa'
+    dialog._update_metadata_with_modified_tags()
+
+    for obj in selected_files:
+        assert obj.metadata.getall('artist') == ['Ya', 'xb']
