@@ -90,3 +90,20 @@ def test_notes_not_scheduled_when_hidden_by_user(page, notes_dialog, single_shot
     page.show()
 
     single_shot.assert_not_called()
+
+
+def test_show_plugin_manager_action_opens_plugins_page():
+    from unittest.mock import MagicMock
+
+    from PyQt6 import QtCore
+
+    from picard.const.actions import MainAction
+
+    from picard.ui.mainwindow.actions import _create_show_plugin_manager_action
+
+    parent = QtCore.QObject()
+    parent.show_options = MagicMock()
+    action = _create_show_plugin_manager_action(parent)
+    assert MainAction.SHOW_PLUGIN_MANAGER.value == "show_plugin_manager_action"
+    action.trigger()
+    parent.show_options.assert_called_once_with(page="plugins")
