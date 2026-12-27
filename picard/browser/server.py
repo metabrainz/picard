@@ -213,15 +213,14 @@ class RequestHandler(BaseHTTPRequestHandler):
 
     def _handle_get(self):
         parsed = urlparse(self.path)
-        args = parse_qs(parsed.query)
         action = parsed.path
 
         if action == '/':
             self._response(200, SERVER_VERSION)
         elif action == '/openalbum':
-            self._load_mbid('album', args)
+            self._load_mbid('album', parse_qs(parsed.query))
         elif action == '/opennat':
-            self._load_mbid('nat', args)
+            self._load_mbid('nat', parse_qs(parsed.query))
         elif action == '/add' and addrelease.is_available():
             self._add_release(parsed.query)
         elif action == '/auth':
