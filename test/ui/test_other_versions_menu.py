@@ -108,7 +108,7 @@ def test_the_disambiguation_is_the_tooltip(qapp, album):
                 {'id': 'b', 'tracks': '10', 'country': 'DE', 'format': 'Vinyl'},
                 {'id': 'c', 'tracks': '12', 'country': 'GB', 'format': 'CD'},
             ],
-            ['Tracks', '10 / DE / Vinyl', '10 / US / CD', '12'],
+            ['Tracks', '10 / DE / Vinyl', '10 / US / CD', '', '12'],
         ),
     ],
 )
