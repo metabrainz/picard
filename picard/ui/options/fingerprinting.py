@@ -76,7 +76,7 @@ class FingerprintingOptionsPage(OptionsPage):
         'fingerprinting_system': {'widgets': ['disable_fingerprinting', 'use_acoustid']},
         'acoustid_fpcalc': {},
         'acoustid_apikey': {},
-        'acoustid_max_duration_diff': {},
+        'acoustid_max_duration_diff': {'widgets': ['acoustid_max_duration_diff']},
         'ignore_existing_acoustid_fingerprints': {'widgets': ['ignore_existing_acoustid_fingerprints']},
         'save_acoustid_fingerprints': {'widgets': ['save_acoustid_fingerprints']},
         'fpcalc_threads': {},

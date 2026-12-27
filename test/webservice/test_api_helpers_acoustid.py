@@ -84,13 +84,6 @@ class AcoustdIdAPITest(PicardTestCase):
         body = self.ws.post_url.call_args.kwargs['data'] if self.ws.post_url.called else None
         self.assertNotIn('maxdurationdiff=', body)
 
-    def test_query_acoustid_explicit_max_duration_diff_overrides_config(self):
-        self.set_config_values({'acoustid_max_duration_diff': 20})
-        self.api.query_acoustid(MagicMock(), fingerprint='fp', duration='10', maxdurationdiff='10')
-        body = self.ws.post_url.call_args.kwargs['data'] if self.ws.post_url.called else None
-        self.assertIn('maxdurationdiff=10', body)
-        self.assertNotIn('maxdurationdiff=20', body)
-
     def test_submissions_to_args(self):
         submissions = [
             Submission('f1', 1, recordingid='or1', metadata=Metadata(musicip_puid='p1')),

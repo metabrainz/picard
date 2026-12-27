@@ -58,6 +58,42 @@
        </widget>
       </item>
       <item>
+       <layout class="QHBoxLayout" name="horizontalLayout_4">
+        <property name="topMargin">
+         <number>0</number>
+        </property>
+        <item>
+         <widget class="QLabel" name="acoustid_max_duration_diff_label">
+          <property name="sizePolicy">
+           <sizepolicy hsizetype="Expanding" vsizetype="Preferred">
+            <horstretch>0</horstretch>
+            <verstretch>0</verstretch>
+           </sizepolicy>
+          </property>
+          <property name="text">
+           <string>Allowed AcoustID duration difference (seconds):</string>
+          </property>
+          <property name="buddy">
+           <cstring>acoustid_max_duration_diff</cstring>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QSpinBox" name="acoustid_max_duration_diff">
+          <property name="toolTip">
+           <string>Maximum allowed difference between file duration and AcoustID fingerprint duration. Larger values may return wrong matches.</string>
+          </property>
+          <property name="minimum">
+           <number>1</number>
+          </property>
+          <property name="maximum">
+           <number>30</number>
+          </property>
+         </widget>
+        </item>
+       </layout>
+      </item>
+      <item>
        <layout class="QHBoxLayout" name="horizontalLayout_3">
         <property name="topMargin">
          <number>0</number>
@@ -85,42 +121,6 @@
           </property>
           <property name="maximum">
            <number>9</number>
-          </property>
-         </widget>
-        </item>
-       </layout>
-      </item>
-      <item>
-       <layout class="QHBoxLayout" name="horizontalLayout_4">
-        <property name="topMargin">
-         <number>0</number>
-        </property>
-        <item>
-         <widget class="QLabel" name="acoustid_max_duration_diff_label">
-          <property name="sizePolicy">
-           <sizepolicy hsizetype="Expanding" vsizetype="Preferred">
-            <horstretch>0</horstretch>
-            <verstretch>0</verstretch>
-           </sizepolicy>
-          </property>
-          <property name="text">
-           <string>Maximum duration difference (seconds):</string>
-          </property>
-          <property name="buddy">
-           <cstring>acoustid_max_duration_diff</cstring>
-          </property>
-         </widget>
-        </item>
-        <item>
-         <widget class="QSpinBox" name="acoustid_max_duration_diff">
-          <property name="toolTip">
-           <string>Maximum allowed difference between file duration and AcoustID fingerprint duration (default: 7 seconds, range: 1–30).</string>
-          </property>
-          <property name="minimum">
-           <number>1</number>
-          </property>
-          <property name="maximum">
-           <number>30</number>
           </property>
          </widget>
         </item>

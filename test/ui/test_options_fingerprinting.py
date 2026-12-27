@@ -22,7 +22,9 @@ from picard.ui.options.fingerprinting import FingerprintingOptionsPage
 
 
 def test_fingerprinting_options_max_duration_diff_registered():
-    assert 'acoustid_max_duration_diff' in FingerprintingOptionsPage.OPTIONS
+    assert FingerprintingOptionsPage.OPTIONS['acoustid_max_duration_diff'] == {
+        'widgets': ['acoustid_max_duration_diff'],
+    }
 
 
 def test_fingerprinting_options_max_duration_diff_bounds_load_save(qapp, patch_tagger_instance, monkeypatch):
