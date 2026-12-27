@@ -835,3 +835,64 @@ def test_should_use_fusion_style(force_env, is_macos, is_haiku, expected):
         patch.object(theme_mod, "IS_HAIKU", is_haiku),
     ):
         assert theme_mod._should_use_fusion_style() is expected
+
+
+@pytest.mark.parametrize(
+    ("enabled", "expected_window"),
+    [
+        (True, QtGui.QColor(95, 95, 95)),
+        (False, QtGui.QColor(65, 65, 65)),
+    ],
+)
+def test_fusion_override_style_dark_checkbox_contrast(qapp, enabled, expected_window):
+    """Ensure FusionOverrideStyle brightens checkbox indicator borders in dark mode (PICARD-3316)."""
+    base_style = QtWidgets.QStyleFactory.create("Fusion")
+    style = theme_mod.FusionOverrideStyle(base_style)
+
+    dark_palette = QtGui.QPalette()
+    theme_mod.apply_dark_palette_colors(dark_palette)
+    original_window = dark_palette.color(QtGui.QPalette.ColorRole.Window)
+
+    seen_windows = []
+
+    def capture_draw(element, option, painter, widget=None):
+        seen_windows.append(QtGui.QColor(option.palette.color(QtGui.QPalette.ColorRole.Window)))
+
+    option = QtWidgets.QStyleOptionButton()
+    option.palette = QtGui.QPalette(dark_palette)
+    if enabled:
+        option.state |= QtWidgets.QStyle.StateFlag.State_Enabled
+    else:
+        option.state &= ~QtWidgets.QStyle.StateFlag.State_Enabled
+
+    with patch.object(QtWidgets.QProxyStyle, "drawPrimitive", side_effect=capture_draw):
+        style.drawPrimitive(QtWidgets.QStyle.PrimitiveElement.PE_IndicatorCheckBox, option, None)
+        style.drawPrimitive(QtWidgets.QStyle.PrimitiveElement.PE_IndicatorItemViewItemCheck, option, None)
+
+    assert seen_windows == [expected_window, expected_window]
+    # Original option palette must be restored after drawing
+    assert option.palette.color(QtGui.QPalette.ColorRole.Window) == original_window
+
+
+def test_fusion_override_style_light_checkbox_unchanged(qapp):
+    """Ensure FusionOverrideStyle does not modify checkbox indicator palette in light mode."""
+    base_style = QtWidgets.QStyleFactory.create("Fusion")
+    style = theme_mod.FusionOverrideStyle(base_style)
+
+    light_palette = QtGui.QPalette()
+    theme_mod.apply_light_palette_colors(light_palette)
+    original_window = light_palette.color(QtGui.QPalette.ColorRole.Window)
+
+    seen_windows = []
+
+    def capture_draw(element, option, painter, widget=None):
+        seen_windows.append(QtGui.QColor(option.palette.color(QtGui.QPalette.ColorRole.Window)))
+
+    option = QtWidgets.QStyleOptionButton()
+    option.palette = QtGui.QPalette(light_palette)
+    option.state |= QtWidgets.QStyle.StateFlag.State_Enabled
+
+    with patch.object(QtWidgets.QProxyStyle, "drawPrimitive", side_effect=capture_draw):
+        style.drawPrimitive(QtWidgets.QStyle.PrimitiveElement.PE_IndicatorCheckBox, option, None)
+
+    assert seen_windows == [original_window]
