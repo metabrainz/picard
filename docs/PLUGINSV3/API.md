@@ -1341,8 +1341,30 @@ An action registered with `register_tools_menu_action` can also be placed on the
 main action toolbar. The user adds it under **Options → Interface → Action
 Toolbar**; a plugin cannot add itself to the toolbar.
 
-- The toolbar button has no icon and shows the action's `TITLE`. A `MENU`
+- By default the toolbar button shows a generic plugin icon, with the action's
+  `TITLE` as tooltip, and as label when toolbar labels are on. A `MENU`
   (submenu) is ignored on the toolbar; only the top-level action is placed.
+- A plugin can set its own icon with `self.setIcon(...)` in the action's
+  `__init__`, after calling `super().__init__(parent)`:
+
+  ```python
+  from PyQt6.QtGui import QIcon
+
+  from picard.plugin3.api import BaseAction
+
+
+  class MyAction(BaseAction):
+      TITLE = "My Action"
+
+      def __init__(self, parent=None):
+          super().__init__(parent)
+          self.setIcon(QIcon(str(self.api.plugin_dir / 'icon.png')))
+
+      def callback(self, objs): ...
+  ```
+
+  The Plugin Tools menu shows this icon too if the user has enabled **Show icons
+  in menus**.
 - The button's callback receives the currently selected objects, the same as the
   menu action.
 - The toolbar entry is identified by the action class's module and

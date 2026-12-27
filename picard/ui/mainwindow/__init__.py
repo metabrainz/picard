@@ -234,6 +234,13 @@ _SEARCH_OPTIONS = {
 }
 
 
+def _plugin_icon() -> QtGui.QIcon:
+    """The generic plugin icon for the current theme."""
+    if theme.is_dark_theme:
+        return QtGui.QIcon(":/images/plugin-dark.png")
+    return QtGui.QIcon(":/images/plugin.png")
+
+
 class SearchButton(QtWidgets.QToolButton):
     """Search toolbar button with a context menu to toggle search options.
 
@@ -429,9 +436,11 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
         self.metadata_box.update()
 
     def _update_toolbar_theme(self):
-        """Refresh toolbar extension button icon and stylesheet for current theme."""
+        """Refresh toolbar icons and stylesheet for current theme."""
         if not self.toolbar:
             return
+        for action in self._plugin_actions.values():
+            self._update_plugin_button_icon(action)
         if theme.is_dark_theme:
             self._apply_toolbar_extension_button_dark_theme_styling(self.toolbar)
         else:
@@ -440,15 +449,22 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
             if ext_button:
                 ext_button.setIcon(QtGui.QIcon())
 
+    def _update_plugin_button_icon(self, action):
+        """Show the generic icon on the toolbar button of a plugin action without icon.
+
+        The action stays unchanged, as the Plugin Tools menu shows it too.
+        """
+        if not self.toolbar or not action.icon().isNull():
+            return
+        button = self.toolbar.widgetForAction(action)
+        if isinstance(button, QtWidgets.QToolButton):
+            button.setIcon(_plugin_icon())
+
     def _update_statusbar_plugin_icon(self):
         """Swap the plugin updates icon for the current theme."""
         if not self.plugin_updates_button:
             return
-        if theme.is_dark_theme:
-            icon = QtGui.QIcon(":/images/plugin-dark.png")
-        else:
-            icon = QtGui.QIcon(":/images/plugin.png")
-        self.plugin_updates_button.setIcon(icon)
+        self.plugin_updates_button.setIcon(_plugin_icon())
 
     def _setup_player(self):
         # Local import: player depends on QtMultimedia which is an optional runtime dependency
@@ -810,14 +826,9 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
             )
         )
 
-        if theme.is_dark_theme:
-            icon_plugin = QtGui.QIcon(":/images/plugin-dark.png")
-        else:
-            icon_plugin = QtGui.QIcon(":/images/plugin.png")
-
         self.plugin_updates_button = QtWidgets.QToolButton()
         self.plugin_updates_button.setFixedSize(16, 16)
-        self.plugin_updates_button.setIcon(icon_plugin)
+        self.plugin_updates_button.setIcon(_plugin_icon())
         self.plugin_updates_button.setIconSize(QtCore.QSize(16, 16))
         self.plugin_updates_button.setStyleSheet("QToolButton { border: none; }")
         self.plugin_updates_button.setVisible(False)
@@ -1380,6 +1391,7 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
                     continue
                 self._toolbar_actions[action_name] = action
                 add_toolbar_action(action)
+                self._update_plugin_button_icon(action)
             else:
                 try:
                     action = self.action_map[MainAction(action_name)]
@@ -2689,6 +2701,9 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
             try:
                 action = add_action_to_menu(ActionClass, plugin_tools_menu, plugin_menus)
                 self._plugin_actions[plugin_action_toolbar_id(ActionClass)] = action
+                # Qt copies the action's icon to its toolbar button on every change,
+                # then emits changed.
+                action.changed.connect(partial(self._update_plugin_button_icon, action))
             except Exception as ex:
                 log.error("Error adding plugin action", exc_info=ex)
 
