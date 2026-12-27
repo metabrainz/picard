@@ -202,6 +202,35 @@ class TranslatableLanguageRulesTest(PicardTestCase):
         self.assertEqual("Monde, L'e", parser.eval("$swapprefix_lang(L'e Monde,fra)", Metadata()))
         self.assertEqual('Monde', parser.eval("$delprefix_lang(L'e Monde,fra)", Metadata()))
 
+    def test_supported_languages_memoized_and_cleared_on_setup(self):
+        empty_localedir = self.mktmpdir()
+        setup_i18n(empty_localedir, 'en')
+        expected_calls = len(dict.fromkeys((*LANGUAGE_PREFIXES, *ISO_639_3_TO_LOCALES))) + len(
+            dict.fromkeys((*TITLECASE_LOWERCASE_WORDS, *ISO_639_3_TO_LOCALES))
+        )
+        with patch('picard.const.language_rules._translated_items', return_value=None) as mock_translated:
+            first_prefixes = get_supported_prefix_languages()
+            first_titlecase = get_supported_titlecase_languages()
+            call_count_after_first = mock_translated.call_count
+            second_prefixes = get_supported_prefix_languages()
+            second_titlecase = get_supported_titlecase_languages()
+        self.assertIs(first_prefixes, second_prefixes)
+        self.assertIs(first_titlecase, second_titlecase)
+        self.assertEqual(call_count_after_first, expected_calls)
+        self.assertEqual(mock_translated.call_count, expected_calls)
+
+        tmpdir = self.mktmpdir()
+        _write_mo(
+            os.path.join(tmpdir, 'pl', 'LC_MESSAGES', 'picard-constants.mo'),
+            {
+                SCRIPT_PREFIXES_KEY: 'Ten',
+                SCRIPT_TITLECASE_LOWERCASE_KEY: 'i',
+            },
+        )
+        setup_i18n(tmpdir, 'en')
+        self.assertIn('pol', get_supported_prefix_languages())
+        self.assertIn('pol', get_supported_titlecase_languages())
+
     @unittest.skipUnless(
         os.path.exists(os.path.join(localedir, 'fr', 'LC_MESSAGES', 'picard-constants.mo')),
         'Test requires locales to be built with "python setup.py build_locales"',

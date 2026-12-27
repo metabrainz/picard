@@ -48,6 +48,12 @@ _translation = {
 }
 _constants_translations: dict[tuple[str, ...], module_gettext.NullTranslations] = {}
 _constants_localedir: str | None = None
+_constants_reset_callbacks: list[Callable[[], None]] = []
+
+
+def register_constants_reset_callback(callback: Callable[[], None]) -> None:
+    """Register a callback to clear caches when gettext constants are reloaded."""
+    _constants_reset_callbacks.append(callback)
 
 
 def get_default_localedir() -> str:
@@ -291,6 +297,8 @@ def setup_gettext(localedir: str | None, ui_language: str | None, logger: Callab
     global _translation, _constants_localedir
     _constants_localedir = localedir
     _constants_translations.clear()
+    for callback in _constants_reset_callbacks:
+        callback()
     _translation = {
         'main': _load_translation('picard', localedir, language=current_locale),
         'attributes': _load_translation('picard-attributes', localedir, language=current_locale),

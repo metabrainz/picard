@@ -22,6 +22,7 @@ import re
 from picard.i18n.gettext import (
     N_,
     gettext_constants_for_languages,
+    register_constants_reset_callback,
 )
 
 
@@ -483,6 +484,7 @@ def _translated_items(code: str, key: str) -> tuple[str, ...] | None:
         log_key = (code, key, translated)
         if log_key not in _logged_invalid_translations:
             _logged_invalid_translations.add(log_key)
+            # Lazy import to avoid circular dependency (picard.log imports picard.const).
             from picard import log
 
             log.debug(
@@ -512,13 +514,32 @@ def get_titlecase_lowercase_words(code: str) -> frozenset[str]:
     return TITLECASE_LOWERCASE_WORDS.get(code, frozenset())
 
 
+_supported_prefix_languages: tuple[str, ...] | None = None
+_supported_titlecase_languages: tuple[str, ...] | None = None
+
+
+def _clear_supported_languages_cache() -> None:
+    global _supported_prefix_languages, _supported_titlecase_languages
+    _supported_prefix_languages = None
+    _supported_titlecase_languages = None
+
+
+register_constants_reset_callback(_clear_supported_languages_cache)
+
+
 def get_supported_prefix_languages() -> tuple[str, ...]:
     """Return ISO 639-3 codes that define at least one prefix."""
-    candidates = dict.fromkeys((*LANGUAGE_PREFIXES, *ISO_639_3_TO_LOCALES))
-    return tuple(code for code in candidates if get_language_prefixes(code))
+    global _supported_prefix_languages
+    if _supported_prefix_languages is None:
+        candidates = dict.fromkeys((*LANGUAGE_PREFIXES, *ISO_639_3_TO_LOCALES))
+        _supported_prefix_languages = tuple(code for code in candidates if get_language_prefixes(code))
+    return _supported_prefix_languages
 
 
 def get_supported_titlecase_languages() -> tuple[str, ...]:
     """Return ISO 639-3 codes that define at least one lowercase minor word."""
-    candidates = dict.fromkeys((*TITLECASE_LOWERCASE_WORDS, *ISO_639_3_TO_LOCALES))
-    return tuple(code for code in candidates if get_titlecase_lowercase_words(code))
+    global _supported_titlecase_languages
+    if _supported_titlecase_languages is None:
+        candidates = dict.fromkeys((*TITLECASE_LOWERCASE_WORDS, *ISO_639_3_TO_LOCALES))
+        _supported_titlecase_languages = tuple(code for code in candidates if get_titlecase_lowercase_words(code))
+    return _supported_titlecase_languages
