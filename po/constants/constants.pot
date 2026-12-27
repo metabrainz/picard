@@ -6,9 +6,9 @@
 #, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: picard 3.1.0.dev1\n"
+"Project-Id-Version: picard 3.1.0.dev3\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-11-26 15:16+0100\n"
+"POT-Creation-Date: 2026-12-20 16:15+0530\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -107,6 +107,29 @@ msgstr ""
 #: picard/const/defaults.py:160
 #, python-brace-format
 msgid "{title} ({count})"
+msgstr ""
+
+#. TRANSLATORS: Comma-separated leading prefixes (such as articles: "A, An,
+#. The")
+#. stripped or swapped by $swapprefix_lang and $delprefix_lang for your
+#. language.
+#. Include both straight (') and typographic (’) apostrophe variants where
+#. relevant
+#. (for example: "L', L’, La, Le, Les, Un, Une"). Leave empty/untranslated to
+#. use
+#. built-in defaults if available.
+#: picard/const/language_rules.py:36
+msgid "script_language_rules.prefixes"
+msgstr ""
+
+#. TRANSLATORS: Comma-separated minor words (articles, short prepositions,
+#. conjunctions) kept lowercase when not first or last in a title by
+#. $title_lang
+#. for your language (for example: "a, an, and, as, at, by, for, in, of, on,
+#. or, the").
+#. Leave empty/untranslated to use built-in defaults if available.
+#: picard/const/language_rules.py:42
+msgid "script_language_rules.titlecase_lowercase_words"
 msgstr ""
 
 #: picard/const/languages.py:29 picard/const/locales.py:48

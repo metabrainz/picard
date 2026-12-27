@@ -1,0 +1,164 @@
+# Picard, the next-generation MusicBrainz tagger
+#
+# Copyright (C) 2026 Jatin Sharma
+#
+# This program is free software; you can redistribute it and/or
+# modify it under the terms of the GNU General Public License
+# as published by the Free Software Foundation; either version 2
+# of the License, or (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program; if not, see <https://www.gnu.org/licenses/>.
+
+
+import os
+import struct
+import unittest
+
+from test.picardtestcase import PicardTestCase
+
+from picard.const.language_rules import (
+    ISO_639_3_TO_LOCALES,
+    LANGUAGE_PREFIXES,
+    SCRIPT_PREFIXES_KEY,
+    SCRIPT_TITLECASE_LOWERCASE_KEY,
+    TITLECASE_LOWERCASE_WORDS,
+    get_language_prefixes,
+    get_supported_prefix_languages,
+    get_supported_titlecase_languages,
+    get_titlecase_lowercase_words,
+)
+from picard.i18n import setup_i18n
+from picard.metadata import Metadata
+from picard.script import ScriptParser
+
+
+localedir = os.path.join(os.path.dirname(__file__), '..', 'picard', 'locale')
+
+
+def _write_mo(path: str, messages: dict[str, str]) -> None:
+    entries = {'': 'Content-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\n'}
+    entries.update(messages)
+    keys = sorted(entries)
+    ids = b''.join(k.encode('utf-8') + b'\x00' for k in keys)
+    strs = b''.join(entries[k].encode('utf-8') + b'\x00' for k in keys)
+    n = len(keys)
+    keystart = 28 + 16 * n
+    valstart = keystart + len(ids)
+    koffsets = []
+    voffsets = []
+    koff = keystart
+    voff = valstart
+    for key in keys:
+        kb = key.encode('utf-8')
+        vb = entries[key].encode('utf-8')
+        koffsets.append((len(kb), koff))
+        voffsets.append((len(vb), voff))
+        koff += len(kb) + 1
+        voff += len(vb) + 1
+    out = bytearray(struct.pack('<7I', 0x950412DE, 0, n, 28, 28 + 8 * n, 0, 0))
+    for length, offset in koffsets + voffsets:
+        out.extend(struct.pack('<2I', length, offset))
+    out.extend(ids)
+    out.extend(strs)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, 'wb') as f:
+        f.write(out)
+
+
+class TranslatableLanguageRulesTest(PicardTestCase):
+    def tearDown(self):
+        setup_i18n(None, 'C')
+        super().tearDown()
+
+    def test_fallback_to_builtin_defaults_without_catalogs(self):
+        empty_localedir = self.mktmpdir()
+        setup_i18n(empty_localedir, 'en')
+        self.assertEqual(LANGUAGE_PREFIXES['fra'], get_language_prefixes('fra'))
+        self.assertEqual(LANGUAGE_PREFIXES['afr'], get_language_prefixes('afr'))
+        self.assertEqual(TITLECASE_LOWERCASE_WORDS['eng'], get_titlecase_lowercase_words('eng'))
+        self.assertEqual(TITLECASE_LOWERCASE_WORDS['ita'], get_titlecase_lowercase_words('ita'))
+        self.assertIn('afr', get_supported_prefix_languages())
+        self.assertNotIn('pol', get_supported_prefix_languages())
+
+    def test_catalog_overrides_rules_while_ui_stays_english(self):
+        tmpdir = self.mktmpdir()
+        _write_mo(
+            os.path.join(tmpdir, 'fr', 'LC_MESSAGES', 'picard-constants.mo'),
+            {
+                SCRIPT_PREFIXES_KEY: 'Du, Des',
+                SCRIPT_TITLECASE_LOWERCASE_KEY: 'sur',
+            },
+        )
+        setup_i18n(tmpdir, 'en')
+        self.assertEqual(('Du', 'Des'), get_language_prefixes('fra'))
+        self.assertEqual(frozenset({'sur'}), get_titlecase_lowercase_words('fra'))
+
+        parser = ScriptParser()
+        # Overridden French catalog rules apply while English UI/defaults stay intact
+        self.assertEqual('Monde, Du', parser.eval('$swapprefix_lang(Du Monde,fra)', Metadata()))
+        self.assertEqual('Le Monde', parser.eval('$swapprefix_lang(Le Monde,fra)', Metadata()))
+        self.assertEqual('Voyage sur Mer', parser.eval('$title_lang(voyage sur mer,fra)', Metadata()))
+        self.assertEqual('Le Seigneur Des Anneaux', parser.eval('$title_lang(le seigneur des anneaux,fra)', Metadata()))
+        self.assertEqual(
+            'Lord of the Rings, The', parser.eval('$swapprefix_lang(The Lord of the Rings,eng)', Metadata())
+        )
+
+    def test_new_catalog_language_works_without_code_changes(self):
+        tmpdir = self.mktmpdir()
+        _write_mo(
+            os.path.join(tmpdir, 'pl', 'LC_MESSAGES', 'picard-constants.mo'),
+            {
+                SCRIPT_PREFIXES_KEY: 'Ten, Ta',
+                SCRIPT_TITLECASE_LOWERCASE_KEY: 'i, w, z',
+            },
+        )
+        setup_i18n(tmpdir, 'en')
+        self.assertIn('pol', get_supported_prefix_languages())
+        self.assertIn('pol', get_supported_titlecase_languages())
+        parser = ScriptParser()
+        self.assertEqual('Dom, Ten', parser.eval('$swapprefix_lang(Ten Dom,pol)', Metadata()))
+        self.assertEqual('Dom', parser.eval('$delprefix_lang(Ten Dom)', Metadata({'language': 'pol'})))
+        self.assertEqual('Księga z Lasu', parser.eval('$title_lang(księga z lasu,pl)', Metadata()))
+        self.assertEqual('Droga i Las', parser.eval('$title_lang(droga i las,_all)', Metadata()))
+
+    def test_locale_fallback_chain_for_norwegian(self):
+        tmpdir = self.mktmpdir()
+        _write_mo(
+            os.path.join(tmpdir, 'nb_NO', 'LC_MESSAGES', 'picard-constants.mo'),
+            {
+                SCRIPT_PREFIXES_KEY: 'Den, Det',
+                SCRIPT_TITLECASE_LOWERCASE_KEY: 'av, på',
+            },
+        )
+        setup_i18n(tmpdir, 'en')
+        self.assertEqual(('Den', 'Det'), get_language_prefixes('nob'))
+        self.assertEqual(('Den', 'Det'), get_language_prefixes('nor'))
+        self.assertEqual(frozenset({'av', 'på'}), get_titlecase_lowercase_words('nob'))
+        self.assertEqual(frozenset({'av', 'på'}), get_titlecase_lowercase_words('nor'))
+
+    @unittest.skipUnless(
+        os.path.exists(os.path.join(localedir, 'fr', 'LC_MESSAGES', 'picard-constants.mo')),
+        'Test requires locales to be built with "python setup.py build_locales"',
+    )
+    def test_seeded_compiled_catalogs_match_builtin_rules(self):
+        setup_i18n(localedir, 'en')
+        for code in LANGUAGE_PREFIXES:
+            locales = ISO_639_3_TO_LOCALES.get(code, ())
+            has_catalog = any(
+                os.path.exists(os.path.join(localedir, loc, 'LC_MESSAGES', 'picard-constants.mo')) for loc in locales
+            )
+            if has_catalog:
+                self.assertEqual(LANGUAGE_PREFIXES[code], get_language_prefixes(code))
+        for code in TITLECASE_LOWERCASE_WORDS:
+            locales = ISO_639_3_TO_LOCALES.get(code, ())
+            has_catalog = any(
+                os.path.exists(os.path.join(localedir, loc, 'LC_MESSAGES', 'picard-constants.mo')) for loc in locales
+            )
+            if has_catalog:
+                self.assertEqual(TITLECASE_LOWERCASE_WORDS[code], get_titlecase_lowercase_words(code))

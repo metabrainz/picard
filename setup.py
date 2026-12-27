@@ -554,6 +554,7 @@ try:
             super().initialize_options()
             self.output_file = 'po/constants/constants.pot'
             self.input_dirs = 'picard/const'
+            self.add_comments = 'TRANSLATORS:'
 
     def _parse_pot_file(pot_file):
         with open(pot_file, 'rb') as f:
