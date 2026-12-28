@@ -17,6 +17,8 @@
 
 
 import gc
+import subprocess
+import sys
 import weakref
 
 from PyQt6 import (
@@ -153,6 +155,19 @@ class TestQtMessageHandler:
             install_qt_message_handler()
         finally:
             QtCore.qInstallMessageHandler(previous)
+
+    def test_handler_is_removed_at_exit(self):
+        # atexit runs in reverse order, so the check registered first runs last
+        program = '''
+import atexit
+from PyQt6 import QtCore
+from picard.util.qt import install_qt_message_handler
+atexit.register(lambda: print('handler at exit:', QtCore.qInstallMessageHandler(None)))
+install_qt_message_handler()
+'''
+        result = subprocess.run([sys.executable, '-c', program], capture_output=True, encoding='utf-8', timeout=120)
+        assert result.returncode == 0, result.stderr
+        assert result.stdout.strip() == 'handler at exit: None'
 
 
 class TestCreateQMenu:
