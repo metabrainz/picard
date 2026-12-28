@@ -334,7 +334,6 @@ class CoverArt:
                 return
             except imageinfo.IdentificationError as e:
                 log.warning("Couldn't identify image %r: %s", image, e)
-                return
 
         self.next_in_queue()
 
