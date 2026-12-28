@@ -39,6 +39,40 @@ from .common import (
 from .coverart import CommonCoverArtTests
 
 
+# Work atoms in a file and the work Picard loads from them. ©wrk is an MP4
+# atom, the other names are freeform atoms.
+WORK_ATOM_CASES = {
+    'WORK and ©wrk': ({'WORK': 'Work', '©wrk': 'Work'}, 'Work'),
+    'only WORK': ({'WORK': 'Work'}, 'Work'),
+    'only work': ({'work': 'Work'}, 'Work'),
+    'only Work': ({'Work': 'Work'}, 'Work'),
+    'work before WORK': ({'work': 'Old', 'WORK': 'Work'}, 'Work'),
+    'work after WORK': ({'work': 'Longer work', 'WORK': 'Work'}, 'Work'),
+    '©wrk wins over WORK': ({'WORK': 'Old', '©wrk': 'New'}, 'New'),
+    'empty ©wrk': ({'WORK': 'Work', '©wrk': ''}, 'Work'),
+    'empty ©wrk and only work': ({'work': 'Work', '©wrk': ''}, 'Work'),
+    'empty ©wrk and work': ({'work': 'Longer work', 'WORK': 'Work', '©wrk': ''}, 'Work'),
+}
+
+
+def save_work_atoms(filename, atoms):
+    tags = mutagen.mp4.MP4Tags()
+    for name, value in atoms.items():
+        if name == '©wrk':
+            tags[name] = [value]
+        else:
+            tags['----:com.apple.iTunes:' + name] = [value.encode()]
+    save_raw(filename, tags)
+
+
+def load_work_atoms(filename):
+    return {
+        name: list(values)
+        for name, values in load_raw(filename).tags.items()
+        if name == '©wrk' or name.lower() == '----:com.apple.itunes:work'
+    }
+
+
 # prevent unittest to run tests in those classes
 class CommonMP4Tests:
     class MP4TestCase(CommonTests.TagFormatsTestCase):
@@ -184,6 +218,50 @@ class CommonMP4Tests:
             self.assertEqual(
                 [b'fa428b28-5c56-4d3f-a9ec-bb7295debc4c'], raw_metadata['----:com.apple.iTunes:Acoustid Id']
             )
+
+        @skipUnlessTestfile
+        @subtest_cases("atoms,expected", WORK_ATOM_CASES)
+        def test_work_is_not_duplicated(self, atoms, expected):
+            # PICARD-2193: Picard stores work in ©wrk, old versions used WORK
+            filename = self.copy_of_original_testfile()
+            save_work_atoms(filename, atoms)
+            for _unused in range(3):
+                metadata = load_metadata(self.format_registry, filename)
+                self.assertEqual([expected], metadata.getall('work'))
+                save_metadata(self.format_registry, filename, metadata)
+                self.assertEqual({'©wrk': [expected]}, load_work_atoms(filename))
+
+        @skipUnlessTestfile
+        @subtest_cases("atoms,expected", WORK_ATOM_CASES)
+        def test_delete_work(self, atoms, expected):
+            filename = self.copy_of_original_testfile()
+            save_work_atoms(filename, atoms)
+            metadata = load_metadata(self.format_registry, filename)
+            self.assertEqual([expected], metadata.getall('work'))
+            metadata.delete('work')
+            loaded_metadata = save_and_load_metadata(self.format_registry, filename, metadata)
+            self.assertEqual({}, load_work_atoms(filename))
+            self.assertEqual([], loaded_metadata.getall('work'))
+
+        @skipUnlessTestfile
+        def test_work_atoms_are_kept_if_work_is_not_saved(self):
+            save_work_atoms(self.filename, {'WORK': 'Work', 'work': 'Longer work', '©wrk': 'New'})
+            atoms = load_work_atoms(self.filename)
+            save_metadata(self.format_registry, self.filename, Metadata())
+            self.assertEqual(atoms, load_work_atoms(self.filename))
+
+        @skipUnlessTestfile
+        def test_work_edit_is_saved_if_wrk_is_empty(self):
+            tags = mutagen.mp4.MP4Tags()
+            tags['©wrk'] = ['']
+            tags['----:com.apple.iTunes:WORK'] = [b'Work']
+            tags['----:com.apple.iTunes:work'] = [b'Longer work']
+            save_raw(self.filename, tags)
+            metadata = load_metadata(self.format_registry, self.filename)
+            metadata['work'] = 'New work'
+            loaded_metadata = save_and_load_metadata(self.format_registry, self.filename, metadata)
+            self.assertEqual(['New work'], loaded_metadata.getall('work'))
+            self.assertEqual(['New work'], load_raw(self.filename)['©wrk'])
 
         @skipUnlessTestfile
         def test_freeform_tag_in_another_case_is_not_duplicated(self):
