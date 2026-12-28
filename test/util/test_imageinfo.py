@@ -51,6 +51,25 @@ class IdentifyTest(PicardTestCase):
         self.assertRaises(imageinfo.NotEnoughData, imageinfo.identify, b'RIFF\x00\x00\x00\x00WEBPVP8L')
         self.assertRaises(imageinfo.NotEnoughData, imageinfo.identify, b'RIFF\x00\x00\x00\x00WEBPVP8X')
 
+    def test_jpeg_insufficient_data(self):
+        # Data ends while searching for the next marker
+        self.assertRaises(imageinfo.NotEnoughData, imageinfo.identify, b'\xff\xd8' + b'\x00' * 30)
+        # Data ends inside the fill bytes of a marker
+        self.assertRaises(imageinfo.NotEnoughData, imageinfo.identify, b'\xff\xd8' + b'\xff' * 30)
+
+    def test_jpeg_truncated_after_segment(self):
+        data = b'\xff\xd8\xff\xe0\x00\x10' + b'\x00' * 14
+        expected = imageinfo.ImageInfo(width=-1, height=-1, datalen=20, format_info=ImageFormat.JPEG)
+        self.assertEqual(imageinfo.identify(data), expected)
+
+    def test_png_insufficient_data(self):
+        # Signature, IHDR chunk header, width and height
+        data = b'\x89PNG\x0d\x0a\x1a\x0a\x00\x00\x00\x0dIHDR\x00\x00\x00\x8c\x00\x00\x00\x60'
+        self.assertRaises(imageinfo.NotEnoughData, imageinfo.identify, data[:16])
+        self.assertRaises(imageinfo.NotEnoughData, imageinfo.identify, data[:23])
+        expected = imageinfo.ImageInfo(width=140, height=96, datalen=24, format_info=ImageFormat.PNG)
+        self.assertEqual(imageinfo.identify(data[:24]), expected)
+
     def test_not_enough_data(self):
         self.assertRaises(imageinfo.IdentificationError, imageinfo.identify, "x")
         self.assertRaises(imageinfo.NotEnoughData, imageinfo.identify, "x")

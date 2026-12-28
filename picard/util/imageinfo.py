@@ -107,10 +107,12 @@ class IdentifyJPEG(IdentifyImageType):
             # https://de.wikipedia.org/wiki/JPEG_File_Interchange_Format
             SOF_markers = {0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6, 0xC7, 0xC9, 0xCA, 0xCB, 0xCD, 0xCE, 0xCF}
             while b and ord(b) != 0xDA:  # Start Of Scan (SOS)
-                while ord(b) != 0xFF:
+                while b and ord(b) != 0xFF:
                     b = jpeg.read(1)
-                while ord(b) == 0xFF:
+                while b and ord(b) == 0xFF:
                     b = jpeg.read(1)
+                if not b:
+                    raise NotEnoughData("Not enough data for JPEG")
                 if ord(b) in SOF_markers:
                     jpeg.read(2)  # parameter length (2 bytes)
                     jpeg.read(1)  # data precision (1 byte)
@@ -159,6 +161,8 @@ class IdentifyPNG(IdentifyImageType):
         return self.data[:8] == b'\x89PNG\x0d\x0a\x1a\x0a' and self.data[12:16] == b'IHDR'
 
     def _read(self):
+        if self.datalen < 24:
+            raise NotEnoughData("Not enough data for PNG")
         self.w, self.h = struct.unpack('>LL', self.data[16:24])
 
 
@@ -278,7 +282,7 @@ def identify(data: bytes) -> ImageInfo:
         - data length
         - format information
     Exceptions:
-        - `NotEnoughData` if data has less than 16 bytes.
+        - `NotEnoughData` if data has less than 16 bytes or is too short to parse.
         - `UnrecognizedFormat` if data isn't recognized as a known format.
         - `UnexpectedError` if unhandled cases (shouldn't happen).
         - `IdentificationError` is parent class for all preceding exceptions.
