@@ -22,19 +22,19 @@ from test.picardtestcase import PicardTestCase
 
 from picard.plugin import (
     PluginFunctions,
-    _log_processor_error,
+    log_processor_error,
 )
 
 
 class TestLogProcessorError(PicardTestCase):
-    """Tests for the _log_processor_error context manager."""
+    """Tests for the log_processor_error context manager."""
 
     @patch('picard.plugin.log')
     def test_logs_exception_with_module_and_name(self, mock_log):
         def bad_func():
             raise ValueError("something went wrong")
 
-        with _log_processor_error('track_metadata_processors', bad_func):
+        with log_processor_error('track_metadata_processors', bad_func):
             bad_func()
 
         mock_log.error.assert_called_once()
@@ -46,7 +46,7 @@ class TestLogProcessorError(PicardTestCase):
 
     @patch('picard.plugin.log')
     def test_no_log_on_success(self, mock_log):
-        with _log_processor_error('album_metadata_processors', lambda: None):
+        with log_processor_error('album_metadata_processors', lambda: None):
             pass
 
         mock_log.error.assert_not_called()
@@ -54,7 +54,7 @@ class TestLogProcessorError(PicardTestCase):
     def test_does_not_catch_keyboard_interrupt(self):
         """SystemExit and KeyboardInterrupt must propagate."""
         with self.assertRaises(KeyboardInterrupt):
-            with _log_processor_error('track_metadata_processors', lambda: None):
+            with log_processor_error('track_metadata_processors', lambda: None):
                 raise KeyboardInterrupt
 
 

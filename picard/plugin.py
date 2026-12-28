@@ -158,12 +158,12 @@ class PluginFunctions(Generic[P, R]):
         remaining functions from running.
         """
         for function in self._get_functions():
-            with _log_processor_error(str(self.functions.label), function):
+            with log_processor_error(str(self.functions.label), function):
                 function(*args, **kwargs)
 
 
 @contextmanager
-def _log_processor_error(label: str, function: Callable):
+def log_processor_error(label: str, function: Callable):
     """Context manager that catches and logs exceptions from a processor function.
 
     This ensures that a single failing processor does not prevent subsequent

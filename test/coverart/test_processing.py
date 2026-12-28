@@ -73,6 +73,7 @@ from picard.extension_points.cover_art_processors import (
     ImageProcessor,
     ProcessingImage,
 )
+from picard.plugin import ExtensionPoint
 from picard.util import imageinfo
 from picard.util.imagelist import ImageList
 
@@ -205,6 +206,26 @@ class ImageFiltersTest(PicardTestCase):
         self.assertTrue(run_image_metadata_filters({'width': 600, 'height': 600}))
         # Metadata without dimensions cannot be filtered
         self.assertTrue(run_image_metadata_filters({}))
+
+    @subtest_cases(
+        "ext_point_name,run_filters,args",
+        {
+            'image filter': ('ext_point_cover_art_filters', run_image_filters, (b'', None, None, None)),
+            'metadata filter': ('ext_point_cover_art_metadata_filters', run_image_metadata_filters, ({},)),
+        },
+    )
+    def test_failing_filter_is_ignored(self, ext_point_name, run_filters, args):
+        """A filter that raises is logged and the other filters still decide (PICARD-3658)."""
+        for other_result in (True, False):
+            ext_point = ExtensionPoint(label='test_filters')
+            ext_point.register(__name__, Mock(side_effect=RuntimeError('broken filter')))
+            ext_point.register(__name__, Mock(return_value=other_result))
+            with (
+                patch(f'picard.coverart.processing.{ext_point_name}', ext_point),
+                patch('picard.plugin.log.error') as log_error,
+            ):
+                self.assertIs(run_filters(*args), other_result)
+            log_error.assert_called_once()
 
     def test_filter_by_image_type(self):
         album = self._create_fake_album()
