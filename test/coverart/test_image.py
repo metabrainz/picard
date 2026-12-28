@@ -337,6 +337,124 @@ class CoverArtImageTest(PicardTestCase):
             self.assertEqual(len(image2.data), os.path.getsize(expected_filename_2))
             self.assertEqual(2, counters[counter_filename])
 
+    def _base_save_config(self, **overrides):
+        cfg = {
+            'cover_image_filename': 'cover',
+            'image_type_as_filename': False,
+            'windows_compatibility': True,
+            'win_compat_replacements': {},
+            'windows_long_paths': False,
+            'replace_spaces_with_underscores': False,
+            'replace_dir_separator': '_',
+            'enabled_plugins': [],
+            'ascii_filenames': False,
+            'save_images_overwrite': False,
+        }
+        cfg.update(overrides)
+        return cfg
+
+    def test_save_with_coverart_number_by_maintype(self):
+        self.set_config_values(
+            self._base_save_config(cover_image_filename='%coverart_maintype%-$num(%coverart_number%,2)')
+        )
+        metadata = Metadata()
+        counters = Counter()
+        with TemporaryDirectory() as d:
+            images = [
+                create_image(b'f', types=['front'], support_types=True, is_front=True),
+                create_image(b'b1', types=['booklet'], support_types=True),
+                create_image(b'b22', types=['booklet'], support_types=True),
+                create_image(b'k', types=['back'], support_types=True),
+            ]
+            for image in images:
+                image.save(d, metadata, counters)
+            self.assertEqual(
+                sorted(os.listdir(d)),
+                ['back-01.png', 'booklet-01.png', 'booklet-02.png', 'front-01.png'],
+            )
+
+    def test_save_with_coverart_number_shared_name(self):
+        self.set_config_values(self._base_save_config(cover_image_filename='cover-$num(%coverart_number%,2)'))
+        metadata = Metadata()
+        counters = Counter()
+        with TemporaryDirectory() as d:
+            for payload in (b'a', b'bb', b'ccc'):
+                create_image(payload, types=['back'], support_types=True).save(d, metadata, counters)
+            self.assertEqual(
+                sorted(os.listdir(d)),
+                ['cover-01.png', 'cover-02.png', 'cover-03.png'],
+            )
+
+    def test_save_with_coverart_number_omitted_for_first(self):
+        self.set_config_values(
+            self._base_save_config(cover_image_filename='$if($gt(%coverart_number%,1),cover-%coverart_number%,cover)')
+        )
+        metadata = Metadata()
+        counters = Counter()
+        with TemporaryDirectory() as d:
+            for payload in (b'a', b'bb', b'ccc'):
+                create_image(payload, types=['back'], support_types=True).save(d, metadata, counters)
+            self.assertEqual(
+                sorted(os.listdir(d)),
+                ['cover-2.png', 'cover-3.png', 'cover.png'],
+            )
+
+    def test_save_with_coverart_number_skips_existing_different_size(self):
+        self.set_config_values(
+            self._base_save_config(
+                cover_image_filename='cover-$num(%coverart_number%,2)',
+                save_images_overwrite=False,
+            )
+        )
+        metadata = Metadata()
+        counters = Counter()
+        with TemporaryDirectory() as d:
+            existing = os.path.join(d, 'cover-01.png')
+            with open(existing, 'wb') as f:
+                f.write(b'existing-different-size')
+            image = create_image(b'new', types=['front'], support_types=True, is_front=True)
+            image.save(d, metadata, counters)
+            self.assertEqual(sorted(os.listdir(d)), ['cover-01.png', 'cover-02.png'])
+            self.assertEqual(len(image.data), os.path.getsize(os.path.join(d, 'cover-02.png')))
+
+    def test_save_without_coverart_number_skips_existing_different_size(self):
+        self.set_config_values(
+            self._base_save_config(
+                cover_image_filename='cover',
+                save_images_overwrite=False,
+            )
+        )
+        metadata = Metadata()
+        counters = Counter()
+        with TemporaryDirectory() as d:
+            existing = os.path.join(d, 'cover.png')
+            with open(existing, 'wb') as f:
+                f.write(b'existing-different-size')
+            image = create_image(b'new', types=['front'], support_types=True, is_front=True)
+            image.save(d, metadata, counters)
+            self.assertEqual(sorted(os.listdir(d)), ['cover (1).png', 'cover.png'])
+            self.assertEqual(len(image.data), os.path.getsize(os.path.join(d, 'cover (1).png')))
+
+    def test_save_with_coverart_number_skips_existing_identical_size(self):
+        self.set_config_values(
+            self._base_save_config(
+                cover_image_filename='cover-$num(%coverart_number%,2)',
+                save_images_overwrite=False,
+            )
+        )
+        metadata = Metadata()
+        counters = Counter()
+        with TemporaryDirectory() as d:
+            image1 = create_image(b'same', types=['back'], support_types=True)
+            existing = os.path.join(d, 'cover-01.png')
+            with open(existing, 'wb') as f:
+                f.write(image1.data)
+            image2 = create_image(b'different', types=['back'], support_types=True)
+            image1.save(d, metadata, counters)
+            image2.save(d, metadata, counters)
+            self.assertEqual(sorted(os.listdir(d)), ['cover-01.png', 'cover-02.png'])
+            self.assertEqual(len(image2.data), os.path.getsize(os.path.join(d, 'cover-02.png')))
+
     def test_set_external_file_data(self):
         image = CoverArtImage(
             comment='Foo', types=['back', 'spine'], support_types=True, support_multi_types=True, is_front=True
@@ -430,6 +548,17 @@ class CoverArtImageMakeFilenameTest(PicardTestCase):
             win_shorten_path=False,
         )
         self.compare_paths('/music/TheAlbum-back', filename)
+
+    def test_make_image_filename_coverart_number(self):
+        filename = self.image._make_image_filename(
+            '%coverart_maintype%-$num(%coverart_number%,2)',
+            '/music/',
+            self.metadata,
+            win_compat=False,
+            win_shorten_path=False,
+            number=3,
+        )
+        self.compare_paths('/music/back-03', filename)
 
     def test_make_image_filename_save_path(self):
         self.set_config_values({'windows_compatibility': True})
