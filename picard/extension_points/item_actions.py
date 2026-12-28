@@ -99,7 +99,7 @@ def add_action_to_menu(
     action_class: type[BaseAction],
     root_menu: QtWidgets.QMenu,
     submenus: dict[tuple[str, ...], QtWidgets.QMenu],
-) -> None:
+) -> BaseAction:
     """Instantiate a plugin action and add it to the appropriate (sub)menu.
 
     The action's ``MENU`` attribute defines an optional menu path. Each item in
@@ -116,6 +116,11 @@ def add_action_to_menu(
     submenus : dict[tuple[str, ...], QtWidgets.QMenu]
         Cache mapping a menu path prefix to its created submenu. Callers should
         reuse the same dict across all actions added to ``root_menu``.
+
+    Returns
+    -------
+    BaseAction
+        The created action.
     """
     action_menu = root_menu
     menu_path: tuple[str, ...] = ()
@@ -130,6 +135,7 @@ def add_action_to_menu(
     action = action_class()
     action.setParent(action_menu)  # Set parent to keep action alive
     action_menu.addAction(action)
+    return action
 
 
 ext_point_album_actions = ExtensionPoint[type[BaseAction]](label='album_actions')
