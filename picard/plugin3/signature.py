@@ -34,18 +34,17 @@ keyring.
 """
 
 from enum import Enum
+import os
 from pathlib import Path
 import tempfile
 
 from picard import log
+from picard.const.sys import IS_WIN
 from picard.plugin3.validator import (
     OPENPGP_KEY_PREFIX,
     validate_signing_key,
 )
-from picard.util import (
-    find_executable,
-    run_executable,
-)
+from picard.util import run_executable
 
 
 # git uses this namespace for SSH signatures (git config gpg.ssh.namespace).
@@ -92,9 +91,33 @@ def _ssh_allowed_keys(allowed_keys: list[str]) -> list[str]:
     return keys
 
 
+def _find_ssh_keygen() -> str | None:
+    """Return the path of the system's ``ssh-keygen``, or None.
+
+    Unlike :func:`picard.util.find_executable`, only absolute ``PATH`` entries
+    are searched, never the working directory or relative entries: a verifier
+    picked up from wherever Picard was started could accept any signature. On
+    Windows the OpenSSH directory of the system comes first.
+    """
+    name = 'ssh-keygen.exe' if IS_WIN else 'ssh-keygen'
+    candidates = []
+    if IS_WIN:
+        system_root = os.environ.get('SystemRoot')
+        if system_root:
+            candidates.append(os.path.join(system_root, 'System32', 'OpenSSH'))
+    candidates += os.environ.get('PATH', '').split(os.pathsep)
+    for directory in candidates:
+        if not directory or not os.path.isabs(directory):
+            continue
+        path = os.path.join(directory, name)
+        if os.path.isfile(path) and os.access(path, os.X_OK):
+            return path
+    return None
+
+
 def _verify_ssh(signature: bytes, payload: bytes, allowed_keys: list[str]) -> VerifyResult:
     """Verify an SSH signature using ``ssh-keygen -Y verify``."""
-    ssh_keygen = find_executable('ssh-keygen')
+    ssh_keygen = _find_ssh_keygen()
     if not ssh_keygen:
         return VerifyResult.UNVERIFIABLE
 

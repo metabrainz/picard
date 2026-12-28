@@ -16,7 +16,10 @@
 # along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
+import os
 from pathlib import Path
+import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -26,6 +29,7 @@ from test.picardtestcase import PicardTestCase
 
 from picard.plugin3.signature import (
     VerifyResult,
+    _find_ssh_keygen,
     _ssh_allowed_keys,
     verify,
 )
@@ -62,17 +66,74 @@ class TestVerifyDispatch(PicardTestCase):
         self.assertEqual(verify(b'-----BEGIN PGP SIGNATURE-----\nx\n', b'payload', []), VerifyResult.UNSUPPORTED)
 
     def test_ssh_tool_missing_is_unverifiable(self):
-        with patch('picard.plugin3.signature.find_executable', return_value=None):
+        with patch('picard.plugin3.signature._find_ssh_keygen', return_value=None):
             result = verify(b'-----BEGIN SSH SIGNATURE-----\nx\n', b'payload', ['ssh-ed25519 ' + 'A' * 40])
         self.assertEqual(result, VerifyResult.UNVERIFIABLE)
 
     def test_ssh_tool_failing_to_run_is_unverifiable(self):
         with (
-            patch('picard.plugin3.signature.find_executable', return_value='/usr/bin/ssh-keygen'),
+            patch('picard.plugin3.signature._find_ssh_keygen', return_value='/usr/bin/ssh-keygen'),
             patch('picard.plugin3.signature.run_executable', side_effect=subprocess.TimeoutExpired('ssh-keygen', 15)),
         ):
             result = verify(b'-----BEGIN SSH SIGNATURE-----\nx\n', b'payload', ['ssh-ed25519 ' + 'A' * 40])
         self.assertEqual(result, VerifyResult.UNVERIFIABLE)
+
+
+class TestFindSshKeygen(PicardTestCase):
+    """The verifier must come from an absolute PATH entry, never the working directory."""
+
+    def setUp(self):
+        super().setUp()
+        self.tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(self._cleanup)
+        self.name = 'ssh-keygen.exe' if os.name == 'nt' else 'ssh-keygen'
+
+    def _cleanup(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def _make_tool(self, directory, executable=True):
+        directory.mkdir(parents=True, exist_ok=True)
+        tool = directory / self.name
+        tool.write_text('')
+        mode = stat.S_IRUSR | stat.S_IWUSR | (stat.S_IXUSR if executable else 0)
+        tool.chmod(mode)
+        return tool
+
+    def test_found_on_absolute_path_entry(self):
+        tool = self._make_tool(self.tmp / 'bin')
+        with patch.dict(os.environ, {'PATH': str(self.tmp / 'bin')}):
+            self.assertEqual(_find_ssh_keygen(), str(tool))
+
+    def test_working_directory_is_not_searched(self):
+        self._make_tool(self.tmp / 'cwd')
+        old_cwd = os.getcwd()
+        os.chdir(self.tmp / 'cwd')
+        self.addCleanup(os.chdir, old_cwd)
+        with patch.dict(os.environ, {'PATH': str(self.tmp / 'empty')}):
+            self.assertIsNone(_find_ssh_keygen())
+
+    def test_relative_path_entries_are_skipped(self):
+        self._make_tool(self.tmp / 'rel')
+        old_cwd = os.getcwd()
+        os.chdir(self.tmp)
+        self.addCleanup(os.chdir, old_cwd)
+        with patch.dict(os.environ, {'PATH': os.pathsep.join(['rel', '.', ''])}):
+            self.assertIsNone(_find_ssh_keygen())
+
+    @pytest.mark.skipif(os.name == 'nt', reason="executable bit is POSIX only")
+    def test_non_executable_file_is_skipped(self):
+        self._make_tool(self.tmp / 'noexec', executable=False)
+        tool = self._make_tool(self.tmp / 'bin')
+        with patch.dict(os.environ, {'PATH': os.pathsep.join([str(self.tmp / 'noexec'), str(self.tmp / 'bin')])}):
+            self.assertEqual(_find_ssh_keygen(), str(tool))
+
+    def test_windows_openssh_directory_comes_first(self):
+        self.name = 'ssh-keygen.exe'
+        system_tool = self._make_tool(self.tmp / 'Windows' / 'System32' / 'OpenSSH')
+        self._make_tool(self.tmp / 'bin')
+        env = {'PATH': str(self.tmp / 'bin'), 'SystemRoot': str(self.tmp / 'Windows')}
+        with patch('picard.plugin3.signature.IS_WIN', True), patch.dict(os.environ, env):
+            self.assertEqual(_find_ssh_keygen(), str(system_tool))
 
 
 class TestSshAllowedKeys(PicardTestCase):
@@ -110,8 +171,6 @@ class TestSshVerification(PicardTestCase):
         self.signature = (self.d / 'data.sig').read_bytes()
 
     def _cleanup(self):
-        import shutil
-
         shutil.rmtree(self._tmp, ignore_errors=True)
 
     def _other_pubkey(self):

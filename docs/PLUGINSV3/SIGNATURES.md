@@ -74,7 +74,10 @@ commit it points at, so signing either one is enough.
 The signature is recognised by its armor header. An SSH signature
 (`-----BEGIN SSH SIGNATURE-----`) is verified with `ssh-keygen -Y verify`,
 which is found at runtime, following the existing `HAS_PYGIT2` soft-import
-pattern. Any other type has no verifier (see
+pattern. Only absolute `PATH` entries are searched, never the working directory,
+so a program named `ssh-keygen` in the directory Picard was started from can't
+act as the verifier. On Windows, `%SystemRoot%\System32\OpenSSH` is searched
+first. Any other type has no verifier (see
 [Supported signature types](#supported-signature-types)).
 
 ```python
