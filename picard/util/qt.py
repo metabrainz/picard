@@ -26,6 +26,7 @@ keeps the bulk of the utility helpers usable from Qt-free contexts (e.g. build
 tooling or a potential headless/alternative frontend).
 """
 
+import atexit
 from collections.abc import (
     Callable,
     Generator,
@@ -338,6 +339,9 @@ def install_qt_message_handler() -> None:
     instead of printed raw to stderr.
     """
     QtCore.qInstallMessageHandler(_qt_message_handler)
+    # Qt can still log while the process exits, after Python has shut down.
+    # Calling the Python handler then hangs or crashes on Windows.
+    atexit.register(QtCore.qInstallMessageHandler, None)
 
 
 def create_qmenu(
