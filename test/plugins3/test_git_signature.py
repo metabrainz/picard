@@ -195,3 +195,65 @@ class TestRealSignedCommit(PicardTestCase):
         signature, payload = repo.get_signature(commit_id)
         self.assertEqual(verify(signature, payload, [other_pub]), VerifyResult.NO_MATCH)
         repo.free()
+
+
+@pytest.mark.skipif(not HAS_GIT_BACKEND, reason="git backend not available")
+@pytest.mark.skipif(shutil.which('ssh-keygen') is None, reason="ssh-keygen not available")
+@pytest.mark.skipif(shutil.which('git') is None, reason="git not available")
+class TestRealSignedTag(PicardTestCase):
+    """An annotated tag signed with `git tag -s` over an unsigned commit."""
+
+    def setUp(self):
+        super().setUp()
+        self._tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self._tmp, ignore_errors=True)
+        self.repo_path = self._tmp / 'repo'
+
+    def _keypair(self, name):
+        key = self._tmp / name
+        subprocess.run(['ssh-keygen', '-q', '-t', 'ed25519', '-f', str(key), '-N', ''], check=True, capture_output=True)
+        return key, (self._tmp / f'{name}.pub').read_text().strip()
+
+    def _git(self, *args):
+        subprocess.run(['git', '-C', str(self.repo_path), *args], check=True, capture_output=True)
+
+    def _signed_tag(self, key, message='release'):
+        subprocess.run(['git', 'init', '-q', str(self.repo_path)], check=True, capture_output=True)
+        self._git('config', 'user.name', 'Tester')
+        self._git('config', 'user.email', 'tester@example.com')
+        self._git('config', 'gpg.format', 'ssh')
+        self._git('config', 'user.signingkey', f'{key}.pub')
+        (self.repo_path / 'file').write_text('content')
+        self._git('add', 'file')
+        self._git('-c', 'commit.gpgsign=false', 'commit', '-q', '-m', 'unsigned')
+        self._git('tag', '-s', 'v1.0', '-m', message)
+        return git_backend().create_repository(self.repo_path)
+
+    def test_trusted_key_verifies(self):
+        key, pub = self._keypair('trusted')
+        repo = self._signed_tag(key)
+        signature, payload = repo.get_signature('v1.0')
+        self.assertIn(b'BEGIN SSH SIGNATURE', signature)
+        # The signed payload is the tag object without its signature.
+        self.assertTrue(payload.startswith(b'object '))
+        self.assertNotIn(b'BEGIN SSH SIGNATURE', payload)
+        self.assertEqual(verify(signature, payload, [pub]), VerifyResult.VERIFIED)
+        repo.free()
+
+    def test_other_key_does_not_verify(self):
+        key, _pub = self._keypair('signer')
+        _other_key, other_pub = self._keypair('other')
+        repo = self._signed_tag(key)
+        signature, payload = repo.get_signature('v1.0')
+        self.assertEqual(verify(signature, payload, [other_pub]), VerifyResult.NO_MATCH)
+        repo.free()
+
+    def test_signature_text_in_message_is_payload(self):
+        # Like git, only the last signature header starts the signature, so text
+        # that merely looks like one in the message stays part of the payload.
+        key, pub = self._keypair('trusted')
+        repo = self._signed_tag(key, message='release\n\n-----BEGIN SSH SIGNATURE-----\nnot a signature\n')
+        signature, payload = repo.get_signature('v1.0')
+        self.assertIn(b'not a signature', payload)
+        self.assertEqual(verify(signature, payload, [pub]), VerifyResult.VERIFIED)
+        repo.free()

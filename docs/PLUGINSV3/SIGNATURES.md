@@ -53,9 +53,13 @@ Verification is a two-step pipeline: **extract**, then **verify**.
 ### Extraction
 
 `pygit2` exposes `Commit.gpg_signature`, returning a
-`(signature, signed_payload)` tuple for a signed commit or annotated tag, or
-`(None, None)` when unsigned. This is the single, backend-agnostic extraction
-point regardless of signature type. A new primitive is added to the git backend
+`(signature, signed_payload)` tuple for a signed commit, or `(None, None)` when
+unsigned. `pygit2.Tag` has no such attribute, so for an annotated tag the
+backend splits the raw tag object the way git does: the signature starts at the
+last line beginning with a signature header (such as
+`-----BEGIN SSH SIGNATURE-----`), and everything before it is the signed
+payload. `get_signature()` is the single, backend-agnostic extraction point
+regardless of signature type. A new primitive is added to the git backend
 abstraction (`picard/git/backend.py`, implemented in
 `picard/git/backends/pygit2.py`):
 

@@ -85,6 +85,16 @@ def _to_pygit2_reset_mode(mode: GitResetMode):
     }[mode]
 
 
+# Lines starting a signature in a tag object, as recognized by git
+# (gpg-interface.c): OpenPGP, X.509 (gpgsm) and SSH.
+_SIGNATURE_HEADERS = (
+    b'-----BEGIN PGP SIGNATURE-----',
+    b'-----BEGIN PGP MESSAGE-----',
+    b'-----BEGIN SIGNED MESSAGE-----',
+    b'-----BEGIN SSH SIGNATURE-----',
+)
+
+
 class Pygit2RemoteCallbacks(GitRemoteCallbacks):
     def __init__(self):
         if not HAS_PYGIT2:
@@ -373,9 +383,9 @@ class Pygit2Repository(GitRepository):
         except (pygit2.GitError, KeyError, ValueError):
             return None
 
-        # Try the resolved object's own signature first. Annotated tags and
-        # commits both expose (signature, signed_payload) via gpg_signature;
-        # git does not verify it, it only stores and extracts it.
+        # Try the resolved object's own signature first: the signature of an
+        # annotated tag, or of a commit. git does not verify it, it only
+        # stores and extracts it.
         result = self._extract_gpg_signature(obj)
         if result is not None:
             return result
@@ -391,9 +401,15 @@ class Pygit2Repository(GitRepository):
             return None
         return self._extract_gpg_signature(commit)
 
-    @staticmethod
-    def _extract_gpg_signature(obj) -> tuple[bytes, bytes] | None:
+    @classmethod
+    def _extract_gpg_signature(cls, obj) -> tuple[bytes, bytes] | None:
         """Return (signature, signed_payload) for a commit/tag, or None."""
+        if getattr(obj, 'type', None) == pygit2.enums.ObjectType.TAG:
+            # pygit2 has no gpg_signature for tags, parse the raw tag object
+            try:
+                return cls._split_tag_signature(obj.read_raw())
+            except (pygit2.GitError, ValueError):
+                return None
         try:
             signature, payload = obj.gpg_signature
         except (AttributeError, pygit2.GitError, ValueError):
@@ -401,6 +417,28 @@ class Pygit2Repository(GitRepository):
         if not signature or not payload:
             return None
         return bytes(signature), bytes(payload)
+
+    @staticmethod
+    def _split_tag_signature(raw: bytes) -> tuple[bytes, bytes] | None:
+        """Split a raw annotated tag object into (signature, signed_payload).
+
+        A signed tag has its signature appended to the message. Like git
+        (parse_signed_buffer()), the signature starts at the last line that
+        begins with a signature header, and everything before it is the
+        signed payload. Returns None for an unsigned tag.
+        """
+        start = None
+        offset = 0
+        for line in raw.splitlines(keepends=True):
+            if line.startswith(_SIGNATURE_HEADERS):
+                start = offset
+            offset += len(line)
+        if start is None:
+            return None
+        payload, signature = raw[:start], raw[start:]
+        if not payload or not signature:
+            return None
+        return signature, payload
 
     def fetch_remote(self, remote, refspec: str | None = None, callbacks=None):
         _log_git_call("fetch_remote", str(remote.name), refspec)
