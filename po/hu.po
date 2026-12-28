@@ -16,7 +16,7 @@ msgstr ""
 "Project-Id-Version: MusicBrainz\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
 "POT-Creation-Date: 2025-01-09 09:10+0100\n"
-"PO-Revision-Date: 2026-12-25 12:13+0000\n"
+"PO-Revision-Date: 2026-12-28 11:13+0000\n"
 "Last-Translator: BáthoryPéter <bathory86p@gmail.com>\n"
 "Language-Team: Hungarian <https://translations.metabrainz.org/projects/"
 "picard/2/app/hu/>\n"
@@ -480,7 +480,7 @@ msgstr "RIFF INFO szövegkódolás"
 
 #: picard/profile.py:139 picard/ui/options/cover.py:52
 msgid "Cover Art"
-msgstr "Borítókép"
+msgstr "Borítógrafika"
 
 #: picard/profile.py:141 picard/ui/ui_options_cover.py:95
 msgid "Embed cover images into tags"
@@ -513,7 +513,7 @@ msgstr ""
 
 #: picard/profile.py:148
 msgid "Cover art providers"
-msgstr "Borítókép-szolgáltatók"
+msgstr "Borítógrafika-szolgáltatók"
 
 #: picard/profile.py:153 picard/ui/options/renaming.py:73
 msgid "File Naming"
@@ -979,7 +979,7 @@ msgstr "Helyi fájlok"
 
 #: picard/coverart/providers/urlrels.py:39
 msgid "Allowed Cover Art URLs"
-msgstr "Engedélyezett borítókép-URL-ek"
+msgstr "Engedélyezett borítógrafika-URL-ek"
 
 #: picard/script/__init__.py:141
 msgid ""
@@ -2138,7 +2138,7 @@ msgstr "Hivatalos weboldal"
 
 #: picard/ui/caa_types_selector.py:174
 msgid "Cover art types"
-msgstr "Borítóképtípusok"
+msgstr "Borítógrafika-típusok"
 
 #: picard/ui/caa_types_selector.py:194
 msgid ""
@@ -2288,11 +2288,11 @@ msgstr "További részletek"
 
 #: picard/ui/coverartbox.py:432
 msgid "New Cover Art"
-msgstr "Új borítókép"
+msgstr "Új borítógrafika"
 
 #: picard/ui/coverartbox.py:433
 msgid "Original Cover Art"
-msgstr "Eredeti borítókép"
+msgstr "Eredeti borítógrafika"
 
 #: picard/ui/coverartbox.py:612
 msgid "All supported image formats"
@@ -2304,7 +2304,7 @@ msgstr ""
 
 #: picard/ui/coverartbox.py:638
 msgid "Keep original cover art"
-msgstr "Eredeti borítókép megtartása"
+msgstr "Eredeti borítógrafika megtartása"
 
 #: picard/ui/coverartbox.py:644
 msgid "Choose local file…"
@@ -2312,11 +2312,11 @@ msgstr "Helyi fájl választása…"
 
 #: picard/ui/coverartbox.py:653
 msgid "Replace front cover art"
-msgstr "Előlapi borítókép lecserélése"
+msgstr "Előlapi borítógrafika lecserélése"
 
 #: picard/ui/coverartbox.py:662
 msgid "Append front cover art"
-msgstr "Előlapi borítókép hozzáfűzése"
+msgstr "Előlapi borítógrafika hozzáfűzése"
 
 #: picard/ui/edittagdialog.py:69
 msgid "YYYY-MM-DD"
@@ -3011,7 +3011,7 @@ msgstr "Ctrl+Shift+M"
 
 #: picard/ui/mainwindow.py:727
 msgid "&Cover Art"
-msgstr "&Borítókép"
+msgstr "&Borítógrafika"
 
 #: picard/ui/mainwindow.py:738
 msgid "&Actions"
@@ -4040,7 +4040,7 @@ msgstr "Létező fájlok felülírása"
 
 #: picard/ui/ui_options_cover.py:102
 msgid "Cover Art Providers"
-msgstr "Borítókép-szolgáltatók"
+msgstr "Borítógrafika-szolgáltatók"
 
 #: picard/ui/ui_options_cover.py:103
 msgid "Reorder Priority:"
@@ -4689,7 +4689,7 @@ msgstr "Csak a jóváhagyott képek letöltése"
 #: picard/ui/ui_provider_options_local.py:53
 msgid "Local cover art files match the following regular expression:"
 msgstr ""
-"A helyi borítókép-fájlok a következő reguláris kifejezésre illeszkednek:"
+"A helyi borítógrafika fájlok a következő reguláris kifejezésre illeszkednek:"
 
 #: picard/ui/ui_provider_options_local.py:55
 msgid ""
