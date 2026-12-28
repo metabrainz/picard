@@ -79,6 +79,7 @@ from datetime import (
 )
 from itertools import chain
 import json
+import locale
 import ntpath
 import os
 from pathlib import (
@@ -509,7 +510,18 @@ def run_executable(
     )
 
     # Return (error code, stdout and stderr)
-    return ret.returncode, ret.stdout.decode(sys.stdout.encoding), ret.stderr.decode(sys.stderr.encoding)
+    return ret.returncode, _decode_output(ret.stdout, sys.stdout), _decode_output(ret.stderr, sys.stderr)
+
+
+def _decode_output(data: bytes, stream) -> str:
+    """Decode the output of a program, never raising.
+
+    Windowed builds started without a console have no sys.stdout or
+    sys.stderr, so fall back to the locale encoding. Bytes that can't be
+    decoded are replaced, so a caller always gets the exit code.
+    """
+    encoding = getattr(stream, 'encoding', None) or locale.getpreferredencoding(False) or 'utf-8'
+    return data.decode(encoding, errors='replace')
 
 
 def run_command_output(args: list[str]) -> str | None:

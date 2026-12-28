@@ -18,6 +18,7 @@
 
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 from unittest.mock import patch
 
@@ -133,6 +134,18 @@ class TestSshVerification(PicardTestCase):
     def test_no_match_when_payload_tampered(self):
         result = verify(self.signature, self.payload + b'tampered', [self.pub])
         self.assertEqual(result, VerifyResult.NO_MATCH)
+
+    def test_no_match_without_standard_streams(self):
+        # Windowed builds have no sys.stdout. A signature from an untrusted key
+        # must still be refused, not reported as overridable 'unverifiable'.
+        with patch.object(sys, 'stdout', None), patch.object(sys, 'stderr', None):
+            result = verify(self.signature, self.payload, [self._other_pubkey()])
+        self.assertEqual(result, VerifyResult.NO_MATCH)
+
+    def test_verified_without_standard_streams(self):
+        with patch.object(sys, 'stdout', None), patch.object(sys, 'stderr', None):
+            result = verify(self.signature, self.payload, [self.pub])
+        self.assertEqual(result, VerifyResult.VERIFIED)
 
     def test_no_match_when_no_ssh_keys_provided(self):
         # Only an OpenPGP entry provided for an SSH signature.

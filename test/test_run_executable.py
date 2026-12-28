@@ -17,6 +17,7 @@
 
 
 import sys
+from unittest.mock import patch
 
 from test.picardtestcase import PicardTestCase
 
@@ -49,3 +50,27 @@ class TestRunExecutable(PicardTestCase):
     def test_returns_exit_code(self):
         rc, _out, _err = run_executable(sys.executable, '-c', 'raise SystemExit(3)')
         self.assertEqual(rc, 3)
+
+    def test_without_standard_streams(self):
+        # Windowed builds started without a console have no sys.stdout and
+        # sys.stderr. The output must still be decoded and the exit code kept.
+        with patch.object(sys, 'stdout', None), patch.object(sys, 'stderr', None):
+            rc, out, err = run_executable(
+                sys.executable,
+                '-c',
+                'import sys; sys.stdout.write("out"); sys.stderr.write("err"); raise SystemExit(1)',
+            )
+        self.assertEqual((rc, out, err), (1, 'out', 'err'))
+
+    def test_undecodable_output_is_replaced(self):
+        # Output the stream encoding can't decode must not raise.
+        stream = type('Stream', (), {'encoding': 'ascii'})()
+        with patch.object(sys, 'stdout', stream), patch.object(sys, 'stderr', stream):
+            rc, out, err = run_executable(
+                sys.executable,
+                '-c',
+                'import sys; sys.stdout.buffer.write(b"a\\xffb"); sys.stderr.buffer.write(b"\\xfe")',
+            )
+        self.assertEqual(rc, 0)
+        self.assertEqual(out, 'a\ufffdb')
+        self.assertEqual(err, '\ufffd')
