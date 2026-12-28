@@ -155,7 +155,9 @@ class RenamingOptionsPage(OptionsPage):
         config.setting['move_additional_files_pattern'] = self.ui.move_additional_files_pattern.text()
         config.setting['delete_empty_dirs'] = self.ui.delete_empty_dirs.isChecked()
         config.setting['move_overwrite_existing_files'] = self.ui.move_overwrite_existing_files.isChecked()
-        config.setting['companion_file_extensions'] = self.ui.companion_file_extensions.text().split()
+        # The disabled field isn't validated by check(), keep the last valid value
+        if self.ui.companion_file_extensions.isEnabled():
+            config.setting['companion_file_extensions'] = self.ui.companion_file_extensions.text().split()
         idx = self.ui.naming_script_selector.currentIndex()
         script_item = self.ui.naming_script_selector.itemData(idx)
         if script_item and script_item['id'] in config.setting['file_renaming_scripts']:

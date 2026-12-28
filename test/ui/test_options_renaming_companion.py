@@ -52,6 +52,7 @@ def test_load_shows_extensions_space_separated(page):
 
 def test_save_splits_on_whitespace(page):
     page.load()
+    page.ui.rename_files.setChecked(True)
     page.ui.companion_file_extensions.setText('  .lrc   .cue\t.asd ')
     page.save()
 
@@ -60,6 +61,7 @@ def test_save_splits_on_whitespace(page):
 
 def test_save_empty_disables_companion_files(page):
     page.load()
+    page.ui.rename_files.setChecked(True)
     page.ui.companion_file_extensions.setText('   ')
     page.save()
 
@@ -119,7 +121,12 @@ def test_check_rejects_invalid_extensions(page, entry):
     assert '.cue' not in exc_info.value.info
 
 
-def test_check_ignores_disabled_field(page):
+def test_disabled_field_is_neither_checked_nor_saved(page):
     page.load()
+    page.ui.rename_files.setChecked(True)
     page.ui.companion_file_extensions.setText('a/b')
+    page.ui.rename_files.setChecked(False)
     page.check()
+    page.save()
+
+    assert get_config().setting['companion_file_extensions'] == ['.lrc']

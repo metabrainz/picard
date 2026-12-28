@@ -925,20 +925,23 @@ class File(MetadataItem):
             image.save(dirname, metadata, counters)
 
     @staticmethod
-    def _companion_extensions(config):
+    def _companion_extensions(config, *, log_ignored=True):
         """Returns the companion file extensions, each with a single leading dot.
 
         These are the user configured extensions followed by the ones
         registered by plugins. The casing is kept, so on case sensitive file
         systems .LRC can be configured to match song.LRC. Invalid entries and
-        extensions of supported audio formats are dropped with a warning."""
+        extensions of supported audio formats are dropped, with a warning if
+        log_ignored is set."""
         extensions = []
         for entry in (*config.setting['companion_file_extensions'], *track_companion_extensions()):
             ext = normalize_companion_extension(entry)
             if ext is None:
-                log.warning("Ignoring invalid companion file extension %r", entry)
+                if log_ignored:
+                    log.warning("Ignoring invalid companion file extension %r", entry)
             elif is_supported_audio_extension(ext):
-                log.warning("Ignoring companion file extension %r, it belongs to an audio format", entry)
+                if log_ignored:
+                    log.warning("Ignoring companion file extension %r, it belongs to an audio format", entry)
             elif ext not in extensions:
                 extensions.append(ext)
         return extensions
@@ -983,7 +986,7 @@ class File(MetadataItem):
         overwrite = config.setting['move_overwrite_existing_files']
         # The audio file itself is never a companion. It has already been
         # renamed, so check both names.
-        audio_identities = {self._path_identity(old_filename), self._path_identity(new_filename)}
+        audio_identities = {self._path_identity(old_filename), self._path_identity(new_filename)} - {None}
         # Different names can point to the same file: .lrc and .LRC both
         # configured on a case insensitive file system, or .wvc both configured
         # and built in. Each file is only handled once.
@@ -1028,7 +1031,8 @@ class File(MetadataItem):
 
         Those are moved when the file they belong to is saved."""
         names = set()
-        extensions = self._companion_extensions(config)
+        # Ignored extensions were already logged by _move_companion_files
+        extensions = self._companion_extensions(config, log_ignored=False)
         for name in os.listdir(path):
             filename = os.path.join(path, name)
             # FIXME we shouldn't do this from a thread!

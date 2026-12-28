@@ -1776,6 +1776,12 @@ class FileCompanionFilesTest(PicardTestCase):
         self.assertEqual(['01 - Bohemian Rhapsody.lrc', 'other.lrc'], sorted(os.listdir(self.dst_dir)))
         self.assertEqual('old lyrics', self._read(self._dst('01 - Bohemian Rhapsody.lrc')))
 
+    def test_ignored_extensions_are_logged_once_per_file(self):
+        config = self._move_config('*.lrc', extensions=['a/b', '.flac', '.lrc'])
+        with patch('picard.file.log') as mock_log:
+            self._move_with_additional_files(self.file, self.old_filename, self.new_filename, config)
+        self.assertEqual(2, mock_log.warning.call_count)
+
     def test_moved_companion_is_not_replaced_by_additional_file(self):
         # An unrelated file already has the new name of the lyrics in the old folder
         self._touch(self._src('track03.lrc'), 'right lyrics')
