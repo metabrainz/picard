@@ -24,6 +24,7 @@ import random
 
 from PyQt6.QtCore import QSignalBlocker
 
+from picard import log
 from picard.config import get_config
 from picard.file import File
 from picard.i18n import gettext as _
@@ -52,6 +53,8 @@ class ScriptEditorExamples:
         """
         self.tagger = tagger
         self._sampled_example_files = []
+        # Examples are recalculated on every keystroke, so remember which failures were already logged
+        self._logged_script_errors = set()
         config = get_config()
         self.settings = config.setting
         self.example_list = []
@@ -73,6 +76,7 @@ class ScriptEditorExamples:
 
         files = self._get_samples(candidates)
         self._sampled_example_files = files or list(self.default_examples())
+        self._logged_script_errors.clear()
         self.update_examples()
 
     def update_examples(self, override=None, script_text=None):
@@ -114,7 +118,14 @@ class ScriptEditorExamples:
                 for s in iter_tagging_scripts_from_tuples(self.settings['list_of_scripts']):
                     if s.enabled and s.content:
                         parser = ScriptParser()
-                        parser.eval(s.content, c_metadata)
+                        # As when loading a release, one broken script must not stop the others
+                        try:
+                            parser.eval(s.content, c_metadata)
+                        except ScriptError as why:
+                            error = (s.name, str(why))
+                            if error not in self._logged_script_errors:
+                                self._logged_script_errors.add(error)
+                                log.warning("Failed to run tagger script %s on %r: %s", s.name, file.filename, why)
             filename_before = file.filename
             filename_after = file.make_filename(filename_before, c_metadata, self.settings, self.script_text)
             if not self.settings['move_files']:
