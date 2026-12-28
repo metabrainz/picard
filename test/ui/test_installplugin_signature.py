@@ -83,13 +83,28 @@ def test_verified_bad_never_offers_override(dialog, reason):
     dialog._enable_ui_after_installation.assert_called_once()
 
 
-def test_unverifiable_declined_shows_error(dialog):
+def test_unverifiable_declined_shows_no_second_error(dialog):
+    # The prompt already told the user why: declining it must not pop up a
+    # second dialog with the same message.
     result = Mock(success=False, error=PluginSignatureError('https://example/p.git', 'unverifiable'))
     with (
         patch.object(QtWidgets.QMessageBox, 'warning', return_value=QtWidgets.QMessageBox.StandardButton.No),
         patch('picard.ui.dialogs.installplugin.show_plugin_error') as mock_show_error,
     ):
         dialog._on_complete(result)
-    mock_show_error.assert_called_once()
+    mock_show_error.assert_not_called()
+    dialog.status_label.setText.assert_called_once()
     dialog._enable_ui_after_installation.assert_called_once()
     dialog._proceed_with_install.assert_not_called()
+
+
+def test_unverifiable_accepted_retries(dialog):
+    result = Mock(success=False, error=PluginSignatureError('https://example/p.git', 'unverifiable'))
+    with (
+        patch.object(QtWidgets.QMessageBox, 'warning', return_value=QtWidgets.QMessageBox.StandardButton.Yes),
+        patch('picard.ui.dialogs.installplugin.show_plugin_error') as mock_show_error,
+    ):
+        dialog._on_complete(result)
+    mock_show_error.assert_not_called()
+    dialog._proceed_with_install.assert_called_once()
+    dialog._enable_ui_after_installation.assert_not_called()

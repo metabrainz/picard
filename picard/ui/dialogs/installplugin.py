@@ -797,9 +797,13 @@ class InstallPluginDialog(PicardDialog):
                 )
             # No need to re-enable UI, we're closing the dialog
             QtCore.QTimer.singleShot(1000, self.accept)  # Close after 1 second
-        elif isinstance(result.error, PluginSignatureError) and self._offer_install_unverified(result.error):
-            # Retrying with the override; the dialog stays as it is
-            return
+        elif self._is_overridable_signature_error(result.error):
+            if self._offer_install_unverified(result.error):
+                # Retrying with the override; the dialog stays as it is
+                return
+            # Declined: the prompt already said why, no second dialog
+            self.status_label.setText(_("Installation failed"))
+            self._enable_ui_after_installation()
         else:
             self.status_label.setText(_("Installation failed"))
             error_msg = str(result.error) if result.error else _("Unknown error")
@@ -812,6 +816,14 @@ class InstallPluginDialog(PicardDialog):
             )
             # Re-enable UI
             self._enable_ui_after_installation()
+
+    def _is_overridable_signature_error(self, error):
+        """Whether the user may be offered to install despite this error."""
+        return (
+            isinstance(error, PluginSignatureError)
+            and error.reason == 'unverifiable'
+            and bool(getattr(self, '_install_params', None))
+        )
 
     def _offer_install_unverified(self, error):
         """Offer to install anyway when a required signature is merely unverifiable.
