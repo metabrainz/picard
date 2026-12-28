@@ -17,6 +17,9 @@
 
 
 from pathlib import Path
+import shutil
+import subprocess
+import tempfile
 from unittest.mock import (
     MagicMock,
     Mock,
@@ -28,6 +31,16 @@ from test.picardtestcase import PicardTestCase
 from picard.plugin3.manager.errors import PluginSignatureError
 from picard.plugin3.manager.install import PluginInstaller
 from picard.plugin3.signature import VerifyResult
+
+import pytest
+
+
+try:
+    from picard.git.factory import has_git_backend
+
+    HAS_GIT_BACKEND = has_git_backend()
+except ImportError:
+    HAS_GIT_BACKEND = False
 
 
 def _registry_plugin(signing_keys=None, require_signature=False):
@@ -158,13 +171,17 @@ class TestInstallerSignatureEnforcement(PicardTestCase):
             self._run(verify_result=VerifyResult.UNSUPPORTED, allow_unverified=True)
         self.assertEqual(ctx.exception.reason, 'unsupported')
 
-    def _signature_lookups(self, tag):
+    def _signature_lookups(self, tag, tagged_commit='deadbeef'):
         """Run a verification and return the revs whose signature was looked up."""
         self.registry.find_plugin.return_value = _registry_plugin(
             signing_keys=['ssh-ed25519 AAAA'], require_signature=True
         )
         fake_repo = MagicMock()
         fake_repo.get_signature.return_value = (b'sig', b'payload')
+        if isinstance(tagged_commit, Exception):
+            fake_repo.revparse_to_commit.side_effect = tagged_commit
+        else:
+            fake_repo.revparse_to_commit.return_value = Mock(id=tagged_commit)
         fake_backend = MagicMock()
         fake_backend.create_repository.return_value.__enter__.return_value = fake_repo
         with (
@@ -172,14 +189,24 @@ class TestInstallerSignatureEnforcement(PicardTestCase):
             patch('picard.plugin3.manager.install.verify_signature', return_value=VerifyResult.VERIFIED),
         ):
             self.installer._verify_signature(self.temp_path, 'deadbeef', 'https://example/p.git', 'uuid-1', tag=tag)
+        self.revparsed = [c.args[0] for c in fake_repo.revparse_to_commit.call_args_list]
         return [c.args[0] for c in fake_repo.get_signature.call_args_list]
 
     def test_tag_is_checked_in_preference_to_commit(self):
         # The backend falls back to the commit's signature for an unsigned tag.
-        self.assertEqual(self._signature_lookups(tag='v1'), ['v1'])
+        self.assertEqual(self._signature_lookups(tag='v1'), ['refs/tags/v1'])
+        # A branch with the same name must not be resolved instead of the tag
+        self.assertEqual(self.revparsed, ['refs/tags/v1'])
 
     def test_commit_is_checked_without_tag(self):
         self.assertEqual(self._signature_lookups(tag=None), ['deadbeef'])
+
+    def test_commit_is_checked_when_tag_points_elsewhere(self):
+        # The tag's signature only vouches for the commit it points at
+        self.assertEqual(self._signature_lookups(tag='v1', tagged_commit='cafebabe'), ['deadbeef'])
+
+    def test_commit_is_checked_when_tag_is_missing(self):
+        self.assertEqual(self._signature_lookups(tag='v1', tagged_commit=KeyError('v1')), ['deadbeef'])
 
 
 class TestInstallCommonSignatureWiring(PicardTestCase):
@@ -237,3 +264,55 @@ class TestInstallCommonSignatureWiring(PicardTestCase):
                 self._install()
         self.installer._finalize_installation.assert_not_called()
         self.manager._safe_remove_directory.assert_called_once()
+
+
+@pytest.mark.skipif(not HAS_GIT_BACKEND, reason="git backend not available")
+@pytest.mark.skipif(shutil.which('ssh-keygen') is None, reason="ssh-keygen not available")
+@pytest.mark.skipif(shutil.which('git') is None, reason="git not available")
+class TestSignedTagMustPointAtCommit(PicardTestCase):
+    """A signed tag only vouches for the commit it points at."""
+
+    def setUp(self):
+        super().setUp()
+        self._tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self._tmp, ignore_errors=True)
+        self.repo_path = self._tmp / 'repo'
+        key = self._tmp / 'key'
+        subprocess.run(['ssh-keygen', '-q', '-t', 'ed25519', '-f', str(key), '-N', ''], check=True, capture_output=True)
+        self.pub = (self._tmp / 'key.pub').read_text().strip()
+        subprocess.run(['git', 'init', '-q', '-b', 'main', str(self.repo_path)], check=True, capture_output=True)
+        for args in (
+            ('config', 'user.name', 'Tester'),
+            ('config', 'user.email', 'tester@example.com'),
+            ('config', 'gpg.format', 'ssh'),
+            ('config', 'user.signingkey', f'{key}.pub'),
+        ):
+            self._git(*args)
+        self.tagged_commit = self._commit('tagged')
+        self._git('tag', '-s', 'v1', '-m', 'release')
+        # A branch with the same name as the tag, on an unsigned commit
+        self._git('checkout', '-q', '-b', 'v1')
+        self.branch_commit = self._commit('unsigned, on the branch')
+
+        manager = Mock()
+        manager._registry.find_plugin.return_value = _registry_plugin(signing_keys=[self.pub], require_signature=True)
+        self.installer = PluginInstaller(manager)
+
+    def _git(self, *args):
+        return subprocess.run(
+            ['git', '-C', str(self.repo_path), *args], check=True, capture_output=True, text=True
+        ).stdout.strip()
+
+    def _commit(self, message):
+        (self.repo_path / 'file').write_text(message)
+        self._git('add', 'file')
+        self._git('-c', 'commit.gpgsign=false', 'commit', '-q', '-m', message)
+        return self._git('rev-parse', 'HEAD')
+
+    def test_tagged_commit_verifies(self):
+        self.installer._verify_signature(self.repo_path, self.tagged_commit, 'https://example/p.git', 'u', tag='v1')
+
+    def test_other_commit_is_refused(self):
+        with self.assertRaises(PluginSignatureError) as ctx:
+            self.installer._verify_signature(self.repo_path, self.branch_commit, 'https://example/p.git', 'u', tag='v1')
+        self.assertEqual(ctx.exception.reason, 'unsigned')

@@ -204,6 +204,29 @@ class PluginInstaller:
             log.warning("Signature check skipped for %s: registry lookup failed: %s", source_url, e)
             return None
 
+    @staticmethod
+    def _signature_rev(repo, commit_id, tag):
+        """Return the revision whose signature vouches for commit_id.
+
+        A tag is checked in preference to its commit; the backend falls back to
+        the commit's own signature when the tag is not signed. The tag is
+        resolved as ``refs/tags/<tag>`` only, so a branch with the same name
+        can't stand in for it, and it only counts if it points at commit_id.
+        Otherwise the commit itself is checked.
+        """
+        if not tag:
+            return commit_id
+        tag_ref = tag if tag.startswith('refs/tags/') else f'refs/tags/{tag}'
+        try:
+            tagged_commit = repo.revparse_to_commit(tag_ref).id
+        except Exception as e:
+            log.warning("Signature check: could not resolve tag %s: %s", tag, e)
+            return commit_id
+        if str(tagged_commit) != str(commit_id):
+            log.warning("Signature check: tag %s does not point at %s, checking the commit", tag, commit_id)
+            return commit_id
+        return tag_ref
+
     def _verify_signature(self, repo_path, commit_id, source_url, plugin_uuid, allow_unverified=False, tag=None):
         """Verify the commit's (or tag's) signature against the registry's keys.
 
@@ -239,11 +262,10 @@ class PluginInstaller:
         allowed_keys = registry_plugin.signing_keys
         required = registry_plugin.require_signature
 
-        # A tag is checked in preference to its commit; git falls back to the
-        # commit's own signature when the tag is not signed.
         try:
             with git_backend().create_repository(repo_path.absolute()) as repo:
-                extracted = repo.get_signature(tag or commit_id)
+                rev = self._signature_rev(repo, commit_id, tag)
+                extracted = repo.get_signature(rev)
         except Exception as e:
             log.warning("Signature check: could not read signature: %s", e)
             extracted = None

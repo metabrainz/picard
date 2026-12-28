@@ -73,7 +73,10 @@ def get_signature(self, rev: str) -> tuple[bytes, bytes] | None:
 
 Verification checks the tag the plugin was resolved from, if any, otherwise the
 resolved commit. An unsigned annotated tag falls back to the signature of the
-commit it points at, so signing either one is enough.
+commit it points at, so signing either one is enough. The tag is looked up as
+`refs/tags/<name>` only, so a branch with the same name can't stand in for it,
+and its signature only counts if the tag points at the commit being installed.
+Otherwise the commit's own signature is checked.
 
 The signature is recognised by its armor header. An SSH signature
 (`-----BEGIN SSH SIGNATURE-----`) is verified with `ssh-keygen -Y verify`,
