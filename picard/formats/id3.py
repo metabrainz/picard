@@ -791,9 +791,12 @@ class ID3File(File):
 
     def _parse_lrc_text(self, text):
         sylt_lyrics = []
-        # Remove standard lrc timestamps if text is in a2 enhanced lrc
-        if self.__lrc_syllable_re_parse.search(text):
-            text = self.__lrc_line_re_parse.sub("", text)
+        # Keep line-timed lyrics preceding the first enhanced LRC line.
+        # Within enhanced LRC, line timestamps may be estimated from SYLT.
+        first_syllable = self.__lrc_syllable_re_parse.search(text)
+        if first_syllable:
+            line_start = text.rfind('\n', 0, first_syllable.start()) + 1
+            text = text[:line_start] + self.__lrc_line_re_parse.sub("", text[line_start:])
 
         timestamp_and_lyrics = batched(self.__lrc_both_re_parse.split(text)[1:], 2)
         for timestamp, lyrics in timestamp_and_lyrics:
