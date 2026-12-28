@@ -49,6 +49,7 @@ from picard.extension_points.cover_art_processors import (
     ProcessingImage,
     get_cover_art_processors,
 )
+from picard.plugin import log_processor_error
 from picard.util import thread
 from picard.util.imageinfo import (
     IdentificationError,
@@ -58,15 +59,17 @@ from picard.util.imageinfo import (
 
 def run_image_filters(data: bytes, image_info: ImageInfo, album: Album, coverartimage: CoverArtImage) -> bool:
     for f in ext_point_cover_art_filters:
-        if not f(data, image_info, album, coverartimage):
-            return False
+        with log_processor_error(str(ext_point_cover_art_filters.label), f):
+            if not f(data, image_info, album, coverartimage):
+                return False
     return True
 
 
 def run_image_metadata_filters(metadata: dict[str, Any]) -> bool:
     for f in ext_point_cover_art_metadata_filters:
-        if not f(metadata):
-            return False
+        with log_processor_error(str(ext_point_cover_art_metadata_filters.label), f):
+            if not f(metadata):
+                return False
     return True
 
 

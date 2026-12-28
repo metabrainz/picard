@@ -28,7 +28,10 @@ from test.picardtestcase import (
 )
 
 from picard.coverart import CoverArt
-from picard.coverart.image import CoverArtImage
+from picard.coverart.image import (
+    CaaThumbnailCoverArtImage,
+    CoverArtImage,
+)
 
 
 class CoverArtFinishProcessingTest(PicardTestCase):
@@ -51,6 +54,27 @@ class CoverArtFinishProcessingTest(PicardTestCase):
         with patch.object(self.coverart, '_set_metadata') as set_metadata:
             self.coverart._finish_process_image_data(image, None)
         set_metadata.assert_called_once_with(image)
+
+
+class CoverArtDownloadIOErrorTest(PicardTestCase):
+    @patch('picard.coverart.image.DataHash', side_effect=OSError(28, 'No space left on device'))
+    @patch('picard.coverart.log.error')
+    def test_unwritable_temp_file_aborts_queue(self, log_error, _datahash):
+        """A thumbnail that can't be written must end the queue, not crash Picard (PICARD-3658)."""
+        album = Mock()
+        coverart = CoverArt(album, Mock(), {})
+        coverart._queue_generator = Mock()
+        image = CaaThumbnailCoverArtImage(url='https://example.org/front.png', types=['front'])
+        with (
+            patch.object(coverart, 'next_in_queue') as next_in_queue,
+            patch.object(coverart.image_processing, 'wait_for_processing') as wait_for_processing,
+        ):
+            coverart._coverart_downloaded(image, create_fake_png(b'a' * 1000), Mock(), None)
+        next_in_queue.assert_not_called()
+        self.assertIsNone(coverart._queue_generator)
+        wait_for_processing.assert_called_once_with()
+        log_error.assert_called_once()
+        album.complete_task.assert_called_with(f'coverart_processing_{id(image)}')
 
 
 class CoverArtAllImagesSatisfiedTest(PicardTestCase):

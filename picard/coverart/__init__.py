@@ -131,8 +131,11 @@ class CoverArt:
         try:
             next(self._queue_generator)
         except StopIteration:
-            self._queue_generator = None
-            self.image_processing.wait_for_processing()
+            self._finish_queue()
+
+    def _finish_queue(self):
+        self._queue_generator = None
+        self.image_processing.wait_for_processing()
 
     def _all_images_satisfied(self, config=None) -> bool:
         """Check if all configured image needs have been met.
@@ -280,7 +283,11 @@ class CoverArt:
             TaskType.OPTIONAL,
             f'Cover art processing: {image}',
         )
-        self.image_processing.run_image_processors(image, data, image_info, self._finish_process_image_data)
+        try:
+            self.image_processing.run_image_processors(image, data, image_info, self._finish_process_image_data)
+        except CoverArtImageIOError:
+            self.album.complete_task(f'coverart_processing_{id(image)}')
+            raise
 
     def _finish_process_image_data(self, image: CoverArtImage, error):
         if error:
@@ -331,6 +338,11 @@ class CoverArt:
                 image_info = imageinfo.identify(data)
                 # next_in_queue will be called by _process_image_data
                 self._process_image_data(image, data, image_info)
+                return
+            except CoverArtImageIOError as e:
+                # Abort like _start_queue() does, further images can't be saved either.
+                log.error("Cover art image IO error, %s, %s: %s", self.album, image, e)
+                self._finish_queue()
                 return
             except imageinfo.IdentificationError as e:
                 log.warning("Couldn't identify image %r: %s", image, e)
