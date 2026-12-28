@@ -1662,6 +1662,24 @@ class ID3FileTest(PicardTestCase):
             [('First line\n', 1000), ('Second line', 2000)],
         )
 
+    def test_mixed_lrc_preserves_text_before_first_syllable(self):
+        cases = (
+            (
+                "[00:02.000]Hello <00:02.500>world",
+                [('Hello ', 2000), ('world', 2500)],
+            ),
+            (
+                "[00:01.000]A\n[00:02.000]Hello <00:02.500>world",
+                [('A\n', 1000), ('Hello ', 2000), ('world', 2500)],
+            ),
+        )
+        for lrc, expected in cases:
+            with self.subTest(lrc=lrc):
+                self.assertEqual(
+                    self.file._parse_lrc_text(lrc),
+                    expected,
+                )
+
     def test_mixed_lrc_preserves_multiple_leading_lines(self):
         lrc = "[00:01.000]First\n[00:02.000]Second\n[00:02.900]<00:03.000>Third<00:03.500> fourth"
         self.assertEqual(

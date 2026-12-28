@@ -796,6 +796,9 @@ class ID3File(File):
         first_syllable = self.__lrc_syllable_re_parse.search(text)
         if first_syllable:
             line_start = text.rfind('\n', 0, first_syllable.start()) + 1
+            if self.__lrc_line_re_parse.sub('', text[line_start : first_syllable.start()]).strip():
+                # Text before the first syllable timestamp uses the line timestamp.
+                line_start = first_syllable.start()
             text = text[:line_start] + self.__lrc_line_re_parse.sub("", text[line_start:])
 
         timestamp_and_lyrics = batched(self.__lrc_both_re_parse.split(text)[1:], 2)
