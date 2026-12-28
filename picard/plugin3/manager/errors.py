@@ -164,6 +164,8 @@ class PluginSignatureError(PluginManagerError):
             verification did not succeed. 'unverifiable' means the signature
             could not be checked (e.g. the verifier tool is unavailable) and is
             the only case an explicit user override may bypass.
+        plugin_removed: True when a refused update or ref switch could not be
+            rolled back, so the plugin was removed instead of kept.
     """
 
     _REASON_MESSAGES: ClassVar[dict[str, str]] = {
@@ -181,6 +183,7 @@ class PluginSignatureError(PluginManagerError):
     def __init__(self, url, reason, message=None):
         self.url = url
         self.reason = reason
+        self.plugin_removed = False
         if message is None:
             detail = self._REASON_MESSAGES.get(reason, f"signature verification failed ({reason})")
             message = f"Plugin {url} {detail}"

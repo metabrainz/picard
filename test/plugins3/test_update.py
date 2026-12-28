@@ -48,6 +48,7 @@ from picard.plugin3.manager.update import (
 from picard.plugin3.plugin import (
     Plugin,
     PluginSourceGit,
+    PluginState,
 )
 from picard.plugin3.plugin_metadata import PluginMetadata
 from picard.plugin3.ref_item import RefItem
@@ -857,6 +858,49 @@ class TestUpdateSignatureEnforcement(PicardTestCase):
         # Unverified code must not stay on disk or in the plugin list
         self.assertFalse(self.repo_path.exists())
         self.assertNotIn(self.plugin, self.updater.manager._plugins)
+
+    def test_enforce_reports_whether_plugin_was_removed(self):
+        self.updater.manager._verify_signature = Mock(side_effect=PluginSignatureError('https://x/p.git', 'unsigned'))
+        with self.assertRaises(PluginSignatureError) as ctx:
+            self.updater._enforce_signature(self.plugin, self.old_commit, self.new_commit, 'https://x/p.git', 'u')
+        self.assertFalse(ctx.exception.plugin_removed)
+
+        self.updater.manager._rollback_plugin_to_commit = Mock(side_effect=RuntimeError('boom'))
+        with self.assertRaises(PluginSignatureError) as ctx:
+            self.updater._enforce_signature(self.plugin, self.old_commit, self.new_commit, 'https://x/p.git', 'u')
+        self.assertTrue(ctx.exception.plugin_removed)
+
+    def test_removed_plugin_is_not_reenabled(self):
+        # The rollback fails and so does the removal (e.g. a locked file on
+        # Windows): the refused code is still on disk and must not be loaded.
+        self.updater.manager._verify_signature = Mock(side_effect=PluginSignatureError('https://x/p.git', 'no_match'))
+        self.updater.manager._rollback_plugin_to_commit = Mock(side_effect=RuntimeError('boom'))
+        self.updater.manager._safe_remove_directory = Mock()
+        self.updater.manager.disable_plugin = Mock()
+        self.updater.manager.enable_plugin = Mock()
+        self.plugin.state = PluginState.ENABLED
+
+        def operation():
+            self.updater._enforce_signature(self.plugin, self.old_commit, self.new_commit, 'https://x/p.git', 'u')
+
+        with self.assertRaises(PluginSignatureError):
+            self.updater._with_plugin_state_management(self.plugin, operation)
+        self.assertTrue(self.repo_path.exists())
+        self.updater.manager.enable_plugin.assert_not_called()
+
+    def test_kept_plugin_is_reenabled(self):
+        self.updater.manager._verify_signature = Mock(side_effect=PluginSignatureError('https://x/p.git', 'no_match'))
+        self.updater.manager.disable_plugin = Mock()
+        self.updater.manager.enable_plugin = Mock()
+        self.plugin.state = PluginState.ENABLED
+
+        def operation():
+            self.updater._enforce_signature(self.plugin, self.old_commit, self.new_commit, 'https://x/p.git', 'u')
+
+        with self.assertRaises(PluginSignatureError):
+            self.updater._with_plugin_state_management(self.plugin, operation)
+        # The previous version was restored, so it is loaded again
+        self.updater.manager.enable_plugin.assert_called_once_with(self.plugin)
 
     def test_update_plugin_rolls_back_unverified_update(self):
         metadata = PluginMetadata(

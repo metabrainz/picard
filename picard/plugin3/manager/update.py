@@ -119,8 +119,11 @@ class PluginUpdater:
             try_reenable()
             self.manager.plugin_ref_switched.emit(plugin)
             return result
-        except Exception:
-            try_reenable()
+        except Exception as e:
+            # A plugin removed after a failed rollback must not be loaded again:
+            # what is left on disk may be the refused code.
+            if not getattr(e, 'plugin_removed', False):
+                try_reenable()
             raise
 
     def _reload_local_plugin(self, plugin):
@@ -177,9 +180,13 @@ class PluginUpdater:
         """
         try:
             self.manager._verify_signature(plugin.local_path, new_commit, source_url, plugin_uuid, tag=tag)
-        except PluginSignatureError:
+        except PluginSignatureError as e:
             log.error('Signature check failed for %s, rolling back to %s', plugin.plugin_id, old_commit)
-            self.manager._rollback_or_remove(plugin, old_commit)
+            if self.manager._rollback_or_remove(plugin, old_commit):
+                # The rollback failed and the plugin was removed, possibly only
+                # partly: it must not be re-enabled, and callers must not
+                # report it as kept.
+                e.plugin_removed = True
             raise
 
     def update_plugin(self, plugin, discard_changes=False):
