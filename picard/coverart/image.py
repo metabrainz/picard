@@ -352,8 +352,13 @@ class CoverArtImage:
         win_compat: bool,
         win_shorten_path: bool,
     ) -> str | None:
+        if 'coverart_number' not in template:
+            filename = self._make_image_filename(template, dirname, metadata, win_compat, win_shorten_path)
+            return self._next_available_filename(filename, counters, ext, overwrite)
+
         number = 1
         filename = self._make_image_filename(template, dirname, metadata, win_compat, win_shorten_path, number=number)
+        seen = {filename}
         while True:
             if not counters[filename]:
                 if overwrite or not os.path.exists(filename + ext):
@@ -365,18 +370,30 @@ class CoverArtImage:
             next_filename = self._make_image_filename(
                 template, dirname, metadata, win_compat, win_shorten_path, number=number + 1
             )
-            if next_filename == filename:
-                # Template does not vary with %coverart_number%; fall back to
-                # Picard's default " (N)" collision suffix.
+            if next_filename in seen:
+                # Incrementing %coverart_number% repeated a filename already tried
+                # (e.g. a periodic template like $mod(%coverart_number%,2), or one
+                # that only diverges after a repeated value like $gt(...,2)).
+                # Fall back to Picard's default " (N)" collision suffix.
                 counters[filename] = max(counters[filename], 1)
-                image_filename = self._next_filename(filename, counters)
-                while os.path.exists(image_filename + ext) and not overwrite:
-                    if not self._is_write_needed(image_filename + ext):
-                        return None
-                    image_filename = self._next_filename(filename, counters)
-                return image_filename
+                return self._next_available_filename(filename, counters, ext, overwrite)
+            seen.add(next_filename)
             number += 1
             filename = next_filename
+
+    def _next_available_filename(
+        self,
+        filename: str,
+        counters: dict[str, int],
+        ext: str,
+        overwrite: bool,
+    ) -> str | None:
+        image_filename = self._next_filename(filename, counters)
+        while os.path.exists(image_filename + ext) and not overwrite:
+            if not self._is_write_needed(image_filename + ext):
+                return None
+            image_filename = self._next_filename(filename, counters)
+        return image_filename
 
     def save(self, dirname: str, metadata: Metadata, counters: dict[str, int]) -> None:
         """Saves this image.

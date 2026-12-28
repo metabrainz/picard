@@ -23,6 +23,7 @@ from collections import Counter
 import os.path
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 from test.picardtestcase import (
     PicardTestCase,
@@ -454,6 +455,29 @@ class CoverArtImageTest(PicardTestCase):
             image2.save(d, metadata, counters)
             self.assertEqual(sorted(os.listdir(d)), ['cover-01.png', 'cover-02.png'])
             self.assertEqual(len(image2.data), os.path.getsize(os.path.join(d, 'cover-02.png')))
+
+    def test_save_with_periodic_coverart_number_template(self):
+        self.set_config_values(self._base_save_config(cover_image_filename='cover-$mod(%coverart_number%,2)'))
+        metadata = Metadata()
+        counters = Counter()
+        with TemporaryDirectory() as d:
+            for payload in (b'a', b'bb', b'ccc'):
+                create_image(payload, types=['back'], support_types=True).save(d, metadata, counters)
+            self.assertEqual(
+                sorted(os.listdir(d)),
+                ['cover-0 (1).png', 'cover-0.png', 'cover-1.png'],
+            )
+
+    def test_save_without_coverart_number_calls_make_image_filename_once(self):
+        self.set_config_values(self._base_save_config(cover_image_filename='cover'))
+        metadata = Metadata()
+        counters = Counter()
+        with TemporaryDirectory() as d:
+            images = [create_image(payload, types=['back'], support_types=True) for payload in (b'a', b'bb', b'ccc')]
+            with patch.object(CoverArtImage, '_make_image_filename', wraps=images[0]._make_image_filename) as mock_make:
+                for image in images:
+                    image.save(d, metadata, counters)
+            self.assertEqual(mock_make.call_count, 3)
 
     def test_set_external_file_data(self):
         image = CoverArtImage(
