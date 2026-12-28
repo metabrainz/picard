@@ -43,6 +43,10 @@ refused.
   review, and the blacklist.
 - Sandboxing / runtime containment of plugin code — see [SECURITY.md](SECURITY.md).
 - Compromise of the registry itself — it is the root of trust, served over HTTPS.
+- Downgrades: an attacker who can push may move a branch or tag back to an
+  older commit that was validly signed, for example one with a known bug. The
+  signature proves who made a commit, not that it is the latest one, so this is
+  not detected.
 
 ---
 
