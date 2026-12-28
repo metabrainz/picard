@@ -32,7 +32,10 @@ from picard.webservice.api_helpers import AcoustIdAPIHelper
 class AcoustdIdAPITest(PicardTestCase):
     def setUp(self):
         super().setUp()
-        self.config = {'acoustid_apikey': "apikey"}
+        self.config = {
+            'acoustid_apikey': "apikey",
+            'acoustid_max_duration_diff': 7,
+        }
         self.set_config_values(self.config)
         self.ws = MagicMock(auto_spec=WebService)
         self.api = AcoustIdAPIHelper(self.ws)
@@ -63,6 +66,23 @@ class AcoustdIdAPITest(PicardTestCase):
         self.api.query_acoustid(MagicMock(), fingerprint='fp', duration='10')
         body = self.ws.post_url.call_args.kwargs['data'] if self.ws.post_url.called else None
         self.assertNotIn('user=', body)
+
+    def test_query_acoustid_omits_default_max_duration_diff(self):
+        self.api.query_acoustid(MagicMock(), fingerprint='fp', duration='10')
+        body = self.ws.post_url.call_args.kwargs['data'] if self.ws.post_url.called else None
+        self.assertNotIn('maxdurationdiff=', body)
+
+    def test_query_acoustid_sends_custom_max_duration_diff(self):
+        self.set_config_values({'acoustid_max_duration_diff': 15})
+        self.api.query_acoustid(MagicMock(), fingerprint='fp', duration='10')
+        body = self.ws.post_url.call_args.kwargs['data'] if self.ws.post_url.called else None
+        self.assertIn('maxdurationdiff=15', body)
+
+    def test_query_acoustid_recordingid_omits_max_duration_diff(self):
+        self.set_config_values({'acoustid_max_duration_diff': 20})
+        self.api.query_acoustid(MagicMock(), recordingid='rec-1')
+        body = self.ws.post_url.call_args.kwargs['data'] if self.ws.post_url.called else None
+        self.assertNotIn('maxdurationdiff=', body)
 
     def test_submissions_to_args(self):
         submissions = [

@@ -28,6 +28,7 @@ from picard.const import (
     ACOUSTID_KEY,
     ACOUSTID_URL,
 )
+from picard.const.defaults import DEFAULT_ACOUSTID_MAX_DURATION_DIFF
 from picard.util import encoded_queryargs
 from picard.webservice import (
     PendingRequest,
@@ -64,6 +65,10 @@ class AcoustIdAPIHelper(APIHelper):
         apikey = config.setting['acoustid_apikey']
         if apikey:
             args['user'] = apikey
+        if 'fingerprint' in args:
+            max_duration_diff = config.setting['acoustid_max_duration_diff']
+            if max_duration_diff != DEFAULT_ACOUSTID_MAX_DURATION_DIFF:
+                args['maxdurationdiff'] = str(max_duration_diff)
         body = self._encode_acoustid_args(args)
         return self.post(
             "/lookup",

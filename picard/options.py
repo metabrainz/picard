@@ -42,6 +42,7 @@ from picard.const import (
     MUSICBRAINZ_SERVERS,
 )
 from picard.const.defaults import (
+    DEFAULT_ACOUSTID_MAX_DURATION_DIFF,
     DEFAULT_AUTOBACKUP_DIRECTORY,
     DEFAULT_CA_NEVER_REPLACE_TYPES,
     DEFAULT_CA_PROVIDERS,
@@ -195,6 +196,14 @@ BoolOption('setting', 'aac_save_ape', True, title=N_("Save APEv2 tags to AAC"), 
 BoolOption('setting', 'ac3_save_ape', True, title=N_("Save APEv2 tags to AC3"), in_profile=True)
 TextOption('setting', 'acoustid_apikey', '')
 TextOption('setting', 'acoustid_fpcalc', '')
+IntOption(
+    'setting',
+    'acoustid_max_duration_diff',
+    DEFAULT_ACOUSTID_MAX_DURATION_DIFF,
+    title=N_("Allowed AcoustID duration difference (seconds)"),
+    in_profile=True,
+    bounds=(1, 30),
+)
 TextOption('setting', 'active_file_naming_script_id', '', title=N_("Active file naming script"), in_profile=True)
 BoolOption(
     'setting', 'allow_multi_dirs_selection', False, title=N_("Allow selecting multiple directories"), in_profile=True
