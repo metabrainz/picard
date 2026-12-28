@@ -16,10 +16,13 @@
 # along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
+from functools import partial
+from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 from PyQt6 import (
     QtCore,
+    QtGui,
     QtWidgets,
 )
 
@@ -34,6 +37,8 @@ from picard.extension_points.plugin_tools_menu import (
 )
 
 import pytest
+
+import picard.resources  # noqa: F401 # pylint: disable=unused-import
 
 from picard.ui.enums import MainAction
 import picard.ui.mainwindow as mainwindow_mod
@@ -50,6 +55,30 @@ class _ToolbarTestAction(BaseAction):
 
 class _SubmenuToolbarAction(_ToolbarTestAction):
     MENU = ("Submenu",)
+
+
+def _image(icon):
+    return icon.pixmap(16, 16).toImage()
+
+
+def _color_icon(color):
+    pixmap = QtGui.QPixmap(16, 16)
+    pixmap.fill(QtGui.QColor(color))
+    return QtGui.QIcon(pixmap)
+
+
+def _resource_image(name):
+    return _image(QtGui.QIcon(f':/images/{name}.png'))
+
+
+def _button_image(win, action):
+    return _image(win.toolbar.widgetForAction(action).icon())
+
+
+class _IconToolbarAction(_ToolbarTestAction):
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setIcon(_color_icon('red'))
 
 
 class _RaisingToolbarAction(BaseAction):
@@ -156,6 +185,8 @@ def _build_toolbar(config, monkeypatch):
     win = MagicMock()
     win.toolbar = None
     win.plugin_tools_menu = QtWidgets.QMenu()
+    # The real method, as QAction.changed of plugin actions is connected to it.
+    win._update_plugin_button_icon = partial(MainWindow._update_plugin_button_icon, win)
     MainWindow._make_plugin_tools_menu(win)
     MainWindow.create_action_toolbar(win)
     return win
@@ -190,6 +221,118 @@ def test_toolbar_and_plugin_tools_menu_share_the_action(
     assert win.toolbar.actions() == [menu_action]
     menu_action.setEnabled(False)
     assert not win.toolbar.widgetForAction(menu_action).isEnabled()
+
+
+@pytest.fixture()
+def current_theme(monkeypatch):
+    theme = SimpleNamespace(is_dark_theme=False)
+    monkeypatch.setattr(mainwindow_mod, 'theme', theme)
+    return theme
+
+
+def test_plugin_action_without_icon_gets_generic_icon_on_button_only(
+    qapp, config, monkeypatch, patch_tagger_instance, current_theme, registered_plugin_action
+):
+    patch_tagger_instance('picard.extension_points.item_actions')
+    action_id = plugin_action_toolbar_id(registered_plugin_action)
+    config.setting['toolbar_layout'] = [action_id]
+    win = _build_toolbar(config, monkeypatch)
+    action = win._toolbar_actions[action_id]
+    assert _button_image(win, action) == _resource_image('plugin')
+    assert action.icon().isNull()
+    assert action.isIconVisibleInMenu() == QtGui.QAction().isIconVisibleInMenu()
+    assert action.toolTip() == "Toolbar Test Action"
+
+
+def test_generic_plugin_icon_stays_on_button_after_action_change(
+    qapp, config, monkeypatch, patch_tagger_instance, current_theme, registered_plugin_action
+):
+    patch_tagger_instance('picard.extension_points.item_actions')
+    action_id = plugin_action_toolbar_id(registered_plugin_action)
+    config.setting['toolbar_layout'] = [action_id]
+    win = _build_toolbar(config, monkeypatch)
+    action = win._toolbar_actions[action_id]
+    action.setEnabled(False)
+    assert _button_image(win, action) == _resource_image('plugin')
+
+
+def test_generic_plugin_icon_follows_theme_switch(
+    qapp, config, monkeypatch, patch_tagger_instance, current_theme, registered_plugin_action
+):
+    patch_tagger_instance('picard.extension_points.item_actions')
+    action_id = plugin_action_toolbar_id(registered_plugin_action)
+    config.setting['toolbar_layout'] = [action_id]
+    win = _build_toolbar(config, monkeypatch)
+    action = win._toolbar_actions[action_id]
+    light = _resource_image('plugin')
+    dark = _resource_image('plugin-dark')
+    assert light != dark
+    for is_dark_theme, expected in ((True, dark), (False, light)):
+        current_theme.is_dark_theme = is_dark_theme
+        MainWindow._update_toolbar_theme(win)
+        assert _button_image(win, action) == expected
+        assert action.icon().isNull()
+
+
+@pytest.mark.parametrize('set_later', [False, True], ids=['set-in-init', 'set-later'])
+def test_plugin_own_icon_is_shown_on_button(qapp, config, monkeypatch, patch_tagger_instance, current_theme, set_later):
+    patch_tagger_instance('picard.extension_points.item_actions')
+    action_class = _ToolbarTestAction if set_later else _IconToolbarAction
+    register_tools_menu_action(action_class)
+    try:
+        action_id = plugin_action_toolbar_id(action_class)
+        config.setting['toolbar_layout'] = [action_id]
+        win = _build_toolbar(config, monkeypatch)
+        action = win._toolbar_actions[action_id]
+        if set_later:
+            action.setIcon(_color_icon('red'))
+        own = _image(_color_icon('red'))
+        assert _button_image(win, action) == own
+        current_theme.is_dark_theme = True
+        MainWindow._update_toolbar_theme(win)
+        assert _button_image(win, action) == own
+        assert action.isIconVisibleInMenu() == QtGui.QAction().isIconVisibleInMenu()
+    finally:
+        ext_point_plugin_tools_items.unregister(__name__, lambda item: item is action_class)
+
+
+def test_generic_plugin_icon_after_rebuild(
+    qapp, config, monkeypatch, patch_tagger_instance, current_theme, registered_plugin_action
+):
+    patch_tagger_instance('picard.extension_points.item_actions')
+    action_id = plugin_action_toolbar_id(registered_plugin_action)
+    config.setting['toolbar_layout'] = [action_id]
+    win = _build_toolbar(config, monkeypatch)
+    old_action = win._toolbar_actions[action_id]
+    generic = _resource_image('plugin')
+
+    # A new toolbar with the same action.
+    MainWindow.create_action_toolbar(win)
+    old_action.setEnabled(False)
+    assert _button_image(win, old_action) == generic
+
+    # A new menu and a new toolbar, so a new action.
+    MainWindow._make_plugin_tools_menu(win)
+    MainWindow.create_action_toolbar(win)
+    action = win._toolbar_actions[action_id]
+    assert action is not old_action
+    action.setEnabled(False)
+    assert _button_image(win, action) == generic
+
+
+def test_plugin_action_without_toolbar_button_is_ignored(
+    qapp, config, monkeypatch, patch_tagger_instance, current_theme, registered_plugin_action
+):
+    patch_tagger_instance('picard.extension_points.item_actions')
+    config.setting['toolbar_layout'] = []
+    win = _build_toolbar(config, monkeypatch)
+    (action,) = win.plugin_tools_menu.actions()
+    action.setEnabled(False)
+    MainWindow._update_toolbar_theme(win)
+    # The menu is created before the toolbar at startup.
+    win.toolbar = None
+    action.setEnabled(True)
+    assert action.icon().isNull()
 
 
 def test_create_action_toolbar_skips_absent_plugin_action(qapp, config, monkeypatch):
