@@ -968,6 +968,105 @@ class TestUpdateSignatureEnforcement(PicardTestCase):
 
         self.assertIsNone(self.updater.manager._verify_signature.call_args.kwargs['tag'])
 
+    def _branch_target(self, name):
+        with git_backend().create_repository(self.repo_path) as repo:
+            return str(repo.revparse_to_commit(f'refs/heads/{name}').id)
+
+    def _head_name(self):
+        with git_backend().create_repository(self.repo_path) as repo:
+            return None if repo.is_head_detached() else repo.get_head_name()
+
+    def test_refused_switch_restores_previous_branch(self):
+        # On branch 'stable' (old commit), switching to the default branch
+        # (new, unsigned commit) is refused: HEAD must be back on 'stable',
+        # and the default branch must not be moved by the rollback.
+        backend = git_backend()
+        with backend.create_repository(self.repo_path) as repo:
+            default_branch = repo.get_head_name()
+            backend.create_branch(repo, 'stable', self.old_commit)
+            repo.set_head('refs/heads/stable')
+            repo.reset_hard(self.old_commit)
+        metadata = PluginMetadata(
+            name='test-plugin', url='https://x/p.git', ref='stable', commit=self.old_commit, uuid=PLUGIN_UUID
+        )
+        self.updater.manager._metadata.save_plugin_metadata(metadata)
+        self.updater.manager._verify_signature = Mock(side_effect=PluginSignatureError('https://x/p.git', 'unsigned'))
+        self.plugin.read_manifest()
+
+        def fake_switch(plugin, ref, discard_changes):
+            with git_backend().create_repository(self.repo_path) as repo:
+                repo.set_head(default_branch)
+                repo.reset_hard(self.new_commit)
+            return Mock(), Mock(ref_type=None), self.old_commit, self.new_commit
+
+        with patch('picard.plugin3.manager.update.GitOperations.switch_ref', side_effect=fake_switch):
+            with self.assertRaises(PluginSignatureError):
+                self.updater.switch_ref(self.plugin, 'main')
+
+        self.assertEqual(self._head_name(), 'refs/heads/stable')
+        self.assertEqual(self._head(), self.old_commit)
+        self.assertEqual(self._branch_target(default_branch.removeprefix('refs/heads/')), self.new_commit)
+
+    def test_refused_switch_restores_detached_head(self):
+        with git_backend().create_repository(self.repo_path) as repo:
+            default_branch = repo.get_head_name()
+            repo.set_head(self.old_commit)
+            repo.reset_hard(self.old_commit)
+        metadata = PluginMetadata(
+            name='test-plugin', url='https://x/p.git', ref=self.old_commit, commit=self.old_commit, uuid=PLUGIN_UUID
+        )
+        self.updater.manager._metadata.save_plugin_metadata(metadata)
+        self.updater.manager._verify_signature = Mock(side_effect=PluginSignatureError('https://x/p.git', 'unsigned'))
+        self.plugin.read_manifest()
+
+        def fake_switch(plugin, ref, discard_changes):
+            with git_backend().create_repository(self.repo_path) as repo:
+                repo.set_head(default_branch)
+                repo.reset_hard(self.new_commit)
+            return Mock(), Mock(ref_type=None), self.old_commit, self.new_commit
+
+        with patch('picard.plugin3.manager.update.GitOperations.switch_ref', side_effect=fake_switch):
+            with self.assertRaises(PluginSignatureError):
+                self.updater.switch_ref(self.plugin, 'main')
+
+        self.assertIsNone(self._head_name())
+        self.assertEqual(self._head(), self.old_commit)
+        self.assertEqual(self._branch_target(default_branch.removeprefix('refs/heads/')), self.new_commit)
+
+    def test_switch_reads_uuid_before_checkout(self):
+        # The UUID selects the registry policy as a fallback: it must come from
+        # the installed version, not from the unverified one just checked out.
+        metadata = PluginMetadata(
+            name='test-plugin', url='https://x/p.git', ref='main', commit=self.old_commit, uuid=PLUGIN_UUID
+        )
+        self.updater.manager._metadata.save_plugin_metadata(metadata)
+        self.updater.manager._verify_signature = Mock(side_effect=PluginSignatureError('https://x/p.git', 'unsigned'))
+        with git_backend().create_repository(self.repo_path) as repo:
+            repo.reset_hard(self.old_commit)
+        self.plugin.read_manifest()
+        heads_when_read = []
+        real_get = self.updater.manager._get_plugin_uuid_and_metadata
+
+        def recording_get(plugin):
+            heads_when_read.append(self._head())
+            return real_get(plugin)
+
+        def fake_switch(plugin, ref, discard_changes):
+            with git_backend().create_repository(self.repo_path) as repo:
+                repo.reset_hard(self.new_commit)
+            return Mock(), Mock(ref_type=None), self.old_commit, self.new_commit
+
+        with (
+            patch.object(self.updater.manager, '_get_plugin_uuid_and_metadata', side_effect=recording_get),
+            patch('picard.plugin3.manager.update.GitOperations.switch_ref', side_effect=fake_switch),
+        ):
+            with self.assertRaises(PluginSignatureError):
+                self.updater.switch_ref(self.plugin, 'other')
+
+        self.assertTrue(heads_when_read)
+        self.assertEqual(heads_when_read[0], self.old_commit)
+        self.assertEqual(self.updater.manager._verify_signature.call_args.args[3], PLUGIN_UUID)
+
     def test_switch_ref_rolls_back_unverified_switch(self):
         metadata = PluginMetadata(
             name='test-plugin', url='https://x/p.git', ref='main', commit=self.old_commit, uuid=PLUGIN_UUID

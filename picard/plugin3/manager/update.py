@@ -167,13 +167,23 @@ class PluginUpdater:
 
         return ref_type if old_ref else 'commit'
 
-    def _enforce_signature(self, plugin, old_commit, new_commit, source_url, plugin_uuid, tag=None):
+    @staticmethod
+    def _head_target(repo):
+        """Return what HEAD points at: the branch reference, or the commit if detached."""
+        return repo.get_head_target() if repo.is_head_detached() else repo.get_head_name()
+
+    def _enforce_signature(self, plugin, old_commit, new_commit, source_url, plugin_uuid, tag=None, restore_head=None):
         """Verify the new commit's signature, rolling back to old_commit on failure.
 
         The update has already been checked out in the plugin directory. If the
         registry policy refuses it, the previous commit is restored so that the
         unverified code is never loaded. If the rollback itself fails, the plugin
         is removed rather than left with unverified code.
+
+        If ``restore_head`` is given (a branch reference, or a commit for a
+        detached HEAD), HEAD is moved back to it before the rollback. A ref
+        switch moves HEAD, and resetting while HEAD is still on the refused
+        branch would move that branch instead.
 
         Raises:
             PluginSignatureError: If the new commit does not satisfy the signature policy
@@ -182,6 +192,11 @@ class PluginUpdater:
             self.manager._verify_signature(plugin.local_path, new_commit, source_url, plugin_uuid, tag=tag)
         except PluginSignatureError as e:
             log.error('Signature check failed for %s, rolling back to %s', plugin.plugin_id, old_commit)
+            if restore_head is not None:
+                try:
+                    self.manager._with_plugin_repo(plugin.local_path, lambda repo: repo.set_head(restore_head))
+                except Exception as head_error:
+                    log.error('Failed to restore HEAD of %s to %s: %s', plugin.plugin_id, restore_head, head_error)
             if self.manager._rollback_or_remove(plugin, old_commit):
                 # The rollback failed and the plugin was removed, possibly only
                 # partly: it must not be re-enabled, and callers must not
@@ -335,12 +350,22 @@ class PluginUpdater:
         ref_str = ref.shortname if isinstance(ref, GitRef) else ref
 
         def perform_switch():
+            # Read these before the checkout: the UUID selects the registry
+            # policy and must come from the installed version, not from the
+            # unverified one, and a refused switch puts HEAD back.
+            uuid, metadata = self.manager._get_plugin_uuid_and_metadata(plugin)
+            try:
+                old_head = self.manager._with_plugin_repo(plugin.local_path, self._head_target)
+            except Exception as e:
+                # The switch itself reports a broken repository
+                log.debug('Could not read HEAD of %s before switching: %s', plugin.plugin_id, e)
+                old_head = None
+
             old_git_ref, new_git_ref, old_commit, new_commit = GitOperations.switch_ref(
                 plugin, ref_str, discard_changes
             )
 
             # Refuse (and roll back) a switch that violates the signature policy
-            uuid, metadata = self.manager._get_plugin_uuid_and_metadata(plugin)
             self._enforce_signature(
                 plugin,
                 old_commit,
@@ -348,6 +373,7 @@ class PluginUpdater:
                 metadata.url if metadata else '',
                 uuid,
                 tag=new_git_ref.shortname if new_git_ref.ref_type == GitRefType.TAG else None,
+                restore_head=old_head,
             )
 
             # Validate manifest after ref switch
