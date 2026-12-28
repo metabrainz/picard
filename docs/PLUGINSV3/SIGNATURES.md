@@ -223,6 +223,10 @@ For a plugin installed or updated from the registry, the target commit/tag is
 verified **before** it is loaded. The registry entry is looked up by the URL
 being fetched first, then by the manifest UUID: the manifest comes from the
 repository being verified, so its UUID cannot select another plugin's policy.
+URLs are compared by the repository they point at, ignoring the scheme, the
+user, the host's case, a default port and a trailing `/` or `.git`, so writing
+the URL differently (`git@github.com:org/repo.git` for
+`https://github.com/org/repo`) finds the same entry.
 
 | `signing_keys` | `require_signature` | Repository signature state            | Outcome                   |
 |----------------|---------------------|---------------------------------------|---------------------------|

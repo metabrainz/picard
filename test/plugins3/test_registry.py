@@ -715,6 +715,38 @@ class TestPluginRegistry(PicardTestCase):
         plugin = registry.find_plugin(plugin_id='nonexistent')
         self.assertIsNone(plugin)
 
+    def test_registry_find_plugin_by_url_alias(self):
+        # A registry policy (e.g. require_signature) must not be sidestepped
+        # by writing the repository URL differently.
+        registry = create_test_registry()
+        for alias in (
+            'https://github.com/user/picard-plugin-discogs.git',
+            'https://github.com/user/picard-plugin-discogs/',
+            'https://GitHub.com/user/picard-plugin-discogs',
+            'git@github.com:user/picard-plugin-discogs.git',
+            'ssh://git@github.com/user/picard-plugin-discogs',
+        ):
+            with self.subTest(alias=alias):
+                plugin = registry.find_plugin(url=alias)
+                self.assertIsNotNone(plugin)
+                self.assertEqual(plugin.name, 'Discogs')
+
+    def test_registry_trust_level_by_url_alias(self):
+        registry = create_test_registry()
+        self.assertEqual(registry.get_trust_level('https://github.com/user/picard-plugin-discogs.git'), 'trusted')
+        self.assertEqual(registry.get_trust_level('git@github.com:user/picard-plugin-discogs.git'), 'trusted')
+
+    def test_registry_blacklist_url_alias(self):
+        registry = create_test_registry()
+        for alias in (
+            'https://example.com/malicious',
+            'https://example.com/malicious.git/',
+            'git@example.com:malicious',
+        ):
+            with self.subTest(alias=alias):
+                is_blacklisted, _reason = registry.is_blacklisted(alias)
+                self.assertTrue(is_blacklisted)
+
     def test_registry_list_plugins(self):
         """Test listing plugins with filters."""
         registry = create_test_registry()

@@ -31,7 +31,10 @@ from picard import (
 )
 from picard.config import get_config
 from picard.const.defaults import DEFAULT_PLUGIN_REGISTRY_URLS
-from picard.git.utils import normalize_git_url
+from picard.git.utils import (
+    git_url_identity,
+    normalize_git_url,
+)
 from picard.i18n import sort_key
 from picard.plugin3.installable import InstallablePlugin
 from picard.plugin3.plugin import hash_string
@@ -334,8 +337,10 @@ class PluginRegistry:
         if not self._registry_data:
             return False, None
 
-        # Normalize URL for comparison
+        # Exact URLs are compared by repository identity, so an alias of a
+        # blacklisted URL is blacklisted too. Patterns match the URL itself.
         normalized_url = normalize_git_url(url) if url else None
+        url_identity = git_url_identity(url) if url else None
 
         blacklist = self._registry_data.get('blacklist', [])
 
@@ -343,8 +348,7 @@ class PluginRegistry:
             # Check UUID + URL combination (most specific - blocks specific fork)
             if 'uuid' in entry and 'url' in entry:
                 if plugin_uuid and plugin_uuid == entry['uuid']:
-                    blacklist_url = normalize_git_url(entry['url'])
-                    if normalized_url == blacklist_url:
+                    if url_identity == git_url_identity(entry['url']):
                         reason = entry.get('reason', 'Plugin is blacklisted')
                         return True, reason
 
@@ -356,9 +360,8 @@ class PluginRegistry:
 
             # Check exact URL match
             elif 'url' in entry:
-                if normalized_url:
-                    blacklist_url = normalize_git_url(entry['url'])
-                    if normalized_url == blacklist_url:
+                if url_identity:
+                    if url_identity == git_url_identity(entry['url']):
                         reason = entry.get('reason', 'Plugin is blacklisted')
                         return True, reason
 
@@ -427,12 +430,10 @@ class PluginRegistry:
             # Fail safe: if we can't fetch registry, treat as unregistered
             return 'unregistered'
 
-        # Normalize URL for comparison
-        normalized_url = normalize_git_url(url)
+        url_identity = git_url_identity(url)
 
         for plugin in self._plugins:
-            plugin_url = normalize_git_url(plugin.git_url or '')
-            if plugin_url == normalized_url:
+            if git_url_identity(plugin.git_url or '') == url_identity:
                 return plugin.trust_level
 
         return 'unregistered'
@@ -452,8 +453,8 @@ class PluginRegistry:
             # Fail safe: if we can't fetch registry, return None
             return None
 
-        # Normalize URL for comparison if provided
-        normalized_url = normalize_git_url(url) if url else None
+        # Compare by repository identity, so an alias of the URL finds the plugin
+        url_identity = git_url_identity(url) if url else None
 
         # First pass: search by current values (fast path)
         for plugin in self._plugins:
@@ -461,19 +462,17 @@ class PluginRegistry:
                 return plugin
             if uuid and plugin.uuid == uuid:
                 return plugin
-            if normalized_url:
-                plugin_url = normalize_git_url(plugin.git_url or '')
-                if plugin_url == normalized_url:
+            if url_identity:
+                if git_url_identity(plugin.git_url or '') == url_identity:
                     return plugin
 
         # Second pass: search redirects (only if not found above)
-        if normalized_url or uuid:
+        if url_identity or uuid:
             for plugin in self._plugins:
                 # Check URL redirects
-                if normalized_url and plugin.redirect_from:
+                if url_identity and plugin.redirect_from:
                     for old_url in plugin.redirect_from:
-                        old_url_normalized = normalize_git_url(old_url)
-                        if old_url_normalized == normalized_url:
+                        if git_url_identity(old_url) == url_identity:
                             log.info('Found plugin via URL redirect: %s -> %s', url, plugin.git_url)
                             return plugin
 
@@ -498,9 +497,9 @@ class PluginRegistry:
         plugin = self.find_plugin(uuid=uuid) or self.find_plugin(url=url)
         if not plugin:
             return None
-        normalized_url = normalize_git_url(url) if url else None
-        normalized_plugin_url = normalize_git_url(plugin.git_url) if plugin.git_url else None
-        url_changed = normalized_plugin_url and normalized_plugin_url != normalized_url
+        url_identity = git_url_identity(url) if url else None
+        plugin_url_identity = git_url_identity(plugin.git_url) if plugin.git_url else None
+        url_changed = plugin_url_identity and plugin_url_identity != url_identity
         uuid_changed = uuid and plugin.uuid and plugin.uuid != uuid
         if url_changed or uuid_changed:
             return plugin

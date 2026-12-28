@@ -23,6 +23,7 @@
 from functools import lru_cache
 import os
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from picard.const.sys import IS_WIN
 
@@ -39,10 +40,9 @@ def normalize_git_url(url: str) -> str:
     """
     if not url:
         return url
-    # Check if it's a local path (not a remote protocol)
-    # Git supports many protocols: http://, https://, git://, ssh://, ftp://, ftps://, etc.
-    # If it doesn't contain :// or starts with file://, treat as local path
-    if '://' not in url or url.startswith('file://'):
+    # Local paths (including file://) are made absolute. Remote URLs, with a
+    # scheme or in scp-like syntax (git@host:path), are returned as they are.
+    if is_local_path(url):
         # Strip file:// prefix if present
         if url.startswith('file://'):
             url = url[7:]
@@ -50,6 +50,47 @@ def normalize_git_url(url: str) -> str:
         expanded = os.path.expanduser(url)
         return os.path.abspath(expanded)
     return url
+
+
+# Ports that are the default of their scheme, so leaving them out of a URL
+# means the same repository.
+_DEFAULT_PORTS = {'http': 80, 'https': 443, 'ssh': 22, 'git': 9418}
+
+
+def git_url_identity(url: str) -> str:
+    """Return a key identifying the repository a git URL points at.
+
+    Used to compare URLs, for example with the registry: every way of writing
+    the same remote repository gives the same key, so a registry policy can't
+    be sidestepped with an alias. The scheme and user are ignored, the host is
+    lowercased and a default port dropped, and a trailing ``/`` or ``.git`` is
+    removed from the path. The path keeps its case. Local paths give their
+    absolute path, as with :func:`normalize_git_url`.
+
+    The result is not a URL and must not be used to fetch from.
+    """
+    if not url:
+        return url
+    if is_local_path(url):
+        return normalize_git_url(url)
+    if '://' in url:
+        parts = urlsplit(url)
+        host = (parts.hostname or '').lower()
+        try:
+            port = parts.port
+        except ValueError:
+            port = None
+        if port is not None and port != _DEFAULT_PORTS.get(parts.scheme.lower()):
+            host = f'{host}:{port}'
+        path = parts.path
+    else:
+        # scp-like syntax: [user@]host:path
+        host, path = url.split(':', 1)
+        host = host.rsplit('@', 1)[-1].lower()
+    path = path.strip('/')
+    if path.endswith('.git'):
+        path = path[:-4].rstrip('/')
+    return f'{host}/{path}'
 
 
 def is_local_path(url: str) -> bool:
