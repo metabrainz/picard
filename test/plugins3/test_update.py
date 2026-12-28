@@ -925,6 +925,49 @@ class TestUpdateSignatureEnforcement(PicardTestCase):
         self.assertEqual(self._head(), self.old_commit)
         self.assertEqual(self.updater.manager._metadata.get_plugin_metadata(PLUGIN_UUID).commit, self.old_commit)
 
+    def test_update_on_latest_tag_verifies_the_tag(self):
+        # Already on the latest tag: no newer tag is found, but the plugin
+        # still follows a tag, so the tag's signature is the one to check.
+        metadata = PluginMetadata(
+            name='test-plugin', url='https://x/p.git', ref='v1.0', commit=self.old_commit, uuid=PLUGIN_UUID
+        )
+        self.updater.manager._metadata.save_plugin_metadata(metadata)
+        self.updater.manager._registry.is_blacklisted = Mock(return_value=(False, None))
+        self.updater.manager._verify_signature = Mock()
+        self.plugin.read_manifest()
+
+        with (
+            patch.object(PluginUpdater, '_check_dirty_working_dir'),
+            patch.object(PluginUpdater, '_check_commit_pinned', return_value='tag'),
+            patch.object(Plugin, 'has_versioning', return_value=False),
+            patch.object(PluginSourceGit, 'update', return_value=(self.old_commit, self.new_commit)),
+        ):
+            with git_backend().create_repository(self.repo_path) as repo:
+                repo.reset_hard(self.new_commit)
+            self.updater.update_plugin(self.plugin)
+
+        self.assertEqual(self.updater.manager._verify_signature.call_args.kwargs['tag'], 'v1.0')
+
+    def test_update_on_branch_verifies_the_commit(self):
+        metadata = PluginMetadata(
+            name='test-plugin', url='https://x/p.git', ref='main', commit=self.old_commit, uuid=PLUGIN_UUID
+        )
+        self.updater.manager._metadata.save_plugin_metadata(metadata)
+        self.updater.manager._registry.is_blacklisted = Mock(return_value=(False, None))
+        self.updater.manager._verify_signature = Mock()
+        self.plugin.read_manifest()
+
+        with (
+            patch.object(PluginUpdater, '_check_dirty_working_dir'),
+            patch.object(PluginUpdater, '_check_commit_pinned', return_value='branch'),
+            patch.object(PluginSourceGit, 'update', return_value=(self.old_commit, self.new_commit)),
+        ):
+            with git_backend().create_repository(self.repo_path) as repo:
+                repo.reset_hard(self.new_commit)
+            self.updater.update_plugin(self.plugin)
+
+        self.assertIsNone(self.updater.manager._verify_signature.call_args.kwargs['tag'])
+
     def test_switch_ref_rolls_back_unverified_switch(self):
         metadata = PluginMetadata(
             name='test-plugin', url='https://x/p.git', ref='main', commit=self.old_commit, uuid=PLUGIN_UUID

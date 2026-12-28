@@ -243,14 +243,17 @@ class PluginUpdater:
 
             new_commit, commit_date = self.manager._with_plugin_repo(plugin.local_path, get_commit_info)
 
-            # Refuse (and roll back) an update that violates the signature policy
+            # Refuse (and roll back) an update that violates the signature policy.
+            # A plugin following a tag is checked against that tag, also when
+            # no newer tag was found and it stays on the same one.
+            follows_tag = source.resolved_ref_type == 'tag' or ref_type == 'tag'
             self._enforce_signature(
                 plugin,
                 old_commit,
                 new_commit,
                 current_url,
                 current_uuid,
-                tag=source.ref if source.resolved_ref_type == 'tag' else None,
+                tag=source.ref if follows_tag else None,
             )
 
             # Reload manifest to get new version
