@@ -21,7 +21,11 @@
 """Tests for AlbumManager."""
 
 from pathlib import Path
-from unittest.mock import Mock
+import time
+from unittest.mock import (
+    Mock,
+    patch,
+)
 
 from picard.album import Album
 from picard.session.session_data import (
@@ -159,3 +163,98 @@ def test_album_manager_load_album_with_strategy_suppressed_no_cache() -> None:
 
     album = manager.load_album_with_strategy('album-x', cached_node=None)
     assert album is None
+
+
+def test_preload_from_cache_batched_reports_progress_and_completes() -> None:
+    tagger = Mock()
+    tagger.albums = {}
+    manager = AlbumManager(tagger, UIStateManager(tagger, default_delay_ms=10))
+    manager.configure(suppress_network=True, saved_expanded_albums=None)
+
+    grouped = GroupedItems(unclustered=[], by_cluster={}, by_album={}, nat_items=[])
+    mb_cache = {'a1': {'id': 'a1'}, 'a2': {'id': 'a2'}, 'a3': {'id': 'a3'}}
+    progress: list[tuple[int, int]] = []
+    completed = []
+
+    built = []
+
+    def fake_build(album_id: str, _node: dict) -> Mock:
+        album = Mock(spec=Album)
+        album.id = album_id
+        built.append(album_id)
+        return album
+
+    def run_sync(items, func, _label, on_complete=None):
+        while items:
+            func(items.pop(0))
+        if on_complete is not None:
+            on_complete()
+
+    manager._build_from_cache = Mock(side_effect=fake_build)
+    with patch('picard.session.session_loader.thread.process_in_batches', side_effect=run_sync):
+        manager.preload_from_cache_batched(
+            mb_cache,
+            grouped,
+            on_progress=lambda d, t: progress.append((d, t)),
+            on_complete=lambda: completed.append(True),
+        )
+
+    assert len(built) == 3
+    assert progress == [(1, 3), (2, 3), (3, 3)]
+    assert completed == [True]
+    assert mb_cache == {}
+
+
+def test_preload_from_cache_batched_empty_calls_complete() -> None:
+    tagger = Mock()
+    manager = AlbumManager(tagger, UIStateManager(tagger, default_delay_ms=10))
+    grouped = GroupedItems(unclustered=[], by_cluster={}, by_album={}, nat_items=[])
+    completed = []
+
+    manager.preload_from_cache_batched({}, grouped, on_complete=lambda: completed.append(True))
+
+    assert completed == [True]
+
+
+def test_preload_from_cache_batched_later_batch_error_calls_on_error(qapp) -> None:
+    """Real multi-batch process_in_batches exception in batch 2 must still invoke on_error."""
+    tagger = Mock()
+    tagger.albums = {}
+    manager = AlbumManager(tagger, UIStateManager(tagger, default_delay_ms=10))
+    manager.configure(suppress_network=True, saved_expanded_albums=None)
+
+    grouped = GroupedItems(unclustered=[], by_cluster={}, by_album={}, nat_items=[])
+    mb_cache = {'a1': {'id': 'a1'}, 'a2': {'id': 'a2'}, 'a3': {'id': 'a3'}}
+    seen: list[str] = []
+    errors: list[BaseException] = []
+    completed: list[bool] = []
+
+    def slow_then_fail(album_id: str, _node: dict) -> Mock:
+        seen.append(album_id)
+        if len(seen) == 1:
+            # Force the first batch to exhaust its time budget so item 2 runs in batch 2.
+            time.sleep(0.06)
+            album = Mock(spec=Album)
+            album.id = album_id
+            return album
+        raise RuntimeError("batch 2 boom")
+
+    manager._build_from_cache = Mock(side_effect=slow_then_fail)
+    manager.preload_from_cache_batched(
+        mb_cache,
+        grouped,
+        on_complete=lambda: completed.append(True),
+        on_error=lambda exc: errors.append(exc),
+    )
+
+    # Pump the Qt event loop so batch 2 executes via QTimer.singleShot(0, ...).
+    deadline = time.monotonic() + 2.0
+    while not errors and not completed and time.monotonic() < deadline:
+        qapp.processEvents()
+        time.sleep(0.005)
+
+    assert len(errors) == 1
+    assert isinstance(errors[0], RuntimeError)
+    assert str(errors[0]) == "batch 2 boom"
+    assert completed == []
+    assert len(seen) == 2

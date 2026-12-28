@@ -39,6 +39,7 @@ from picard.session.session_loader import (
 from picard.session.session_manager import (
     export_session,
     load_session_from_path,
+    load_session_from_path_async,
     save_session_to_path,
     save_session_to_path_async,
 )
@@ -534,7 +535,8 @@ def test_save_session_to_path_async_writes_and_clears_sources(tmp_path: Path) ->
     results = []
     traceback_flags = []
 
-    def run_sync(func, done, traceback=True):
+    def run_sync(func, done, priority=0, traceback=True):
+        assert priority == 2
         traceback_flags.append(traceback)
         try:
             res = func()
@@ -563,7 +565,8 @@ def test_save_session_to_path_async_error_clears_sources(tmp_path: Path) -> None
     results = []
     traceback_flags = []
 
-    def run_sync(func, done, traceback=True):
+    def run_sync(func, done, priority=0, traceback=True):
+        assert priority == 2
         traceback_flags.append(traceback)
         try:
             res = func()
@@ -601,8 +604,9 @@ def test_slower_async_autosave_does_not_overwrite_newer_exit_backup(tmp_path: Pa
     results = []
     traceback_flags = []
 
-    def run_in_thread(func, done, traceback=True):
+    def run_in_thread(func, done, priority=0, traceback=True):
         nonlocal worker_thread
+        assert priority == 2
         traceback_flags.append(traceback)
 
         def _entry():
@@ -642,3 +646,190 @@ def test_slower_async_autosave_does_not_overwrite_newer_exit_backup(tmp_path: Pa
     assert isinstance(results[0]['error'], SessionOperationCancelled)
     assert SessionFileReader().read(target) == newer_payload
     assert list(tmp_path.iterdir()) == [target]
+
+
+def test_load_session_from_path_async_parse_error_leaves_workspace_untouched(tmp_path: Path) -> None:
+    bad = tmp_path / "broken.mbps"
+    bad.write_text("version: [unclosed\n", encoding="utf-8")
+    results = []
+
+    def run_sync(func, done, priority=0, traceback=True):
+        assert priority == 2
+        assert traceback is False
+        try:
+            res = func()
+        except BaseException as exc:
+            done(result=None, error=exc)
+        else:
+            done(result=res, error=None)
+
+    with (
+        patch("picard.session.session_manager.thread.run_task", side_effect=run_sync),
+        patch("picard.session.session_manager.SessionLoader") as mock_loader_class,
+    ):
+        load_session_from_path_async(Mock(), bad, on_complete=lambda **kw: results.append(kw))
+
+    assert len(results) == 1
+    assert isinstance(results[0]['error'], yaml.YAMLError)
+    mock_loader_class.assert_not_called()
+
+
+def test_load_session_from_path_async_batched_error_cleans_up_loader(tmp_path: Path) -> None:
+    good = tmp_path / "session.mbps"
+    good.write_text("version: 1\nitems: []\n", encoding="utf-8")
+    mock_loader = Mock()
+    mock_loader.loaded_albums = {'a1': Mock()}
+    mock_workspace = Mock(restoring_session=True)
+    results = []
+
+    def run_sync(func, done, priority=0, traceback=True):
+        assert priority == 2
+        assert traceback is False
+        res = func()
+        done(result=res, error=None)
+
+    def fail_batched(_ctx, on_progress=None, on_complete=None):
+        on_complete(RuntimeError("batched boom"))
+
+    mock_loader.load_from_context_batched.side_effect = fail_batched
+    with (
+        patch("picard.session.session_manager.thread.run_task", side_effect=run_sync),
+        patch("picard.session.session_manager.SessionLoader", return_value=mock_loader),
+        patch("picard.session.session_manager.workspace", return_value=mock_workspace),
+    ):
+        load_session_from_path_async(Mock(), good, on_complete=lambda **kw: results.append(kw))
+
+    assert len(results) == 1
+    assert isinstance(results[0]['error'], RuntimeError)
+    assert mock_workspace.restoring_session is False
+    assert mock_loader.loaded_albums == {}
+    mock_loader.finalize_loading.assert_not_called()
+    mock_loader.deleteLater.assert_called_once()
+
+
+def test_load_session_from_path_async_batched_success_finalizes_loader(tmp_path: Path) -> None:
+    good = tmp_path / "session.mbps"
+    good.write_text("version: 1\nitems: []\n", encoding="utf-8")
+    mock_loader = Mock()
+    results = []
+
+    def run_sync(func, done, priority=0, traceback=True):
+        assert priority == 2
+        assert traceback is False
+        res = func()
+        done(result=res, error=None)
+
+    def succeed_batched(_ctx, on_progress=None, on_complete=None):
+        on_complete(None)
+
+    mock_loader.load_from_context_batched.side_effect = succeed_batched
+    with (
+        patch("picard.session.session_manager.thread.run_task", side_effect=run_sync),
+        patch("picard.session.session_manager.SessionLoader", return_value=mock_loader),
+    ):
+        load_session_from_path_async(Mock(), good, on_complete=lambda **kw: results.append(kw))
+
+    assert results == [{'result': good, 'error': None}]
+    mock_loader.finalize_loading.assert_called_once()
+    mock_loader.deleteLater.assert_not_called()
+
+
+def test_save_session_to_path_async_cancelled_clears_sources(tmp_path: Path) -> None:
+    target = tmp_path / "cancelled.mbps.gz"
+    sources = {'album-1': {'id': 'album-1'}}
+    snapshot = SessionExportSnapshot(data={'version': 1, 'items': []}, mb_cache_sources=sources)
+    cancel = threading.Event()
+    cancel.set()
+    results = []
+    traceback_flags = []
+
+    def run_sync(func, done, priority=0, traceback=True):
+        assert priority == 2
+        traceback_flags.append(traceback)
+        try:
+            res = func()
+        except BaseException as exc:
+            done(result=None, error=exc)
+        else:
+            done(result=res, error=None)
+
+    with (
+        patch("picard.session.session_manager.SessionExporter.collect_export_snapshot", return_value=snapshot),
+        patch("picard.session.session_manager.thread.run_task", side_effect=run_sync),
+    ):
+        save_session_to_path_async(Mock(), target, on_complete=lambda **kw: results.append(kw), cancel_event=cancel)
+
+    assert traceback_flags == [False]
+    assert len(results) == 1
+    assert isinstance(results[0]['error'], SessionOperationCancelled)
+    assert not target.exists()
+    assert sources == {}
+
+
+def test_load_session_from_path_async_cancelled_leaves_workspace_untouched(tmp_path: Path) -> None:
+    good = tmp_path / "session.mbps"
+    good.write_text("version: 1\nitems: []\n", encoding="utf-8")
+    cancel = threading.Event()
+    cancel.set()
+    restore_started = []
+    results = []
+
+    def run_sync(func, done, priority=0, traceback=True):
+        assert priority == 2
+        assert traceback is False
+        try:
+            res = func()
+        except BaseException as exc:
+            done(result=None, error=exc)
+        else:
+            done(result=res, error=None)
+
+    with (
+        patch("picard.session.session_manager.thread.run_task", side_effect=run_sync),
+        patch("picard.session.session_manager.SessionLoader") as mock_loader_class,
+    ):
+        load_session_from_path_async(
+            Mock(),
+            good,
+            on_complete=lambda **kw: results.append(kw),
+            cancel_event=cancel,
+            on_restore_started=lambda: restore_started.append(True),
+        )
+
+    assert len(results) == 1
+    assert isinstance(results[0]['error'], SessionOperationCancelled)
+    assert restore_started == []
+    mock_loader_class.assert_not_called()
+
+
+def test_load_session_from_path_async_calls_on_restore_started_before_restore(tmp_path: Path) -> None:
+    good = tmp_path / "session.mbps"
+    good.write_text("version: 1\nitems: []\n", encoding="utf-8")
+    order: list[str] = []
+    mock_loader = Mock()
+    results = []
+
+    def run_sync(func, done, priority=0, traceback=True):
+        assert priority == 2
+        assert traceback is False
+        res = func()
+        done(result=res, error=None)
+
+    def fake_batched(_ctx, on_progress=None, on_complete=None):
+        order.append('restore')
+        on_complete(None)
+
+    mock_loader.load_from_context_batched.side_effect = fake_batched
+    with (
+        patch("picard.session.session_manager.thread.run_task", side_effect=run_sync),
+        patch("picard.session.session_manager.SessionLoader", return_value=mock_loader),
+    ):
+        load_session_from_path_async(
+            Mock(),
+            good,
+            on_complete=lambda **kw: results.append(kw),
+            on_restore_started=lambda: order.append('on_restore_started'),
+        )
+
+    assert order == ['on_restore_started', 'restore']
+    assert results == [{'result': good, 'error': None}]
