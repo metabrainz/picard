@@ -430,6 +430,10 @@ class PluginSourceGit(PluginSource):
             else:
                 # Fetch all refs including tags
                 repo.fetch_remote_with_tags(origin_remote, None, callbacks._callbacks)
+                if current_is_tag and current_tag:
+                    # Fetching all tags doesn't move existing ones: refresh the
+                    # followed tag, it may have been moved or re-signed.
+                    repo.fetch_tag(origin_remote, current_tag, callbacks._callbacks)
         except (KeyError, GitBackendError):
             # No origin remote, skip fetch
             pass

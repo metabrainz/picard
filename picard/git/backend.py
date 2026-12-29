@@ -329,6 +329,14 @@ class GitRepository(ABC):
         """Fetch from remote including tags"""
 
     @abstractmethod
+    def fetch_tag(self, remote, name: str, callbacks=None) -> bool:
+        """Fetch the tag ``name`` from remote, replacing a local tag with that name.
+
+        Returns:
+            True if the remote has the tag, False otherwise.
+        """
+
+    @abstractmethod
     def free(self):
         """Free repository resources"""
 

@@ -458,6 +458,24 @@ class Pygit2Repository(GitRepository):
             refspecs = list(remote.fetch_refspecs) + ['+refs/tags/*:refs/tags/*']
         remote.fetch(refspecs, callbacks=callbacks)
 
+    def fetch_tag(self, remote, name: str, callbacks=None) -> bool:
+        _log_git_call("fetch_tag", str(remote.name), name)
+        ref_name = f'refs/tags/{name}'
+        # Download the tag's objects. libgit2 doesn't move an existing local
+        # tag on fetch, even with a forced refspec, so a tag moved or
+        # re-created on the remote (e.g. signed afterwards) would keep its
+        # old target: point the local tag at the remote one afterwards.
+        remote.fetch([f'+{ref_name}:{ref_name}'], callbacks=callbacks)
+        target = None
+        for head in remote.list_heads(callbacks=callbacks):
+            if head.name == ref_name:
+                target = head.oid
+                break
+        if target is None or target not in self._repo:
+            return False
+        self._repo.references.create(ref_name, target, force=True)
+        return True
+
     def free(self):
         _log_git_call("free")
         self._repo.free()

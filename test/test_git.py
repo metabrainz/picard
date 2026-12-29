@@ -123,6 +123,9 @@ class MockGitRepository(GitRepository):
     def fetch_remote_with_tags(self, remote, refspec=None, callbacks=None):
         pass
 
+    def fetch_tag(self, remote, name, callbacks=None):
+        return False
+
     def free(self):
         pass
 

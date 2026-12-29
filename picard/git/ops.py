@@ -305,15 +305,15 @@ class GitOperations:
         origin_remote = repo.get_remote('origin')
         repo.fetch_remote(origin_remote, None, callbacks._callbacks)
 
-        # If the ref is not found locally, try fetching it specifically
-        references = repo.list_references()
-        tag_exists = any(r.ref_type == GitRefType.TAG and r.shortname == ref for r in references)
-        if not tag_exists and not any(char in ref for char in ['^', '~', ':', '@']):
+        # Fetch a tag with that name, even if it exists locally: a tag moved or
+        # re-created on the remote (e.g. signed afterwards) must replace the
+        # local one, or its old target is the one checked and checked out.
+        if not any(char in ref for char in ['^', '~', ':', '@']):
             try:
                 # Fetch the specific tag (only for simple ref names)
-                repo.fetch_remote(origin_remote, f'+refs/tags/{ref}:refs/tags/{ref}', callbacks._callbacks)
+                repo.fetch_tag(origin_remote, ref, callbacks._callbacks)
             except Exception as e:
-                # If specific fetch fails, continue with what we have
+                # Not a tag, or the fetch failed: continue with what we have
                 log.debug('Failed to fetch specific tag %s: %s', ref, e)
 
     @staticmethod
