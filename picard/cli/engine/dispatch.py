@@ -103,7 +103,7 @@ def _split_windows(line: str) -> list[str]:
 
 
 def split_line(line: str, posix: 'bool | None' = None) -> list[str]:
-    """Split a command line into words, honouring quotes.
+    """Split a command line into words, honoring quotes.
 
     The backslash is an escape character in POSIX mode. On Windows it is the
     path separator (``C:\\Music\\a.flac`` must stay as typed), so the rules of

@@ -213,7 +213,7 @@ def test_options_page_children_enable_disable_and_save(
 
     page = InterfaceCoverArtBoxOptionsPage()
     page.load()
-    # Initially parent unchecked, children should be disabled (greyed out)
+    # Initially parent unchecked, children should be disabled (grayed out)
     assert page.ui.cb_show_cover_art_details.isChecked() is False
     for child in (
         page.ui.cb_show_cover_art_details_type,

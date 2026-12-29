@@ -127,7 +127,7 @@ maps to one module (`test_init.py` for the package, `test_<submodule>.py` for ea
 submodule) rather than naming the whole thing `test_init.py`.
 
 Imports use absolute package paths (`from test.picardtestcase import ...`) and test
-data is located with `get_test_data_path()`, so a test's behaviour does not depend on
+data is located with `get_test_data_path()`, so a test's behavior does not depend on
 which directory the file lives in; moving a test between directories is safe.
 
 ## Test subpackages (`__init__.py`)

@@ -86,7 +86,7 @@ class ScanPathsRecursiveTest(PicardTestCase):
 
     def test_hidden_path_passed_directly_respects_ignore_hidden(self):
         # A hidden file given directly as a path (not discovered by scanning)
-        # must also honour ignore_hidden: skipped when True, yielded when False.
+        # must also honor ignore_hidden: skipped when True, yielded when False.
         hidden = normpath(self._touch_hidden('.hidden.mp3'))
         self.assertEqual([], list(scan_paths_recursive([hidden], recursive=True, ignore_hidden=True)))
         self.assertEqual([hidden], list(scan_paths_recursive([hidden], recursive=True, ignore_hidden=False)))

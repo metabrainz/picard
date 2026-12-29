@@ -75,7 +75,7 @@ class NatAlbumUpdateCoalescingTest(PicardTestCase):
 
     def test_update_with_title_change_propagates_to_all_tracks(self):
         """When the album title actually changes, propagation must still run
-        for every track (behaviour preserved)."""
+        for every track (behavior preserved)."""
         nats_tracks = [self._add_nat_with_file(f'rec-{i}') for i in range(5)]
 
         # Change the configured NAT name so the title differs on next update.

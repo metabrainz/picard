@@ -79,8 +79,8 @@ LENGTH_SCORE_THRESHOLD_MS = 30000
 # not the same, yet length_score() saturates at LENGTH_SCORE_THRESHOLD_MS: a
 # recording that is an hour too long scores identically to one that is 31 s off,
 # so it can no longer counteract a partial title match. To restore that signal
-# without disturbing the well-tuned 0..threshold behaviour, a *separate*
-# multiplicative discriminator penalises the similarity tier once the absolute
+# without disturbing the well-tuned 0..threshold behavior, a *separate*
+# multiplicative discriminator penalizes the similarity tier once the absolute
 # difference grows far beyond the threshold. The penalty ramps linearly from
 # 1.0 (no penalty) at LENGTH_DISCRIMINATOR_START_MS down to
 # LENGTH_DISCRIMINATOR_FLOOR at LENGTH_DISCRIMINATOR_FULL_MS and stays there.
@@ -392,7 +392,7 @@ def _is_various_artists(
 
 
 def _va_names_from_config(config: Config) -> 'frozenset[str]':
-    """Recognised Various Artists names (lower-cased): the common conventions
+    """Recognized Various Artists names (lower-cased): the common conventions
     plus the user-configured ``va_name``."""
     va_name = config.setting['va_name']
     if va_name and isinstance(va_name, str):
@@ -576,7 +576,7 @@ def compare_to_track(metadata: 'Metadata', track: dict, weights: TieredWeights) 
         # contradicts (mirrors the release-level discriminator for file→track
         # matching, where the weighted artist signal is the track 'artist').
         # Only fires on a strong title match so a swapped artist/title tag is
-        # not wrongly penalised, and is skipped when ISRC-confirmed.
+        # not wrongly penalized, and is skipped when ISRC-confirmed.
         if (
             not isrc_confirmed
             and title_sim is not None
@@ -725,7 +725,7 @@ def length_mismatch_penalty(a: int | None, b: int | None) -> float:
     penalty) when either length is missing/zero or the difference is within
     ``LENGTH_DISCRIMINATOR_START_MS``, then ramps linearly down to
     ``LENGTH_DISCRIMINATOR_FLOOR`` at ``LENGTH_DISCRIMINATOR_FULL_MS`` and stays
-    there. Unlike :func:`length_score`, this keeps penalising past the
+    there. Unlike :func:`length_score`, this keeps penalizing past the
     saturation point so an hour-off candidate cannot ride a partial title match.
     """
     if not a or not b:

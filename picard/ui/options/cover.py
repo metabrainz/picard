@@ -137,7 +137,7 @@ class CoverOptionsPage(OptionsPage):
 
         The UI list is the source of truth for the order and enabled state of
         currently-visible providers, so reordering in the list widget is
-        honoured (PICARD-3538). Hidden entries stay pinned at their stored
+        honored (PICARD-3538). Hidden entries stay pinned at their stored
         index, while the slots occupied by visible providers are refilled in
         the current UI order. Duplicate stored names (possible via a
         hand-edited config) collapse to a single entry.

@@ -35,7 +35,7 @@ processing, toggle a named action), not a particular rendering. A GUI sink
 renders a status message in its status bar, a CLI sink might print it, a web
 sink might push it over a socket.
 
-By default the facade only logs (headless behaviour). A frontend installs a
+By default the facade only logs (headless behavior). A frontend installs a
 sink at startup via :func:`set_notifier_sink`, after which notifications are
 forwarded to it. Because the facade is independent of ``Tagger``, the same
 core call sites work unchanged whether a GUI is running or not.
@@ -150,6 +150,6 @@ def set_notifier_sink(sink):
     """Install the sink (e.g. the main window) that notifications forward to.
 
     Passing ``None`` clears the sink and reverts to headless (log-only)
-    behaviour.
+    behavior.
     """
     _notifier.set_sink(sink)

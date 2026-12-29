@@ -44,7 +44,7 @@ managed with `picard-cli plugins`, the shell has no plugin command yet.
 |---|---|
 | `ls [sel]` | list top-level entities (or the selection) with their handles |
 | `tree [sel]` | the working set as an indented tree, like the GUI panes |
-| `file add <paths>` | load files, directories and globs, in filename order like the GUI; applies the GUI's ignore rules and placement policy (files with MusicBrainz IDs go to their album or track, `cluster_new_files` and `analyze_new_files` are honoured); skips files already loaded, and unsupported files it finds in a folder (one named explicitly is reported); a path that exists is taken as it is (`[1998]` in a folder name needs no escaping), `*`, `?` and `[...]` only act as a pattern when no such path exists |
+| `file add <paths>` | load files, directories and globs, in filename order like the GUI; applies the GUI's ignore rules and placement policy (files with MusicBrainz IDs go to their album or track, `cluster_new_files` and `analyze_new_files` are honored); skips files already loaded, and unsupported files it finds in a folder (one named explicitly is reported); a path that exists is taken as it is (`[1998]` in a folder name needs no escaping), `*`, `?` and `[...]` only act as a pattern when no such path exists |
 | `cluster [sel]` | group files (default: unclustered) into clusters; a cluster stands for its files, an album or a track is refused (name its files, `a1.f*`) |
 | `cluster lookup [sel]` | search MusicBrainz for clusters, auto-apply the best match, expose the alternatives as `m` handles (the console lists the best 10; `ls c1.m*` lists them all) |
 | `match <cluster> <m>` | apply another candidate of that cluster, moving its files onto that release; `cluster lookup` already moves them to the release it applied when the best one scores at least `match_min_similarity`, and `match` then fails (the cluster is empty): raise that option to 1 for the session before the lookup to choose the release yourself, or move the files with `move` |
@@ -351,7 +351,7 @@ Possible improvements to the collections:
 
 ### Options
 
-Behaviour that depends on settings (where `save` puts files and how it names
+Behavior that depends on settings (where `save` puts files and how it names
 them, what `file add` ignores, how lookups are scored, ...) is controlled with
 the `option` commands. The rule is that **nothing is written to the
 configuration unless you ask**: `option set` changes the option for the session

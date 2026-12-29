@@ -86,7 +86,7 @@ class TestPipe(PicardTestCase):
             # listener has already returned, so nothing will ever read it: the
             # write is guaranteed to hit its timeout, after which `send_to_pipe`
             # unblocks the stuck sender itself. Only the length of that dead
-            # wait is shortened here (1.5s by default), not the behaviour.
+            # wait is shortened here (1.5s by default), not the behavior.
             pipe_handler.TIMEOUT_SECS_WRITE = 0.1
             pipe_handler.stop()
             __pool.shutdown()

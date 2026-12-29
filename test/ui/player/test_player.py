@@ -145,7 +145,7 @@ def test_end_of_track_clears_media_source(player):
 
 
 def test_unmapped_playback_state_is_ignored(player):
-    """An unrecognised playback state must not raise or change state.
+    """An unrecognized playback state must not raise or change state.
 
     QMediaPlayer only defines Stopped/Playing/Paused today, but the handler
     must not raise UnboundLocalError should it ever receive another value: it

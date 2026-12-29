@@ -152,7 +152,7 @@ class PluginFunctions(Generic[P, R]):
         yield from sorted(self.functions, key=lambda i: self.get_priority(i), reverse=True)
 
     def run(self, *args: P.args, **kwargs: P.kwargs) -> None:
-        """Execute registered functions with passed parameters honouring priority.
+        """Execute registered functions with passed parameters honoring priority.
 
         Exceptions in individual functions are logged and do not prevent
         remaining functions from running.

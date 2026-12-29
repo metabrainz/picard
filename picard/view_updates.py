@@ -162,6 +162,6 @@ def view_updates() -> ViewUpdates:
 def set_view_updates_sink(sink) -> None:
     """Install the sink (e.g. the main window) view suspensions delegate to.
 
-    Passing ``None`` clears the sink and reverts to headless (no-op) behaviour.
+    Passing ``None`` clears the sink and reverts to headless (no-op) behavior.
     """
     _view_updates.set_sink(sink)

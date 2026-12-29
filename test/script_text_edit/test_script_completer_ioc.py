@@ -321,7 +321,7 @@ class TestScriptCompleterIntegration:
         mock_choices_provider.build_choices.reset_mock()
         list(script_completer_with_injections.choices)
 
-        # A detailed context is honoured: its mode reaches the choices provider
+        # A detailed context is honored: its mode reaches the choices provider
         assert mock_choices_provider.build_choices.call_args.args[0] == CompletionMode.TAG_NAME_ARG
 
     def test_choices_provider_integration(

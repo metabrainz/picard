@@ -20,7 +20,7 @@
 # Generate match quality icon PNGs for MusicBrainz Picard.
 #
 # This script produces the static icon files used at runtime.  The rendering
-# logic lives here so that colours, levels, and shape can be tweaked without
+# logic lives here so that colors, levels, and shape can be tweaked without
 # editing source SVGs.
 #
 # Usage:
@@ -64,7 +64,7 @@ ICON_SIZE = 16  # Logical icon size in pixels
 # Fill height (in pixels at ICON_SIZE) for the lowest level.
 LOW_FILL_PX = 6
 
-# Colour anchors: (threshold, R, G, B).  Linearly interpolated between.
+# Color anchors: (threshold, R, G, B).  Linearly interpolated between.
 ColorAnchor = namedtuple("ColorAnchor", ["threshold", "r", "g", "b"])
 ANCHORS = [
     ColorAnchor(0.00, 0x80, 0x00, 0x00),  # dark red
@@ -76,7 +76,7 @@ ANCHORS = [
     ColorAnchor(1.00, 0x43, 0xB0, 0x5C),  # green
 ]
 
-# Background (unfilled portion) colour.
+# Background (unfilled portion) color.
 BG_COLOR = QtGui.QColor(0xE7, 0xEC, 0xED)
 
 # Desaturation factor for pending icons.

@@ -33,7 +33,7 @@ object, so the same core code can run under the GUI, the headless
 The accessor is a thin, read-only *view* over its provider. By default it
 resolves from ``app_instance()``: in GUI mode that is the ``Tagger`` (which
 already owns these attributes), so this introduces no duplication and no
-behaviour change. A dedicated headless provider (the CLI's
+behavior change. A dedicated headless provider (the CLI's
 ``HeadlessTagger``) installs itself via :func:`set_services_provider`; tests
 install the mock ``Tagger`` the same way.
 """

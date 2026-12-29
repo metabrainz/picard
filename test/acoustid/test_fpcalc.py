@@ -21,7 +21,7 @@ ExternalCommandRunner.
 These exercise AcoustIDClient's success/error callbacks directly with a
 synthetic CommandResult/CommandError, which is deterministic and does not spawn
 a process or require a Qt event loop (the runner itself is covered by
-test/util/test_externalcommand.py). The key behaviour preserved from the old
+test/util/test_externalcommand.py). The key behavior preserved from the old
 QProcess implementation is:
 
 * exit code 0  -> fingerprint delivered AND stored on the file,

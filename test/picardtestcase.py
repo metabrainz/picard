@@ -99,7 +99,7 @@ def subtest_cases(argnames, argvalues):
     concerned, so individual cases cannot be selected with ``-k``.
     """
     names = [n.strip() for n in argnames.split(',')] if isinstance(argnames, str) else list(argnames)
-    # Materialised, not a generator: a decorated method may run more than once
+    # Materialized, not a generator: a decorated method may run more than once
     # (for instance when inherited by several test classes), and an exhausted
     # generator would make later runs pass without checking anything.
     items = list(argvalues.items()) if isinstance(argvalues, Mapping) else [(None, case) for case in argvalues]

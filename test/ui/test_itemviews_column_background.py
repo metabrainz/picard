@@ -79,7 +79,7 @@ def test_refresh_all_items_data_reapplies_colors(qapp):
     # The column-change refresh path must re-apply the row's background to every
     # column (so a newly added column is tinted, not left white) and recurse
     # into children. Items that tint expose _item_colors(); the refresh must use
-    # it instead of calling update_colums_text() with no colours.
+    # it instead of calling update_colums_text() with no colors.
     tint = QtGui.QColor('#334455')
     calls = []
 
@@ -122,12 +122,12 @@ def test_refresh_all_items_data_reapplies_colors(qapp):
 
     BaseTreeView._refresh_all_items_data(fake_view)
 
-    # Tinting items are refreshed WITH their background colour (not None), for
+    # Tinting items are refreshed WITH their background color (not None), for
     # both the parent and its child.
     assert (id(parent), None, tint) in calls
     assert (id(child), None, tint) in calls
 
-    # A plain item (no _item_colors) is refreshed without colours (text only).
+    # A plain item (no _item_colors) is refreshed without colors (text only).
     calls.clear()
     plain = _PlainItem()
     fake_view.topLevelItem.return_value = plain

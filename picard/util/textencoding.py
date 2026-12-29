@@ -55,7 +55,7 @@
 #
 # Non-latin scripts may also need to be converted to latin scripts through:
 #   Translation (e.g. hebrew word for mother is translated to "mother"); or
-#   Transliteration (e.g. the SOUND of the hebrew letter or word is spelt out in latin)
+#   Transliteration (e.g. the SOUND of the hebrew letter or word is spelled out in latin)
 # These are non-trivial, and the software to do these is far from comprehensive.
 
 # This module provides utility functions to enable simplification of latin and punctuation unicode:

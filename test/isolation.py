@@ -50,7 +50,7 @@ def isolate_user_environment() -> Path:
         'PICARD_PLUGIN_DIR': root / 'picard-plugins',
     }
     if sys.platform.startswith('linux'):
-        # Qt honours these on Linux only (Windows and macOS ask the system for
+        # Qt honors these on Linux only (Windows and macOS ask the system for
         # the folders of the user), so the Picard variables above are what
         # protects the other platforms.
         home = root / 'home'

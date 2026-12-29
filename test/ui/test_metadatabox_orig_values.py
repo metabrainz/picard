@@ -52,7 +52,7 @@ class FakeMetadataBox:
     """Minimal stand-in for MetadataBox avoiding QTableWidget instantiation.
 
     Binds the real MetadataBox methods that make up the "Use/Merge Original
-    Values" code path so the update-coalescing behaviour can be tested without
+    Values" code path so the update-coalescing behavior can be tested without
     a live Qt widget. Methods are bound by name so the fake keeps working
     across internal helper renames/refactors of that path.
     """
@@ -107,7 +107,7 @@ class UseOriginalValuesUpdateCoalescingTest(PicardTestCase):
         """Regression (PICARD-2530): restoring N objects x G tags must call
         obj.update() once per object, not once per (object, tag) pair.
 
-        The old behaviour updated eagerly inside every func, so an object with
+        The old behavior updated eagerly inside every func, so an object with
         G changed tags was refreshed G times, giving O(N*G) File.update() calls
         (and the multi-minute UI freeze reported in the ticket).
         """

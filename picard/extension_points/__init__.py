@@ -92,7 +92,7 @@ class ExtensionPoint(Generic[T]):
         try:
             del self.__dict[name]
         except KeyError:
-            # NOTE: needed due to defaultdict behaviour:
+            # NOTE: needed due to defaultdict behavior:
             # >>> d = defaultdict(list)
             # >>> del d['a']
             # KeyError: 'a'

@@ -974,7 +974,7 @@ class Workspace:
     def open_files(self, filenames: Iterable[str]) -> OpenedFiles:
         """Open ``filenames`` as new files and register them in the working set.
 
-        Each path is normalised, checked against the ignore rules, skipped when a
+        Each path is normalized, checked against the ignore rules, skipped when a
         file for it is already in the working set, and otherwise opened with the
         format registry and added to :attr:`files`. The new files are returned
         sorted by filename and are *not loaded yet*: the caller loads them (the
@@ -1092,7 +1092,7 @@ class Workspace:
         """Place a freshly loaded ``file`` into the working set.
 
         Implements the per-file placement policy applied right after a file
-        loads: honour embedded MusicBrainz IDs (move to the matching track,
+        loads: honor embedded MusicBrainz IDs (move to the matching track,
         album or non-album track), otherwise move it to ``target`` (falling
         back to the unclustered bucket), and — when nothing matched — optionally
         queue an AcoustID analyze. Files that errored go to the unclustered

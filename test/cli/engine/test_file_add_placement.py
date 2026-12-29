@@ -55,7 +55,7 @@ class FileAddPlacementTest(EngineCommandTestCase):
         )
 
     def _make_file(self, name, albumid=None, recordingid=None):
-        # `file add` normalises paths like the GUI does; use the same form here.
+        # `file add` normalizes paths like the GUI does; use the same form here.
         f = File(normpath(resolve_fs_path(name)))
         if albumid:
             f.metadata['musicbrainz_albumid'] = albumid

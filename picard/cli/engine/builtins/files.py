@@ -162,7 +162,7 @@ def _cmd_file_add(session: EngineSession, args: dict[str, Any]) -> EngineResult:
     they are dropped in the GUI: directories are walked (see the options
     recursively_add_files and ignore_hidden_files), files with MusicBrainz IDs go
     to their album or track, and cluster_new_files and analyze_new_files are
-    honoured. Ignored files are skipped, and so are unsupported files found in a
+    honored. Ignored files are skipped, and so are unsupported files found in a
     folder; one you named is reported.
 
     A path that exists is taken as it is, so a folder called '[1998] Album' needs no

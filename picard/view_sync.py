@@ -108,6 +108,6 @@ def view_sync() -> ViewSync:
 def set_view_sync_sink(sink: ViewSyncSink | None) -> None:
     """Install the sink (e.g. the main window) view-refresh requests forward to.
 
-    Passing ``None`` clears the sink and reverts to headless (no-op) behaviour.
+    Passing ``None`` clears the sink and reverts to headless (no-op) behavior.
     """
     _view_sync.set_sink(sink)

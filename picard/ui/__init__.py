@@ -206,7 +206,7 @@ class PicardDialog(QtWidgets.QDialog, PreserveGeometry):
     )
     # Default modality: WindowModal when a parent is given, NonModal otherwise.
     # Subclasses can override this with an explicit Qt.WindowModality value to
-    # opt out of the automatic behaviour, e.g.:
+    # opt out of the automatic behavior, e.g.:
     #   modality = QtCore.Qt.WindowModality.NonModal   # keep non-modal despite having a parent
     #   modality = QtCore.Qt.WindowModality.ApplicationModal  # force app-modal (rare)
     # Set to None to use the automatic parent-based logic (the default).
@@ -268,7 +268,7 @@ class PicardDialog(QtWidgets.QDialog, PreserveGeometry):
 
         Sets WindowModal modality (blocking only the parent window), then
         shows, raises, and activates the dialog. Use this instead of exec()
-        when you want non-blocking modal behaviour, or instead of a bare
+        when you want non-blocking modal behavior, or instead of a bare
         show() when the dialog must block its parent.
         """
         self._show_with_modality(QtCore.Qt.WindowModality.WindowModal)
