@@ -43,7 +43,7 @@ from picard.const.attributes import MB_ATTRIBUTES
 # finished, which it has not during that chain (circular import). The gettext
 # submodule only depends on stdlib/Qt and picard.const.sys, so importing N_
 # from it directly is safe and breaks the cycle. N_ is a no-op extraction
-# marker, so this does not affect translation behaviour.
+# marker, so this does not affect translation behavior.
 from picard.i18n.gettext import N_
 
 

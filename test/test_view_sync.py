@@ -31,7 +31,7 @@ class ViewSyncTest(PicardTestCase):
     def test_no_sink_is_noop(self):
         vs = ViewSync()
         self.assertFalse(vs.has_sink)
-        # Must not raise with no sink installed (headless behaviour).
+        # Must not raise with no sink installed (headless behavior).
         vs.refresh_metadata_box()
         vs.update_cover_art()
 

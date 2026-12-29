@@ -92,7 +92,7 @@ class HandleRegistry:
     def handle_for(self, entity: Any) -> str:
         """Return the handle for ``entity``, minting one on first request.
 
-        Raises :class:`ValueError` if the classifier does not recognise the
+        Raises :class:`ValueError` if the classifier does not recognize the
         entity (no prefix).
         """
         existing = self._by_entity.get(entity)

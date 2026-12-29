@@ -64,7 +64,7 @@ SESSION_PROFILE_ID = 'picard-cli-session'
 _TRUE = frozenset({'1', 'true', 'yes', 'on'})
 _FALSE = frozenset({'0', 'false', 'no', 'off'})
 
-# Option kinds that can be set from text; anything else (scripts, colours, ...)
+# Option kinds that can be set from text; anything else (scripts, colors, ...)
 # is shown but not changed.
 _SETTABLE_KINDS = frozenset({'bool', 'int', 'float', 'text', 'list'})
 

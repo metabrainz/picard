@@ -106,7 +106,7 @@ class DiscPresentation:
         (matching ``files_to_match`` to it when given) — unless ``skip_dialog``
         is set and there is exactly one match, in which case that single match
         is auto-loaded without a picker (the lookup-from-tags / non-interactive
-        behaviour). Headless, there is never a picker: the single unambiguous
+        behavior). Headless, there is never a picker: the single unambiguous
         match is auto-loaded (and files matched to it), or nothing is loaded and
         the outcome is logged when there is no match or the choice is ambiguous.
 
@@ -167,6 +167,6 @@ def disc_presentation() -> DiscPresentation:
 def set_disc_presentation_sink(sink: DiscPresentationSink | None) -> None:
     """Install the sink (e.g. the application) disc results are presented through.
 
-    Passing ``None`` clears the sink and reverts to headless (default) behaviour.
+    Passing ``None`` clears the sink and reverts to headless (default) behavior.
     """
     _disc_presentation.set_sink(sink)

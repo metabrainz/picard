@@ -62,7 +62,7 @@ def test_uniform_rows_do_not_depend_on_first_row(qapp):
     assert _row_heights(view) != expected
 
 
-def test_explicit_size_hint_role_is_honoured(qapp):
+def test_explicit_size_hint_role_is_honored(qapp):
     view, (item,) = _make_view(['Album'])
     base = _row_heights(view)[0]
     item.setSizeHint(0, QtCore.QSize(10, base + 10))

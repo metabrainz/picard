@@ -281,7 +281,7 @@ class MBAPISubmissionServerTest(PicardTestCase):
         self.assertEqual('beta.musicbrainz.org', url.host())
 
     def test_submit_ratings_uses_unofficial_server_when_opted_in(self):
-        # A non-official server is honoured when the user opts in.
+        # A non-official server is honored when the user opts in.
         self.set_config_values(
             setting={
                 'server_host': 'mirror.example.com',

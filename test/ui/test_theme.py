@@ -496,11 +496,11 @@ def test_get_system_theme_uses_style_hints_color_scheme(monkeypatch):
 
 
 def test_apply_light_theme_native_windows_style_uses_platform_palette(monkeypatch, qapp):
-    """Without Fusion, QStyle.standardPalette() is Qt's Windows 2000 grey (#d4d0c8).
+    """Without Fusion, QStyle.standardPalette() is Qt's Windows 2000 gray (#d4d0c8).
 
     With PICARD_FORCE_FUSION=0 on Windows, Qt uses its native windows11 style,
     which does not provide its own standard palette. The light theme must start
-    from the platform palette instead, or the UI turns classic grey.
+    from the platform palette instead, or the UI turns classic gray.
     """
     monkeypatch.setattr(theme_mod, "IS_WIN", True)
     monkeypatch.setattr(theme_mod, "_should_use_fusion_style", lambda: False)

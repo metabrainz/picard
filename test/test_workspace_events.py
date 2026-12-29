@@ -47,7 +47,7 @@ class WorkspaceEventsTest(PicardTestCase):
 
     def test_emit_without_listener_is_noop(self):
         events = WorkspaceEvents()
-        # No listener connected; emitting must not raise (headless behaviour).
+        # No listener connected; emitting must not raise (headless behavior).
         events.album_removed.emit(object())
         events.cluster_added.emit(object())
         events.cluster_removed.emit(object())

@@ -112,12 +112,12 @@ MATCH_TINT_ALPHA_DARK = 90
 def _match_bgcolor(similarity):
     """Return the background tint for a given match similarity.
 
-    The tint is quantised to the same discrete match levels as the Match column
+    The tint is quantized to the same discrete match levels as the Match column
     icon (see similarity_to_level), so the row background reinforces the
     indicator and each quality band is clearly perceptible.
 
     The strength scales with how poor the match is: the ``match_similarity_low``
-    colour is composited over ``base_color`` at an alpha that runs from
+    color is composited over ``base_color`` at an alpha that runs from
     MATCH_TINT_ALPHA_* (the poorest match) down toward 0 (a near-perfect match),
     mirroring the subtle, alpha-based highlights used by the metadata box. The
     item background brush is opaque, so the composite is computed here rather
@@ -125,8 +125,8 @@ def _match_bgcolor(similarity):
 
     The top level (an exact 1.0 match) needs no tint: return _AUTO_COLOR so the
     row uses the automatic, palette-driven background and follows the widget's
-    colour group (e.g. greyed while the window is disabled). Lower levels are
-    recomputed against the current colour group (see _refresh_colors /
+    color group (e.g. grayed while the window is disabled). Lower levels are
+    recomputed against the current color group (see _refresh_colors /
     BaseTreeView.changeEvent) so they never band against the automatic rows.
     """
     level = similarity_to_level(similarity)
@@ -312,11 +312,11 @@ class MainPanel(QtWidgets.QSplitter):
     def _refresh_colors(self):
         """Refresh cached color attributes after a theme or color change."""
         # base_color is the base the match-similarity tint is composited over
-        # (see _match_bgcolor). Take it from the palette's *current* colour group
+        # (see _match_bgcolor). Take it from the palette's *current* color group
         # (Active/Inactive/Disabled) rather than pinning it to Active, so the
         # baked great-match tints follow the widget state like the automatic
         # (perfect-match / normal-text) rendering does. Pinning to Active made
-        # near-perfect rows keep a light tint while perfect rows greyed out with
+        # near-perfect rows keep a light tint while perfect rows grayed out with
         # the disabled group, producing visible banding whenever the window was
         # disabled (e.g. while the options dialog is open). Callers re-run this
         # on palette-group changes (see BaseTreeView.changeEvent) to re-tint.
@@ -327,10 +327,10 @@ class MainPanel(QtWidgets.QSplitter):
         ).color()
         # For the default (normal / changed) foreground we do NOT bake a color.
         # _AUTO_COLOR resets the item to automatic, palette-driven rendering so
-        # the track names follow the widget's colour group — greyed while the
+        # the track names follow the widget's color group — grayed while the
         # options dialog disables the window, normal again once it closes.
-        # Baking the theme's text colour here previously froze the greyed
-        # disabled colour into the items until Picard was restarted.
+        # Baking the theme's text color here previously froze the grayed
+        # disabled color into the items until Picard was restarted.
         TrackItem.track_colors = defaultdict(
             lambda: _AUTO_COLOR,
             {
@@ -658,7 +658,7 @@ class TreeItem(QtWidgets.QTreeWidgetItem):
         for i, column in enumerate(self.columns):
             if color is _AUTO_COLOR:
                 # Reset to automatic, palette-driven rendering so the item
-                # follows the widget's colour group (e.g. greyed while the
+                # follows the widget's color group (e.g. grayed while the
                 # window is disabled, normal otherwise).
                 self.setForeground(i, QtGui.QBrush())
             elif color is not None:

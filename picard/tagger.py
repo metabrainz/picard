@@ -337,7 +337,7 @@ class Tagger(WorkspaceHost, QtWidgets.QApplication):
         """Initialize logging & audit"""
         # Enabling any debug option implies debug-level logging, otherwise its
         # log.debug() output would be silently discarded at the default
-        # verbosity. This mirrors the CLI behaviour (see picard/cli/_bootstrap.py).
+        # verbosity. This mirrors the CLI behavior (see picard/cli/_bootstrap.py).
         if self._debug_opts:
             DebugOpt.from_string(self._debug_opts)
         debug = self._debug or DebugOpt.any_enabled()

@@ -254,9 +254,9 @@ class MetadataBox(QtWidgets.QTableWidget):
         config = get_config()
         config.setting.setting_changed.connect(self._on_setting_changed)
 
-        # Refresh the tag-status highlight colours when they change at runtime
-        # (e.g. after changing a "Tag added" colour in Options and applying).
-        # Without this the box keeps showing the old colours until the next
+        # Refresh the tag-status highlight colors when they change at runtime
+        # (e.g. after changing a "Tag added" color in Options and applying).
+        # Without this the box keeps showing the old colors until the next
         # selection change triggers a rebuild.
         theme.colors_changed.connect(self._on_colors_changed)
 
@@ -935,7 +935,7 @@ class MetadataBox(QtWidgets.QTableWidget):
                 # Show the length diff only when the difference exceeds the
                 # tolerance (ignore_track_duration_difference_under). The
                 # tolerance is applied when computing the tag status, so we
-                # honour that status here instead of always highlighting when
+                # honor that status here instead of always highlighting when
                 # the displayed values differ (PICARD-3442).
                 # Skip when values are grouped (multiple files with different lengths).
                 # Use placeholder color for new value since this tag is never written.

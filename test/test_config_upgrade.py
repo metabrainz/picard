@@ -379,7 +379,7 @@ class TestTempOptionPreservesRegisteredOption(PicardTestCase):
     on ``Option.get('setting', 'standardize_instruments')`` returns ``None`` and
     ``config.setting['standardize_instruments']`` yields ``None``, which crashes
     ``MetadataOptionsPage.load()`` (``QCheckBox.setChecked(None)`` -> TypeError)
-    and greys out the Metadata options page.
+    and grays out the Metadata options page.
     """
 
     def setUp(self):

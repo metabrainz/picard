@@ -237,9 +237,9 @@ class BaseTreeView(QtWidgets.QTreeWidget):
         self.icon_plugins = icontheme.lookup('applications-system', icontheme.ICON_SIZE_MENU)
 
     def changeEvent(self, event):
-        # When the widget's palette colour group changes at runtime — e.g. the
+        # When the widget's palette color group changes at runtime — e.g. the
         # window is disabled while the options dialog is open and enabled again
-        # on "Make It So", or it (de)activates — item colours must be
+        # on "Make It So", or it (de)activates — item colors must be
         # recomputed:
         #   * Automatic (palette-driven) cells — normal/changed text, perfect
         #     matches — follow the group at paint time but Qt does not always
@@ -248,7 +248,7 @@ class BaseTreeView(QtWidgets.QTreeWidget):
         #     the group that was current when they were computed, so they must
         #     be re-tinted against the new group or they band against the
         #     automatic cells.
-        # Re-running the panel's colour refresh recomputes base_color for the
+        # Re-running the panel's color refresh recomputes base_color for the
         # current group and re-applies every item's tint, then repaints.
         if event.type() in {
             QtCore.QEvent.Type.EnabledChange,
@@ -518,8 +518,8 @@ class BaseTreeView(QtWidgets.QTreeWidget):
             """Recursively refresh item and all its children."""
             if hasattr(item, 'update_colums_text'):
                 try:
-                    # Re-apply the item's current foreground/background colours
-                    # while refreshing. Passing no colours leaves setBackground
+                    # Re-apply the item's current foreground/background colors
+                    # while refreshing. Passing no colors leaves setBackground
                     # untouched, so a newly added column keeps Qt's default
                     # (opaque white) brush while the rest of the row carries the
                     # match-similarity tint, leaving a solid white band until

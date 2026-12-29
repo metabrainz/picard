@@ -315,7 +315,7 @@ class BaseTheme(QtCore.QObject):
         self._system_color_scheme: QtCore.Qt.ColorScheme | None = None
         # The platform palette, captured on the first apply_theme() before
         # Picard sets its own palette. Used as the light base for native
-        # Windows styles, whose standardPalette() is Qt's Windows 2000 grey.
+        # Windows styles, whose standardPalette() is Qt's Windows 2000 gray.
         self._platform_palette: QtGui.QPalette | None = None
 
     def setup(self, app: QtWidgets.QApplication) -> None:
@@ -509,7 +509,7 @@ class BaseTheme(QtCore.QObject):
         elif IS_WIN and not _should_use_fusion_style():
             # Native Windows styles (e.g. windows11 with PICARD_FORCE_FUSION=0)
             # don't override standardPalette() and return Qt's Windows 2000
-            # grey, so start from the platform palette instead. app.palette()
+            # gray, so start from the platform palette instead. app.palette()
             # is Picard's own palette after the first call, so capture it once.
             if self._platform_palette is None:
                 self._platform_palette = QtGui.QPalette(app.palette())

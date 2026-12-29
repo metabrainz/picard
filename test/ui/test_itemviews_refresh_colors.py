@@ -63,14 +63,14 @@ def _run_refresh_colors(qapp):
 
 
 def test_default_foreground_is_automatic_not_baked(qapp):
-    """Normal/changed track and file text must not bake a concrete colour.
+    """Normal/changed track and file text must not bake a concrete color.
 
     Regression test: the default foreground used to be baked from the palette's
-    current colour group. When refreshed while the panel was in the Disabled
-    group (options dialog closing), the greyed disabled colour (#828282) was
-    frozen into the track names, leaving them unreadable grey-on-grey until
+    current color group. When refreshed while the panel was in the Disabled
+    group (options dialog closing), the grayed disabled color (#828282) was
+    frozen into the track names, leaving them unreadable gray-on-gray until
     restart. The default now resolves to _AUTO_COLOR so Qt renders it
-    automatically per colour group.
+    automatically per color group.
     """
     _run_refresh_colors(qapp)
 
@@ -83,7 +83,7 @@ def test_default_foreground_is_automatic_not_baked(qapp):
 
 
 def test_custom_entity_colors_stay_baked(qapp):
-    """Pending/error entity colours are genuine custom colours and stay baked."""
+    """Pending/error entity colors are genuine custom colors and stay baked."""
     _run_refresh_colors(qapp)
 
     for colors in (TrackItem.track_colors, FileItem.file_colors):
@@ -92,11 +92,11 @@ def test_custom_entity_colors_stay_baked(qapp):
 
 
 def test_base_color_follows_current_color_group(qapp):
-    """base_color (the match-tint gradient input) tracks the current colour group.
+    """base_color (the match-tint gradient input) tracks the current color group.
 
     Regression test for the "great match" banding: base_color used to be pinned
     to the Active group, so baked great-match tints stayed light while perfect
-    matches (automatic rendering) greyed out with the Disabled group whenever
+    matches (automatic rendering) grayed out with the Disabled group whenever
     the window was disabled — the near-perfect rows banded against the rest.
     _run_refresh_colors forces the palette's current group to Disabled, so
     base_color must resolve to the Disabled base (#323232), not the Active one.
@@ -106,12 +106,12 @@ def test_base_color_follows_current_color_group(qapp):
 
 
 def test_match_tint_composited_over_current_group_base(qapp):
-    """The match tint composites the low colour over the current group's base.
+    """The match tint composites the low color over the current group's base.
 
     Regression test for the "great match" banding: the tint is composited over
-    base_color, which tracks the current colour group. With the group forced to
+    base_color, which tracks the current color group. With the group forced to
     Disabled (#323232), the tint must be nearer the Disabled base than the
-    Active base (#242424), so it does not band against the greyed automatic
+    Active base (#242424), so it does not band against the grayed automatic
     rows. The exact value matches the alpha-composite formula in _match_bgcolor.
     """
     _run_refresh_colors(qapp)
@@ -141,7 +141,7 @@ def test_match_tint_scales_with_level(qapp):
     """A poorer match is tinted more strongly than a better one, capped by alpha.
 
     The poorest match (level 0) gets the strongest tint (full MATCH_TINT_ALPHA)
-    but is still composited over the base — it is not the raw low colour — so it
+    but is still composited over the base — it is not the raw low color — so it
     stays subtle. Better matches are progressively closer to the base.
     """
     _run_refresh_colors(qapp)
@@ -162,7 +162,7 @@ def test_match_tint_scales_with_level(qapp):
     assert poor > great
     # The great match is still perceptible (not identical to the base).
     assert great >= 5
-    # Even the poorest match is capped — not the raw low colour.
+    # Even the poorest match is capped — not the raw low color.
     assert delta(0.0) < max(
         abs(low.red() - base.red()),
         abs(low.green() - base.green()),
@@ -178,7 +178,7 @@ def test_perfect_match_background_is_automatic(qapp):
 
 
 def test_imperfect_match_background_is_tinted(qapp):
-    """An imperfect match keeps a concrete tint colour (custom highlight)."""
+    """An imperfect match keeps a concrete tint color (custom highlight)."""
     _run_refresh_colors(qapp)
     bg = _match_bgcolor(0.5)
     assert isinstance(bg, QtGui.QColor)

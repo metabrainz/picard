@@ -310,7 +310,7 @@ class Disc:
                 log.error("Error parsing TOC lookup response: %r", e)
 
         # With skip_dialog, the facade auto-loads a single match without a
-        # picker (the lookup-from-tags / non-interactive behaviour); otherwise
+        # picker (the lookup-from-tags / non-interactive behavior); otherwise
         # it presents the picker (GUI) or auto-loads a single match (headless).
         disc_presentation().present_releases(
             self, releases, files_to_match=self._files_to_match, skip_dialog=self._skip_dialog

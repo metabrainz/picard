@@ -40,7 +40,7 @@ def _run_change_event(qapp, event_type, with_panel=True):
 
     A real BaseTreeView needs columns/window/tagger; we only exercise the
     changeEvent override, so build a bare instance, mock the viewport/window
-    and stub the base-class handler (calling it on a non-initialised C++ object
+    and stub the base-class handler (calling it on a non-initialized C++ object
     would crash).
 
     Returns (viewport, panel) so tests can assert which path ran. When
@@ -70,7 +70,7 @@ def test_enabled_change_recomputes_colors(qapp):
     are frozen against the palette group current when they were computed, so a
     plain repaint is not enough — they must be recomputed against the new group
     or they band against the automatic (perfect-match / normal-text) cells that
-    do follow the group. The changeEvent override now re-runs the panel colour
+    do follow the group. The changeEvent override now re-runs the panel color
     refresh, which recomputes base_color for the current group, re-applies every
     item's tint and repaints.
     """
@@ -99,7 +99,7 @@ def test_change_before_panel_ready_falls_back_to_repaint(qapp):
 
 
 def test_unrelated_change_does_not_recompute(qapp):
-    """Unrelated change events must not trigger a colour refresh or repaint."""
+    """Unrelated change events must not trigger a color refresh or repaint."""
     viewport, panel = _run_change_event(qapp, QtCore.QEvent.Type.FontChange)
     panel._refresh_colors.assert_not_called()
     viewport.update.assert_not_called()

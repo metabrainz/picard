@@ -411,7 +411,7 @@ class WorkspaceLoadMbidTest(PicardTestCase):
 
 
 class WorkspaceRemoveAlbumIfCompleteTest(PicardTestCase):
-    """remove_album_if_complete: a file-post-save processor honouring the
+    """remove_album_if_complete: a file-post-save processor honoring the
     remove_complete_albums_after_save setting and going through the
     view-presentation facade.
     """
@@ -520,12 +520,12 @@ class WorkspaceOpenFilesTest(PicardTestCase):
         open(path, 'w').close()
         set_hidden_attribute(path)
         result = self.wks.open_files([path])
-        # The path is normalised by open_files (a temporary directory may be a junction).
+        # The path is normalized by open_files (a temporary directory may be a junction).
         self.assertEqual(len(result.ignored), 1)
         self.assertTrue(os.path.samefile(result.ignored[0], path))
         self.registry.open.assert_not_called()
 
-    def test_ignore_regex_is_honoured(self):
+    def test_ignore_regex_is_honored(self):
         self.set_config_values({'ignore_regex': r'skip'})
         path = self._path('skip_me.mp3')
         result = self.wks.open_files([path])

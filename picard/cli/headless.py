@@ -150,7 +150,7 @@ class HeadlessTagger(WorkspaceHost, QtCore.QCoreApplication):
 
         self._init_threads()
 
-        # Honour "remove complete albums after saving", as the GUI Tagger does.
+        # Honor "remove complete albums after saving", as the GUI Tagger does.
         # Headless the removal goes straight to the workspace (no view sink).
         register_file_post_save_processor(self._workspace.remove_album_if_complete)
 

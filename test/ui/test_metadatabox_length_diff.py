@@ -43,7 +43,7 @@ def _compute(tag_diff):
 class TestLengthDiffTolerance(PicardTestCase):
     """Regression tests for PICARD-3442.
 
-    The ~length diff in the metadata box must honour the
+    The ~length diff in the metadata box must honor the
     ignore_track_duration_difference_under tolerance: differences under the
     tolerance must not be highlighted, while larger differences must be.
     """

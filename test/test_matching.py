@@ -255,7 +255,7 @@ class CompareToReleaseTest(PicardTestCase):
 
         Its album artist legitimately differs from any single release artist, so
         a low artist similarity must not be penalized. Common VA conventions and
-        the configured va_name are all recognised.
+        the configured va_name are all recognized.
         """
         weights = {"similarity": {"album": 17, "albumartist": 6, "totalalbumtracks": 5}}
         release = self._release('Summer Hits', 'Some Artist', 20)
@@ -397,7 +397,7 @@ class CompareToTrackTest(PicardTestCase):
             ],
         }
 
-    def test_compare_to_track_gross_length_mismatch_penalised(self):
+    def test_compare_to_track_gross_length_mismatch_penalized(self):
         # Regression test for community thread 815815: a partial title match must
         # not win when the length differs by more than an hour. The gross-length
         # discriminator must drag the score well below a close-length match.
@@ -428,7 +428,7 @@ class CompareToTrackTest(PicardTestCase):
         rec = self._mood_swings_recording(4826000)
         rec['isrcs'] = ['XXUM71234567']
         match_ = compare_to_track(m, rec, FILE_COMPARISON_WEIGHTS)
-        # ISRC match dominates; the large length difference is not penalised.
+        # ISRC match dominates; the large length difference is not penalized.
         self.assertGreater(match_.similarity, 0.25)
 
     def _song_recording(self, artist_name):
@@ -445,7 +445,7 @@ class CompareToTrackTest(PicardTestCase):
             ],
         }
 
-    def test_compare_to_track_wrong_artist_penalised_on_strong_title(self):
+    def test_compare_to_track_wrong_artist_penalized_on_strong_title(self):
         # A strong title match must not carry the match when the artist clearly
         # contradicts. The matching-artist candidate must score clearly higher.
         self.set_config_values(settings)
@@ -673,7 +673,7 @@ class ScoreHelpersTest(PicardTestCase):
         self.assertEqual(0.0, _catno_similarity('   ', 'R-123'))
 
     def test_is_various_artists(self):
-        # Default set recognises common conventions and localized forms,
+        # Default set recognizes common conventions and localized forms,
         # case/space-insensitive.
         for name in (
             'Various Artists',
@@ -694,7 +694,7 @@ class ScoreHelpersTest(PicardTestCase):
         # Real artists, non-generic names and empty values are not VA.
         for name in ('ABBA', 'The Various Band', 'Various Composers', '', None):
             self.assertFalse(_is_various_artists(name), msg=repr(name))
-        # A caller-supplied name set (e.g. a localized va_name) is honoured.
+        # A caller-supplied name set (e.g. a localized va_name) is honored.
         self.assertTrue(_is_various_artists('Mi Nombre VA', va_names=frozenset({'mi nombre va'})))
         self.assertFalse(_is_various_artists('Various Artists', va_names=frozenset({'mi nombre va'})))
         # When an album-artist MBID is known it is authoritative: the special

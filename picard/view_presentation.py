@@ -129,6 +129,6 @@ def view_presentation() -> ViewPresentation:
 def set_view_presentation_sink(sink: ViewPresentationSink | None) -> None:
     """Install the sink (e.g. the application) presentation actions forward to.
 
-    Passing ``None`` clears the sink and reverts to headless (no-op) behaviour.
+    Passing ``None`` clears the sink and reverts to headless (no-op) behavior.
     """
     _view_presentation.set_sink(sink)

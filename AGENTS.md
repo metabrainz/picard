@@ -248,6 +248,9 @@ When making code changes:
 - **Linter:** Ruff
 - **Type hints:** Recommended for new code (existing code has limited coverage)
 - **Naming:** `PascalCase` classes, `snake_case` functions, `UPPER_SNAKE` constants
+- **Spelling:** prefer American English (color, behavior, gray, recognize) in strings, code, comments and
+  docs. Where both spellings are accepted (cancelled/canceled), either is fine. Names from external sources
+  (ID3 spec, MusicBrainz data) keep their spelling. See `CONTRIBUTING.md`.
 
 ### Membership Tests and Control Flow
 ```python
