@@ -1,6 +1,6 @@
 # Form implementation generated from reading ui file 'ui/options_cover_processing.ui'
 #
-# Created by: PyQt6 UI code generator 6.11.0
+# Created by: PyQt6 UI code generator 6.12.2
 #
 # Automatically generated - do not edit.
 # Use `python setup.py build_ui` to update it.
@@ -231,6 +231,18 @@ class Ui_CoverProcessingOptionsPage(object):
         self.file_scale_up.setObjectName("file_scale_up")
         self.verticalLayout_4.addWidget(self.file_scale_up)
         self.horizontalLayout_7.addWidget(self.file_scale_down)
+        self.resize_transformation_widget = QtWidgets.QWidget(parent=self.resizing)
+        self.resize_transformation_widget.setObjectName("resize_transformation_widget")
+        self.horizontalLayout_resize_transformation = QtWidgets.QHBoxLayout(self.resize_transformation_widget)
+        self.horizontalLayout_resize_transformation.setContentsMargins(0, 0, 0, 0)
+        self.horizontalLayout_resize_transformation.setObjectName("horizontalLayout_resize_transformation")
+        self.resize_transformation_label = QtWidgets.QLabel(parent=self.resize_transformation_widget)
+        self.resize_transformation_label.setObjectName("resize_transformation_label")
+        self.horizontalLayout_resize_transformation.addWidget(self.resize_transformation_label)
+        self.resize_transformation = QtWidgets.QComboBox(parent=self.resize_transformation_widget)
+        self.resize_transformation.setObjectName("resize_transformation")
+        self.horizontalLayout_resize_transformation.addWidget(self.resize_transformation)
+        self.horizontalLayout_7.addWidget(self.resize_transformation_widget)
         self.verticalLayout.addWidget(self.resizing)
         self.converting = QtWidgets.QGroupBox(parent=CoverProcessingOptionsPage)
         self.converting.setCheckable(False)
@@ -312,6 +324,7 @@ class Ui_CoverProcessingOptionsPage(object):
         self.file_resize_height_label.setText(_("Maximum height:"))
         self.px_label4.setText(_("px"))
         self.file_scale_up.setText(_("Enlarge"))
+        self.resize_transformation_label.setText(_("Scaling method:"))
         self.converting.setTitle(_("Convert images to the given format"))
         self.convert_tags.setTitle(_("Convert images saved to tags"))
         self.convert_tags_label.setText(_("New format:"))

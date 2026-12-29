@@ -29,8 +29,12 @@ from enum import (
 from PyQt6.QtCore import (
     QBuffer,
     QIODevice,
+    Qt,
 )
-from PyQt6.QtGui import QImage
+from PyQt6.QtGui import (
+    QImage,
+    QPainter,
+)
 
 from picard.config import get_config
 from picard.const.cover_processing import (
@@ -129,8 +133,19 @@ class ProcessingImage:
         if image_format.value not in ALLOWED_QT_FORMATS:
             raise CoverArtEncodingError(f"Target format '{image_format.value}' not supported in this version of Qt.")
 
+        image_to_save = self._qimage
+        if image_format == ImageFormat.JPEG and self._qimage.hasAlphaChannel():
+            image_to_save = QImage(self._qimage.size(), QImage.Format.Format_RGB32)
+            image_to_save.setDevicePixelRatio(self._qimage.devicePixelRatio())
+            if self._qimage.colorSpace().isValid():
+                image_to_save.setColorSpace(self._qimage.colorSpace())
+            image_to_save.fill(Qt.GlobalColor.white)
+            painter = QPainter(image_to_save)
+            painter.drawImage(0, 0, self._qimage)
+            painter.end()
+
         try:
-            if not self._qimage.save(buffer, image_format.value, quality=quality):
+            if not image_to_save.save(buffer, image_format.value, quality=quality):
                 raise CoverArtEncodingError(f"Failed to encode image into format '{image_format.value}'")
             return buffer.data().data()
         finally:

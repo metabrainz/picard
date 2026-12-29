@@ -44,7 +44,9 @@ from picard.config import (
 )
 from picard.const.cover_processing import (
     COVER_RESIZE_MODES,
+    COVER_RESIZE_TRANSFORMATIONS,
     ImageFormat,
+    ResizeTransformation,
 )
 from picard.const.defaults import DEFAULT_COPY_TEXT
 from picard.extension_points.options_pages import register_options_page
@@ -361,6 +363,11 @@ class ProfilesOptionsPage(OptionsPage):
                 return gettext_constants(mode.title)
         return _("Invalid mode selected")
 
+    def _get_ca_resize_transformation(self, value):
+        resolved = ResizeTransformation.from_setting(value)
+        titles = {t.mode: t.title for t in COVER_RESIZE_TRANSFORMATIONS}
+        return gettext_constants(titles[resolved])
+
     def _get_ca_convert_format(self, value):
         if value is None:
             return _("No format selected")
@@ -382,6 +389,8 @@ class ProfilesOptionsPage(OptionsPage):
             return self._get_ca_providers_list(config.setting[key])
         if key in {'cover_tags_resize_mode', 'cover_file_resize_mode'}:
             return self._get_ca_resize_mode(config.setting[key])
+        if key == 'cover_resize_transformation':
+            return self._get_ca_resize_transformation(config.setting[key])
         if key in {'cover_tags_convert_to_format', 'cover_file_convert_to_format'}:
             return self._get_ca_convert_format(config.setting[key])
         if isinstance(value, str):

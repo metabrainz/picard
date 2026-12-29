@@ -22,6 +22,13 @@ from PyQt6 import (
     QtWidgets,
 )
 
+from picard.const.cover_processing import (
+    COVER_RESIZE_TRANSFORMATIONS,
+    DEFAULT_COVER_RESIZE_TRANSFORMATION,
+    ResizeTransformation,
+)
+from picard.i18n import gettext_constants
+
 import pytest
 
 from picard.ui.options.profiles import ProfilesOptionsPage
@@ -70,3 +77,15 @@ def test_confirmed_prompt_removes_scripts_and_keeps_item_unchecked(page):
     state = page.tagger_scripts_item.checkState(page.TREEWIDGETITEM_COLUMN)
     assert state == QtCore.Qt.CheckState.Unchecked
     assert KEY not in page.profile_settings['p1']
+
+
+@pytest.mark.parametrize(
+    'stored_value,expected_mode',
+    [
+        (ResizeTransformation.FAST.value, ResizeTransformation.FAST),
+        ('unknown', DEFAULT_COVER_RESIZE_TRANSFORMATION),
+    ],
+)
+def test_get_ca_resize_transformation(page, stored_value, expected_mode):
+    titles = {t.mode: gettext_constants(t.title) for t in COVER_RESIZE_TRANSFORMATIONS}
+    assert page._get_ca_resize_transformation(stored_value) == titles[expected_mode]

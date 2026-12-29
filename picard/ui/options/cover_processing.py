@@ -29,8 +29,10 @@ from picard.config import get_config
 from picard.const.cover_processing import (
     ALLOWED_QT_FORMATS,
     COVER_RESIZE_MODES,
+    COVER_RESIZE_TRANSFORMATIONS,
     ImageFormat,
     ResizeModes,
+    ResizeTransformation,
 )
 from picard.extension_points.options_pages import register_options_page
 from picard.i18n import (
@@ -73,6 +75,7 @@ class CoverProcessingOptionsPage(OptionsPage):
         'cover_file_convert_images': {'widgets': ['convert_file']},
         'cover_file_convert_to_format': {'widgets': ['convert_file_format']},
         'cover_image_quality': {'widgets': ['cover_image_quality_value']},
+        'cover_resize_transformation': {'widgets': ['resize_transformation']},
     }
 
     def __init__(self, parent=None):
@@ -98,6 +101,14 @@ class CoverProcessingOptionsPage(OptionsPage):
                 resize_mode.mode, gettext_constants(resize_mode.tooltip), Qt.ItemDataRole.ToolTipRole
             )
 
+        for index, transformation in enumerate(COVER_RESIZE_TRANSFORMATIONS):
+            self.ui.resize_transformation.addItem(gettext_constants(transformation.title), transformation.mode.value)
+            self.ui.resize_transformation.setItemData(
+                index,
+                gettext_constants(transformation.tooltip),
+                Qt.ItemDataRole.ToolTipRole,
+            )
+
         for item in list(ImageFormat):
             if item.can_convert and item.value in ALLOWED_QT_FORMATS:
                 self.ui.convert_tags_format.addItem(item.title, userData=item)
@@ -117,10 +128,16 @@ class CoverProcessingOptionsPage(OptionsPage):
     def _tags_resize_toggled(self, checked):
         if checked:
             self.tags_resize_mode_changed(self.ui.tags_resize_mode.currentIndex())
+        self._update_resize_transformation_enabled()
 
     def _file_resize_toggled(self, checked):
         if checked:
             self.file_resize_mode_changed(self.ui.file_resize_mode.currentIndex())
+        self._update_resize_transformation_enabled()
+
+    def _update_resize_transformation_enabled(self):
+        enabled = self.ui.tags_scale_down.isChecked() or self.ui.file_scale_down.isChecked()
+        self.ui.resize_transformation_widget.setEnabled(enabled)
 
     def _resize_mode_changed(self, width_widget, height_widget, index):
         width_visible = True
@@ -166,6 +183,9 @@ class CoverProcessingOptionsPage(OptionsPage):
             self.ui.convert_file_format.findData(config.setting['cover_file_convert_to_format'])
         )
         self.ui.cover_image_quality_value.setValue(config.setting['cover_image_quality'])
+        transformation = ResizeTransformation.from_setting(config.setting['cover_resize_transformation'])
+        self.ui.resize_transformation.setCurrentIndex(self.ui.resize_transformation.findData(transformation.value))
+        self._update_resize_transformation_enabled()
 
     def save(self):
         config = get_config()
@@ -187,6 +207,7 @@ class CoverProcessingOptionsPage(OptionsPage):
         config.setting['cover_file_convert_images'] = self.ui.convert_file.isChecked()
         config.setting['cover_file_convert_to_format'] = self.ui.convert_file_format.currentData()
         config.setting['cover_image_quality'] = self.ui.cover_image_quality_value.value()
+        config.setting['cover_resize_transformation'] = self.ui.resize_transformation.currentData()
 
 
 register_options_page(CoverProcessingOptionsPage)

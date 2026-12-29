@@ -25,13 +25,22 @@ from PyQt6.QtCore import Qt
 
 from picard import log
 from picard.config import get_config
-from picard.const.cover_processing import ResizeModes
+from picard.const.cover_processing import (
+    ResizeModes,
+    ResizeTransformation,
+)
 from picard.debug_opts import DebugOpt
 from picard.extension_points.cover_art_processors import (
     ImageProcessor,
     ProcessingImage,
     register_cover_art_processor,
 )
+
+
+_TRANSFORMATION_MODES = {
+    ResizeTransformation.SMOOTH: Qt.TransformationMode.SmoothTransformation,
+    ResizeTransformation.FAST: Qt.TransformationMode.FastTransformation,
+}
 
 
 class ResizeImage(ImageProcessor):
@@ -101,7 +110,15 @@ class ResizeImage(ImageProcessor):
         if resize_mode == ResizeModes.STRETCH_TO_FIT:
             new_width = image.info.width * width_scale_factor
             new_height = image.info.height * height_scale_factor
-        scaled_image = qimage.scaled(int(new_width), int(new_height), Qt.AspectRatioMode.IgnoreAspectRatio)
+        transformation_mode = _TRANSFORMATION_MODES[
+            ResizeTransformation.from_setting(config.setting['cover_resize_transformation'])
+        ]
+        scaled_image = qimage.scaled(
+            int(new_width),
+            int(new_height),
+            Qt.AspectRatioMode.IgnoreAspectRatio,
+            transformation_mode,
+        )
         if resize_mode == ResizeModes.CROP_TO_FIT:
             cutoff_width = (scaled_image.width() - target_width) // 2
             cutoff_height = (scaled_image.height() - target_height) // 2

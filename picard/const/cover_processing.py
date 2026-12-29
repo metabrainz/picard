@@ -39,6 +39,57 @@ class ResizeModes(IntEnum):
     STRETCH_TO_FIT = 4
 
 
+class ResizeTransformation(str, Enum):
+    SMOOTH = 'smooth'
+    FAST = 'fast'
+
+    def __str__(self) -> str:
+        return self.value
+
+    @classmethod
+    def from_setting(cls, value) -> 'ResizeTransformation':
+        """Return the matching member for a stored setting, or the default on invalid input."""
+        if isinstance(value, str):
+            try:
+                return cls(value)
+            except ValueError:
+                pass
+        return DEFAULT_COVER_RESIZE_TRANSFORMATION
+
+
+DEFAULT_COVER_RESIZE_TRANSFORMATION = ResizeTransformation.SMOOTH
+
+
+CoverResizeTransformation = namedtuple('CoverResizeTransformation', ['mode', 'title', 'tooltip'])
+
+COVER_RESIZE_TRANSFORMATIONS = (
+    CoverResizeTransformation(
+        ResizeTransformation.SMOOTH,
+        N_('Smooth (high quality)'),
+        N_(
+            "<p>"
+            "Use smooth filtering when resizing cover art for better visual quality."
+            "</p><p>"
+            "Slower on very large images. Palette and 1-bit PNGs can become several times "
+            "larger after smooth scaling because they are expanded out of indexed color mode."
+            "</p>"
+        ),
+    ),
+    CoverResizeTransformation(
+        ResizeTransformation.FAST,
+        N_('Fast (nearest-neighbor)'),
+        N_(
+            "<p>"
+            "Use fast nearest-neighbor scaling when resizing cover art."
+            "</p><p>"
+            "Faster on very large images and preserves indexed palettes, but produces "
+            "blockier, lower-quality results."
+            "</p>"
+        ),
+    ),
+)
+
+
 CoverResizeMode = namedtuple('CoverResizeMode', ['mode', 'title', 'tooltip'])
 
 COVER_RESIZE_MODES = (

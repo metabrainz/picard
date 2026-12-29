@@ -30,9 +30,15 @@ from unittest.mock import (
 
 from PyQt6.QtCore import (
     QBuffer,
+    Qt,
     QThreadPool,
 )
-from PyQt6.QtGui import QImage
+from PyQt6.QtGui import (
+    QColor,
+    QColorSpace,
+    QImage,
+    QPainter,
+)
 
 from test.picardtestcase import (
     PicardTestCase,
@@ -46,6 +52,7 @@ from picard.const.cover_processing import (
     ALLOWED_QT_FORMATS,
     ImageFormat,
     ResizeModes,
+    ResizeTransformation,
 )
 from picard.coverart.image import (
     CoverArtImage,
@@ -274,6 +281,64 @@ class ImageProcessorsTest(PicardTestCase):
         self._check_image_processors((1000, 1000), (500, 500), (750, 750))
         self._check_image_processors((600, 600), (500, 500), (750, 750))
         self._check_image_processors((400, 400), (500, 500), (750, 750))
+
+    @subtest_cases(
+        "stored_mode,expected_qt_mode,other_qt_mode",
+        {
+            'smooth transformation': (
+                ResizeTransformation.SMOOTH.value,
+                Qt.TransformationMode.SmoothTransformation,
+                Qt.TransformationMode.FastTransformation,
+            ),
+            'fast transformation': (
+                ResizeTransformation.FAST.value,
+                Qt.TransformationMode.FastTransformation,
+                Qt.TransformationMode.SmoothTransformation,
+            ),
+            'unknown string falls back to smooth': (
+                'unknown',
+                Qt.TransformationMode.SmoothTransformation,
+                Qt.TransformationMode.FastTransformation,
+            ),
+            'None falls back to smooth': (
+                None,
+                Qt.TransformationMode.SmoothTransformation,
+                Qt.TransformationMode.FastTransformation,
+            ),
+            'int falls back to smooth': (
+                1,
+                Qt.TransformationMode.SmoothTransformation,
+                Qt.TransformationMode.FastTransformation,
+            ),
+            'bool falls back to smooth': (
+                True,
+                Qt.TransformationMode.SmoothTransformation,
+                Qt.TransformationMode.FastTransformation,
+            ),
+        },
+    )
+    def test_resize_transformation_mode(self, stored_mode, expected_qt_mode, other_qt_mode):
+        settings = copy(self.settings)
+        settings['cover_tags_resize_target_width'] = 2
+        settings['cover_tags_resize_target_height'] = 2
+        settings['cover_resize_transformation'] = stored_mode
+        self.set_config_values(settings)
+
+        src = QImage(4, 4, QImage.Format.Format_ARGB32)
+        black = QColor(0, 0, 0)
+        white = QColor(255, 255, 255)
+        for y in range(4):
+            for x in range(4):
+                src.setPixelColor(x, y, black if (x + y) % 2 == 0 else white)
+
+        image = ProcessingImage(src)
+        ResizeImage().run(image, ImageProcessor.Target.TAGS)
+        expected = src.scaled(2, 2, Qt.AspectRatioMode.IgnoreAspectRatio, expected_qt_mode)
+        other = src.scaled(2, 2, Qt.AspectRatioMode.IgnoreAspectRatio, other_qt_mode)
+
+        result = image.get_qimage()
+        self.assertEqual(result, expected)
+        self.assertNotEqual(result, other)
 
     def test_processing_worker_does_not_wait_on_the_thread_pool(self):
         """A worker waiting on its own pool deadlocks once all threads do so."""
@@ -626,6 +691,120 @@ class ProcessingImageTest(PicardTestCase):
         image.set_result(new_data)
         self.assertTrue(image.is_modified())
         self.assertNotEqual(image.get_result(), data)
+
+    def test_transparent_png_to_jpeg_uses_white_background(self):
+        src = QImage(16, 16, QImage.Format.Format_ARGB32)
+        src.fill(QColor(0, 0, 0, 0))
+        for y in range(6, 10):
+            for x in range(6, 10):
+                src.setPixelColor(x, y, QColor(0, 0, 0, 255))
+        src.setPixelColor(15, 15, QColor(255, 255, 255, 0))
+
+        image = ProcessingImage(src)
+        jpeg_bytes = image.get_result(ImageFormat.JPEG, quality=95)
+        decoded_jpeg = QImage.fromData(jpeg_bytes)
+        self.assertFalse(decoded_jpeg.isNull())
+        for x, y in ((0, 0), (15, 15)):
+            color = decoded_jpeg.pixelColor(x, y)
+            self.assertGreater(color.red(), 240)
+            self.assertGreater(color.green(), 240)
+            self.assertGreater(color.blue(), 240)
+        center = decoded_jpeg.pixelColor(8, 8)
+        self.assertLess(center.red(), 30)
+        self.assertLess(center.green(), 30)
+        self.assertLess(center.blue(), 30)
+
+        # Exporting as JPEG must not mutate the underlying QImage or affect PNG export.
+        self.assertTrue(image.get_qimage().hasAlphaChannel())
+        png_bytes = image.get_result(ImageFormat.PNG)
+        decoded_png = QImage.fromData(png_bytes)
+        self.assertTrue(decoded_png.hasAlphaChannel())
+        self.assertEqual(decoded_png.pixelColor(0, 0).alpha(), 0)
+        self.assertEqual(decoded_png.pixelColor(8, 8).alpha(), 255)
+
+    def test_resized_palette_png_to_jpeg_uses_white_background(self):
+        self.set_config_values(
+            {
+                'cover_tags_enlarge': False,
+                'cover_tags_resize_target_width': 16,
+                'cover_tags_resize_target_height': 16,
+                'cover_tags_resize_mode': ResizeModes.MAINTAIN_ASPECT_RATIO,
+                'cover_resize_transformation': ResizeTransformation.SMOOTH.value,
+            }
+        )
+
+        src = QImage(32, 32, QImage.Format.Format_Indexed8)
+        src.setColorTable([QColor(0, 0, 0, 0).rgba(), QColor(0, 0, 0, 255).rgba()])
+        src.fill(0)
+        for y in range(12, 20):
+            for x in range(12, 20):
+                src.setPixel(x, y, 1)
+
+        image = ProcessingImage(src)
+        ResizeImage().run(image, ImageProcessor.Target.TAGS)
+        jpeg_bytes = image.get_result(ImageFormat.JPEG, quality=95)
+        decoded = QImage.fromData(jpeg_bytes)
+        self.assertFalse(decoded.isNull())
+        corner = decoded.pixelColor(0, 0)
+        self.assertGreater(corner.red(), 240)
+        self.assertGreater(corner.green(), 240)
+        self.assertGreater(corner.blue(), 240)
+        center = decoded.pixelColor(8, 8)
+        self.assertLess(center.red(), 30)
+        self.assertLess(center.green(), 30)
+        self.assertLess(center.blue(), 30)
+
+    def test_alpha_edge_cases_for_jpeg_and_webp(self):
+        # Unresized indexed PNG with transparent color table entry -> JPEG white bg, PNG keeps alpha.
+        idx = QImage(16, 16, QImage.Format.Format_Indexed8)
+        idx.setColorTable([QColor(0, 0, 0, 0).rgba(), QColor(0, 0, 0, 255).rgba()])
+        idx.fill(0)
+        for y in range(6, 10):
+            for x in range(6, 10):
+                idx.setPixel(x, y, 1)
+        idx_image = ProcessingImage(idx)
+        idx_jpeg = QImage.fromData(idx_image.get_result(ImageFormat.JPEG, quality=95))
+        self.assertGreater(idx_jpeg.pixelColor(0, 0).red(), 240)
+        self.assertLess(idx_jpeg.pixelColor(8, 8).red(), 30)
+        idx_png = QImage.fromData(idx_image.get_result(ImageFormat.PNG))
+        self.assertEqual(idx_png.pixelColor(0, 0).alpha(), 0)
+
+        # Premultiplied semi-transparent pixel should blend onto white as mid-gray, not black/white.
+        pm = QImage(16, 16, QImage.Format.Format_ARGB32_Premultiplied)
+        pm.fill(QColor(0, 0, 0, 0))
+        painter = QPainter(pm)
+        painter.fillRect(6, 6, 4, 4, QColor(0, 0, 0, 128))
+        painter.end()
+        pm_jpeg = QImage.fromData(ProcessingImage(pm).get_result(ImageFormat.JPEG, quality=95))
+        self.assertGreater(pm_jpeg.pixelColor(0, 0).red(), 240)
+        self.assertTrue(100 <= pm_jpeg.pixelColor(8, 8).red() <= 155)
+
+        if ImageFormat.WEBP.value in ALLOWED_QT_FORMATS:
+            argb = QImage(16, 16, QImage.Format.Format_ARGB32)
+            argb.fill(QColor(0, 0, 0, 0))
+            webp_decoded = QImage.fromData(ProcessingImage(argb).get_result(ImageFormat.WEBP, quality=95))
+            self.assertTrue(webp_decoded.hasAlphaChannel())
+            self.assertEqual(webp_decoded.pixelColor(0, 0).alpha(), 0)
+
+    def test_transparent_png_to_jpeg_preserves_icc_profile_and_dpr(self):
+        src = QImage(16, 16, QImage.Format.Format_ARGB32)
+        src.fill(QColor(0, 0, 0, 0))
+        for y in range(8, 16):
+            for x in range(8, 16):
+                src.setPixelColor(x, y, QColor(0, 0, 0, 255))
+        color_space = QColorSpace(QColorSpace.NamedColorSpace.DisplayP3)
+        src.setColorSpace(color_space)
+        src.setDevicePixelRatio(2.0)
+
+        jpeg_bytes = ProcessingImage(src).get_result(ImageFormat.JPEG, quality=95)
+        decoded = QImage.fromData(jpeg_bytes)
+        self.assertFalse(decoded.isNull())
+        # ICC profile must survive compositing onto the white RGB32 image.
+        self.assertTrue(decoded.colorSpace().isValid())
+        self.assertEqual(decoded.colorSpace().description(), color_space.description())
+        # At dpr=2.0, the bottom-right black quadrant must not be clipped away.
+        self.assertGreater(decoded.pixelColor(0, 0).red(), 240)
+        self.assertLess(decoded.pixelColor(12, 12).red(), 30)
 
     def test_no_reencoding_without_processors(self):
         """Test that images are not re-encoded when no processors run."""

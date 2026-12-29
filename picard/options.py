@@ -56,6 +56,7 @@ from picard.const.defaults import (
     DEFAULT_COVER_MAX_SIZE,
     DEFAULT_COVER_MIN_SIZE,
     DEFAULT_COVER_RESIZE_MODE,
+    DEFAULT_COVER_RESIZE_TRANSFORMATION,
     DEFAULT_CURRENT_BROWSER_PATH,
     DEFAULT_DRIVES,
     DEFAULT_FILTER_COLUMNS,
@@ -324,6 +325,13 @@ IntOption(
     title=N_("Minimum image width"),
     in_profile=True,
     bounds=(0, 9999),
+)
+TextOption(
+    'setting',
+    'cover_resize_transformation',
+    DEFAULT_COVER_RESIZE_TRANSFORMATION.value,
+    title=N_("Image resize scaling method"),
+    in_profile=True,
 )
 BoolOption('setting', 'cover_tags_convert_images', False, title=N_("Convert tag image format"), in_profile=True)
 Option(
