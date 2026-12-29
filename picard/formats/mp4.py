@@ -297,9 +297,12 @@ class MP4File(File):
             if cover:
                 tags['covr'] = cover
 
+        lyrics_values = []
         for name, values in metadata.rawitems():
-            if name.startswith('lyrics:'):
+            if name == 'lyrics' or name.startswith('lyrics:'):
                 name = 'lyrics'
+                lyrics_values = list(dict.fromkeys(lyrics_values + values))
+                values = lyrics_values
             if name == 'comment:':
                 name = 'comment'
             if name in self.__r_freeform_tags_ci:

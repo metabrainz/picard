@@ -301,9 +301,12 @@ class ASFFile(File):
             previous_images=self.orig_metadata.images
         ):
             del tags['WM/Picture']
+        lyrics_values = []
         for name, values in metadata.rawitems():
-            if name.startswith('lyrics:'):
+            if name == 'lyrics' or name.startswith('lyrics:'):
                 name = 'lyrics'
+                lyrics_values = list(dict.fromkeys(lyrics_values + values))
+                values = lyrics_values
             elif name == '~rating':
                 if preserved_rating and values == self.orig_metadata.getall('~rating'):
                     continue  # Not changed, keep the exact value
