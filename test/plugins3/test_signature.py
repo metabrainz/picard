@@ -27,6 +27,7 @@ from unittest.mock import patch
 
 from test.picardtestcase import PicardTestCase
 
+from picard.plugin3 import signature
 from picard.plugin3.signature import (
     VerifyResult,
     _find_ssh_keygen,
@@ -86,10 +87,15 @@ class TestFindSshKeygen(PicardTestCase):
         super().setUp()
         self.tmp = Path(tempfile.mkdtemp())
         self.addCleanup(self._cleanup)
-        self.name = 'ssh-keygen.exe' if os.name == 'nt' else 'ssh-keygen'
+        self.name = 'ssh-keygen.exe' if signature.IS_WIN else 'ssh-keygen'
 
     def _cleanup(self):
         shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def _env(self, path):
+        # On Windows the system OpenSSH directory is searched first: point
+        # SystemRoot at an empty directory so a real install isn't found.
+        return {'PATH': path, 'SystemRoot': str(self.tmp / 'no-windows')}
 
     def _make_tool(self, directory, executable=True):
         directory.mkdir(parents=True, exist_ok=True)
@@ -101,7 +107,7 @@ class TestFindSshKeygen(PicardTestCase):
 
     def test_found_on_absolute_path_entry(self):
         tool = self._make_tool(self.tmp / 'bin')
-        with patch.dict(os.environ, {'PATH': str(self.tmp / 'bin')}):
+        with patch.dict(os.environ, self._env(str(self.tmp / 'bin'))):
             self.assertEqual(_find_ssh_keygen(), str(tool))
 
     def test_working_directory_is_not_searched(self):
@@ -109,7 +115,7 @@ class TestFindSshKeygen(PicardTestCase):
         old_cwd = os.getcwd()
         os.chdir(self.tmp / 'cwd')
         self.addCleanup(os.chdir, old_cwd)
-        with patch.dict(os.environ, {'PATH': str(self.tmp / 'empty')}):
+        with patch.dict(os.environ, self._env(str(self.tmp / 'empty'))):
             self.assertIsNone(_find_ssh_keygen())
 
     def test_relative_path_entries_are_skipped(self):
@@ -117,14 +123,14 @@ class TestFindSshKeygen(PicardTestCase):
         old_cwd = os.getcwd()
         os.chdir(self.tmp)
         self.addCleanup(os.chdir, old_cwd)
-        with patch.dict(os.environ, {'PATH': os.pathsep.join(['rel', '.', ''])}):
+        with patch.dict(os.environ, self._env(os.pathsep.join(['rel', '.', '']))):
             self.assertIsNone(_find_ssh_keygen())
 
     @pytest.mark.skipif(os.name == 'nt', reason="executable bit is POSIX only")
     def test_non_executable_file_is_skipped(self):
         self._make_tool(self.tmp / 'noexec', executable=False)
         tool = self._make_tool(self.tmp / 'bin')
-        with patch.dict(os.environ, {'PATH': os.pathsep.join([str(self.tmp / 'noexec'), str(self.tmp / 'bin')])}):
+        with patch.dict(os.environ, self._env(os.pathsep.join([str(self.tmp / 'noexec'), str(self.tmp / 'bin')]))):
             self.assertEqual(_find_ssh_keygen(), str(tool))
 
     def test_windows_openssh_directory_comes_first(self):
