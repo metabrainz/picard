@@ -732,10 +732,28 @@ class TestPluginRegistry(PicardTestCase):
                 self.assertIsNotNone(plugin)
                 self.assertEqual(plugin.name, 'Discogs')
 
-    def test_registry_trust_level_by_url_alias(self):
+    def test_registry_trust_level_needs_the_registry_url(self):
+        # Unlike the policy lookups, the trust level is only given to the URL
+        # listed in the registry: another scheme isn't the vetted source, and
+        # must keep the "unregistered" warning.
         registry = create_test_registry()
-        self.assertEqual(registry.get_trust_level('https://github.com/user/picard-plugin-discogs.git'), 'trusted')
-        self.assertEqual(registry.get_trust_level('git@github.com:user/picard-plugin-discogs.git'), 'trusted')
+        self.assertEqual(registry.get_trust_level('https://github.com/user/picard-plugin-discogs'), 'trusted')
+        for alias in (
+            'http://github.com/user/picard-plugin-discogs',
+            'git://github.com/user/picard-plugin-discogs',
+            'git@github.com:user/picard-plugin-discogs.git',
+        ):
+            with self.subTest(alias=alias):
+                self.assertEqual(registry.get_trust_level(alias), 'unregistered')
+
+    def test_registry_redirects_url_aliases_to_the_registry_url(self):
+        # An install from another URL of a registered plugin is moved to the
+        # registry's URL on update
+        registry = create_test_registry()
+        plugin = registry.resolve_redirect(url='http://github.com/user/picard-plugin-discogs')
+        self.assertIsNotNone(plugin)
+        self.assertEqual(plugin.git_url, 'https://github.com/user/picard-plugin-discogs')
+        self.assertIsNone(registry.resolve_redirect(url='https://github.com/user/picard-plugin-discogs'))
 
     def test_registry_blacklist_url_alias(self):
         registry = create_test_registry()

@@ -233,7 +233,9 @@ the URL differently (`git@github.com:org/repo.git` for
 `https://github.com/org/repo`) finds the same entry. The path keeps its case:
 `Org/Repo` doesn't find an `org/repo` entry, even though GitHub ignores the
 case, so registry entries and install URLs should use the repository's own
-spelling.
+spelling. The trust level, however, is only given to the exact URL listed in
+the registry, and a plugin installed from another URL is moved to that URL on
+update.
 
 | `signing_keys` | `require_signature` | Repository signature state            | Outcome                   |
 |----------------|---------------------|---------------------------------------|---------------------------|

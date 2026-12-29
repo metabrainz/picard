@@ -430,10 +430,13 @@ class PluginRegistry:
             # Fail safe: if we can't fetch registry, treat as unregistered
             return 'unregistered'
 
-        url_identity = git_url_identity(url)
+        # Only the URL listed in the registry gets its trust level: unlike the
+        # policy lookups, another scheme (http://, git://) is not the source
+        # the registry vouches for.
+        normalized_url = normalize_git_url(url)
 
         for plugin in self._plugins:
-            if git_url_identity(plugin.git_url or '') == url_identity:
+            if normalize_git_url(plugin.git_url or '') == normalized_url:
                 return plugin.trust_level
 
         return 'unregistered'
@@ -497,9 +500,10 @@ class PluginRegistry:
         plugin = self.find_plugin(uuid=uuid) or self.find_plugin(url=url)
         if not plugin:
             return None
-        url_identity = git_url_identity(url) if url else None
-        plugin_url_identity = git_url_identity(plugin.git_url) if plugin.git_url else None
-        url_changed = plugin_url_identity and plugin_url_identity != url_identity
+        # Any URL but the registry's own is moved to it, aliases too
+        normalized_url = normalize_git_url(url) if url else None
+        normalized_plugin_url = normalize_git_url(plugin.git_url) if plugin.git_url else None
+        url_changed = normalized_plugin_url and normalized_plugin_url != normalized_url
         uuid_changed = uuid and plugin.uuid and plugin.uuid != uuid
         if url_changed or uuid_changed:
             return plugin
