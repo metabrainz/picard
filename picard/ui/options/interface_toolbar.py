@@ -60,6 +60,7 @@ from picard.ui.options import (
 from picard.ui.util import (
     FileDialog,
     keep_cursor_after_removal,
+    plugin_icon,
     qlistwidget_items,
 )
 
@@ -168,6 +169,7 @@ class InterfaceToolbarOptionsPage(OptionsPage):
         super().__init__(parent=parent)
         self.ui = Ui_InterfaceToolbarOptionsPage()
         self.ui.setupUi(self)
+        self.ui.toolbar_layout_list.setIconSize(QtCore.QSize(16, 16))
 
         self.ui.add_button.clicked.connect(self.add_to_toolbar)
         self.ui.insert_separator_button.clicked.connect(self.insert_separator)
@@ -215,6 +217,7 @@ class InterfaceToolbarOptionsPage(OptionsPage):
             list_item.setData(QtCore.Qt.ItemDataRole.UserRole, action_id)
         elif is_plugin_action_id(data):
             list_item.setText(self._plugin_action_label(data))
+            list_item.setIcon(self._plugin_action_icon(data))
             list_item.setData(QtCore.Qt.ItemDataRole.UserRole, data)
         else:
             list_item.setText(self.SEPARATOR)
@@ -240,6 +243,12 @@ class InterfaceToolbarOptionsPage(OptionsPage):
         if action_class is not None:
             return action_class.display_title()
         return action_id
+
+    def _plugin_action_icon(self, action_id):
+        action = self.tagger.window.plugin_action(action_id)
+        if action is not None and not action.icon().isNull():
+            return action.icon()
+        return plugin_icon()
 
     def populate_action_list(self):
         self.ui.toolbar_layout_list.clear()

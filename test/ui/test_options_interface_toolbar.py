@@ -18,6 +18,7 @@
 
 from functools import partial
 from types import SimpleNamespace
+from typing import cast
 from unittest.mock import MagicMock
 
 from PyQt6 import (
@@ -35,6 +36,7 @@ from picard.extension_points.plugin_tools_menu import (
     plugin_toolbar_actions,
     register_tools_menu_action,
 )
+from picard.util import icontheme
 
 import pytest
 
@@ -44,6 +46,7 @@ from picard.ui.enums import MainAction
 import picard.ui.mainwindow as mainwindow_mod
 from picard.ui.mainwindow import MainWindow
 from picard.ui.options.interface_toolbar import InterfaceToolbarOptionsPage
+import picard.ui.util as ui_util_mod
 
 
 class _ToolbarTestAction(BaseAction):
@@ -102,7 +105,8 @@ def registered_plugin_action():
 
 @pytest.fixture()
 def toolbar_options_page(qapp, patch_tagger_instance, config):
-    patch_tagger_instance('picard.ui.options')
+    tagger = patch_tagger_instance('picard.ui.options')
+    tagger.window.plugin_action.return_value = None
     page = InterfaceToolbarOptionsPage()
     page.load()
     return page
@@ -148,7 +152,8 @@ def test_plugin_action_round_trips_through_layout(toolbar_options_page, register
 
 
 def test_populate_includes_registered_plugin_action(qapp, patch_tagger_instance, config, registered_plugin_action):
-    patch_tagger_instance('picard.ui.options')
+    tagger = patch_tagger_instance('picard.ui.options')
+    tagger.window.plugin_action.return_value = None
     action_id = plugin_action_toolbar_id(registered_plugin_action)
     config.setting['toolbar_layout'] = [action_id]
     page = InterfaceToolbarOptionsPage()
@@ -157,7 +162,8 @@ def test_populate_includes_registered_plugin_action(qapp, patch_tagger_instance,
 
 
 def test_populate_keeps_absent_plugin_action_as_item(qapp, patch_tagger_instance, config):
-    patch_tagger_instance('picard.ui.options')
+    tagger = patch_tagger_instance('picard.ui.options')
+    tagger.window.plugin_action.return_value = None
     absent = 'plugin_action:does.not:Exist'
     config.setting['toolbar_layout'] = [absent]
     page = InterfaceToolbarOptionsPage()
@@ -168,7 +174,8 @@ def test_populate_keeps_absent_plugin_action_as_item(qapp, patch_tagger_instance
 
 
 def test_absent_plugin_action_preserved_in_place_on_save(qapp, patch_tagger_instance, config):
-    patch_tagger_instance('picard.ui.options')
+    tagger = patch_tagger_instance('picard.ui.options')
+    tagger.window.plugin_action.return_value = None
     absent = 'plugin_action:does.not:Exist'
     layout = [MainAction.ADD_FILES.value, absent, MainAction.SAVE.value]
     config.setting['toolbar_layout'] = layout
@@ -176,6 +183,62 @@ def test_absent_plugin_action_preserved_in_place_on_save(qapp, patch_tagger_inst
     page.load()
     # The entry is kept in its original position in what update_layout_config() writes.
     assert list(page._data2layout()) == layout
+
+
+@pytest.mark.parametrize(('is_dark_theme', 'resource_name'), [(False, 'plugin'), (True, 'plugin-dark')])
+def test_plugin_action_without_icon_gets_generic_icon_in_options_list(
+    toolbar_options_page, patch_tagger_instance, current_theme, registered_plugin_action, is_dark_theme, resource_name
+):
+    patch_tagger_instance('picard.extension_points.item_actions')
+    current_theme.is_dark_theme = is_dark_theme
+    action_id = plugin_action_toolbar_id(registered_plugin_action)
+    toolbar_options_page.tagger.window.plugin_action.side_effect = {action_id: registered_plugin_action()}.get
+    item = toolbar_options_page._insert_item(action_id)
+    assert not item.icon().isNull()
+    assert _image(item.icon()) == _resource_image(resource_name)
+    icon_size = toolbar_options_page.ui.toolbar_layout_list.iconSize()
+    assert icon_size == QtCore.QSize(16, 16)
+    assert item.icon().actualSize(icon_size) == QtCore.QSize(16, 16)
+
+
+def test_plugin_action_with_own_icon_uses_own_icon_in_options_list(toolbar_options_page, patch_tagger_instance):
+    patch_tagger_instance('picard.extension_points.item_actions')
+    register_tools_menu_action(_IconToolbarAction)
+    try:
+        action_id = plugin_action_toolbar_id(_IconToolbarAction)
+        toolbar_options_page.tagger.window.plugin_action.side_effect = {action_id: _IconToolbarAction()}.get
+        item = toolbar_options_page._insert_item(action_id)
+        assert not item.icon().isNull()
+        assert _image(item.icon()) == _image(_color_icon('red'))
+    finally:
+        ext_point_plugin_tools_items.unregister(__name__, lambda item: item is _IconToolbarAction)
+
+
+def test_absent_plugin_action_gets_generic_icon_in_options_list(qapp, patch_tagger_instance, config, current_theme):
+    tagger = patch_tagger_instance('picard.ui.options')
+    tagger.window.plugin_action.return_value = None
+    absent = 'plugin_action:does.not:Exist'
+    config.setting['toolbar_layout'] = [absent]
+    page = InterfaceToolbarOptionsPage()
+    page.load()
+    item = page.ui.toolbar_layout_list.item(0)
+    assert item is not None
+    assert item.text() == absent
+    assert not item.icon().isNull()
+    assert _image(item.icon()) == _resource_image('plugin')
+
+
+def test_plugin_action_returns_loaded_action_or_none():
+    action = object()
+    win = cast(MainWindow, SimpleNamespace(_plugin_actions={'plugin_action:a:B': action}))
+    assert MainWindow.plugin_action(win, 'plugin_action:a:B') is action
+    assert MainWindow.plugin_action(win, 'plugin_action:does.not:Exist') is None
+
+
+def test_builtin_action_icon_unchanged_in_options_list(toolbar_options_page):
+    item = toolbar_options_page._insert_item(MainAction.SAVE)
+    assert not item.icon().isNull()
+    assert _image(item.icon()) == _image(icontheme.lookup('document-save', icontheme.ICON_SIZE_MENU))
 
 
 def _build_toolbar(config, monkeypatch):
@@ -227,6 +290,7 @@ def test_toolbar_and_plugin_tools_menu_share_the_action(
 def current_theme(monkeypatch):
     theme = SimpleNamespace(is_dark_theme=False)
     monkeypatch.setattr(mainwindow_mod, 'theme', theme)
+    monkeypatch.setattr(ui_util_mod, 'theme', theme)
     return theme
 
 

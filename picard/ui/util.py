@@ -62,6 +62,13 @@ from picard.util import (
 
 from picard.ui.colors import interface_colors
 from picard.ui.enums import MainAction
+from picard.ui.theme import theme
+
+
+def plugin_icon() -> QtGui.QIcon:
+    """The generic plugin icon for the current theme."""
+    icon = ":/images/plugin-dark.png" if theme.is_dark_theme else ":/images/plugin.png"
+    return QtGui.QIcon(icon)
 
 
 def _make_it_so_enabled() -> bool:
