@@ -165,9 +165,10 @@ class PluginInstaller:
             temp_path = Path(tempfile.gettempdir()) / f'picard-plugin-{url_hash}'
         else:
             temp_path = self.manager._primary_plugin_dir / f'.tmp-plugin-{url_hash}'
-            # Reuse temp dir if it's already a git repo, otherwise remove it
-            if temp_path.exists() and not (temp_path / '.git').exists():
-                shutil.rmtree(temp_path)
+        # Always start from an empty directory: the directory is verified and
+        # installed as a whole, so files left by an earlier run must not end up
+        # next to the synced commit.
+        self._clear_temp_directory(temp_path)
 
         try:
             source = PluginSourceGit(str(source_url), ref)
@@ -177,12 +178,21 @@ class PluginInstaller:
             # For reinstalls with preserved ref, try fallback to default
             if ref and not is_local:
                 log.warning('Failed to sync with preserved ref "%s": %s. Falling back to default ref.', ref, e)
+                # The failed sync may have written files: start again empty
+                self._clear_temp_directory(temp_path)
                 source = PluginSourceGit(str(source_url), None)
                 commit_id = source.sync(temp_path, single_branch=True)
                 return temp_path, source, commit_id
             else:
                 self.manager._safe_remove_directory(temp_path, "temp directory after sync failure")
                 raise
+
+    def _clear_temp_directory(self, temp_path):
+        """Remove temp_path if it exists, failing if it can't be removed."""
+        if temp_path.exists():
+            self.manager._safe_remove_directory(temp_path, "temp directory before sync")
+            if temp_path.exists():
+                raise OSError(f"Could not remove the temporary directory {temp_path}")
 
     def _find_registry_plugin(self, source_url, plugin_uuid):
         """Return the registry entry governing the signature policy, or None.

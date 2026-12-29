@@ -30,6 +30,7 @@ from test.picardtestcase import PicardTestCase
 
 from picard.plugin3.manager.errors import PluginSignatureError
 from picard.plugin3.manager.install import PluginInstaller
+from picard.plugin3.plugin import hash_string
 from picard.plugin3.signature import VerifyResult
 
 import pytest
@@ -316,3 +317,56 @@ class TestSignedTagMustPointAtCommit(PicardTestCase):
         with self.assertRaises(PluginSignatureError) as ctx:
             self.installer._verify_signature(self.repo_path, self.branch_commit, 'https://example/p.git', 'u', tag='v1')
         self.assertEqual(ctx.exception.reason, 'unsigned')
+
+
+class TestSyncStartsClean(PicardTestCase):
+    """The verified temp directory holds exactly the synced commit, nothing left over."""
+
+    def setUp(self):
+        super().setUp()
+        self.tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
+        self.manager = Mock()
+        self.manager._primary_plugin_dir = self.tmp
+        self.manager._safe_remove_directory = lambda path, description='': shutil.rmtree(path, ignore_errors=True)
+        self.installer = PluginInstaller(self.manager)
+        self.seen = []
+
+    def _source(self, fail_leaving=None):
+        """A PluginSourceGit stand-in recording what the target directory holds."""
+
+        def sync(target, single_branch=False):
+            self.seen.append(sorted(p.name for p in target.rglob('*')) if target.exists() else [])
+            if fail_leaving:
+                (target / fail_leaving).mkdir(parents=True, exist_ok=True)
+                (target / fail_leaving / '__init__.py').write_text('UNSIGNED = True\n')
+                raise RuntimeError('checkout failed partway')
+            target.mkdir(parents=True, exist_ok=True)
+            return 'abc'
+
+        return Mock(sync=Mock(side_effect=sync))
+
+    def test_fallback_starts_from_an_empty_directory(self):
+        # The preserved ref fails partway: what it wrote must not end up
+        # next to the default ref that is then synced and verified.
+        sources = [self._source(fail_leaving='helper'), self._source()]
+        with patch('picard.plugin3.manager.install.PluginSourceGit', side_effect=sources):
+            self.installer._sync_plugin_source('https://example/p.git', 'v1')
+        self.assertEqual(self.seen, [[], []])
+
+    def test_leftover_temp_repository_is_not_reused(self):
+        temp_path = self.tmp / f'.tmp-plugin-{hash_string("https://example/p.git")}'
+        (temp_path / '.git').mkdir(parents=True)
+        (temp_path / 'leftover.py').write_text('UNSIGNED = True\n')
+        with patch('picard.plugin3.manager.install.PluginSourceGit', return_value=self._source()):
+            self.installer._sync_plugin_source('https://example/p.git', None)
+        self.assertEqual(self.seen, [[]])
+
+    def test_leftover_local_temp_directory_is_not_reused(self):
+        with patch('picard.plugin3.manager.install.tempfile.gettempdir', return_value=str(self.tmp)):
+            temp_path = self.tmp / f'picard-plugin-{hash_string("/src/plugin")}'
+            temp_path.mkdir()
+            (temp_path / 'leftover.py').write_text('UNSIGNED = True\n')
+            with patch('picard.plugin3.manager.install.PluginSourceGit', return_value=self._source()):
+                self.installer._sync_plugin_source('/src/plugin', None, is_local=True)
+        self.assertEqual(self.seen, [[]])
