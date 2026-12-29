@@ -26,6 +26,7 @@ import shutil
 from picard import log
 from picard.git.backend import (
     GitBackendError,
+    GitCheckoutError,
     GitRef,
     GitReferenceError,
     GitRefType,
@@ -34,6 +35,64 @@ from picard.git.backend import (
 from picard.git.factory import git_backend
 from picard.git.ref_utils import find_git_ref
 from picard.util import parse_versioning_scheme
+
+
+def _untracked_files(repo):
+    """Return the paths, relative to the working tree, that git reports as changed."""
+    return {path for path, flag in repo.get_status().items() if flag == GitStatusFlag.MODIFIED}
+
+
+def checkout_or_restore(repo, workdir, old_commit, new_commit, checkout):
+    """Run checkout(), putting the working tree back at old_commit if it fails.
+
+    A checkout can fail partway, after writing some files of the new commit,
+    for example on a file name the file system rejects. Then the previous
+    commit is checked out again and the files the failed checkout added are
+    removed, so the previous version is all that is left.
+
+    Args:
+        repo: The repository.
+        workdir: Path of its working tree.
+        old_commit: The commit checked out before.
+        new_commit: The commit being checked out, for messages.
+        checkout: Callable doing the checkout.
+
+    Raises:
+        GitCheckoutError: If checkout() fails. Its ``restored`` attribute says
+            whether the previous version could be put back.
+    """
+    untracked_before = _untracked_files(repo)
+    try:
+        checkout()
+    except Exception as error:
+        log.error('Failed to check out %s in %s: %s', new_commit, workdir, error)
+        try:
+            repo.reset_hard(old_commit)
+            # Tracked files are back, remove the ones the checkout added
+            for path in sorted(_untracked_files(repo) - untracked_before, reverse=True):
+                file_path = Path(workdir) / path
+                if file_path.is_file() or file_path.is_symlink():
+                    file_path.unlink()
+                _remove_empty_parents(file_path.parent, Path(workdir))
+            remaining = _untracked_files(repo) - untracked_before
+            if remaining:
+                raise RuntimeError(f'files left over: {", ".join(sorted(remaining))}')
+        except Exception as restore_error:
+            log.error('Failed to restore %s to %s: %s', workdir, old_commit, restore_error)
+            raise GitCheckoutError(new_commit, error, restored=False) from error
+        raise GitCheckoutError(new_commit, error, restored=True) from error
+
+
+def _remove_empty_parents(directory, workdir):
+    """Remove directory and its parents up to workdir, as long as they are empty."""
+    workdir = workdir.resolve()
+    directory = directory.resolve()
+    while directory != workdir and workdir in directory.parents:
+        try:
+            directory.rmdir()
+        except OSError:
+            return
+        directory = directory.parent
 
 
 def clean_python_cache(directory):
@@ -349,7 +408,7 @@ class GitOperations:
         commit = repo.revparse_to_commit(branch_ref)
         if before_checkout:
             before_checkout(commit.id, None)
-        repo.checkout_tree(commit)
+        checkout_or_restore(repo, plugin.local_path, old_commit, commit.id, lambda: repo.checkout_tree(commit))
 
         # Check if we're switching to a remote branch
         is_remote_branch = any(
@@ -383,7 +442,7 @@ class GitOperations:
             commit = repo.revparse_to_commit(tag_ref)
             if before_checkout:
                 before_checkout(commit.id, ref)
-            repo.checkout_tree(commit)
+            checkout_or_restore(repo, plugin.local_path, old_commit, commit.id, lambda: repo.checkout_tree(commit))
             repo.set_head(commit.id)
             log.info('Switched plugin %s to tag %s', plugin.plugin_id, ref)
             return ref, commit.id
@@ -397,7 +456,7 @@ class GitOperations:
             commit = repo.revparse_to_commit(ref)
             if before_checkout:
                 before_checkout(commit.id, None)
-            repo.checkout_tree(commit)
+            checkout_or_restore(repo, plugin.local_path, old_commit, commit.id, lambda: repo.checkout_tree(commit))
             repo.set_head(commit.id)
             log.info('Switched plugin %s to commit %s', plugin.plugin_id, ref)
             return commit.id[:7], commit.id

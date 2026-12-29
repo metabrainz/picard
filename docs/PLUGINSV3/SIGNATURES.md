@@ -280,6 +280,11 @@ A tag the plugin follows, or switches to, is fetched again even if a tag with
 that name exists locally, so a tag moved or re-created on the remote (for
 example signed afterwards) is the one verified and checked out.
 
+A checkout can still fail partway on a verified commit, for example on a file
+name the file system rejects. Picard then checks out the previous commit again
+and removes the files the failed checkout added. If that fails too, the plugin
+stays disabled, as its directory may hold a mix of both versions.
+
 There is no override for updates and ref switches, including for the
 "verifier tool unavailable" case: remove the plugin and install it again with
 `--allow-unverified` if that is really wanted.

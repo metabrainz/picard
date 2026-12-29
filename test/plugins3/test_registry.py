@@ -283,6 +283,7 @@ class TestPluginRegistry(PicardTestCase):
                                     mock_backend = Mock()
                                     mock_repo = Mock()
                                     mock_repo.get_commit_date = Mock(return_value=1234567890)
+                                    mock_repo.get_status = Mock(return_value={})
                                     mock_repo.free = Mock()
                                     # Make mock_repo support context manager protocol
                                     mock_repo.__enter__ = Mock(return_value=mock_repo)

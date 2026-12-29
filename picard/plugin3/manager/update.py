@@ -22,6 +22,7 @@ from typing import NamedTuple
 from picard import log
 from picard.debug_opts import DebugOpt
 from picard.git.backend import (
+    GitCheckoutError,
     GitRef,
     GitRefType,
 )
@@ -118,8 +119,13 @@ class PluginUpdater:
             try_reenable()
             self.manager.plugin_ref_switched.emit(plugin)
             return result
-        except Exception:
-            try_reenable()
+        except Exception as e:
+            # A checkout that failed partway and could not be undone leaves a
+            # mix of versions on disk: keep the plugin disabled.
+            if isinstance(e, GitCheckoutError) and not e.restored:
+                log.error('Plugin %s stays disabled: %s', plugin.plugin_id, e)
+            else:
+                try_reenable()
             raise
 
     def _reload_local_plugin(self, plugin):

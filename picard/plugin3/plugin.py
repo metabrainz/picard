@@ -39,6 +39,7 @@ from picard.git.backend import (
     GitRepository,
 )
 from picard.git.factory import git_backend
+from picard.git.ops import checkout_or_restore
 from picard.git.ref_utils import find_git_ref
 from picard.i18n import sort_key
 from picard.plugin3.api import PluginApi
@@ -404,6 +405,9 @@ class PluginSourceGit(PluginSource):
                 touched. ``tag`` is the tag followed, if any. If it raises, the
                 update is abandoned with nothing changed.
 
+        Raises:
+            GitCheckoutError: If the checkout fails partway. The previous
+                version is put back if possible, see its ``restored`` attribute.
         """
 
         backend = git_backend()
@@ -482,7 +486,7 @@ class PluginSourceGit(PluginSource):
         if before_checkout:
             following_tag = current_is_tag or self.resolved_ref_type == 'tag'
             before_checkout(new_commit, self.ref if following_tag else None)
-        repo.reset_hard(new_commit)
+        checkout_or_restore(repo, target_directory, old_commit, new_commit, lambda: repo.reset_hard(new_commit))
 
         return old_commit, new_commit
 

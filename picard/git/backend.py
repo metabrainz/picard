@@ -48,6 +48,22 @@ class GitCommitError(GitBackendError):
     """Exception for commit-related errors"""
 
 
+class GitCheckoutError(GitBackendError):
+    """A checkout failed partway through.
+
+    Attributes:
+        commit_id: The commit that was being checked out.
+        restored: True if the working tree was put back at the previous commit,
+            False if it may still hold part of the commit being checked out.
+    """
+
+    def __init__(self, commit_id, error, restored):
+        self.commit_id = commit_id
+        self.restored = restored
+        state = 'the previous version was restored' if restored else 'the previous version could not be restored'
+        super().__init__(f'Failed to check out {commit_id}: {error} ({state})')
+
+
 class GitObjectType(Enum):
     COMMIT = "commit"
     TAG = "tag"

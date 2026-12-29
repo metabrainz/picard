@@ -25,11 +25,16 @@ from pathlib import Path
 import shutil
 import subprocess
 import tempfile
-from unittest.mock import Mock
+from unittest.mock import (
+    Mock,
+    patch,
+)
 
 from test.picardtestcase import PicardTestCase
 from test.plugins3.helpers import MockPluginTagger
 
+from picard.git.backend import GitCheckoutError
+from picard.git.backends.pygit2 import Pygit2Repository
 from picard.plugin3.manager import PluginManager
 from picard.plugin3.manager.errors import PluginSignatureError
 from picard.plugin3.manager.update import PluginUpdater
@@ -195,6 +200,32 @@ class TestUpdateVerifiedBeforeCheckout(SignatureCheckoutTestCase):
         self.assertEqual(self.head(), v2)
         self.assertEqual(self.init_content(), 'VERSION = 2\n')
 
+    def test_failed_checkout_of_signed_update_is_undone(self):
+        self.commit_with_too_long_name('VERSION = 2\n', signed=True, extra_files={'_helper.py': 'x = 1\n'})
+        with self.assertRaises(GitCheckoutError) as ctx:
+            self.updater.update_plugin(self.plugin)
+        self.assertTrue(ctx.exception.restored)
+        # __init__.py and _helper.py had been written: they are back or gone
+        self.assert_untouched()
+        self.manager.enable_plugin.assert_called_once_with(self.plugin)
+
+    def test_plugin_stays_disabled_when_failed_checkout_cant_be_undone(self):
+        self.commit_with_too_long_name('VERSION = 2\n', signed=True)
+        real_reset = Pygit2Repository.reset
+        calls = []
+
+        def reset(repo, commit_id, mode):
+            calls.append(commit_id)
+            if len(calls) > 1:
+                raise RuntimeError('disk on fire')
+            return real_reset(repo, commit_id, mode)
+
+        with patch.object(Pygit2Repository, 'reset', reset):
+            with self.assertRaises(GitCheckoutError) as ctx:
+                self.updater.update_plugin(self.plugin)
+        self.assertFalse(ctx.exception.restored)
+        self.manager.enable_plugin.assert_not_called()
+
     def test_update_staying_on_a_signed_tag_is_accepted(self):
         # A tag signed over an unsigned commit: the tag's signature vouches for it
         unsigned = self.commit({'__init__.py': 'VERSION = 2\n'}, signed=False)
@@ -259,3 +290,16 @@ class TestSwitchRefVerifiedBeforeCheckout(SignatureCheckoutTestCase):
         self.git(self.origin, 'tag', '-f', '-s', 'v2', '-m', 'signed release', unsigned)
         self.updater.switch_ref(self.plugin, 'v2')
         self.assertEqual(self.head(), unsigned)
+
+    def test_failed_checkout_of_signed_switch_is_undone(self):
+        self.git(self.origin, 'checkout', '-q', '-b', 'dev')
+        self.git(self.origin, 'checkout', '-q', 'main')
+        commit = self.commit_with_too_long_name('DEV = True\n', signed=True, extra_files={'_helper.py': 'x = 1\n'})
+        self.git(self.origin, 'update-ref', 'refs/heads/dev', commit)
+        self.git(self.origin, 'update-ref', 'refs/heads/main', self.v1)
+
+        with self.assertRaises(GitCheckoutError) as ctx:
+            self.updater.switch_ref(self.plugin, 'dev')
+        self.assertTrue(ctx.exception.restored)
+        self.assert_untouched()
+        self.assertEqual(self.head_name(), 'refs/heads/main')
