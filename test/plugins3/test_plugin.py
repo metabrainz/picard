@@ -18,7 +18,12 @@
 
 
 from pathlib import Path
+import sys
 import tempfile
+from typing import (
+    ClassVar,
+    cast,
+)
 from unittest.mock import (
     Mock,
     patch,
@@ -39,10 +44,22 @@ from test.plugins3.helpers import (
     skip_if_no_git_backend,
 )
 
+from picard import config as picard_config
+from picard.config import (
+    BoolOption,
+    Option,
+    get_quick_menu_item,
+    get_quick_menu_items,
+)
+from picard.extension_points.options_pages import (
+    ext_point_options_pages,
+    register_options_page,
+)
 from picard.git.factory import (
     git_backend,
     has_git_backend,
 )
+from picard.plugin3.api import PluginApi
 from picard.plugin3.manager import PluginManifestInvalidError
 from picard.plugin3.plugin import (
     Plugin,
@@ -52,6 +69,8 @@ from picard.plugin3.plugin import (
     PluginSourceSyncError,
     PluginState,
 )
+
+from picard.ui.options import OptionsPage
 
 
 class TestPluginSync(PicardTestCase):
@@ -374,6 +393,124 @@ class TestPluginDisable(PicardTestCase):
         self.assertNotIn('picard.plugins.my-plugin', mock_api_cls._instances)
         self.assertNotIn('picard.plugins.my-plugin', mock_api_cls._module_cache)
         self.assertNotIn('picard.plugins.my-plugin.sub', mock_api_cls._module_cache)
+
+    def _isolate_quick_menu(self):
+        previous = picard_config._quick_menu_items
+        picard_config._quick_menu_items = {}
+        self.addCleanup(setattr, picard_config, '_quick_menu_items', previous)
+
+    def _register_plugin_quick_menu_page(self, section: str) -> type[OptionsPage]:
+        """Register a real plugin-section bool through ``register_options_page``."""
+        created = BoolOption(section, 'enabled', True, title='Enabled')
+
+        def cleanup_option():
+            if Option.get(section, 'enabled') is created:
+                created.unregister()
+
+        self.addCleanup(cleanup_option)
+
+        class Page(OptionsPage):
+            NAME = f'quick_menu_{section}'
+            TITLE = 'Quick Menu Plugin'
+            PARENT = 'plugins'
+            SORT_ORDER = 1
+            OPTION_SECTION = section
+            OPTIONS: ClassVar[dict] = {'enabled': {}}
+
+        self.addCleanup(OptionsPage._registered_settings.pop, Page.NAME, None)
+        self.addCleanup(
+            ext_point_options_pages.unregister,
+            Page.__module__,
+            lambda item, page=Page: item is page,
+        )
+        register_options_page(Page)
+        return Page
+
+    def _plugin_with_api_section(self, plugin_id: str, plugin_uuid: str, section: str) -> tuple[Plugin, Mock]:
+        """Plugin whose enabled API section is not ``plugin.{uuid}``."""
+        plugin = Plugin(Path('/tmp'), plugin_id, uuid=plugin_uuid)
+        plugin.state = PluginState.ENABLED
+        module = Mock()
+        plugin._module = module
+        self.assertNotEqual(section, f'plugin.{plugin.uuid}')
+        prefix = plugin.module_name + '.'
+        self.assertFalse(any(name == plugin.module_name or name.startswith(prefix) for name in sys.modules))
+
+        class ApiConfig:
+            def __init__(self, section_name: str):
+                self.section_name = section_name
+
+        class Api:
+            def __init__(self, plugin_module, section_name: str):
+                self._plugin_module = plugin_module
+                self._api_config = ApiConfig(section_name)
+
+            def _cancel_all_commands(self) -> None:
+                pass
+
+            def _remove_qt_translator(self) -> None:
+                pass
+
+        PluginApi._instances[plugin.module_name] = cast(PluginApi, Api(module, section))
+        self.addCleanup(PluginApi._instances.pop, plugin.module_name, None)
+        return plugin, module
+
+    def _quick_menu_pins(self) -> dict:
+        # PicardTestCase installs a dict here. The module annotation is None
+        # until setup_config() runs.
+        return cast(dict, picard_config.setting)
+
+    def test_disable_unregisters_quick_menu_section(self):
+        section = 'plugin.aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee'
+        key = f'{section}/enabled'
+        self._isolate_quick_menu()
+        page = self._register_plugin_quick_menu_page(section)
+        self.assertIsNotNone(get_quick_menu_item(key))
+
+        pins = [key, 'rename_files']
+        saved = self._quick_menu_pins()
+        saved['quick_menu_items'] = pins
+        plugin, module = self._plugin_with_api_section(
+            'quick-menu-integration',
+            '11111111-2222-3333-4444-555555555555',
+            section,
+        )
+        plugin.disable()
+
+        self.assertEqual(plugin.state, PluginState.DISABLED)
+        self.assertIsNone(get_quick_menu_item(key))
+        self.assertEqual(list(get_quick_menu_items()), [])
+        self.assertEqual(saved['quick_menu_items'], pins)
+        module.disable.assert_called_once()
+
+        register_options_page(page)
+        restored = get_quick_menu_item(key)
+        self.assertIsNotNone(restored)
+        assert restored is not None
+        self.assertEqual(restored.name, 'enabled')
+        self.assertEqual(saved['quick_menu_items'], pins)
+
+    def test_disable_unregisters_quick_menu_section_when_hook_raises(self):
+        section = 'plugin.bbbbbbbb-cccc-dddd-eeee-ffffffffffff'
+        key = f'{section}/enabled'
+        self._isolate_quick_menu()
+        self._register_plugin_quick_menu_page(section)
+        pins = [key, 'rename_files']
+        saved = self._quick_menu_pins()
+        saved['quick_menu_items'] = pins
+        plugin, module = self._plugin_with_api_section(
+            'quick-menu-integration-raises',
+            '22222222-3333-4444-5555-666666666666',
+            section,
+        )
+        module.disable.side_effect = RuntimeError('disable failed')
+
+        with self.assertRaises(RuntimeError):
+            plugin.disable()
+
+        self.assertEqual(plugin.state, PluginState.DISABLED)
+        self.assertIsNone(get_quick_menu_item(key))
+        self.assertEqual(saved['quick_menu_items'], pins)
 
 
 class TestPluginSourceGitSync(PicardTestCase):

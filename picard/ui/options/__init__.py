@@ -223,7 +223,7 @@ class OptionsPage(QtWidgets.QWidget, HasDisplayTitle):
         regex_edit.textChanged.connect(live_checker)
 
     @classmethod
-    def register_setting(cls, name, highlights=None, restorable=True):
+    def register_setting(cls, name, highlights=None, restorable=True, listed_on_page=True):
         """Register a setting edited in the page.
 
         Used to restore defaults and to highlight when profiles are used.
@@ -235,6 +235,7 @@ class OptionsPage(QtWidgets.QWidget, HasDisplayTitle):
             restorable: Whether "Restore Defaults" resets this option. When
                 False, the option is still set up for profile highlighting but
                 is not added to the page's reset set.
+            listed_on_page: Whether this page names the option in OPTIONS.
         """
         section = cls.OPTION_SECTION
         option = Option.get(section, name)
@@ -242,7 +243,19 @@ class OptionsPage(QtWidgets.QWidget, HasDisplayTitle):
             raise Exception(f"Cannot register setting for non-existing option {name}")
         if restorable:
             OptionsPage._registered_settings[cls.NAME].append(option)
-        register_quick_menu_item(cls.SORT_ORDER, cls.NAME, cls.PARENT, cls.display_title(), option)
+        plugin_name = None
+        api = getattr(cls, 'api', None)
+        if api is not None and section.startswith('plugin.'):
+            plugin_name = api.manifest.name_i18n()
+        register_quick_menu_item(
+            cls.SORT_ORDER,
+            cls.NAME,
+            cls.PARENT,
+            cls.display_title(),
+            option,
+            plugin_name=plugin_name,
+            listed_on_page=listed_on_page,
+        )
         pkey = setting_profile_key(name, section)
         if option.in_profile and pkey not in profile_groups_all_settings():
             profile_groups_add_setting(
