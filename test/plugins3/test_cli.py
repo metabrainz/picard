@@ -908,6 +908,74 @@ class TestPluginCLISignatureErrors(PicardTestCase):
         self.assertIn('previous ref was kept', stderr.getvalue())
 
 
+class TestPluginCLILoadsRegistryForSignatures(PicardTestCase):
+    """Commands that may verify a signature load the registry, without requiring it."""
+
+    def _cli(self, manager):
+        args = MockCliArgs()
+        args.yes = True
+        args.reinstall = False
+        args.force_blacklisted = True
+        args.trust_community = True
+        args.ref = None
+        cli, stderr = _make_cli(manager, args)
+        cli._find_plugin_or_error = Mock(return_value=(Mock(plugin_id='p'), None))
+        return cli, stderr
+
+    @staticmethod
+    def _manager(fetch_succeeds):
+        manager = MockPluginManager()
+        manager.install_plugin.return_value = 'plugin'
+        manager._registry = Mock()
+        manager._registry.is_registry_loaded.return_value = False
+        manager._registry.resolve_redirect.return_value = None
+        manager._registry.find_plugin.return_value = None
+        manager._registry.get_trust_level.return_value = 'community'
+        manager._registry.fetch_registry.side_effect = lambda callback, **kwargs: callback(fetch_succeeds, None)
+        manager._find_plugin_by_url = Mock(return_value=None)
+        return manager
+
+    def test_install_by_url_loads_registry(self):
+        manager = self._manager(fetch_succeeds=True)
+        cli, _stderr = self._cli(manager)
+        self.assertEqual(cli._cmd_install(['https://example.com/plugin.git']), ExitCode.SUCCESS)
+        manager._registry.fetch_registry.assert_called_once()
+
+    def test_install_by_url_goes_on_without_registry(self):
+        # An unregistered URL can be installed offline: warn, don't fail
+        manager = self._manager(fetch_succeeds=False)
+        cli, stderr = self._cli(manager)
+        self.assertEqual(cli._cmd_install(['https://example.com/plugin.git']), ExitCode.SUCCESS)
+        manager.install_plugin.assert_called_once()
+        self.assertIn('registry', (stderr.getvalue() + cli._out.stdout.getvalue()).lower())
+
+    def test_install_from_local_path_does_not_load_registry(self):
+        manager = self._manager(fetch_succeeds=True)
+        cli, _stderr = self._cli(manager)
+        cli._cmd_install(['/path/to/plugin'])
+        manager._registry.fetch_registry.assert_not_called()
+
+    def test_update_loads_registry(self):
+        manager = self._manager(fetch_succeeds=True)
+        cli, _stderr = self._cli(manager)
+        cli._cmd_update(['p'])
+        manager._registry.fetch_registry.assert_called_once()
+
+    def test_update_all_loads_registry(self):
+        manager = self._manager(fetch_succeeds=True)
+        manager.plugins = [Mock()]
+        manager.update_all_plugins.return_value = []
+        cli, _stderr = self._cli(manager)
+        cli._cmd_update_all()
+        manager._registry.fetch_registry.assert_called_once()
+
+    def test_switch_ref_loads_registry(self):
+        manager = self._manager(fetch_succeeds=True)
+        cli, _stderr = self._cli(manager)
+        cli._cmd_switch_ref('p', 'v2')
+        manager._registry.fetch_registry.assert_called_once()
+
+
 class TestPluginCLIValidate(PicardTestCase):
     def test_validate_local_no_manifest(self):
         """Test validate with local directory without MANIFEST.toml."""

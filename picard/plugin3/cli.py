@@ -43,6 +43,7 @@ from picard.git.factory import git_backend
 from picard.git.utils import (
     check_local_repo_dirty,
     get_local_repository_path,
+    is_local_path,
 )
 from picard.plugin3.constants import (
     CATEGORIES as VALID_CATEGORIES,
@@ -190,8 +191,13 @@ class PluginCLI(BaseCLI):
         super().__init__(args, output or PluginCliOutput())
         self._manager = manager
 
-    def _ensure_registry(self):
+    def _ensure_registry(self, required=True):
         """Ensure registry is loaded, fetching from remote if needed.
+
+        Args:
+            required: If False, a registry that can't be loaded is only
+                reported as a warning, for commands that work without it
+                but use it to check the signatures of registered plugins.
 
         Returns:
             bool: True if registry is available, False on failure
@@ -208,11 +214,18 @@ class PluginCLI(BaseCLI):
 
         self._manager._registry.fetch_registry(callback=callback)
 
-        app = QtCore.QCoreApplication.instance()
-        if app is None:
-            raise RuntimeError('No QCoreApplication instance available')
-        while not result['done']:
-            app.processEvents()
+        if not result['done']:
+            app = QtCore.QCoreApplication.instance()
+            if app is None:
+                raise RuntimeError('No QCoreApplication instance available')
+            while not result['done']:
+                app.processEvents()
+
+        if not result['success'] and not required:
+            self._out.warning(
+                "Could not load the plugin registry: the signatures of registered plugins can't be checked"
+            )
+            return False
 
         if not result['success']:
             if result['error']:
@@ -860,6 +873,11 @@ class PluginCLI(BaseCLI):
                             return ExitCode.NOT_FOUND
                 else:
                     url = url_or_id
+                    if not is_local_path(url):
+                        # A registered plugin installed from its URL gets its
+                        # signature checked: load the registry, but an
+                        # unregistered URL can be installed without it.
+                        self._ensure_registry(required=False)
 
                     # Check if this URL is in the registry (possibly via redirect_from)
                     redirect_plugin = self._manager._registry.resolve_redirect(url=url)
@@ -1148,6 +1166,8 @@ class PluginCLI(BaseCLI):
     def _cmd_update(self, plugin_names):
         """Update specific plugins."""
         self._out.print('Updating plugin...')
+        # For the signatures of registered plugins
+        self._ensure_registry(required=False)
         for plugin_name in plugin_names:
             plugin, error = self._find_plugin_or_error(plugin_name)
             if error:
@@ -1213,6 +1233,8 @@ class PluginCLI(BaseCLI):
 
         self._out.print('Updating all plugins...')
         self._out.nl()
+        # For the signatures of registered plugins
+        self._ensure_registry(required=False)
         results = self._manager.update_all_plugins()
 
         updated = 0
@@ -1302,6 +1324,8 @@ class PluginCLI(BaseCLI):
 
         try:
             self._out.print(f'Switching {self._out.d_id(plugin.plugin_id)} to ref: {ref}...')
+            # For the signatures of registered plugins
+            self._ensure_registry(required=False)
             old_git_ref, new_git_ref, old_commit, new_commit = self._manager.switch_ref(plugin, ref)
 
             self._out.success(f'Switched: {old_git_ref.shortname} {self._out.d_arrow()} {new_git_ref.shortname}')
