@@ -899,28 +899,6 @@ class TestPluginCLISignatureErrors(PicardTestCase):
         self.assertEqual(cli._cmd_update(['p']), ExitCode.ERROR)
         self.assertIn('installed version was kept', stderr.getvalue())
 
-    def test_update_signature_error_with_plugin_removed(self):
-        error = PluginSignatureError('https://example.com/plugin.git', 'no_match')
-        error.plugin_removed = True
-        manager = MockPluginManager()
-        manager.update_plugin.side_effect = error
-        cli, stderr = self._cli(manager)
-        cli._find_plugin_or_error = Mock(return_value=(Mock(plugin_id='p'), None))
-        self.assertEqual(cli._cmd_update(['p']), ExitCode.ERROR)
-        self.assertNotIn('was kept', stderr.getvalue())
-        self.assertIn('was removed', stderr.getvalue())
-
-    def test_switch_ref_signature_error_with_plugin_removed(self):
-        error = PluginSignatureError('https://example.com/plugin.git', 'unsigned')
-        error.plugin_removed = True
-        manager = MockPluginManager()
-        manager.switch_ref.side_effect = error
-        cli, stderr = self._cli(manager)
-        cli._find_plugin_or_error = Mock(return_value=(Mock(plugin_id='p'), None))
-        self.assertEqual(cli._cmd_switch_ref('p', 'v2'), ExitCode.ERROR)
-        self.assertNotIn('was kept', stderr.getvalue())
-        self.assertIn('was removed', stderr.getvalue())
-
     def test_switch_ref_signature_error(self):
         manager = MockPluginManager()
         manager.switch_ref.side_effect = PluginSignatureError('https://example.com/plugin.git', 'unsigned')

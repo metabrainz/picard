@@ -1193,10 +1193,7 @@ class PluginCLI(BaseCLI):
                     self._out.info('This plugin may have been installed from a local directory')
                     return ExitCode.ERROR
                 elif isinstance(e, PluginSignatureError):
-                    if e.plugin_removed:
-                        self._out.error(f'{e} The previous version could not be restored, the plugin was removed.')
-                    else:
-                        self._out.error(f'{e} The installed version was kept.')
+                    self._out.error(f'{e} The installed version was kept.')
                     return ExitCode.ERROR
                 elif isinstance(e, PluginManifestInvalidError):
                     self._out.error('Invalid MANIFEST.toml after update:')
@@ -1337,10 +1334,7 @@ class PluginCLI(BaseCLI):
                 self._out.error(f'Cannot switch to ref {ref}: {e.original_error}')
                 return ExitCode.ERROR
             elif isinstance(e, PluginSignatureError):
-                if e.plugin_removed:
-                    self._out.error(f'{e} The previous ref could not be restored, the plugin was removed.')
-                else:
-                    self._out.error(f'{e} The previous ref was kept.')
+                self._out.error(f'{e} The previous ref was kept.')
                 return ExitCode.ERROR
             elif isinstance(e, PluginManifestInvalidError):
                 self._out.error('Invalid MANIFEST.toml after switching ref:')

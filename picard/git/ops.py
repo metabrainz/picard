@@ -210,13 +210,18 @@ class GitOperations:
             return None, ref
 
     @staticmethod
-    def switch_ref(plugin, ref, discard_changes=False):
+    def switch_ref(plugin, ref, discard_changes=False, before_checkout=None):
         """Switch plugin to a different git ref (branch/tag/commit).
 
         Args:
             plugin: Plugin to switch
             ref: Git ref to switch to
             discard_changes: If True, discard uncommitted changes
+            before_checkout: Optional callable(commit_id, tag) called once the
+                target commit is fetched and resolved, before anything in the
+                working tree or the local refs changes. ``tag`` is the tag name
+                when switching to a tag, otherwise None. If it raises, the
+                switch is abandoned with nothing changed.
 
         Returns:
             tuple: (old_git_ref, new_git_ref, old_commit, new_commit)
@@ -255,7 +260,9 @@ class GitOperations:
                 references = repo.list_references()
 
                 # Try as branch first
-                result = GitOperations._try_switch_to_branch(repo, plugin, ref, references, old_ref_name, old_commit)
+                result = GitOperations._try_switch_to_branch(
+                    repo, plugin, ref, references, old_ref_name, old_commit, before_checkout
+                )
                 if result:
                     new_ref_name, new_commit = result
                     new_git_ref = GitRef(
@@ -264,14 +271,18 @@ class GitOperations:
                     return old_git_ref, new_git_ref, old_commit, new_commit
 
                 # Try as tag
-                result = GitOperations._try_switch_to_tag(repo, plugin, ref, references, old_ref_name, old_commit)
+                result = GitOperations._try_switch_to_tag(
+                    repo, plugin, ref, references, old_ref_name, old_commit, before_checkout
+                )
                 if result:
                     new_ref_name, new_commit = result
                     new_git_ref = GitRef(name=f"refs/tags/{new_ref_name}", target=new_commit, ref_type=GitRefType.TAG)
                     return old_git_ref, new_git_ref, old_commit, new_commit
 
                 # Try as commit hash or git revision syntax
-                result = GitOperations._try_switch_to_commit(repo, plugin, ref, old_ref_name, old_commit)
+                result = GitOperations._try_switch_to_commit(
+                    repo, plugin, ref, old_ref_name, old_commit, before_checkout
+                )
                 if result:
                     new_ref_name, new_commit = result
                     new_git_ref = GitRef(name=new_commit, target=new_commit, ref_type=None)
@@ -317,7 +328,7 @@ class GitOperations:
                 log.debug('Failed to fetch specific tag %s: %s', ref, e)
 
     @staticmethod
-    def _try_switch_to_branch(repo, plugin, ref, references, old_ref, old_commit):
+    def _try_switch_to_branch(repo, plugin, ref, references, old_ref, old_commit, before_checkout=None):
         """Try to switch to a branch. Returns tuple or None if not a branch."""
         # Normalize ref (strip origin/ prefix if present)
         local_ref = ref[7:] if ref.startswith('origin/') else ref
@@ -336,6 +347,8 @@ class GitOperations:
             return None
 
         commit = repo.revparse_to_commit(branch_ref)
+        if before_checkout:
+            before_checkout(commit.id, None)
         repo.checkout_tree(commit)
 
         # Check if we're switching to a remote branch
@@ -357,7 +370,7 @@ class GitOperations:
         return local_ref, commit.id
 
     @staticmethod
-    def _try_switch_to_tag(repo, plugin, ref, references, old_ref, old_commit):
+    def _try_switch_to_tag(repo, plugin, ref, references, old_ref, old_commit, before_checkout=None):
         """Try to switch to a tag. Returns tuple or None if not a tag."""
         # Find tag reference
         tag_ref = None
@@ -368,6 +381,8 @@ class GitOperations:
 
         if tag_ref:
             commit = repo.revparse_to_commit(tag_ref)
+            if before_checkout:
+                before_checkout(commit.id, ref)
             repo.checkout_tree(commit)
             repo.set_head(commit.id)
             log.info('Switched plugin %s to tag %s', plugin.plugin_id, ref)
@@ -376,10 +391,12 @@ class GitOperations:
         return None
 
     @staticmethod
-    def _try_switch_to_commit(repo, plugin, ref, old_ref, old_commit):
+    def _try_switch_to_commit(repo, plugin, ref, old_ref, old_commit, before_checkout=None):
         """Try to switch to a commit hash or git revision syntax. Returns tuple or None."""
         try:
-            commit = repo.revparse_single(ref)
+            commit = repo.revparse_to_commit(ref)
+            if before_checkout:
+                before_checkout(commit.id, None)
             repo.checkout_tree(commit)
             repo.set_head(commit.id)
             log.info('Switched plugin %s to commit %s', plugin.plugin_id, ref)

@@ -35,7 +35,6 @@ from picard.plugin3.manager.errors import (
     PluginDirtyError,
     PluginInterfaceIncompatibleError,
     PluginNoSourceError,
-    PluginSignatureError,
 )
 from picard.plugin3.plugin import (
     PluginSourceGit,
@@ -119,11 +118,8 @@ class PluginUpdater:
             try_reenable()
             self.manager.plugin_ref_switched.emit(plugin)
             return result
-        except Exception as e:
-            # A plugin removed after a failed rollback must not be loaded again:
-            # what is left on disk may be the refused code.
-            if not getattr(e, 'plugin_removed', False):
-                try_reenable()
+        except Exception:
+            try_reenable()
             raise
 
     def _reload_local_plugin(self, plugin):
@@ -167,42 +163,18 @@ class PluginUpdater:
 
         return ref_type if old_ref else 'commit'
 
-    @staticmethod
-    def _head_target(repo):
-        """Return what HEAD points at: the branch reference, or the commit if detached."""
-        return repo.get_head_target() if repo.is_head_detached() else repo.get_head_name()
+    def _signature_check(self, plugin, source_url, plugin_uuid):
+        """Return a before_checkout callback verifying the commit about to be checked out.
 
-    def _enforce_signature(self, plugin, old_commit, new_commit, source_url, plugin_uuid, tag=None, restore_head=None):
-        """Verify the new commit's signature, rolling back to old_commit on failure.
-
-        The update has already been checked out in the plugin directory. If the
-        registry policy refuses it, the previous commit is restored so that the
-        unverified code is never loaded. If the rollback itself fails, the plugin
-        is removed rather than left with unverified code.
-
-        If ``restore_head`` is given (a branch reference, or a commit for a
-        detached HEAD), HEAD is moved back to it before the rollback. A ref
-        switch moves HEAD, and resetting while HEAD is still on the refused
-        branch would move that branch instead.
-
-        Raises:
-            PluginSignatureError: If the new commit does not satisfy the signature policy
+        It runs once the commit is fetched, before the working tree is touched,
+        so code refused by the signature policy is never written to the plugin
+        directory. Raises PluginSignatureError to refuse it.
         """
-        try:
-            self.manager._verify_signature(plugin.local_path, new_commit, source_url, plugin_uuid, tag=tag)
-        except PluginSignatureError as e:
-            log.error('Signature check failed for %s, rolling back to %s', plugin.plugin_id, old_commit)
-            if restore_head is not None:
-                try:
-                    self.manager._with_plugin_repo(plugin.local_path, lambda repo: repo.set_head(restore_head))
-                except Exception as head_error:
-                    log.error('Failed to restore HEAD of %s to %s: %s', plugin.plugin_id, restore_head, head_error)
-            if self.manager._rollback_or_remove(plugin, old_commit):
-                # The rollback failed and the plugin was removed, possibly only
-                # partly: it must not be re-enabled, and callers must not
-                # report it as kept.
-                e.plugin_removed = True
-            raise
+
+        def check(commit_id, tag):
+            self.manager._verify_signature(plugin.local_path, commit_id, source_url, plugin_uuid, tag=tag)
+
+        return check
 
     def update_plugin(self, plugin, discard_changes=False):
         """Update a single plugin to latest version."""
@@ -247,7 +219,12 @@ class PluginUpdater:
                 source.resolved_ref_type = 'tag'
 
             assert plugin.local_path is not None
-            old_commit, new_commit = source.update(plugin.local_path, single_branch=True)
+            # The new commit is verified before it is checked out
+            old_commit, new_commit = source.update(
+                plugin.local_path,
+                single_branch=True,
+                before_checkout=self._signature_check(plugin, current_url, current_uuid),
+            )
 
             # Get commit date and resolve annotated tags to actual commit
             def get_commit_info(repo):
@@ -257,19 +234,6 @@ class PluginUpdater:
                 return actual_commit_id, commit_date
 
             new_commit, commit_date = self.manager._with_plugin_repo(plugin.local_path, get_commit_info)
-
-            # Refuse (and roll back) an update that violates the signature policy.
-            # A plugin following a tag is checked against that tag, also when
-            # no newer tag was found and it stays on the same one.
-            follows_tag = source.resolved_ref_type == 'tag' or ref_type == 'tag'
-            self._enforce_signature(
-                plugin,
-                old_commit,
-                new_commit,
-                current_url,
-                current_uuid,
-                tag=source.ref if follows_tag else None,
-            )
 
             # Reload manifest to get new version
             self.manager._validate_manifest_or_rollback(plugin, old_commit)
@@ -350,30 +314,16 @@ class PluginUpdater:
         ref_str = ref.shortname if isinstance(ref, GitRef) else ref
 
         def perform_switch():
-            # Read these before the checkout: the UUID selects the registry
-            # policy and must come from the installed version, not from the
-            # unverified one, and a refused switch puts HEAD back.
+            # The UUID selects the registry policy, it must come from the
+            # installed version: read it before the switch.
             uuid, metadata = self.manager._get_plugin_uuid_and_metadata(plugin)
-            try:
-                old_head = self.manager._with_plugin_repo(plugin.local_path, self._head_target)
-            except Exception as e:
-                # The switch itself reports a broken repository
-                log.debug('Could not read HEAD of %s before switching: %s', plugin.plugin_id, e)
-                old_head = None
 
+            # The new commit is verified before it is checked out
             old_git_ref, new_git_ref, old_commit, new_commit = GitOperations.switch_ref(
-                plugin, ref_str, discard_changes
-            )
-
-            # Refuse (and roll back) a switch that violates the signature policy
-            self._enforce_signature(
                 plugin,
-                old_commit,
-                new_commit,
-                metadata.url if metadata else '',
-                uuid,
-                tag=new_git_ref.shortname if new_git_ref.ref_type == GitRefType.TAG else None,
-                restore_head=old_head,
+                ref_str,
+                discard_changes,
+                before_checkout=self._signature_check(plugin, metadata.url if metadata else '', uuid),
             )
 
             # Validate manifest after ref switch

@@ -393,16 +393,28 @@ class PluginSourceGit(PluginSource):
         repo.free()
         return commit_id
 
-    def update(self, target_directory: Path, single_branch: bool = False):
+    def update(self, target_directory: Path, single_branch: bool = False, before_checkout=None):
         """Update plugin to latest version on current ref.
 
         Args:
             target_directory: Path to plugin directory
             single_branch: If True, only fetch the current ref
+            before_checkout: Optional callable(commit_id, tag) called once the
+                new commit is fetched and resolved, before the working tree is
+                touched. ``tag`` is the tag followed, if any. If it raises, the
+                update is abandoned with nothing changed.
+
         """
 
         backend = git_backend()
         repo = backend.create_repository(target_directory.absolute())
+        try:
+            return self._update(repo, target_directory, single_branch, before_checkout)
+        finally:
+            repo.free()
+
+    def _update(self, repo, target_directory, single_branch, before_checkout):
+        backend = git_backend()
         old_commit = repo.get_head_target()
 
         # Check if currently on a tag
@@ -466,9 +478,11 @@ class PluginSourceGit(PluginSource):
             # No specific ref, use HEAD
             commit = repo.revparse_to_commit('HEAD')
 
-        repo.reset_hard(commit.id)
         new_commit = commit.id
-        repo.free()
+        if before_checkout:
+            following_tag = current_is_tag or self.resolved_ref_type == 'tag'
+            before_checkout(new_commit, self.ref if following_tag else None)
+        repo.reset_hard(new_commit)
 
         return old_commit, new_commit
 

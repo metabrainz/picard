@@ -266,14 +266,19 @@ the comment.
 ### Updates and ref switches preserve the installed version
 
 Updates (`update`) and ref switches (`switch-ref`) are applied in place in the
-plugin's repository, then verified against the same policy. The plugin is
-disabled during the operation and is only re-enabled afterwards.
+plugin's repository. The new commit (or tag) is verified against the same
+policy once it is fetched and before it is checked out: the signature is read
+from the fetched git objects, so the plugin directory is not touched yet. The
+plugin is disabled during the operation and is only re-enabled afterwards.
 
-When the new commit fails verification under `require_signature`, Picard
-rolls the repository back to the previously installed commit, keeps the stored
-metadata unchanged and reports the error, so the unverified code is never
-loaded. If the rollback itself fails, the plugin is removed rather than left on
-disk with unverified code.
+When the new commit fails verification under `require_signature`, the
+operation stops there: the plugin directory, its branches and the stored
+metadata are unchanged, and the error is reported. The unverified code is
+never written to the plugin directory.
+
+A tag the plugin follows, or switches to, is fetched again even if a tag with
+that name exists locally, so a tag moved or re-created on the remote (for
+example signed afterwards) is the one verified and checked out.
 
 There is no override for updates and ref switches, including for the
 "verifier tool unavailable" case: remove the plugin and install it again with
