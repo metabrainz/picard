@@ -88,7 +88,11 @@ which is found at runtime, following the existing `HAS_PYGIT2` soft-import
 pattern. Only absolute `PATH` entries are searched, never the working directory,
 so a program named `ssh-keygen` in the directory Picard was started from can't
 act as the verifier. On Windows, `%SystemRoot%\System32\OpenSSH` is searched
-first. Any other type has no verifier (see
+first, so a program planted earlier on `PATH` can't stand in for it. An
+`ssh-keygen` older than OpenSSH 8.0 has no `-Y verify`: Picard then reports the
+signature as unverifiable, not as untrusted, so an old system copy can only make
+verification fail in the overridable way, never accept a signature. Any other
+type has no verifier (see
 [Supported signature types](#supported-signature-types)).
 
 ```python

@@ -142,6 +142,38 @@ class TestFindSshKeygen(PicardTestCase):
             self.assertEqual(_find_ssh_keygen(), str(system_tool))
 
 
+class TestSshKeygenWithoutVerify(PicardTestCase):
+    """An ssh-keygen too old for '-Y verify' can't check anything: unverifiable, not tampered."""
+
+    SIGNATURE = b'-----BEGIN SSH SIGNATURE-----\nx\n-----END SSH SIGNATURE-----\n'
+    KEY = 'ssh-ed25519 ' + 'A' * 43
+
+    def setUp(self):
+        super().setUp()
+        self.tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
+
+    def _verify_with_stub(self, stderr, exit_code):
+        # run_executable() runs a .py file with the Python interpreter
+        stub = self.tmp / 'ssh_keygen_stub.py'
+        stub.write_text(f'import sys\nsys.stderr.write({stderr!r})\nsys.exit({exit_code})\n')
+        with patch('picard.plugin3.signature._find_ssh_keygen', return_value=str(stub)):
+            return verify(self.SIGNATURE, b'payload', [self.KEY])
+
+    def test_unknown_option_is_unverifiable(self):
+        stderr = 'unknown option -- Y\nusage: ssh-keygen [-q] [-a rounds] [-b bits]\n'
+        self.assertEqual(self._verify_with_stub(stderr, 1), VerifyResult.UNVERIFIABLE)
+
+    def test_illegal_option_is_unverifiable(self):
+        # BSD getopt wording
+        stderr = 'ssh-keygen: illegal option -- Y\nusage: ssh-keygen [-q]\n'
+        self.assertEqual(self._verify_with_stub(stderr, 1), VerifyResult.UNVERIFIABLE)
+
+    def test_failed_verification_is_no_match(self):
+        stderr = 'Could not verify signature.\n'
+        self.assertEqual(self._verify_with_stub(stderr, 255), VerifyResult.NO_MATCH)
+
+
 class TestSshAllowedKeys(PicardTestCase):
     KEY = 'ssh-ed25519 ' + 'A' * 43
 

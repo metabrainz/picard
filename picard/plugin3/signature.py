@@ -36,6 +36,7 @@ keyring.
 from enum import Enum
 import os
 from pathlib import Path
+import re
 import tempfile
 
 from picard import log
@@ -46,6 +47,10 @@ from picard.plugin3.validator import (
 )
 from picard.util import run_executable
 
+
+# How getopt reports an option it doesn't know ('unknown option -- Y' on
+# glibc, 'illegal option -- Y' on BSD): the ssh-keygen predates '-Y verify'.
+_OPTION_NOT_SUPPORTED_RE = re.compile(r'(unknown|illegal|invalid) option -- Y\b')
 
 # git uses this namespace for SSH signatures (git config gpg.ssh.namespace).
 _SSH_NAMESPACE = 'git'
@@ -153,6 +158,11 @@ def _verify_ssh(signature: bytes, payload: bytes, allowed_keys: list[str]) -> Ve
 
     if rc == 0:
         return VerifyResult.VERIFIED
+    if _OPTION_NOT_SUPPORTED_RE.search(err):
+        # An ssh-keygen older than OpenSSH 8.0 has no '-Y verify': it checked
+        # nothing, so the signature is unverifiable, not untrusted.
+        log.warning("%s can't verify signatures (OpenSSH 8.0 or later is needed): %s", ssh_keygen, err.strip())
+        return VerifyResult.UNVERIFIABLE
     # ssh-keygen returns non-zero both for "not a trusted key" and for a
     # bad/corrupt signature; both mean the signature is not trusted.
     log.debug("SSH signature not verified (rc=%s): %s", rc, err.strip())
