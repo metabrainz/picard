@@ -562,6 +562,22 @@ class CoverArtBox(QtWidgets.QGroupBox):
         if self._pending_metadata_update:
             self.update_metadata()
 
+    def _other_images_changed(self):
+        if not self.item:
+            return False
+        # Both lists must be non-empty: empty orig_metadata.images has nothing
+        # to restore, and empty metadata.images does not mark a file changed
+        # for images (File.update()) and leaves existing embedded art unchanged
+        # on save by default (unless clearing tags without preserving images or
+        # removing images to external files).
+        return any(
+            not file.is_saved()
+            and file.metadata.images
+            and file.orig_metadata.images
+            and file.metadata.images != file.orig_metadata.images
+            for file in self.item.iterfiles()
+        )
+
     def contextMenuEvent(self, event):
         menu = QtWidgets.QMenu(self)
         if self.show_details_button.isVisible():
@@ -570,7 +586,8 @@ class CoverArtBox(QtWidgets.QGroupBox):
             show_more_details_action.triggered.connect(self.show_cover_art_info)
             menu.addAction(show_more_details_action)
 
-        if self.orig_cover_art.isVisible():
+        # The thumbnails only show the front images, other images can differ as well
+        if self.orig_cover_art.isVisible() or self._other_images_changed():
             name = _("Keep original cover art")
             use_orig_value_action = QtGui.QAction(name, parent=menu)
             use_orig_value_action.triggered.connect(self.keep_original_images)
