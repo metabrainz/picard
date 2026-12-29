@@ -17,6 +17,7 @@
 # along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
+import gc
 from unittest.mock import (
     Mock,
     patch,
@@ -24,6 +25,7 @@ from unittest.mock import (
 
 from test.picardtestcase import PicardTestCase
 
+from picard.album import Album
 from picard.cluster import (
     Cluster,
     FileCluster,
@@ -191,6 +193,24 @@ class ClusterTest(PicardTestCase):
             # This should not raise ValueError
             self.cluster.remove_file(file, new_album=False)
             self.cluster.remove_file(file, new_album=False)
+
+    def test_has_related_album(self):
+        self.assertFalse(self.cluster.has_related_album)
+        self.assertIsNone(self.cluster.album)
+
+        album = Album('a1')
+        self.cluster.album = album
+        self.assertTrue(self.cluster.has_related_album)
+        self.assertIs(self.cluster.album, album)
+
+        del album
+        gc.collect()
+        self.assertTrue(self.cluster.has_related_album)
+        self.assertIsNone(self.cluster.album)
+
+        self.cluster.album = None
+        self.assertFalse(self.cluster.has_related_album)
+        self.assertIsNone(self.cluster.album)
 
 
 class ClusteringTest(PicardTestCase):
