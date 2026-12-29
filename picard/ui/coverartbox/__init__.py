@@ -417,9 +417,6 @@ class CoverArtBox(QtWidgets.QGroupBox):
         if self.item is None:
             return
 
-        if fallback_data:
-            self.load_remote_image(url, fallback_data)
-
         if url.scheme() in {'http', 'https'}:
             self.tagger.webservice.download_url(
                 url=url,
@@ -427,12 +424,18 @@ class CoverArtBox(QtWidgets.QGroupBox):
                 priority=True,
                 important=True,
             )
-        elif url.scheme() == 'file':
+            return
+
+        if url.scheme() == 'file':
             path = resolve_fs_path(normpath(url.toLocalFile().rstrip("\0")))
             if path and os.path.exists(path):
                 with open(path, 'rb') as f:
                     data = f.read()
-                self.load_remote_image(url, data)
+                if self.load_remote_image(url, data):
+                    return
+
+        if fallback_data:
+            self.load_remote_image(url, fallback_data)
 
     def on_remote_image_fetched(self, url, data, reply, error, fallback_data=None):
         if error:
@@ -442,7 +445,7 @@ class CoverArtBox(QtWidgets.QGroupBox):
             return
 
         data = bytes(data)
-        mime = reply.header(QtNetwork.QNetworkRequest.KnownHeaders.ContentTypeHeader)
+        mime = reply.header(QtNetwork.QNetworkRequest.KnownHeaders.ContentTypeHeader) or ''
         # Some sites return a mime type with encoding like "image/jpeg; charset=UTF-8"
         mime = mime.split(';')[0]
         url_query = QtCore.QUrlQuery(url.query())
@@ -462,12 +465,12 @@ class CoverArtBox(QtWidgets.QGroupBox):
             # This may be a google images result, try to get the URL which is encoded in the query
             url = QtCore.QUrl(url_query.queryItemValue("imgurl", QtCore.QUrl.ComponentFormattingOption.FullyDecoded))
             log.debug('Possible Google images result, trying to fetch imgurl=%s', url.toString())
-            self.fetch_remote_image(url)
+            self.fetch_remote_image(url, fallback_data=fallback_data)
         elif url_query.hasQueryItem("mediaurl"):
             # Bing uses mediaurl
             url = QtCore.QUrl(url_query.queryItemValue("mediaurl", QtCore.QUrl.ComponentFormattingOption.FullyDecoded))
             log.debug('Possible Bing images result, trying to fetch imgurl=%s', url.toString())
-            self.fetch_remote_image(url)
+            self.fetch_remote_image(url, fallback_data=fallback_data)
         else:
             log.warning("Can't load remote image with MIME-Type %s", mime)
             if fallback_data:
@@ -484,21 +487,23 @@ class CoverArtBox(QtWidgets.QGroupBox):
         # Try getting image out of HTML (e.g. for Google image search detail view)
         try:
             html = data.decode()
-            match_ = re.search(HTML_IMG_SRC_REGEX, html)
-            if match_:
-                url = QtCore.QUrl(match_.group(1))
         except UnicodeDecodeError as e:
             log.warning("Unable to decode dropped data format: %s", e)
-        else:
+            return
+
+        match_ = re.search(HTML_IMG_SRC_REGEX, html)
+        if match_:
+            url = QtCore.QUrl(match_.group(1))
             log.debug("Trying URL parsed from HTML: %s", url.toString())
             self.fetch_remote_image(url)
 
     def load_remote_image(self, url, data):
         try:
             self._try_load_remote_image(url, data)
+            return True
         except CoverArtImageError as e:
             log.warning("Can't load image: %s", e)
-            return
+            return False
 
     def _try_load_remote_image(self, url, data):
         coverartimage = CoverArtImage(url=url.toString(), types=['front'], data=data)
