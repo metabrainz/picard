@@ -257,6 +257,18 @@ class TestInstallCommonSignatureWiring(PicardTestCase):
             self.temp_path, 'abc', 'https://example/p.git', 'uuid-1', allow_unverified=True, tag='v1'
         )
 
+    def test_local_git_checkout_is_not_verified(self):
+        # Local paths have no registry-provided keys (see SIGNATURES.md): the
+        # manifest UUID must not pull in a registry policy, or a maintainer
+        # couldn't install their own unsigned working copy.
+        checkout = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, checkout, ignore_errors=True)
+        (checkout / '.git').mkdir()
+        with patch.object(self.installer, '_verify_signature') as verify:
+            self.installer._install_common(str(checkout), None, False, False, False, False, is_local=True)
+        verify.assert_not_called()
+        self.installer._finalize_installation.assert_called_once()
+
     def test_refusal_cleans_up_and_skips_finalize(self):
         with patch.object(
             self.installer, '_verify_signature', side_effect=PluginSignatureError('https://example/p.git', 'unsigned')

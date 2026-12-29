@@ -312,10 +312,14 @@ retaining the last-known-good keys and by HTTPS transport.
 
 ## Unregistered / URL / Local Plugins
 
-Plugins installed from a URL or local path have no registry-provided key to
-anchor against, so signature verification does not apply to them and their
-behaviour is unchanged. This includes local non-git directories and local git
-repositories installed with `--no-git`, which are used in place.
+Plugins installed from an unregistered URL or a local path have no
+registry-provided key to anchor against, so signature verification does not
+apply to them and their behaviour is unchanged. This includes local non-git
+directories, local git repositories installed with `--no-git`, which are used
+in place, and local git repositories installed as a copy, even when their
+manifest UUID is that of a registered plugin: a maintainer can install their
+own unsigned working copy. A registered plugin installed from its URL is
+verified, as when installed from the registry.
 
 Signature verification is deliberately a **registry-only** feature. Meaningful
 verification needs an authority that enumerates the set of keys trusted to sign

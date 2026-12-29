@@ -481,15 +481,18 @@ class PluginInstaller:
             self._check_uuid_conflict(manifest, str(source_url), reinstall)
 
             # Verify the signature of the resolved commit against registry keys
-            # before anything is moved into place or loaded.
-            self._verify_signature(
-                temp_path,
-                commit_id,
-                str(source_url),
-                manifest.uuid,
-                allow_unverified=allow_unverified,
-                tag=source.resolved_ref if source.resolved_ref_type == 'tag' else None,
-            )
+            # before anything is moved into place or loaded. Local paths have
+            # no registry-provided keys: their manifest UUID must not pull in
+            # a registry policy, so they are not verified.
+            if not is_local:
+                self._verify_signature(
+                    temp_path,
+                    commit_id,
+                    str(source_url),
+                    manifest.uuid,
+                    allow_unverified=allow_unverified,
+                    tag=source.resolved_ref if source.resolved_ref_type == 'tag' else None,
+                )
 
             final_path = self.manager._primary_plugin_dir / plugin_name
 

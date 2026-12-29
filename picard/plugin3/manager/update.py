@@ -29,6 +29,7 @@ from picard.git.backend import (
 from picard.git.factory import git_backend
 from picard.git.ops import GitOperations
 from picard.git.ref_utils import find_git_ref
+from picard.git.utils import is_local_path
 from picard.plugin3 import GitReferenceError
 from picard.plugin3.manager.errors import (
     PluginBlacklistedError,
@@ -175,7 +176,12 @@ class PluginUpdater:
         It runs once the commit is fetched, before the working tree is touched,
         so code refused by the signature policy is never written to the plugin
         directory. Raises PluginSignatureError to refuse it.
+
+        Returns None for a local source: like its install, an update from a
+        local path is not verified (see SIGNATURES.md).
         """
+        if is_local_path(source_url):
+            return None
 
         def check(commit_id, tag):
             self.manager._verify_signature(plugin.local_path, commit_id, source_url, plugin_uuid, tag=tag)

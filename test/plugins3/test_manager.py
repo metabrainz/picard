@@ -672,6 +672,7 @@ uuid = "3fa397ec-0f2a-47dd-9223-e47ce9f2d692"
 
         # Mock metadata
         metadata = Mock()
+        metadata.url = 'https://example.com/plugin.git'
         metadata.ref = 'v1.0.0'
         metadata.commit = 'old_commit'
         manager._metadata.get_plugin_metadata.return_value = metadata

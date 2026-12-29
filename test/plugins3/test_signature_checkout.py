@@ -117,6 +117,12 @@ class SignatureCheckoutTestCase(PicardTestCase):
         self.manager._plugins = [self.plugin]
         self.save_metadata(ref='main', commit=self.v1)
 
+        # The origin repository is a local path standing in for a remote one:
+        # local sources aren't verified, see TestLocalSourceNotVerified.
+        local_path_patch = patch('picard.plugin3.manager.update.is_local_path', return_value=False)
+        local_path_patch.start()
+        self.addCleanup(local_path_patch.stop)
+
     @staticmethod
     def git(path, *args, input=None):
         return subprocess.run(
@@ -303,3 +309,13 @@ class TestSwitchRefVerifiedBeforeCheckout(SignatureCheckoutTestCase):
         self.assertTrue(ctx.exception.restored)
         self.assert_untouched()
         self.assertEqual(self.head_name(), 'refs/heads/main')
+
+
+class TestLocalSourceNotVerified(SignatureCheckoutTestCase):
+    def test_update_from_local_path_is_not_verified(self):
+        # A plugin installed from a local git checkout updates from it: like
+        # its install, the update is not verified (see SIGNATURES.md).
+        unsigned = self.commit({'__init__.py': 'VERSION = 2\n'}, signed=False)
+        with patch('picard.plugin3.manager.update.is_local_path', return_value=True):
+            self.updater.update_plugin(self.plugin)
+        self.assertEqual(self.head(), unsigned)
