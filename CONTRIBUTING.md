@@ -227,6 +227,15 @@ ruff check --fix
 
 Use ["Google-style" docstrings](https://google.github.io/styleguide/pyguide.html?showone=Comments#38-comments-and-docstrings) for functions that aren't immediately obvious.
 
+### Spelling
+
+Prefer American English spelling (color, behavior, gray, recognize) in
+user-visible strings, code, comments and documentation. Where both spellings
+are accepted in American English, such as "cancelled" and "canceled", either is
+fine. Names that come from elsewhere keep their own spelling, for example the
+ID3 picture type "A bright coloured fish" or values from the MusicBrainz
+database.
+
 ### Picard-Specific Guidelines
 
 - **UI Files**: Don't edit `picard/ui/ui_*.py` directly - these are auto-generated. Use Qt Designer to edit `ui/*.ui` files, then run `python setup.py build_ui` to regenerate the Python files
