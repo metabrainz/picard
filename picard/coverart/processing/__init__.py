@@ -147,7 +147,8 @@ class CoverArtImageProcessing:
                 " save_to_tags=%r, save_to_files=%r,"
                 " tags_resize=%r, file_resize=%r,"
                 " tags_convert=%r, file_convert=%r,"
-                " cover_image_quality=%r",
+                " cover_image_quality=%r,"
+                " cover_resize_transformation=%r",
                 coverartimage,
                 len(initial_data),
                 image_info.width,
@@ -160,6 +161,7 @@ class CoverArtImageProcessing:
                 config.setting['cover_tags_convert_images'],
                 config.setting['cover_file_convert_images'],
                 config.setting['cover_image_quality'],
+                config.setting['cover_resize_transformation'],
             )
 
             run_queue_common = partial(

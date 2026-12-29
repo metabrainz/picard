@@ -445,6 +445,34 @@
         </layout>
        </widget>
       </item>
+      <item>
+       <widget class="QWidget" name="resize_transformation_widget" native="true">
+        <layout class="QHBoxLayout" name="horizontalLayout_resize_transformation">
+         <property name="leftMargin">
+          <number>0</number>
+         </property>
+         <property name="topMargin">
+          <number>0</number>
+         </property>
+         <property name="rightMargin">
+          <number>0</number>
+         </property>
+         <property name="bottomMargin">
+          <number>0</number>
+         </property>
+         <item>
+          <widget class="QLabel" name="resize_transformation_label">
+           <property name="text">
+            <string>Scaling method:</string>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QComboBox" name="resize_transformation"/>
+         </item>
+        </layout>
+       </widget>
+      </item>
      </layout>
     </widget>
    </item>

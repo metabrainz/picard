@@ -41,6 +41,7 @@ from picard.const import (
 )
 from picard.const.actions import MainAction
 from picard.const.cover_processing import (
+    DEFAULT_COVER_RESIZE_TRANSFORMATION,  # noqa: F401 # re-exported
     ImageFormat,
     ResizeModes,
 )
