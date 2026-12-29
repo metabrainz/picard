@@ -134,3 +134,30 @@ class CoverArtAllImagesSatisfiedTest(PicardTestCase):
         # truthiness checks rather than requiring exactly True/False
         check = self.assertTrue if expected else self.assertFalse
         check(self.coverart._all_images_satisfied(config))
+
+
+class CoverArtDownloadedTest(PicardTestCase):
+    def setUp(self):
+        super().setUp()
+        self.coverart = CoverArt(Mock(), Mock(), {})
+        self.image = CoverArtImage(url='https://example.org/front.png', types=['front'])
+
+    @patch('picard.coverart.log.warning')
+    def test_unidentified_image_advances_queue(self, warning):
+        """An unrecognized download must not stall the remaining covers (PICARD-3655)."""
+        with patch.object(self.coverart, 'next_in_queue') as next_in_queue:
+            self.coverart._coverart_downloaded(self.image, b'x' * 1000, Mock(), None)
+        next_in_queue.assert_called_once_with()
+        warning.assert_called_once()
+        self.assertEqual(warning.call_args.args[:2], ("Couldn't identify image %r: %s", self.image))
+
+    def test_valid_image_leaves_queue_to_processing(self):
+        """_process_image_data advances the queue, so advancing here too would skip a step."""
+        data = create_fake_png(b'a' * 1000)
+        with (
+            patch.object(self.coverart, '_process_image_data') as process_image_data,
+            patch.object(self.coverart, 'next_in_queue') as next_in_queue,
+        ):
+            self.coverart._coverart_downloaded(self.image, data, Mock(), None)
+        process_image_data.assert_called_once()
+        next_in_queue.assert_not_called()
