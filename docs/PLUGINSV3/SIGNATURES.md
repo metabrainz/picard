@@ -230,7 +230,10 @@ repository being verified, so its UUID cannot select another plugin's policy.
 URLs are compared by the repository they point at, ignoring the scheme, the
 user, the host's case, a default port and a trailing `/` or `.git`, so writing
 the URL differently (`git@github.com:org/repo.git` for
-`https://github.com/org/repo`) finds the same entry.
+`https://github.com/org/repo`) finds the same entry. The path keeps its case:
+`Org/Repo` doesn't find an `org/repo` entry, even though GitHub ignores the
+case, so registry entries and install URLs should use the repository's own
+spelling.
 
 | `signing_keys` | `require_signature` | Repository signature state            | Outcome                   |
 |----------------|---------------------|---------------------------------------|---------------------------|

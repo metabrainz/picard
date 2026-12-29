@@ -748,6 +748,11 @@ class TestPluginRegistry(PicardTestCase):
                 is_blacklisted, _reason = registry.is_blacklisted(alias)
                 self.assertTrue(is_blacklisted)
 
+    def test_registry_lookups_with_malformed_url_do_not_raise(self):
+        registry = create_test_registry()
+        self.assertIsNone(registry.find_plugin(url='https://[bad/x'))
+        self.assertEqual(registry.is_blacklisted('https://[bad/x'), (False, None))
+
     def test_registry_list_plugins(self):
         """Test listing plugins with filters."""
         registry = create_test_registry()

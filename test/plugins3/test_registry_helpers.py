@@ -78,6 +78,13 @@ class TestRegistryHelpers(PicardTestCase):
             with self.subTest(other=other):
                 self.assertNotEqual(git_url_identity(other), identity)
 
+    def test_git_url_identity_malformed_url_does_not_raise(self):
+        # urlsplit() rejects these: the URL is compared as it is
+        for url in ('https://[bad/x', 'https://github.com:notaport/user/repo'):
+            with self.subTest(url=url):
+                self.assertEqual(git_url_identity(url), git_url_identity(url))
+                self.assertNotEqual(git_url_identity(url), git_url_identity('https://github.com/user/repo'))
+
     def test_git_url_identity_empty_and_local(self):
         self.assertEqual(git_url_identity(''), '')
         self.assertIsNone(git_url_identity(None))

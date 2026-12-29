@@ -64,8 +64,10 @@ def git_url_identity(url: str) -> str:
     the same remote repository gives the same key, so a registry policy can't
     be sidestepped with an alias. The scheme and user are ignored, the host is
     lowercased and a default port dropped, and a trailing ``/`` or ``.git`` is
-    removed from the path. The path keeps its case. Local paths give their
-    absolute path, as with :func:`normalize_git_url`.
+    removed from the path. The path keeps its case, so ``Org/Repo`` and
+    ``org/repo`` differ even on hosts that ignore it, like GitHub. Local paths
+    give their absolute path, as with :func:`normalize_git_url`, and a URL that
+    can't be parsed is returned as it is.
 
     The result is not a URL and must not be used to fetch from.
     """
@@ -74,12 +76,14 @@ def git_url_identity(url: str) -> str:
     if is_local_path(url):
         return normalize_git_url(url)
     if '://' in url:
-        parts = urlsplit(url)
-        host = (parts.hostname or '').lower()
         try:
+            parts = urlsplit(url)
             port = parts.port
         except ValueError:
-            port = None
+            # Not a valid URL (e.g. 'https://[bad/x' or a non-numeric port),
+            # git can't fetch it either: compare it as it is
+            return url
+        host = (parts.hostname or '').lower()
         if port is not None and port != _DEFAULT_PORTS.get(parts.scheme.lower()):
             host = f'{host}:{port}'
         path = parts.path
