@@ -181,7 +181,8 @@ def _handle_tempitemlist(itemlist: TempItemList, setter) -> bool:
             # Set the image on the selected item itself so a file-less selection
             # (e.g. an album that still carries cover art but has no linked
             # files) keeps contributing its image to the aggregate (PICARD-3461).
-            if setter._set_image(item):
+            # Selected files get it in the pass over all files below.
+            if not isinstance(item, File) and setter._set_image(item):
                 item.update()
 
         # Also set the image on every underlying file, in a single deduplicated
@@ -189,11 +190,12 @@ def _handle_tempitemlist(itemlist: TempItemList, setter) -> bool:
         # file shared by several selected items is not appended twice). Only the
         # files' metadata is written on save, so without this a multi-item
         # right-pane selection would show the new art but silently fail to embed
-        # it (PICARD-3511). file.update(signal=False) keeps the already-set
-        # aggregate on the selected items from being rebuilt and wiped.
+        # it (PICARD-3511). Only selected files signal the update, to repaint
+        # their own row. This pass must come last: a selected parent track then
+        # rebuilds its images from the file and does not keep a duplicate.
         for file in files:
             if setter._set_image(file):
-                file.update(signal=False)
+                file.update(signal=file in items)
 
         for parent in parents:
             if isinstance(parent, Album):
