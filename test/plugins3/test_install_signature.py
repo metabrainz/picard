@@ -85,6 +85,30 @@ class TestInstallerSignatureEnforcement(PicardTestCase):
         self.registry.find_plugin.return_value = _registry_plugin(signing_keys=[])
         self._run(verify_result=VerifyResult.NO_MATCH)
 
+    def test_required_without_keys_is_refused(self):
+        # A registry entry requiring a signature but listing no key is a
+        # registry mistake: fail closed, with no override.
+        self.registry.find_plugin.return_value = _registry_plugin(signing_keys=[], require_signature=True)
+        for allow_unverified in (False, True):
+            with self.subTest(allow_unverified=allow_unverified):
+                with self.assertRaises(PluginSignatureError) as ctx:
+                    self._run(verify_result=VerifyResult.VERIFIED, allow_unverified=allow_unverified)
+                self.assertEqual(ctx.exception.reason, 'no_keys')
+
+    def test_registry_not_loaded_is_logged(self):
+        self.registry.find_plugin.return_value = None
+        self.registry.is_registry_loaded.return_value = False
+        with patch('picard.plugin3.manager.install.log') as mock_log:
+            self._run(verify_result=VerifyResult.NO_MATCH)
+        self.assertTrue(any('registry' in str(c.args[0]).lower() for c in mock_log.warning.call_args_list))
+
+    def test_unregistered_plugin_is_not_logged(self):
+        self.registry.find_plugin.return_value = None
+        self.registry.is_registry_loaded.return_value = True
+        with patch('picard.plugin3.manager.install.log') as mock_log:
+            self._run(verify_result=VerifyResult.NO_MATCH)
+        mock_log.warning.assert_not_called()
+
     def test_verified_passes(self):
         self.registry.find_plugin.return_value = _registry_plugin(
             signing_keys=['ssh-ed25519 AAAA'], require_signature=True

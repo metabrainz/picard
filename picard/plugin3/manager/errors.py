@@ -160,7 +160,7 @@ class PluginSignatureError(PluginManagerError):
     """Raised when a required plugin signature cannot be verified.
 
     Attributes:
-        reason: One of 'no_match', 'unsigned', 'unsupported' or 'unverifiable', describing why
+        reason: One of 'no_match', 'unsigned', 'unsupported', 'no_keys' or 'unverifiable', describing why
             verification did not succeed. 'unverifiable' means the signature
             could not be checked (e.g. the verifier tool is unavailable) and is
             the only case an explicit user override may bypass.
@@ -173,6 +173,7 @@ class PluginSignatureError(PluginManagerError):
         ),
         'unsigned': "requires a signature, but the repository is not signed",
         'unsupported': "requires a signature, but its signature type is not supported by this version of Picard",
+        'no_keys': "requires a signature, but the registry lists no key to verify it with",
         'unverifiable': (
             "requires a signature, but it could not be verified (the required verifier tool may not be installed)"
         ),

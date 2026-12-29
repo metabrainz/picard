@@ -243,7 +243,8 @@ update.
 
 | `signing_keys` | `require_signature` | Repository signature state            | Outcome                   |
 |----------------|---------------------|---------------------------------------|---------------------------|
-| absent         | —                   | not checked                           | **Install** (silent)      |
+| absent         | false (default)     | not checked                           | **Install** (silent)      |
+| absent         | **true**            | not checked (nothing to verify with)  | **Refuse** (no override)  |
 | present        | false (default)     | valid signature by a listed key       | **Install** (verified)    |
 | present        | false               | no signature                          | **Warn**, allow           |
 | present        | false               | signed, but key does not match        | **Warn**, allow           |
@@ -303,8 +304,8 @@ There is no override for updates and ref switches, including for the
 If the registry cannot be loaded, there are no `signing_keys` to read, so
 verification does not run and installation proceeds — consistent with the
 existing `get_trust_level()` and `is_blacklisted()`, which also fail open. A
-failed lookup is logged as a warning. An
-attacker who can block the registry fetch therefore downgrades to
+failed lookup, or a registry that isn't loaded at all, is logged as a warning.
+An attacker who can block the registry fetch therefore downgrades to
 no-verification; this is mitigated (not eliminated) by the registry cache
 retaining the last-known-good keys and by HTTPS transport.
 

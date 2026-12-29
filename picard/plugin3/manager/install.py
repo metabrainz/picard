@@ -207,12 +207,17 @@ class PluginInstaller:
             return None
 
         try:
-            return registry.find_plugin(url=source_url) or registry.find_plugin(uuid=plugin_uuid)
+            registry_plugin = registry.find_plugin(url=source_url) or registry.find_plugin(uuid=plugin_uuid)
         except Exception as e:
             # Fail open, like the trust-level and blacklist checks, but say so:
             # a plugin requiring a signature is installed unchecked here.
             log.warning("Signature check skipped for %s: registry lookup failed: %s", source_url, e)
             return None
+        if registry_plugin is None and not registry.is_registry_loaded():
+            # Same fail open, the lookup found nothing because there was
+            # nothing to look in
+            log.warning("Signature check skipped for %s: the plugin registry is not loaded", source_url)
+        return registry_plugin
 
     @staticmethod
     def _signature_rev(repo, commit_id, tag):
@@ -266,7 +271,12 @@ class PluginInstaller:
         registry_plugin = self._find_registry_plugin(source_url, plugin_uuid)
 
         # No registry entry or no trusted keys: unchanged behaviour.
-        if registry_plugin is None or not registry_plugin.signing_keys:
+        if registry_plugin is None:
+            return
+        if not registry_plugin.signing_keys:
+            if registry_plugin.require_signature:
+                # A registry mistake: nothing could ever verify, fail closed
+                raise PluginSignatureError(source_url, 'no_keys')
             return
 
         allowed_keys = registry_plugin.signing_keys
