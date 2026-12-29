@@ -21,6 +21,7 @@ from unittest.mock import patch
 from test.picardtestcase import (
     PicardTestCase,
     create_image,
+    subtest_cases,
 )
 
 from picard.album import Album
@@ -212,6 +213,55 @@ class TempItemListCoverArtSetterTest(PicardTestCase):
         new_hash = new_image.datahash.hash
         occurrences = [img for img in file.metadata.images if img.datahash.hash == new_hash]
         self.assertEqual(1, len(occurrences))
+
+    def test_append_to_selected_files_adds_image_once(self):
+        # PICARD-3659: files selected directly are both selected items and
+        # underlying files, but must receive the appended image only once.
+        old_image = _front_image('old', b'old')
+        new_image = _front_image('new', b'new-front')
+        files = [File('a.flac'), File('b.flac')]
+        for file in files:
+            file.metadata.images.append(old_image)
+
+        setter = CoverArtSetter(CoverArtSetterMode.APPEND, new_image, TempItemList(items=files))
+        with patch.object(File, 'update_item', autospec=True) as update_item:
+            self.assertTrue(setter.set_coverart())
+
+        for file in files:
+            self.assertEqual([old_image, new_image], list(file.metadata.images))
+        # Each selected file must also be repainted
+        self.assertCountEqual(files, [call.args[0] for call in update_item.call_args_list])
+
+    @subtest_cases(
+        'selection',
+        {
+            'track and file': (('track', 'file'),),
+            'file and track': (('file', 'track'),),
+            'album, track and file': (('album', 'track', 'file'),),
+        },
+    )
+    def test_append_to_track_and_own_file_adds_image_once(self, selection):
+        # PICARD-3659: when a track and its own file are selected together,
+        # the file pass must run after the item pass so the track rebuilds its
+        # images from the updated file instead of appending a duplicate.
+        old_image = _front_image('old', b'old')
+        new_image = _front_image('new', b'new-front')
+        track, file = self._track_with_file('t1', 'a.flac', old_image)
+        file.parent_item = track
+        file.metadata_images_changed.connect(track.update_metadata_images)
+        objects = {'track': track, 'file': file}
+        if 'album' in selection:
+            album = Album('a1')
+            album.tracks = [track]
+            track.album = album
+            objects['album'] = album
+
+        temp = TempItemList(items=[objects[name] for name in selection])
+        setter = CoverArtSetter(CoverArtSetterMode.APPEND, new_image, temp)
+        self.assertTrue(setter.set_coverart())
+
+        self.assertEqual([old_image, new_image], list(file.metadata.images))
+        self.assertEqual([old_image, new_image], list(track.metadata.images))
 
     def test_aggregate_cleared_during_item_update_still_reaches_files(self):
         # In the real UI, updating a selected item refreshes the selection,
