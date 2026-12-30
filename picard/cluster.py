@@ -151,6 +151,11 @@ class Cluster(FileList):
     def album(self, value: 'Album | None'):
         self._album = weakref.ref(value) if value is not None else None
 
+    @property
+    def has_related_album(self) -> bool:
+        """True if a related album was set, even if it has been garbage collected."""
+        return self._album is not None
+
     def __repr__(self):
         if self.album:
             return '<Cluster %s %r>' % (

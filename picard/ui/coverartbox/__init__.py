@@ -39,6 +39,7 @@ from functools import partial
 from html import escape
 import os
 import re
+from typing import NamedTuple
 
 from PyQt6 import (
     QtCore,
@@ -65,8 +66,13 @@ from picard.coverart.setters import (
     CoverArtSetter,
     CoverArtSetterMode,
 )
-from picard.i18n import gettext as _
+from picard.file import File
+from picard.i18n import (
+    N_,
+    gettext as _,
+)
 from picard.metadata import Metadata
+from picard.track import Track
 from picard.util import (
     bytes2human,
     imageinfo,
@@ -86,6 +92,11 @@ from picard.ui.util import (
 
 
 HTML_IMG_SRC_REGEX = re.compile(r'<img .*?src="(.*?)"', re.UNICODE)
+
+
+class _RemoteImageTarget(NamedTuple):
+    items: list
+    mode: CoverArtSetterMode
 
 
 class CoverArtBox(QtWidgets.QGroupBox):
@@ -413,36 +424,78 @@ class CoverArtBox(QtWidgets.QGroupBox):
 
         return result_lines
 
+    def _is_item_active(self, item):
+        if isinstance(item, File):
+            return item.state != File.State.REMOVED
+        if isinstance(item, Album):
+            return self.tagger.albums.get(item.id) is item
+        if isinstance(item, Track):
+            album = item.album
+            return album is not None and self.tagger.albums.get(album.id) is album and item in album.tracks
+        if isinstance(item, Cluster):
+            # Check has_related_album so a garbage-collected album's dead weakref does not fall through to item.special.
+            if item.has_related_album:
+                album = item.album
+                return album is not None and self.tagger.albums.get(album.id) is album
+            return item.special or item in self.tagger.clusters
+        return True
+
+    def _active_items(self, items):
+        return [item for item in items if self._is_item_active(item)]
+
     def fetch_remote_image(self, url, fallback_data=None):
         if self.item is None:
             return
+        # The selection can change during the download, which also empties a TempItemList
+        items = list(self.item.items) if isinstance(self.item, TempItemList) else [self.item]
+        items = self._active_items(items)
+        if not items:
+            return
+        config = get_config()
+        mode = (
+            CoverArtSetterMode.REPLACE
+            if config.setting['load_image_behavior'] == 'replace'
+            else CoverArtSetterMode.APPEND
+        )
+        if url.scheme() in {'http', 'https'}:
+            self.tagger.window.set_statusbar_message(N_('Downloading cover art…'), timeout=5000)
+        self._fetch_remote_image(url, _RemoteImageTarget(items, mode), fallback_data=fallback_data)
 
-        if fallback_data:
-            self.load_remote_image(url, fallback_data)
-
+    def _fetch_remote_image(self, url, target, fallback_data=None):
         if url.scheme() in {'http', 'https'}:
             self.tagger.webservice.download_url(
                 url=url,
-                handler=partial(self.on_remote_image_fetched, url, fallback_data=fallback_data),
+                handler=partial(self.on_remote_image_fetched, url, target, fallback_data=fallback_data),
                 priority=True,
                 important=True,
             )
-        elif url.scheme() == 'file':
+            return
+
+        if url.scheme() == 'file':
             path = resolve_fs_path(normpath(url.toLocalFile().rstrip("\0")))
             if path and os.path.exists(path):
                 with open(path, 'rb') as f:
                     data = f.read()
-                self.load_remote_image(url, data)
+                if self.load_remote_image(url, target, data):
+                    return
 
-    def on_remote_image_fetched(self, url, data, reply, error, fallback_data=None):
+        if fallback_data:
+            self.load_remote_image(url, target, fallback_data)
+
+    def on_remote_image_fetched(self, url, target, data, reply, error, fallback_data=None):
+        items = self._active_items(target.items)
+        if not items:
+            return
+        target = _RemoteImageTarget(items, target.mode)
+
         if error:
             log.error("Failed loading remote image from %s: %s", url, reply.errorString())
             if fallback_data:
-                self._load_fallback_data(url, fallback_data)
+                self._load_fallback_data(url, target, fallback_data)
             return
 
         data = bytes(data)
-        mime = reply.header(QtNetwork.QNetworkRequest.KnownHeaders.ContentTypeHeader)
+        mime = reply.header(QtNetwork.QNetworkRequest.KnownHeaders.ContentTypeHeader) or ''
         # Some sites return a mime type with encoding like "image/jpeg; charset=UTF-8"
         mime = mime.split(';')[0]
         url_query = QtCore.QUrlQuery(url.query())
@@ -454,7 +507,7 @@ class CoverArtBox(QtWidgets.QGroupBox):
             or imageinfo.supports_mime_type(mime)
         ):
             try:
-                self._try_load_remote_image(url, data)
+                self._try_load_remote_image(url, target, data)
                 return
             except CoverArtImageError:
                 pass
@@ -462,21 +515,21 @@ class CoverArtBox(QtWidgets.QGroupBox):
             # This may be a google images result, try to get the URL which is encoded in the query
             url = QtCore.QUrl(url_query.queryItemValue("imgurl", QtCore.QUrl.ComponentFormattingOption.FullyDecoded))
             log.debug('Possible Google images result, trying to fetch imgurl=%s', url.toString())
-            self.fetch_remote_image(url)
+            self._fetch_remote_image(url, target, fallback_data=fallback_data)
         elif url_query.hasQueryItem("mediaurl"):
             # Bing uses mediaurl
             url = QtCore.QUrl(url_query.queryItemValue("mediaurl", QtCore.QUrl.ComponentFormattingOption.FullyDecoded))
             log.debug('Possible Bing images result, trying to fetch imgurl=%s', url.toString())
-            self.fetch_remote_image(url)
+            self._fetch_remote_image(url, target, fallback_data=fallback_data)
         else:
             log.warning("Can't load remote image with MIME-Type %s", mime)
             if fallback_data:
-                self._load_fallback_data(url, fallback_data)
+                self._load_fallback_data(url, target, fallback_data)
 
-    def _load_fallback_data(self, url, data):
+    def _load_fallback_data(self, url, target, data):
         try:
             log.debug("Trying to load image from dropped data")
-            self._try_load_remote_image(url, data)
+            self._try_load_remote_image(url, target, data)
             return
         except CoverArtImageError as e:
             log.debug("Unable to identify dropped data format: %s", e)
@@ -484,33 +537,39 @@ class CoverArtBox(QtWidgets.QGroupBox):
         # Try getting image out of HTML (e.g. for Google image search detail view)
         try:
             html = data.decode()
-            match_ = re.search(HTML_IMG_SRC_REGEX, html)
-            if match_:
-                url = QtCore.QUrl(match_.group(1))
         except UnicodeDecodeError as e:
             log.warning("Unable to decode dropped data format: %s", e)
-        else:
-            log.debug("Trying URL parsed from HTML: %s", url.toString())
-            self.fetch_remote_image(url)
-
-    def load_remote_image(self, url, data):
-        try:
-            self._try_load_remote_image(url, data)
-        except CoverArtImageError as e:
-            log.warning("Can't load image: %s", e)
             return
 
-    def _try_load_remote_image(self, url, data):
+        match_ = re.search(HTML_IMG_SRC_REGEX, html)
+        if match_:
+            url = QtCore.QUrl(match_.group(1))
+            log.debug("Trying URL parsed from HTML: %s", url.toString())
+            self._fetch_remote_image(url, target)
+
+    def load_remote_image(self, url, target, data):
+        """Load image data into active target items; return True if handled (including when none remain)."""
+        try:
+            self._try_load_remote_image(url, target, data)
+            return True
+        except CoverArtImageError as e:
+            log.warning("Can't load image: %s", e)
+            return False
+
+    def _try_load_remote_image(self, url, target, data):
+        items = self._active_items(target.items)
+        if not items:
+            return None
+
         coverartimage = CoverArtImage(url=url.toString(), types=['front'], data=data)
 
-        config = get_config()
-        if config.setting['load_image_behavior'] == 'replace':
-            mode = CoverArtSetterMode.REPLACE
-        else:
-            mode = CoverArtSetterMode.APPEND
-
-        setter = CoverArtSetter(mode, coverartimage, self.item)
-        setter.set_coverart()
+        item = items[0] if len(items) == 1 else TempItemList(items=items)
+        setter = CoverArtSetter(target.mode, coverartimage, item)
+        try:
+            setter.set_coverart()
+        finally:
+            if isinstance(item, TempItemList):
+                item.clear()
 
         return coverartimage
 
