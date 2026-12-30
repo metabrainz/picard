@@ -1428,6 +1428,27 @@ class MP3Test(CommonId3Tests.Id3TestCase):
         self.assertRaises(mutagen.apev2.APENoHeaderError, mutagen.apev2.APEv2, self.filename)
 
     @skipUnlessTestfile
+    def test_mixed_lrc_save_preserves_line_after_initial_enhanced_line(self):
+        metadata = load_metadata(self.format_registry, self.filename)
+        metadata['syncedlyrics:eng'] = "[00:02.000]<00:02.000>B\n[00:03.000]C"
+        save_metadata(self.format_registry, self.filename, metadata)
+        frames = load_raw(self.filename).tags.getall('SYLT')
+        self.assertEqual(len(frames), 1)
+        self.assertEqual(frames[0].text, [('B\n', 2000), ('C', 3000)])
+
+    @skipUnlessTestfile
+    def test_mixed_lrc_estimates_are_specific_to_each_lyrics_value(self):
+        original = [('B\nC', 20), ('D', 100)]
+        self._add_raw_frames(mutagen.id3.SYLT(encoding=3, lang='XXX', format=2, type=1, desc='', text=original))
+        metadata = load_metadata(self.format_registry, self.filename)
+        # The same time is estimated in the first value and explicit in the new one.
+        metadata.add('syncedlyrics', '[00:00.020]<00:00.020>X\n[00:00.060]Y')
+        save_metadata(self.format_registry, self.filename, metadata)
+        frames = {frame.lang: frame.text for frame in load_raw(self.filename).tags.getall('SYLT')}
+        self.assertEqual(frames['XXX'], original)
+        self.assertEqual(frames['xxx'], [('X\n', 20), ('Y', 60)])
+
+    @skipUnlessTestfile
     def test_mixed_lrc_save_preserves_first_line(self):
         metadata = load_metadata(self.format_registry, self.filename)
         metadata['syncedlyrics:eng'] = "[00:01.000]First line\n[00:02.000]<00:02.000>Second line"
@@ -1691,6 +1712,27 @@ class ID3FileTest(PicardTestCase):
                 (' fourth', 3500),
             ],
         )
+
+    def test_mixed_lrc_preserves_line_after_enhanced_line(self):
+        lrc = "[00:01.000]A\n[00:02.000]<00:02.000>B\n[00:03.000]C"
+        self.assertEqual(
+            self.file._parse_lrc_text(lrc),
+            [('A\n', 1000), ('B\n', 2000), ('C', 3000)],
+        )
+
+    def test_mixed_lrc_preserves_lines_between_enhanced_lines(self):
+        lrc = "[00:01.900]<00:02.000>B\r\n[00:03.000]C\r\n[00:04.000]D\r\n[00:05.000]E <00:05.500>F"
+        self.assertEqual(
+            self.file._parse_lrc_text(lrc),
+            [('B\r\n', 2000), ('C\r\n', 3000), ('D\r\n', 4000), ('E ', 5000), ('F', 5500)],
+        )
+
+    def test_mixed_lrc_preserves_only_unchanged_estimates(self):
+        lrc = self.file._parse_sylt_text([('B\nC', 2000)], 4)
+        self.assertEqual(lrc, "[00:02.000]<00:02.000>B\n[00:03.000]C")
+        self.assertEqual(self.file._parse_lrc_text(lrc.replace('C', 'D')), [('B\nD', 2000)])
+        self.assertEqual(self.file._parse_lrc_text(lrc.replace('03.000', '03.500')), [('B\n', 2000), ('C', 3500)])
+        self.assertEqual(self.file._parse_lrc_text(lrc + '\n[00:04.000]D'), [('B\nC\n', 2000), ('D', 4000)])
 
     def test_mixed_lrc_preserves_multiline_sylt_roundtrip(self):
         frames = [('Alpha\nBravo\n', 1000), ('Charlie', 3000)]

@@ -347,6 +347,7 @@ class ID3File(File):
     def __init__(self, filename: str):
         super().__init__(filename)
         self.__casemap = {}
+        self.__lrc_estimates: dict[tuple[str, int] | None, dict[int, tuple[str, str]]] = {}
 
         def create_frame_processors(frameids, handler):
             return {frameid: handler for frameid in frameids}
@@ -405,6 +406,7 @@ class ID3File(File):
     def _init_load(self, filename):
         """Initialize loading process and return necessary parameters."""
         self.__casemap = {}
+        self.__lrc_estimates.clear()
         file = self._get_file(filename)
         tags = file.tags or {}
         config = get_config()
@@ -538,7 +540,9 @@ class ID3File(File):
             )
             return
         name = create_lang_desc_tag('syncedlyrics', frame.lang, frame.desc)
-        lrc_lyrics = self._parse_sylt_text(frame.text, config_params['file_length'])
+        # Several SYLT frames can share a tag. Keep their estimated times separate.
+        source = (metadata.normalize_tag(name), len(metadata.getall(name)))
+        lrc_lyrics = self._parse_sylt_text(frame.text, config_params['file_length'], source=source)
         metadata.add(name, lrc_lyrics)
 
     def _load_ufid_frame(self, frame, metadata, config_params):
@@ -759,7 +763,9 @@ class ID3File(File):
 
         return values
 
-    def _parse_sylt_text(self, text, length):
+    def _parse_sylt_text(self, text, length, *, source=None):
+        estimates = {}
+        self.__lrc_estimates[source] = estimates
         if not text:
             return ''
 
@@ -773,6 +779,7 @@ class ID3File(File):
         milliseconds = (*milliseconds, length * 1000)
         first_timestamp = milliseconds_to_timestamp(milliseconds[0])
         lrc_lyrics = [f"[{first_timestamp}]"]
+        line_number = 0
         for i, lyrics in enumerate(all_lyrics):
             timestamp = milliseconds_to_timestamp(milliseconds[i])
             if '\n' in lyrics:
@@ -781,25 +788,47 @@ class ID3File(File):
                 length = len(lyrics.replace('\n', '')) or 1
                 distribution = (milliseconds[i + 1] - milliseconds[i]) / length
                 estimation = milliseconds[i] + distribution * len(split[0])
-                for line in split[1:]:
-                    timestamp = milliseconds_to_timestamp(int(estimation))
+                for part, line in enumerate(split[1:], 1):
+                    line_number += 1
+                    line_time = f"[{milliseconds_to_timestamp(int(estimation))}]"
                     estimation += distribution * len(line)
-                    lrc_lyrics.append(f"\n[{timestamp}]{line}")
+                    lrc_lyrics.append(f"\n{line_time}{line}")
+                    # A newline just before the next entry already has a syllable time.
+                    if not line and part == len(split) - 1 and i + 1 < len(all_lyrics):
+                        continue
+                    estimates[line_number] = (f"<{timestamp}>", line_time)
             else:
                 lrc_lyrics.append(f"<{timestamp}>{lyrics}")
         return "".join(lrc_lyrics)
 
-    def _parse_lrc_text(self, text):
+    def _normalize_lrc_timestamps(self, text, estimates):
+        """Keep explicit line times and drop redundant or estimated ones."""
+        lines = text.split('\n')
+        previous_syllable = None
+        for i, line in enumerate(lines):
+            line_time = self.__lrc_line_re_parse.match(line)
+            if line_time:
+                # Ignore an estimate only in its original position after the same syllable.
+                if estimates.get(i) == (previous_syllable, line_time[0]):
+                    line = line[line_time.end() :]
+                else:
+                    previous_syllable = None
+
+            syllables = list(self.__lrc_syllable_re_parse.finditer(line))
+            if syllables:
+                # Text before the first syllable still needs its line time.
+                start = syllables[0].start()
+                if not self.__lrc_line_re_parse.sub('', line[:start]).strip():
+                    start = 0
+                line = line[:start] + self.__lrc_line_re_parse.sub('', line[start:])
+                previous_syllable = syllables[-1][0]
+            lines[i] = line
+        return '\n'.join(lines)
+
+    def _parse_lrc_text(self, text, *, source=None):
         sylt_lyrics = []
-        # Keep line-timed lyrics preceding the first enhanced LRC line.
-        # Within enhanced LRC, line timestamps may be estimated from SYLT.
-        first_syllable = self.__lrc_syllable_re_parse.search(text)
-        if first_syllable:
-            line_start = text.rfind('\n', 0, first_syllable.start()) + 1
-            if self.__lrc_line_re_parse.sub('', text[line_start : first_syllable.start()]).strip():
-                # Text before the first syllable timestamp uses the line timestamp.
-                line_start = first_syllable.start()
-            text = text[:line_start] + self.__lrc_line_re_parse.sub("", text[line_start:])
+        if self.__lrc_syllable_re_parse.search(text):
+            text = self._normalize_lrc_timestamps(text, self.__lrc_estimates.get(source, {}))
 
         timestamp_and_lyrics = batched(self.__lrc_both_re_parse.split(text)[1:], 2)
         for timestamp, lyrics in timestamp_and_lyrics:
@@ -899,7 +928,11 @@ class ID3File(File):
         encoding = config_params['encoding']
         (lang, desc) = parse_lang_desc_tag(name)
         # If the text does not contain any timestamps, the tag is not added
-        all_sylt_lyrics = [sylt_lyrics for value in values if (sylt_lyrics := self._parse_lrc_text(value))]
+        all_sylt_lyrics = [
+            sylt_lyrics
+            for i, value in enumerate(values)
+            if (sylt_lyrics := self._parse_lrc_text(value, source=(name, i)))
+        ]
         if not all_sylt_lyrics:
             return
         keys = [key for key in _lang_desc_frame_keys(tags, 'SYLT', lang, desc) if tags[key].type == 1]
