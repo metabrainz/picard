@@ -208,6 +208,7 @@ from picard.ui.util import (
     is_keyboard_context_menu_event,
     menu_builder,
     open_local_path,
+    plugin_icon,
     show_session_not_found_dialog,
 )
 from picard.ui.widgets.checkboxmenuitem import create_checkable_menu_item
@@ -232,13 +233,6 @@ _SEARCH_OPTIONS = {
     'use_adv_search_syntax': N_("&Advanced search"),
     'builtin_search': N_("&Builtin search"),
 }
-
-
-def _plugin_icon() -> QtGui.QIcon:
-    """The generic plugin icon for the current theme."""
-    if theme.is_dark_theme:
-        return QtGui.QIcon(":/images/plugin-dark.png")
-    return QtGui.QIcon(":/images/plugin.png")
 
 
 class SearchButton(QtWidgets.QToolButton):
@@ -459,13 +453,13 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
             return
         button = self.toolbar.widgetForAction(action)
         if isinstance(button, QtWidgets.QToolButton):
-            button.setIcon(_plugin_icon())
+            button.setIcon(plugin_icon())
 
     def _update_statusbar_plugin_icon(self):
         """Swap the plugin updates icon for the current theme."""
         if not self.plugin_updates_button:
             return
-        self.plugin_updates_button.setIcon(_plugin_icon())
+        self.plugin_updates_button.setIcon(plugin_icon())
 
     def _setup_player(self):
         # Local import: player depends on QtMultimedia which is an optional runtime dependency
@@ -829,7 +823,7 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
 
         self.plugin_updates_button = QtWidgets.QToolButton()
         self.plugin_updates_button.setFixedSize(16, 16)
-        self.plugin_updates_button.setIcon(_plugin_icon())
+        self.plugin_updates_button.setIcon(plugin_icon())
         self.plugin_updates_button.setIconSize(QtCore.QSize(16, 16))
         self.plugin_updates_button.setStyleSheet("QToolButton { border: none; }")
         self.plugin_updates_button.setVisible(False)
@@ -2705,6 +2699,10 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
                 action.changed.connect(partial(self._update_plugin_button_icon, action))
             except Exception as ex:
                 log.error("Error adding plugin action", exc_info=ex)
+
+    def plugin_action(self, action_id):
+        """Return the Plugin Tools menu action for ``action_id``, or None if it is not loaded."""
+        return self._plugin_actions.get(action_id)
 
     def _on_plugin_state_changed(self, _plugin):
         """Rebuild quick settings after a plugin is enabled or disabled."""
