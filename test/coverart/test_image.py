@@ -488,6 +488,25 @@ class LocalFileCoverArtImageTest(PicardTestCase):
         self.assertFalse(image.support_types)
         self.assertTrue(image.support_multi_types)
 
+    @subtest_cases(
+        "is_front,expected_is_front,expected_is_front_image",
+        {
+            'explicit true': (True, True, True),
+            'explicit false overrides front type': (False, False, False),
+            'none falls back to front type': (None, None, True),
+        },
+    )
+    def test_is_front(self, is_front, expected_is_front, expected_is_front_image):
+        path = '/some/path/image.jpeg'
+        image = LocalFileCoverArtImage(path, types=['front'], support_types=True, is_front=is_front)
+        self.assertIs(image.is_front, expected_is_front)
+        self.assertIs(image.is_front_image(), expected_is_front_image)
+
+    def test_is_front_default_is_none(self):
+        image = LocalFileCoverArtImage('/some/path/image.jpeg', types=['front'], support_types=True)
+        self.assertIsNone(image.is_front)
+        self.assertTrue(image.is_front_image())
+
     @unittest.skipUnless(IS_WIN, "windows test")
     def test_windows_path(self):
         path = 'C:\\Music\\somefile.mp3'

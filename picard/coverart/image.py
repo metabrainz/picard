@@ -509,8 +509,16 @@ class TagCoverArtImage(CoverArtImage):
 class LocalFileCoverArtImage(CoverArtImage):
     sourceprefix = 'LOCAL'
 
-    def __init__(self, filepath, types=None, comment='', support_types=False, support_multi_types=False):
+    def __init__(
+        self,
+        filepath,
+        types=None,
+        comment='',
+        support_types=False,
+        support_multi_types=False,
+        is_front: bool | None = None,
+    ):
         url = QUrl.fromLocalFile(filepath).toString()
-        super().__init__(url=url, types=types, comment=comment)
+        super().__init__(url=url, types=types, comment=comment, is_front=is_front)
         self.support_types = support_types
         self.support_multi_types = support_multi_types
