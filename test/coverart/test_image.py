@@ -512,3 +512,105 @@ class LocalFileCoverArtImageTest(PicardTestCase):
         path = 'C:\\Music\\somefile.mp3'
         image = LocalFileCoverArtImage(path)
         self.assertEqual(image.url.toLocalFile(), 'C:/Music/somefile.mp3')
+
+
+class SecondLocalFrontImageSaveTest(PicardTestCase):
+    """PICARD-3664: a second local front image is not saved again next to its own file"""
+
+    def setUp(self):
+        super().setUp()
+        self.patch_tagger_instance('picard.item')
+        self.set_config_values(
+            {
+                'windows_compatibility': False,
+                'win_compat_replacements': {},
+                'windows_long_paths': False,
+                'enabled_plugins': [],
+                'ascii_filenames': False,
+                'replace_spaces_with_underscores': False,
+                'replace_dir_separator': '_',
+            }
+        )
+
+    @subtest_cases(
+        "cover_image_filename,image_type_as_filename,overwrite,second,external,source_dir",
+        {
+            'numbered target file name': ('folder', False, False, 'front.png', False, ''),
+            'both settings enabled, similar file name': ('cover', True, True, 'cover2.png', False, ''),
+            'cover file name, only overwrite enabled': ('cover', False, True, 'cover.png', False, ''),
+            'cover file name, only image types enabled': ('cover', True, False, 'cover.png', False, ''),
+            'year in parentheses': ('cover', False, False, 'folder (1997).png', False, ''),
+            'separate data for external files': ('cover', True, False, 'folder.png', True, ''),
+            'files moved before the save': ('cover', True, False, 'folder.png', False, 'old'),
+        },
+    )
+    def test_only_original_files_remain(
+        self, cover_image_filename, image_type_as_filename, overwrite, second, external, source_dir
+    ):
+        self.set_config_values(
+            {
+                'cover_image_filename': cover_image_filename,
+                'image_type_as_filename': image_type_as_filename,
+                'save_images_overwrite': overwrite,
+            }
+        )
+        primary = cover_image_filename + '.gif'
+        counters = Counter()
+        with TemporaryDirectory() as d:
+            for name, data, is_front in ((primary, b'GIF89a' + bytes(10), True), (second, create_fake_png(), False)):
+                with open(os.path.join(d, name), 'wb') as f:
+                    f.write(data)
+                source = os.path.join(d, source_dir, name)
+                image = LocalFileCoverArtImage(source, types=['front'], support_types=True, is_front=is_front)
+                image.set_data(data)
+                if external:
+                    image.set_external_file_data(data)
+                image.save(d, Metadata(), counters)
+            self.assertEqual(sorted(os.listdir(d)), [primary, second])
+        # The skipped image still takes its number
+        self.assertEqual(sum(counters.values()), 2)
+
+    @subtest_cases(
+        "url,is_front,extra,settings,saved",
+        {
+            'is_front not set': ('file:///old/folder.png', None, b'bb', {}, 'cover.png'),
+            'changed image data': ('file:///old/folder.png', False, b'changed', {}, 'cover.png'),
+            'numbered source file': ('file:///old/folder (1).png', False, b'bb', {}, 'cover.png'),
+            'two-digit number': ('file:///old/folder (12).png', False, b'bb', {}, 'cover.png'),
+            'cover file name, both settings enabled': (
+                'file:///old/Folder.png',
+                False,
+                b'bb',
+                {'cover_image_filename': 'FOLDER', 'image_type_as_filename': True, 'save_images_overwrite': True},
+                'front.png',
+            ),
+            'default cover file name, both settings enabled': (
+                'file:///old/cover.png',
+                False,
+                b'bb',
+                {'cover_image_filename': '', 'image_type_as_filename': True, 'save_images_overwrite': True},
+                'front.png',
+            ),
+            'file is not in the target folder': (
+                'file:///old/folder.png',
+                False,
+                b'bb',
+                {'cover_image_filename': 'art/cover'},
+                'art/cover.png',
+            ),
+            'not a local file': ('https://example.com/folder.png', False, b'bb', {}, 'cover.png'),
+            'no URL': (None, False, b'bb', {}, 'cover.png'),
+        },
+    )
+    def test_image_is_still_saved(self, url, is_front, extra, settings, saved):
+        defaults = {'cover_image_filename': 'cover', 'image_type_as_filename': False, 'save_images_overwrite': False}
+        self.set_config_values(defaults | settings)
+        with TemporaryDirectory() as d:
+            if url:
+                with open(os.path.join(d, os.path.basename(url)), 'wb') as f:
+                    f.write(create_fake_png(b'bb'))
+            create_image(extra, types=['front'], support_types=True, url=url, is_front=is_front).save(
+                d, Metadata(), Counter()
+            )
+            with open(os.path.join(d, saved), 'rb') as f:
+                self.assertEqual(f.read(), create_fake_png(extra))

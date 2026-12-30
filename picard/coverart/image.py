@@ -28,6 +28,7 @@
 
 
 import os
+import re
 import shutil
 
 from PyQt6.QtCore import QUrl
@@ -375,6 +376,23 @@ class CoverArtImage:
         overwrite = config.setting['save_images_overwrite']
         ext = self.extension
         image_filename = self._next_filename(filename, counters)
+        # Don't save a second local front image again if its own file is already in the target folder.
+        # Some file names can also be given to a later image, which may then overwrite that file:
+        # numbered names like "cover (1).png" and, if overwriting and using image types as file names
+        # are both enabled, the cover file name. Save images with such a name as usual. Not every
+        # case is detected, for example not if the cover file name is a script.
+        if self.is_front is False and self.url is not None and self.url.isLocalFile():
+            source_name = self.url.fileName()
+            source_stem = os.path.splitext(source_name)[0]
+            is_numbered = re.search(r' \([1-9]\d?\)\.\w+$', source_name)
+            cover_name = config.setting['cover_image_filename'] or DEFAULT_COVER_IMAGE_FILENAME
+            is_cover_name = source_stem.lower() == cover_name.lower()
+            may_be_overwritten = is_numbered or (
+                overwrite and config.setting['image_type_as_filename'] and is_cover_name
+            )
+            source_file = os.path.join(os.path.dirname(filename), source_name)
+            if not may_be_overwritten and not self._is_write_needed(source_file):
+                return
         while os.path.exists(image_filename + ext) and not overwrite:
             if not self._is_write_needed(image_filename + ext):
                 break
