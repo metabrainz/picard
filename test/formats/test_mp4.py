@@ -42,6 +42,72 @@ from .coverart import CommonCoverArtTests
 # prevent unittest to run tests in those classes
 class CommonMP4Tests:
     class MP4TestCase(CommonTests.TagFormatsTestCase):
+        @skipUnlessTestfile
+        def test_lyrics_aliases_preserve_all_values(self):
+            cases = (
+                (
+                    {
+                        'lyrics:eng:original': 'English text',
+                        'lyrics:spa:translation': 'Spanish text',
+                    },
+                    ['English text', 'Spanish text'],
+                ),
+                (
+                    {
+                        'lyrics:spa:translation': 'Spanish text',
+                        'lyrics:eng:original': 'English text',
+                    },
+                    ['Spanish text', 'English text'],
+                ),
+                (
+                    {
+                        'lyrics': 'English text',
+                        'lyrics:spa:translation': 'Spanish text',
+                    },
+                    ['English text', 'Spanish text'],
+                ),
+                (
+                    {
+                        'lyrics': ['English text', 'Spanish text'],
+                    },
+                    ['English text', 'Spanish text'],
+                ),
+            )
+
+            for tags, expected in cases:
+                with self.subTest(tags=tags):
+                    metadata = Metadata(tags)
+
+                    for _ in range(2):
+                        loaded = save_and_load_metadata(
+                            self.format_registry,
+                            self.filename,
+                            metadata,
+                        )
+                        self.assertEqual(
+                            loaded.getall('lyrics'),
+                            expected,
+                        )
+
+        @skipUnlessTestfile
+        def test_reapplying_lyrics_tag_after_reload_does_not_duplicate(self):
+            metadata = Metadata()
+
+            for i in range(4):
+                metadata['lyrics:eng'] = 'English text'
+
+                metadata = save_and_load_metadata(
+                    self.format_registry,
+                    self.filename,
+                    metadata,
+                )
+
+                with self.subTest(save=i + 1):
+                    self.assertEqual(
+                        metadata.getall('lyrics'),
+                        ['English text'],
+                    )
+
         def test_supports_tag(self):
             fmt = self.format_registry.extension_to_formats(self.testfile_ext)[0]
             self.assertTrue(fmt.supports_tag('copyright'))
