@@ -987,6 +987,71 @@ class FileSavingFinishedImagesTest(PicardTestCase):
         self.assertEqual([True], received)
 
 
+class FileSavingFinishedOriginalMetadataTest(PicardTestCase):
+    """PICARD-3610: with tag writing turned off no tag data is written, so the
+    embedded tags and images on disk are unchanged and the original metadata
+    must stay as it was, with the edit still pending under New Value."""
+
+    def setUp(self):
+        super().setUp()
+        self.patch_tagger_instance('picard.item')
+        self.file = FakeMp3File('somepath/somefile.mp3')
+        workspace().files[self.file.filename] = self.file
+        self.set_config_values(
+            {
+                'clear_existing_tags': False,
+                'enable_tag_saving': False,
+                'preserve_images': False,
+                'embed_only_one_front_image': False,
+                'enabled_plugins': [],
+            }
+        )
+        self.file.orig_metadata['title'] = 'original title'
+        self.file.metadata.copy(self.file.orig_metadata)
+        self.file.metadata['title'] = 'rename test'
+
+    def test_rename_only_save_keeps_the_original_title(self):
+        self.file._saving_finished(result=self.file.filename)
+
+        self.assertEqual('original title', self.file.orig_metadata['title'])
+        self.assertEqual('rename test', self.file.metadata['title'])
+        # The edit is still pending, so the file is not in its saved state.
+        self.assertEqual(File.State.CHANGED, self.file.state)
+
+    def test_rename_only_save_keeps_the_original_title_with_clear_existing_tags(self):
+        self.set_config_values({'clear_existing_tags': True})
+
+        self.file._saving_finished(result=self.file.filename)
+
+        self.assertEqual('original title', self.file.orig_metadata['title'])
+        self.assertEqual('rename test', self.file.metadata['title'])
+
+    def test_rename_only_save_leaves_images_and_deleted_tags_alone(self):
+        image = create_image(b'a', types=['front'], support_types=True)
+        self.file.orig_metadata.images = ImageList([image])
+        self.file.metadata.copy(self.file.orig_metadata)
+        self.file.metadata['title'] = 'rename test'
+        self.file.metadata.delete('comment')
+        self.file.orig_metadata.delete('comment')
+        received = []
+        self.file.metadata_images_changed.connect(lambda: received.append(True))
+        self.set_config_values({'save_images_to_tags': True})
+
+        self.file._saving_finished(result=self.file.filename)
+
+        self.assertEqual([image], list(self.file.orig_metadata.images))
+        self.assertIn('comment', self.file.orig_metadata.deleted_tags)
+        self.assertIn('comment', self.file.metadata.deleted_tags)
+        self.assertEqual([], received)
+
+    def test_save_with_tags_written_updates_the_original_title(self):
+        config.setting['enable_tag_saving'] = True
+
+        self.file._saving_finished(result=self.file.filename)
+
+        self.assertEqual('rename test', self.file.orig_metadata['title'])
+
+
 class FileBatchSaveCoalesceTest(PicardTestCase):
     """During a batch save the expensive selection/metadata-box refresh must be
     coalesced: only the last file to finish saving triggers a selection-wide
@@ -1064,6 +1129,9 @@ class FileBatchSaveCoalesceTest(PicardTestCase):
     def test_batch_save_defers_image_aggregation_to_end(self):
         self.set_config_values(
             {
+                # Images only reach the tags, and so only change the saved state,
+                # when tag writing is on (PICARD-3610).
+                'enable_tag_saving': True,
                 'save_images_to_tags': True,
                 'remove_images_from_tags': False,
             }
