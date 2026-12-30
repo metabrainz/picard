@@ -304,16 +304,18 @@ class RequestHandlerAddReleaseTest(PicardTestCase):
 
     @patch('picard.browser.server.addrelease.is_available', return_value=True)
     @patch('picard.browser.server.addrelease.serve_form', return_value='<html>ok</html>')
-    def test_add_passes_default_options(self, mock_serve_form, _mock_available):
+    def test_add_passes_none_options_when_omitted(self, mock_serve_form, _mock_available):
         handler = self._make_handler('/add?token=tok123')
         handler._handle_get()
         self.assertEqual(handler.sent_status, 200)
-        mock_serve_form.assert_called_once_with('tok123', options=SeedingOptions())
+        mock_serve_form.assert_called_once_with('tok123', options=None)
 
     @patch('picard.browser.server.addrelease.is_available', return_value=True)
     @patch('picard.browser.server.addrelease.serve_form', return_value='<html>ok</html>')
-    def test_add_preserves_empty_join_phrase(self, mock_serve_form, _mock_available):
-        handler = self._make_handler('/add?token=tok123&split_artists=0&join_phrase=&artist_tag=artists&date_tag=date')
+    def test_add_preserves_empty_join_phrase_in_custom_mode(self, mock_serve_form, _mock_available):
+        handler = self._make_handler(
+            '/add?token=tok123&split_artists=0&join_mode=custom&join_phrase=&artist_tag=artists&date_tag=date'
+        )
         handler._handle_get()
         self.assertEqual(handler.sent_status, 200)
         mock_serve_form.assert_called_once_with(

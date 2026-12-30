@@ -136,6 +136,8 @@ def get_option_title(name):
 #   Persistent options, sorted by key   #
 #########################################
 
+Option('persist', 'addrelease_recording_options', {})
+Option('persist', 'addrelease_release_options', {})
 Option('persist', 'album_view_header_columns', {})
 BoolOption('persist', 'album_view_header_locked', False)
 Option('persist', 'albumsearchdialog_header_state', QtCore.QByteArray())
