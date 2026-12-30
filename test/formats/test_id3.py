@@ -1427,6 +1427,18 @@ class MP3Test(CommonId3Tests.Id3TestCase):
         save_metadata(self.format_registry, self.filename, Metadata())
         self.assertRaises(mutagen.apev2.APENoHeaderError, mutagen.apev2.APEv2, self.filename)
 
+    @skipUnlessTestfile
+    def test_mixed_lrc_save_preserves_first_line(self):
+        metadata = load_metadata(self.format_registry, self.filename)
+        metadata['syncedlyrics:eng'] = "[00:01.000]First line\n[00:02.000]<00:02.000>Second line"
+        save_and_load_metadata(self.format_registry, self.filename, metadata)
+        frames = load_raw(self.filename).tags.getall('SYLT')
+        self.assertEqual(len(frames), 1)
+        self.assertEqual(
+            frames[0].text,
+            [('First line\n', 1000), ('Second line', 2000)],
+        )
+
 
 class TTATest(CommonId3Tests.Id3TestCase):
     testfile = 'test.tta'
@@ -1642,3 +1654,45 @@ class ID3FileTest(PicardTestCase):
             with self.subTest(lrc=lrc):
                 sylt = self.file._parse_lrc_text(lrc)
                 self.assertEqual(sylt, correct_sylt)
+
+    def test_mixed_lrc_preserves_first_line(self):
+        lrc = "[00:01.000]First line\n[00:02.000]<00:02.000>Second line"
+        self.assertEqual(
+            self.file._parse_lrc_text(lrc),
+            [('First line\n', 1000), ('Second line', 2000)],
+        )
+
+    def test_mixed_lrc_preserves_text_before_first_syllable(self):
+        cases = (
+            (
+                "[00:02.000]Hello <00:02.500>world",
+                [('Hello ', 2000), ('world', 2500)],
+            ),
+            (
+                "[00:01.000]A\n[00:02.000]Hello <00:02.500>world",
+                [('A\n', 1000), ('Hello ', 2000), ('world', 2500)],
+            ),
+        )
+        for lrc, expected in cases:
+            with self.subTest(lrc=lrc):
+                self.assertEqual(
+                    self.file._parse_lrc_text(lrc),
+                    expected,
+                )
+
+    def test_mixed_lrc_preserves_multiple_leading_lines(self):
+        lrc = "[00:01.000]First\n[00:02.000]Second\n[00:02.900]<00:03.000>Third<00:03.500> fourth"
+        self.assertEqual(
+            self.file._parse_lrc_text(lrc),
+            [
+                ('First\n', 1000),
+                ('Second\n', 2000),
+                ('Third', 3000),
+                (' fourth', 3500),
+            ],
+        )
+
+    def test_mixed_lrc_preserves_multiline_sylt_roundtrip(self):
+        frames = [('Alpha\nBravo\n', 1000), ('Charlie', 3000)]
+        lrc = self.file._parse_sylt_text(frames, 4)
+        self.assertEqual(self.file._parse_lrc_text(lrc), frames)
