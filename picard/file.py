@@ -64,6 +64,7 @@ import time
 from typing import (
     IO,
     TYPE_CHECKING,
+    ClassVar,
 )
 import unicodedata
 import weakref
@@ -274,6 +275,12 @@ class File(MetadataItem):
     # taken at the destination, a free name is used for the audio file and its
     # companions together.
     COMPANION_EXTENSIONS: tuple[str, ...] = tuple()
+
+    # Paths of companion files that could not be moved with their audio file,
+    # e.g. because of a name conflict. They must stay where they are when other
+    # files from the same folder are saved. Shared by all files and only used
+    # while saving, which happens in a single thread.
+    _unmoved_companions: ClassVar[set[str]] = set()
 
     class State(Enum):
         UNDEFINED = -1
@@ -644,13 +651,20 @@ class File(MetadataItem):
                 self._retry_on_permission_error(save)
         # Rename files
         protected_names = set()
+        companion_extensions = []
         if config.setting['rename_files'] or config.setting['move_files']:
             new_filename = self._rename(old_filename, metadata, config.setting)
             # Rename companion files (lyrics, etc.) together with the audio file
-            protected_names = self._move_companion_files(old_filename, new_filename, config)
+            protected_names, companion_extensions = self._move_companion_files(old_filename, new_filename, config)
         # Move extra files (images, playlists, etc.), but leave the audio file
         # and its companions alone, they were already handled above
-        self._move_additional_files(old_filename, new_filename, config, excluded_names=protected_names)
+        self._move_additional_files(
+            old_filename,
+            new_filename,
+            config,
+            excluded_names=protected_names,
+            companion_extensions=companion_extensions,
+        )
         # Delete empty directories
         if config.setting['delete_empty_dirs']:
             dirname = os.path.dirname(old_filename)
@@ -925,23 +939,20 @@ class File(MetadataItem):
             image.save(dirname, metadata, counters)
 
     @staticmethod
-    def _companion_extensions(config, *, log_ignored=True):
+    def _companion_extensions(config):
         """Returns the companion file extensions, each with a single leading dot.
 
         These are the user configured extensions followed by the ones
         registered by plugins. The casing is kept, so on case sensitive file
         systems .LRC can be configured to match song.LRC. Invalid entries and
-        extensions of supported audio formats are dropped, with a warning if
-        log_ignored is set."""
+        extensions of supported audio formats are dropped with a warning."""
         extensions = []
         for entry in (*config.setting['companion_file_extensions'], *track_companion_extensions()):
             ext = normalize_companion_extension(entry)
             if ext is None:
-                if log_ignored:
-                    log.warning("Ignoring invalid companion file extension %r", entry)
+                log.warning("Ignoring invalid companion file extension %r", entry)
             elif is_supported_audio_extension(ext):
-                if log_ignored:
-                    log.warning("Ignoring companion file extension %r, it belongs to an audio format", entry)
+                log.warning("Ignoring companion file extension %r, it belongs to an audio format", entry)
             elif ext not in extensions:
                 extensions.append(ext)
         return extensions
@@ -977,11 +988,13 @@ class File(MetadataItem):
         stays together. Only the exact file names are checked, there is no
         directory scan.
 
-        Returns the file names the additional files move must leave alone. These
-        are the old and new names of the audio file and of its companions,
-        whether the companions were moved, skipped or failed."""
+        Returns the file names the additional files move must leave alone, and
+        the companion extensions in use. The names are the old and new names of
+        the audio file and of its companions, whether the companions were
+        moved, skipped or failed."""
         if old_filename == new_filename:
-            return set()
+            return set(), []
+        extensions = self._companion_extensions(config)
         protected_names = {os.path.basename(old_filename), os.path.basename(new_filename)}
         overwrite = config.setting['move_overwrite_existing_files']
         # The audio file itself is never a companion. It has already been
@@ -992,7 +1005,7 @@ class File(MetadataItem):
         # and built in. Each file is only handled once.
         seen = set()
         for old_path, new_path, is_format_companion in self._companion_files_moves(
-            old_filename, new_filename, self._companion_extensions(config)
+            old_filename, new_filename, extensions
         ):
             names = {os.path.basename(old_path), os.path.basename(new_path)}
             if is_format_companion:
@@ -1009,6 +1022,8 @@ class File(MetadataItem):
                 log.debug("File loaded in the tagger, not moving %r", old_path)
                 continue
             protected_names |= names
+            # Forgotten again once it was moved
+            self._unmoved_companions.add(old_path)
             try:
                 if os.path.isdir(new_path):
                     log.warning("%r is a directory, not moving %r", new_path, old_path)
@@ -1022,18 +1037,18 @@ class File(MetadataItem):
                     continue
                 log.debug("Moving companion file %r => %r", old_path, new_path)
                 move_ensure_casing(old_path, new_path)
+                self._unmoved_companions.discard(old_path)
             except OSError as why:
                 log.error("Failed to move companion file %r: %s", old_path, why)
-        return protected_names
+        return protected_names, extensions
 
-    def _companion_names_of_loaded_files(self, path, config):
+    @staticmethod
+    def _companion_names_of_loaded_files(path, folder_names, extensions):
         """Returns the possible companion file names of all files in path that are loaded in Picard.
 
         Those are moved when the file they belong to is saved."""
         names = set()
-        # Ignored extensions were already logged by _move_companion_files
-        extensions = self._companion_extensions(config, log_ignored=False)
-        for name in os.listdir(path):
+        for name in folder_names:
             filename = os.path.join(path, name)
             # FIXME we shouldn't do this from a thread!
             file = workspace().files.get(filename)
@@ -1042,7 +1057,21 @@ class File(MetadataItem):
                 names.update(os.path.basename(old_path) for old_path, _new_path, _is_format_companion in moves)
         return names
 
-    def _move_additional_files(self, old_filename, new_filename, config, *, excluded_names=()):
+    def _unmoved_companion_names(self, path):
+        """Returns the names of the companion files in path that could not be moved with their audio file."""
+        names = set()
+        for companion in tuple(self._unmoved_companions):
+            folder, name = os.path.split(companion)
+            if folder != path:
+                continue
+            if os.path.exists(companion):
+                names.add(name)
+            else:
+                # Moved or deleted by the user, a new file with this name is unrelated
+                self._unmoved_companions.discard(companion)
+        return names
+
+    def _move_additional_files(self, old_filename, new_filename, config, *, excluded_names=(), companion_extensions=()):
         """Move extra files, like images, playlists…"""
         if config.setting['move_files'] and config.setting['move_additional_files']:
             new_path = os.path.dirname(new_filename)
@@ -1051,10 +1080,12 @@ class File(MetadataItem):
                 patterns_string = config.setting['move_additional_files_pattern']
                 patterns = self._compile_move_additional_files_pattern(patterns_string)
                 try:
-                    # Don't separate companion files from other loaded files
-                    excluded_names = {*excluded_names, *self._companion_names_of_loaded_files(old_path, config)}
                     moves = self._get_additional_files_moves(
-                        old_path, new_path, patterns, excluded_names=excluded_names
+                        old_path,
+                        new_path,
+                        patterns,
+                        excluded_names=excluded_names,
+                        companion_extensions=companion_extensions,
                     )
                     self._apply_additional_files_moves(moves, config.setting['move_overwrite_existing_files'])
                 except OSError as why:
@@ -1079,22 +1110,31 @@ class File(MetadataItem):
             for pattern in set(patterns_string.lower().split())
         }
 
-    def _get_additional_files_moves(self, old_path, new_path, patterns, *, excluded_names=()):
-        excluded = {unicodedata.normalize("NFC", name).casefold() for name in excluded_names}
-        if patterns:
-            with os.scandir(old_path) as scan:
-                for entry in scan:
-                    if excluded and unicodedata.normalize("NFC", entry.name).casefold() in excluded:
-                        log.debug("Skipping additional file with protected name: %r", entry.path)
-                        continue
-                    is_hidden = entry.name.startswith('.')
-                    for pattern_regex, match_hidden in patterns:
-                        if is_hidden and not match_hidden:
-                            continue
-                        if pattern_regex.match(entry.name):
-                            new_file_path = os.path.join(new_path, entry.name)
-                            yield (entry.path, new_file_path)
-                            break  # we are done with this file
+    def _get_additional_files_moves(self, old_path, new_path, patterns, *, excluded_names=(), companion_extensions=()):
+        if not patterns:
+            return
+        folder_names = os.listdir(old_path)
+        excluded = {
+            unicodedata.normalize("NFC", name).casefold()
+            for name in (
+                *excluded_names,
+                *self._unmoved_companion_names(old_path),
+                # Don't separate companion files from other loaded files
+                *self._companion_names_of_loaded_files(old_path, folder_names, companion_extensions),
+            )
+        }
+        for name in folder_names:
+            old_file_path = os.path.join(old_path, name)
+            if unicodedata.normalize("NFC", name).casefold() in excluded:
+                log.debug("Skipping additional file with protected name: %r", old_file_path)
+                continue
+            is_hidden = name.startswith('.')
+            for pattern_regex, match_hidden in patterns:
+                if is_hidden and not match_hidden:
+                    continue
+                if pattern_regex.match(name):
+                    yield (old_file_path, os.path.join(new_path, name))
+                    break  # we are done with this file
 
     def _apply_additional_files_moves(self, moves, overwrite_existing_files=False):
         for old_file_path, new_file_path in moves:

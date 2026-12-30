@@ -1567,6 +1567,7 @@ class FileCompanionFilesTest(PicardTestCase):
         self.old_filename = os.path.join(self.src_dir, 'track03.mp3')
         self.new_filename = os.path.join(self.dst_dir, '01 - Bohemian Rhapsody.mp3')
         self.file = FakeMp3File(self.old_filename)
+        self.addCleanup(File._unmoved_companions.clear)
 
     @staticmethod
     def _config(extensions=('.lrc',), overwrite=False):
@@ -1764,8 +1765,14 @@ class FileCompanionFilesTest(PicardTestCase):
 
     def _move_with_additional_files(self, file, old_filename, new_filename, config):
         """The steps of _save_and_rename that move files next to the audio file"""
-        protected_names = file._move_companion_files(old_filename, new_filename, config)
-        file._move_additional_files(old_filename, new_filename, config, excluded_names=protected_names)
+        protected_names, extensions = file._move_companion_files(old_filename, new_filename, config)
+        file._move_additional_files(
+            old_filename,
+            new_filename,
+            config,
+            excluded_names=protected_names,
+            companion_extensions=extensions,
+        )
 
     def test_skipped_companion_is_not_moved_as_additional_file(self):
         self._touch(self._src('track03.lrc'), 'new lyrics')
@@ -1775,6 +1782,85 @@ class FileCompanionFilesTest(PicardTestCase):
         self.assertEqual(['track03.lrc'], os.listdir(self.src_dir))
         self.assertEqual(['01 - Bohemian Rhapsody.lrc', 'other.lrc'], sorted(os.listdir(self.dst_dir)))
         self.assertEqual('old lyrics', self._read(self._dst('01 - Bohemian Rhapsody.lrc')))
+
+    def _skip_companion_of_a(self):
+        """Saves a.mp3 while its lyrics have a name conflict, returns b.mp3 from the same folder"""
+        file_a = self._load('a.mp3')
+        file_b = self._load('b.mp3')
+        self._touch(self._src('a.lrc'), 'new lyrics')
+        self._touch(self._dst('Song A.lrc'), 'old lyrics')
+        os.rename(self._src('a.mp3'), self._dst('Song A.mp3'))
+        workspace().files.pop(self._src('a.mp3'))
+        config = self._move_config('*.lrc')
+        self._move_with_additional_files(file_a, self._src('a.mp3'), self._dst('Song A.mp3'), config)
+        self.assertTrue(os.path.isfile(self._src('a.lrc')))
+        return file_b
+
+    def test_skipped_companion_stays_when_other_files_are_saved(self):
+        file_b = self._skip_companion_of_a()
+        self._touch(self._src('other.lrc'))
+        config = self._move_config('*.lrc')
+        os.rename(self._src('b.mp3'), self._dst('Song B.mp3'))
+        self._move_with_additional_files(file_b, self._src('b.mp3'), self._dst('Song B.mp3'), config)
+        self.assertEqual(['a.lrc'], os.listdir(self.src_dir))
+        self.assertEqual('new lyrics', self._read(self._src('a.lrc')))
+        self.assertEqual('old lyrics', self._read(self._dst('Song A.lrc')))
+        self.assertEqual(
+            ['Song A.lrc', 'Song A.mp3', 'Song B.mp3', 'other.lrc'],
+            sorted(os.listdir(self.dst_dir)),
+        )
+
+    def test_skipped_companion_is_forgotten_when_it_is_gone(self):
+        file_b = self._skip_companion_of_a()
+        config = self._move_config('*.lrc')
+        os.remove(self._src('a.lrc'))
+        self._move_with_additional_files(file_b, self._src('b.mp3'), self._dst('Song B.mp3'), config)
+        # A new file with the same name has nothing to do with the old conflict
+        self._touch(self._src('a.lrc'))
+        self._move_with_additional_files(file_b, self._src('b.mp3'), self._dst('Song B.mp3'), config)
+        self.assertTrue(os.path.isfile(self._dst('a.lrc')))
+
+    def test_skipped_companion_is_forgotten_when_it_is_moved(self):
+        self._touch(self._src('track03.lrc'))
+        self._touch(self._dst('01 - Bohemian Rhapsody.lrc'))
+        config = self._move_config('*.lrc')
+        self._move_with_additional_files(self.file, self.old_filename, self.new_filename, config)
+        self.assertTrue(os.path.isfile(self._src('track03.lrc')))
+        # Saved again after the conflict was resolved
+        os.remove(self._dst('01 - Bohemian Rhapsody.lrc'))
+        self.file._move_companion_files(self.old_filename, self.new_filename, config)
+        self.assertFalse(os.path.exists(self._src('track03.lrc')))
+        self._touch(self._src('track03.lrc'))
+        self._move_with_additional_files(self.file, self._src('b.mp3'), self._dst('Song B.mp3'), config)
+        self.assertTrue(os.path.isfile(self._dst('track03.lrc')))
+
+    def test_source_folder_is_listed_once(self):
+        self._load('b.mp3')
+        self._touch(self._src('b.lrc'))
+        self._touch(self._src('cover.jpg'))
+        config = self._move_config('*.lrc *.jpg')
+        with (
+            patch('picard.file.os.listdir', wraps=os.listdir) as mock_listdir,
+            patch('picard.file.os.scandir', wraps=os.scandir) as mock_scandir,
+        ):
+            self._move_with_additional_files(self.file, self.old_filename, self.new_filename, config)
+        self.assertEqual(1, mock_listdir.call_count + mock_scandir.call_count)
+        self.assertEqual(['cover.jpg'], os.listdir(self.dst_dir))
+
+    def test_source_folder_is_not_listed_without_patterns(self):
+        with (
+            patch('picard.file.os.listdir', wraps=os.listdir) as mock_listdir,
+            patch('picard.file.os.scandir', wraps=os.scandir) as mock_scandir,
+        ):
+            self._move_with_additional_files(self.file, self.old_filename, self.new_filename, self._move_config(' '))
+        mock_listdir.assert_not_called()
+        mock_scandir.assert_not_called()
+
+    def test_companion_extensions_are_computed_once(self):
+        config = self._move_config('*.lrc')
+        with patch.object(File, '_companion_extensions', return_value=['.lrc']) as mock_extensions:
+            self._move_with_additional_files(self.file, self.old_filename, self.new_filename, config)
+        mock_extensions.assert_called_once()
 
     def test_ignored_extensions_are_logged_once_per_file(self):
         config = self._move_config('*.lrc', extensions=['a/b', '.flac', '.lrc'])
