@@ -1608,6 +1608,9 @@ Companion (sidecar) files share the audio file's name, like `song.lrc` next to
 
 #### `register_track_companion_extension(extension)`
 
+*Added in API 3.1*: a plugin using it declares `api = ["3.1"]` in its `MANIFEST.toml`,
+an older Picard does not have it.
+
 Register an extension for track companion files. Both `song.ext` and
 `song.mp3.ext` are handled. Plugin extensions are used in addition to the ones
 the user configured in *Options → File Naming*. A file that already exists at
