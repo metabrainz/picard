@@ -16,17 +16,33 @@
 # along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
+from collections import deque
+from collections.abc import (
+    Iterable,
+    Iterator,
+)
+from functools import partial
 from typing import NamedTuple
+
+from PyQt6.QtNetwork import QNetworkReply
 
 from picard import log
 from picard.const.actions import MainAction
 from picard.debug_opts import DebugOpt
+from picard.file import File
 from picard.i18n import N_
 from picard.notification import notifier
+from picard.track import Track
+from picard.util import mbid_validate
 from picard.util.isrc import (
     NormalizedISRC,
     normalized_isrcs,
     valid_isrc,
+)
+from picard.util.mbserver import (
+    ServerTuple,
+    build_submission_url,
+    get_submission_server,
 )
 
 
@@ -39,18 +55,63 @@ class ISRCTrackDetail(NamedTuple):
     new_isrcs: list[str]
     submittable: bool
     disabled_reason: str = ''
+    entries: tuple['ISRCSubmitEntry', ...] = ()
+
+
+class ISRCReleaseDetail(NamedTuple):
+    """Presentation fields for one matched release."""
+
+    album: str
+    albumartist: str
+    tracks: list[ISRCTrackDetail]
 
 
 class ISRCSubmitEntry:
-    """Tracks ISRCs from a file that are not yet in MusicBrainz."""
+    """A file or disc track's pending ISRCs for one match."""
 
-    def __init__(self, recording_id: str, new_isrcs: set[NormalizedISRC]):
+    def __init__(self, source, recording_id: str, new_isrcs: set[NormalizedISRC]):
+        self.source = source
+        self.track = getattr(source, 'parent_item', source)
+        self.release_id = getattr(self.album, 'id', None)
         self.recording_id = recording_id
         self.new_isrcs = new_isrcs
 
     @property
+    def album(self):
+        return getattr(self.source, 'album', None) or getattr(self.track, 'album', None)
+
+    @property
     def is_submitted(self) -> bool:
         return not self.new_isrcs
+
+
+class _Batch(NamedTuple):
+    """Approved codes per original entry, kept separate even for shared recordings."""
+
+    release_id: str | None
+    entries: dict[ISRCSubmitEntry, frozenset[NormalizedISRC]]
+
+    def payload(self) -> dict[str, list[str]]:
+        recordings: dict[str, set[str]] = {}
+        for entry, codes in self.entries.items():
+            recordings.setdefault(entry.recording_id, set()).update(codes)
+        return {recording: sorted(codes) for recording, codes in recordings.items()}
+
+    def edit_note(self) -> str | None:
+        # Identify how Picard obtained the codes, without exposing any local metadata.
+        lines = []
+        files = any(isinstance(entry.source, File) for entry in self.entries)
+        discs = any(isinstance(entry.source, Track) for entry in self.entries)
+        if files and discs:
+            lines.append("Picard read ISRCs from file tags and disc data.")
+        elif files:
+            lines.append("Picard read these ISRCs from file tags.")
+        elif discs:
+            lines.append("Picard read these ISRCs from a disc.")
+        if isinstance(self.release_id, str) and mbid_validate(self.release_id):
+            url = build_submission_url(f'/release/{self.release_id}')
+            lines.append(f"Picard matched the recordings to {url}")
+        return '\n'.join(lines) or None
 
 
 class ISRCSubmitManager:
@@ -58,14 +119,19 @@ class ISRCSubmitManager:
 
     Tracks ISRCs found in files that are not yet associated with their
     matched recordings in MusicBrainz.  Provides methods to add, update,
-    and remove entries as files are matched/unmatched, and to submit all
-    pending ISRCs in a single batch.
+    and remove entries as files are matched/unmatched, and to submit
+    pending ISRCs one release at a time.
     """
 
     def __init__(self, mb_api):
         self._mb_api = mb_api
         self._entries: dict[object, ISRCSubmitEntry] = {}
-        self._last_submitted: dict[str, list[str]] = {}
+        self._queue: deque[_Batch] = deque()
+        self._active_batch: _Batch | None = None
+        self._submission_server: ServerTuple | None = None
+        self._succeeded = self._failed = 0
+        self._skipped = False
+        self._shared_isrcs: dict[NormalizedISRC, list[ISRCSubmitEntry]] | None = None
 
     def add(self, file, recording_id: str, file_isrcs: list[str], mb_isrcs: list[str]) -> None:
         """Register ISRCs from a file that are not yet in MusicBrainz.
@@ -107,7 +173,7 @@ class ISRCSubmitManager:
         Otherwise, removes any existing entry for the file.
         """
         if new_isrcs:
-            self._entries[file] = ISRCSubmitEntry(recording_id, new_isrcs)
+            self._entries[file] = ISRCSubmitEntry(file, recording_id, new_isrcs)
             log.debug_if(
                 DebugOpt.ISRC,
                 "ISRC entry: %r → recording %s, new: %s",
@@ -123,21 +189,28 @@ class ISRCSubmitManager:
                 file,
                 recording_id,
             )
+        self._entries_changed()
+
+    def _entries_changed(self) -> None:
+        self._shared_isrcs = None
         self._check_unsubmitted()
 
     def remove(self, file) -> None:
         """Remove a file's pending ISRCs (e.g., when unmatched)."""
-        if file in self._entries:
-            del self._entries[file]
-            self._check_unsubmitted()
+        self.remove_entries((file,))
+
+    def remove_entries(self, sources: Iterable[object]) -> None:
+        """Forget the given files or disc tracks and update the action once."""
+        previous_count = len(self._entries)
+        for source in sources:
+            self._entries.pop(source, None)
+        if len(self._entries) != previous_count:
+            self._entries_changed()
 
     def remove_album(self, album) -> None:
         """Remove all pending ISRCs for an album (e.g., when album is removed)."""
-        to_remove = [obj for obj in self._entries if getattr(obj, 'album', None) is album]
-        if to_remove:
-            for obj in to_remove:
-                del self._entries[obj]
-            self._check_unsubmitted()
+        to_remove = [obj for obj, entry in self._entries.items() if entry.album is album]
+        self.remove_entries(to_remove)
 
     def is_submitted(self, file) -> bool:
         """Check whether a file has any pending (unsubmitted) ISRCs."""
@@ -146,20 +219,25 @@ class ISRCSubmitManager:
             return entry.is_submitted
         return True
 
+    def _pending_entries(self) -> Iterator[ISRCSubmitEntry]:
+        for entry in self._entries.values():
+            if not entry.is_submitted and self._is_current(entry):
+                yield entry
+
     @property
     def unsubmitted_count(self) -> int:
-        """Number of files with pending ISRC submissions."""
-        return sum(1 for entry in self._entries.values() if not entry.is_submitted)
+        """Number of currently matched files and disc tracks with pending ISRCs."""
+        return sum(1 for _ in self._pending_entries())
 
-    def pending_details(self) -> dict[tuple[str, str], list[ISRCTrackDetail]]:
-        """Return details for ISRC submissions, grouped by release.
-
-        Returns a dict keyed by (album, albumartist) with values being lists
-        of ISRCTrackDetail, sorted by track number. Shows all tracks from
-        affected albums; tracks with no pending ISRCs have submittable=False
-        with a reason explaining why.
-        """
-        albums, pending_map = self._collect_pending_albums()
+    def pending_details(self) -> dict[str, ISRCReleaseDetail]:
+        """Group all tracks on affected albums by release ID, including disabled rows."""
+        albums = {}
+        pending_map: dict[object, list[ISRCSubmitEntry]] = {}
+        for entry in self._pending_entries():
+            album = entry.album
+            if album is not None:
+                albums[album.id] = album
+                pending_map.setdefault(entry.track, []).append(entry)
 
         duplicate_isrcs = self.find_duplicate_isrcs()
         if duplicate_isrcs:
@@ -169,58 +247,39 @@ class ISRCSubmitManager:
                 sorted(duplicate_isrcs),
             )
 
-        by_release: dict[tuple[str, str], list[ISRCTrackDetail]] = {}
-        for album in albums:
-            release_key = (
+        return {
+            release_id: ISRCReleaseDetail(
                 album.metadata.get('album', ''),
                 album.metadata.get('albumartist', ''),
+                self._build_album_track_details(album, pending_map, duplicate_isrcs),
             )
-            by_release[release_key] = self._build_album_track_details(
-                album,
-                pending_map,
-                duplicate_isrcs,
-            )
-        return by_release
+            for release_id, album in albums.items()
+        }
 
-    def _collect_pending_albums(self) -> tuple[set, dict[object, set[NormalizedISRC]]]:
-        """Collect albums with pending entries and map tracks to their new ISRCs."""
-        albums = set()
-        pending_map: dict[object, set[NormalizedISRC]] = {}
-        for obj, entry in self._entries.items():
-            if not entry.is_submitted:
-                # obj may be a File (parent_item is the Track) or a Track directly.
-                track = getattr(obj, 'parent_item', None) or obj
-                existing = pending_map.get(track, set())
-                existing |= entry.new_isrcs
-                pending_map[track] = existing
-            # Find the album: File → parent_item.album, Track → album
-            album = getattr(obj, 'album', None)
-            if not album:
-                parent = getattr(obj, 'parent_item', None)
-                album = getattr(parent, 'album', None) if parent else None
-            if album:
-                albums.add(album)
-        return albums, pending_map
-
-    def _build_album_track_details(
-        self,
-        album,
-        pending_map: dict[object, set[NormalizedISRC]],
-        duplicate_isrcs: set[NormalizedISRC],
-    ) -> list[ISRCTrackDetail]:
-        """Build ISRCTrackDetail list for all tracks on an album."""
-        # Collect all ISRCs already known on this album (across all tracks)
+    @staticmethod
+    def _album_isrcs(album) -> dict[NormalizedISRC, str]:
+        """Collect existing ISRCs for both review and dispatch."""
         album_isrcs: dict[NormalizedISRC, str] = {}  # ISRC -> track title
         for track in album.tracks:
             for isrc in normalized_isrcs(track.metadata.getall('isrc')):
                 album_isrcs[isrc] = track.metadata.get('title', '')
+        return album_isrcs
 
+    def _build_album_track_details(
+        self,
+        album,
+        pending_map: dict[object, list[ISRCSubmitEntry]],
+        duplicate_isrcs: set[NormalizedISRC],
+    ) -> list[ISRCTrackDetail]:
+        """Build ISRCTrackDetail list for all tracks on an album."""
+        album_isrcs = self._album_isrcs(album)
         details = []
         for track in album.tracks:
             track_number = track.metadata.get('tracknumber', '?')
             title = track.metadata.get('title', '')
             existing_isrcs = track.metadata.getall('isrc')
-            new_isrcs = pending_map.get(track, set())
+            entries = tuple(pending_map.get(track, ()))
+            new_isrcs = {code for entry in entries for code in entry.new_isrcs}
             existing = [isrc for isrc in existing_isrcs if valid_isrc(isrc) not in new_isrcs]
             submittable, reason = self.check_track_submittable(
                 track, new_isrcs, existing_isrcs, duplicate_isrcs, album_isrcs
@@ -234,18 +293,31 @@ class ISRCSubmitManager:
                     reason,
                     sorted(new_isrcs),
                 )
-            details.append(ISRCTrackDetail(track_number, title, existing, sorted(new_isrcs), submittable, reason))
+            details.append(
+                ISRCTrackDetail(track_number, title, existing, sorted(new_isrcs), submittable, reason, entries)
+            )
         details.sort(key=lambda x: int(x.track_number) if x.track_number.isdigit() else 999)
         return details
 
     def find_duplicate_isrcs(self) -> set[NormalizedISRC]:
         """Find ISRCs that are pending for multiple different recordings."""
-        isrc_to_recordings: dict[NormalizedISRC, set[str]] = {}
-        for entry in self._entries.values():
-            if not entry.is_submitted:
+        # Index shared codes once. A recording ID can be edited without re-registering
+        # its source, so recheck those matches before sending each release.
+        if self._shared_isrcs is None:
+            by_isrc: dict[NormalizedISRC, list[ISRCSubmitEntry]] = {}
+            for entry in self._entries.values():
                 for isrc in entry.new_isrcs:
-                    isrc_to_recordings.setdefault(isrc, set()).add(entry.recording_id)
-        return {isrc for isrc, recs in isrc_to_recordings.items() if len(recs) > 1}
+                    by_isrc.setdefault(isrc, []).append(entry)
+            self._shared_isrcs = {isrc: entries for isrc, entries in by_isrc.items() if len(entries) > 1}
+
+        duplicates = set()
+        for isrc, entries in self._shared_isrcs.items():
+            recordings = {
+                entry.recording_id for entry in entries if isrc in entry.new_isrcs and self._is_current(entry)
+            }
+            if len(recordings) > 1:
+                duplicates.add(isrc)
+        return duplicates
 
     @staticmethod
     def check_track_submittable(
@@ -280,76 +352,159 @@ class ISRCSubmitManager:
                 return False, N_("File has multiple ISRCs (uncertain source)")
             return False, ''
 
-    def _pending_isrcs(self, isrcs_to_submit: set[str] | None = None) -> dict[str, list[str]]:
-        """Build the submission payload: {recording_id: [isrcs]}.
+    def _is_current(self, entry: ISRCSubmitEntry) -> bool:
+        # add() and update() replace the entry, even if a new match shares the same ISRC.
+        if self._entries.get(entry.source) is not entry:
+            return False
+        if getattr(entry.source, 'parent_item', entry.source) is not entry.track:
+            return False
+        if getattr(entry.album, 'id', None) != entry.release_id:
+            return False
+        # Match the metadata used by File.isrc_update() and Album._submit_disc_isrcs().
+        if isinstance(entry.source, File):
+            metadata = getattr(entry.track, 'orig_metadata', {})
+        elif isinstance(entry.source, Track):
+            metadata = entry.source.metadata
+        else:
+            return True
+        recording_id = metadata.get('musicbrainz_recordingid')
+        return bool(recording_id) and recording_id == entry.recording_id
 
-        Args:
-            isrcs_to_submit: If provided, only include these ISRCs.
-        """
-        result: dict[str, list[str]] = {}
-        for entry in self._entries.values():
-            if not entry.is_submitted:
-                isrcs = entry.new_isrcs
-                if isrcs_to_submit is not None:
-                    isrcs = isrcs & isrcs_to_submit
-                if isrcs:
-                    existing = result.get(entry.recording_id, [])
-                    existing.extend(sorted(isrcs))
-                    result[entry.recording_id] = existing
-        return result
-
-    def submit(self, isrcs_to_submit: set[str] | None = None) -> None:
-        """Submit pending ISRCs to MusicBrainz.
-
-        Args:
-            isrcs_to_submit: If provided, only submit these ISRCs.
-        """
-        pending = self._pending_isrcs(isrcs_to_submit)
-        if not pending:
-            self._check_unsubmitted()
+    def submit(
+        self, isrcs_to_submit: set[str] | None = None, *, selected_rows: list[ISRCTrackDetail] | None = None
+    ) -> None:
+        """Queue one request per release, limited to the approved rows and codes if given."""
+        if self._active_batch is not None:
             return
-        total = sum(len(isrcs) for isrcs in pending.values())
-        log.debug("ISRC submission: submitting %d ISRCs for %d recordings", total, len(pending))
-        log.debug_if(
-            DebugOpt.ISRC,
-            "ISRC submission payload: %r",
-            pending,
-        )
-        notifier().status_message(
-            N_("Submitting ISRCs …"),
-            echo=None,
-        )
-        self._last_submitted = pending
-        self._mb_api.submit_isrcs(pending, self._submission_finished)
 
-    def _submission_finished(self, document, http, error) -> None:
-        """Handle submission response."""
+        # A code alone cannot identify the selected release or even the checked track.
+        selection = None
+        if selected_rows is not None:
+            selection = {entry: row.new_isrcs for row in selected_rows if row.submittable for entry in row.entries}
+
+        groups: dict[str | None, dict[ISRCSubmitEntry, frozenset[NormalizedISRC]]] = {}
+        for entry in self._entries.values():
+            codes = entry.new_isrcs
+            if selection is not None:
+                codes = codes.intersection(selection.get(entry, ()))
+            if isrcs_to_submit is not None:
+                codes = codes.intersection(isrcs_to_submit)
+            if codes:
+                groups.setdefault(entry.release_id, {})[entry] = frozenset(codes)
+
+        self._submission_server = get_submission_server()
+        self._queue.extend(_Batch(release, entries) for release, entries in groups.items())
+        self._succeeded = self._failed = 0
+        self._skipped = False
+        self._submit_next()
+
+    def _eligible_batch(self, queued: _Batch) -> _Batch:
+        """Recheck the approved entries without adding any newly matched files."""
+        duplicate_isrcs = self.find_duplicate_isrcs()
+        albums = {}
+        entries = {}
+        for entry, approved in queued.entries.items():
+            if not self._is_current(entry):
+                continue
+            codes = approved.intersection(entry.new_isrcs)
+            if not codes:
+                continue
+            album = entry.album
+            existing = []
+            album_isrcs = None
+            if album is not None:
+                if album not in albums:
+                    albums[album] = set(album.tracks), self._album_isrcs(album)
+                tracks, album_isrcs = albums[album]
+                if entry.track not in tracks:
+                    continue
+                existing = entry.track.metadata.getall('isrc')
+            eligible, _ = self.check_track_submittable(entry.track, set(codes), existing, duplicate_isrcs, album_isrcs)
+            if eligible:
+                entries[entry] = codes
+        return _Batch(queued.release_id, entries)
+
+    def _submit_next(self) -> None:
+        """Skip stale entries and send the next non-empty batch through the web service."""
+        # The API resolves its destination at dispatch time. Approval only covers the original server.
+        if self._queue and get_submission_server() != self._submission_server:
+            self._finish_submission(N_("The submission server changed. Review the remaining ISRCs and submit again."))
+            return
+
+        while self._queue:
+            queued = self._queue.popleft()
+            batch = self._eligible_batch(queued)
+            if len(batch.entries) < len(queued.entries):
+                self._skipped = True
+            if not batch.entries:
+                continue
+            self._active_batch = batch
+            if not self._succeeded and not self._failed:
+                self._check_unsubmitted()
+                notifier().status_message(N_("Submitting ISRCs …"), echo=None)
+            payload = batch.payload()
+            log.debug_if(DebugOpt.ISRC, "ISRC submission for release %s: %r", batch.release_id, payload)
+            self._mb_api.submit_isrcs(payload, partial(self._submission_finished, batch), edit_note=batch.edit_note())
+            return
+
+        if self._failed and self._succeeded:
+            message = N_("Some ISRC submissions failed")
+        elif self._failed:
+            message = N_("ISRC submission failed")
+        elif self._skipped:
+            message = N_("Some ISRCs were skipped because the pending data changed")
+        elif self._succeeded:
+            message = N_("ISRC submission finished successfully")
+        else:
+            message = None
+        self._finish_submission(message)
+
+    def _finish_submission(self, message: str | None) -> None:
+        self._active_batch = None
+        self._queue.clear()
+        self._submission_server = None
+        self._shared_isrcs = None
+        if message:
+            notifier().status_message(message, echo=None, timeout=3000)
+        self._check_unsubmitted()
+
+    def _submission_finished(self, batch: _Batch, document, http, error) -> None:
+        """A reply can only acknowledge entries from the request that produced it."""
+        if batch is not self._active_batch:
+            return
+        if error in {
+            QNetworkReply.NetworkError.AuthenticationRequiredError,
+            QNetworkReply.NetworkError.OperationCanceledError,
+        }:
+            self.cancel_submission()
+            return
+
+        self._active_batch = None
         if error:
-            log.error("ISRC submission failed: %r", http.errorString() if http else error)
-            notifier().status_message(
-                N_("ISRC submission failed"),
-                echo=None,
-                timeout=3000,
+            self._failed += 1
+            log.error(
+                "ISRC submission for release %s failed: %r", batch.release_id, http.errorString() if http else error
             )
         else:
-            # Mark only the submitted ISRCs as done
-            submitted = set()
-            for isrcs in self._last_submitted.values():
-                submitted.update(isrcs)
-            for entry in self._entries.values():
-                entry.new_isrcs -= submitted
-            # Clean up fully submitted entries
-            self._entries = {k: v for k, v in self._entries.items() if not v.is_submitted}
-            log.debug("ISRC submission finished successfully")
-            notifier().status_message(
-                N_("ISRC submission finished successfully"),
-                echo=None,
-                timeout=3000,
-            )
-        self._last_submitted = {}
-        self._check_unsubmitted()
+            self._succeeded += 1
+            for entry, codes in batch.entries.items():
+                if self._is_current(entry):
+                    entry.new_isrcs.difference_update(codes)
+                    if entry.is_submitted:
+                        del self._entries[entry.source]
+        self._submit_next()
+
+    def cancel_submission(self) -> None:
+        """Forget outstanding requests when network activity is stopped."""
+        if self._active_batch is not None:
+            self._finish_submission(N_("ISRC submission stopped"))
+
+    def track_updated(self, track: Track) -> None:
+        """A disc track's recording ID can change without a new match."""
+        if track in self._entries:
+            self._check_unsubmitted()
 
     def _check_unsubmitted(self) -> None:
         """Update the UI action state based on pending submissions."""
-        enabled = self.unsubmitted_count > 0
+        enabled = self._active_batch is None and any(self._pending_entries())
         notifier().enable_action(MainAction.SUBMIT_ISRC, enabled)

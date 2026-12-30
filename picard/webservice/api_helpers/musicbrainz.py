@@ -27,7 +27,10 @@ from collections.abc import (
 )
 from functools import partial
 import re
-from xml.sax.saxutils import quoteattr  # nosec: B406
+from xml.sax.saxutils import (  # nosec: B406
+    escape,
+    quoteattr,
+)
 
 from PyQt6.QtCore import QUrl
 
@@ -267,11 +270,12 @@ class MBAPIHelper(APIHelper):
         )
 
     @staticmethod
-    def _xml_isrcs(recordings_isrcs: dict[str, list[str]]) -> str:
+    def _xml_isrcs(recordings_isrcs: dict[str, list[str]], *, edit_note: str | None = None) -> str:
         """Build XML body for ISRC submission.
 
         Args:
             recordings_isrcs: dict mapping recording MBID to list of ISRCs.
+            edit_note: Optional note for all edits created by this request.
         """
         recordings = ''.join(
             '<recording id=%s><isrc-list count="%d">%s</isrc-list></recording>'
@@ -283,17 +287,21 @@ class MBAPIHelper(APIHelper):
             for recording_id, isrcs in recordings_isrcs.items()
             if isrcs
         )
-        return wrap_xml_metadata('<recording-list>%s</recording-list>' % recordings)
+        note = f'<edit-note>{escape(edit_note)}</edit-note>' if edit_note else ''
+        return wrap_xml_metadata(f'<recording-list>{recordings}</recording-list>{note}')
 
-    def submit_isrcs(self, recordings_isrcs: dict[str, list[str]], handler: ReplyHandler) -> PendingRequest:
+    def submit_isrcs(
+        self, recordings_isrcs: dict[str, list[str]], handler: ReplyHandler, *, edit_note: str | None = None
+    ) -> PendingRequest:
         """Submit ISRCs for recordings.
 
         Args:
             recordings_isrcs: dict mapping recording MBID to list of ISRCs.
             handler: response callback.
+            edit_note: Optional note for all edits created by this request.
         """
         params = {'client': CLIENT_STRING}
-        data = self._xml_isrcs(recordings_isrcs)
+        data = self._xml_isrcs(recordings_isrcs, edit_note=edit_note)
         return self._post_submission(
             "/recording",
             data,

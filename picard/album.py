@@ -408,9 +408,14 @@ class Album(MetadataItem):
                     file.metadata['musicbrainz_discid'] = track_discids
                     file.update()
 
+    @property
+    def has_disc_isrcs(self) -> bool:
+        """Whether ISRCs were read from a disc for this release."""
+        return bool(self._disc_isrcs)
+
     def _submit_disc_isrcs(self):
         """Add disc ISRCs to track metadata and register for submission."""
-        if not self._disc_isrcs:
+        if not self.has_disc_isrcs:
             return
         # Find tracks belonging to the medium of the read disc
         medium_tracks = self._get_disc_medium_tracks()
@@ -848,6 +853,9 @@ class Album(MetadataItem):
             self.metadata = self._new_metadata
             self.orig_metadata.copy(self.metadata)
             self.orig_metadata.images.clear()
+            if self.has_disc_isrcs and self.tracks:
+                # Disc submissions are keyed by track objects. The new tracks are registered below.
+                services().isrc_submit_manager.remove_entries(self.tracks)
             self.tracks = self._new_tracks
             del self._new_metadata
             del self._new_tracks

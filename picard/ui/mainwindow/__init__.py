@@ -862,6 +862,8 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
             self.listening_label.setVisible(False)
 
     def stop_network_requests(self):
+        # Queued requests may be dropped without a callback.
+        self.tagger.isrc_submit_manager.cancel_submission()
         self.tagger.webservice.stop_and_notify()
         # Finalize albums still loading (queued requests that never
         # started won't have their handlers called by stop_and_notify).
@@ -959,8 +961,12 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
         if not details:
             return
         dialog = ISRCSubmitDialog(details, parent=self)
-        if dialog.exec():
-            manager.submit(isrcs_to_submit=dialog.get_submitted_isrcs())
+        try:
+            if dialog.exec():
+                manager.submit(selected_rows=dialog.get_selected_rows())
+        finally:
+            # The review rows hold references to files and tracks.
+            dialog.deleteLater()
 
     def _on_lookup_isrc(self):
         objects = self.selected_objects
