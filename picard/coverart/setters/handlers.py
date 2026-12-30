@@ -174,8 +174,10 @@ def _handle_tempitemlist(itemlist: TempItemList, setter) -> bool:
 
         for item in items:
             for parent in _iter_item_parents(item):
+                # Suspend selected parents too so a child processed earlier
+                # cannot trigger a mid-loop rebuild of them (PICARD-3661).
+                stack.enter_context(parent.suspend_metadata_images_update)
                 if parent not in items:
-                    stack.enter_context(parent.suspend_metadata_images_update)
                     parents.add(parent)
 
             # Set the image on the selected item itself so a file-less selection

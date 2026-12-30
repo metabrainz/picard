@@ -25,7 +25,10 @@ from test.picardtestcase import (
 )
 
 from picard.album import Album
-from picard.cluster import TempItemList
+from picard.cluster import (
+    Cluster,
+    TempItemList,
+)
 from picard.coverart.setters import (
     CoverArtSetter,
     CoverArtSetterMode,
@@ -36,6 +39,31 @@ from picard.track import Track
 
 def _front_image(name, data):
     return create_image(data, types=['front'], support_types=True, url='file://' + name)
+
+
+class _FixedHashMixin:
+    """Pin set bucket order so tests exercise each TempItemList iteration order."""
+
+    _order_hash = 0
+
+    def __hash__(self):
+        return self._order_hash
+
+
+class _OrderedAlbum(_FixedHashMixin, Album):
+    pass
+
+
+class _OrderedTrack(_FixedHashMixin, Track):
+    pass
+
+
+class _OrderedCluster(_FixedHashMixin, Cluster):
+    pass
+
+
+class _OrderedFile(_FixedHashMixin, File):
+    pass
 
 
 class TempItemListTest(PicardTestCase):
@@ -262,6 +290,98 @@ class TempItemListCoverArtSetterTest(PicardTestCase):
 
         self.assertEqual([old_image, new_image], list(file.metadata.images))
         self.assertEqual([old_image, new_image], list(track.metadata.images))
+
+    @subtest_cases(
+        ('order', 'with_file'),
+        {
+            'track then album, no file': (('track', 'album'), False),
+            'album then track, no file': (('album', 'track'), False),
+            'track then album, with file': (('track', 'album'), True),
+            'album then track, with file': (('album', 'track'), True),
+            'track, album, file': (('track', 'album', 'file'), True),
+            'album, track, file': (('album', 'track', 'file'), True),
+            'file, track, album': (('file', 'track', 'album'), True),
+            'file, album, track': (('file', 'album', 'track'), True),
+        },
+    )
+    def test_append_to_album_and_track_adds_image_once(self, order, with_file):
+        # PICARD-3661: when an album and its track are selected together,
+        # the album must receive the appended image only once regardless of
+        # set iteration order.
+        old_image = _front_image('old', b'old')
+        new_image = _front_image('new', b'new-front')
+        album = _OrderedAlbum('a1')
+        album.metadata.images.append(old_image)
+        album.orig_metadata.images.append(old_image)
+        track = _OrderedTrack('t1', album=album)
+        track.metadata.images.append(old_image)
+        track.orig_metadata.images.append(old_image)
+        album.tracks = [track]
+        track.metadata_images_changed.connect(album.update_metadata_images)
+        objects = {'album': album, 'track': track}
+
+        file = None
+        if with_file:
+            file = _OrderedFile('a.flac')
+            file.metadata.images.append(old_image)
+            file.orig_metadata.images.append(old_image)
+            file.parent_item = track
+            track.files.append(file)
+            file.metadata_images_changed.connect(track.update_metadata_images)
+            objects['file'] = file
+
+        for idx, name in enumerate(order):
+            objects[name]._order_hash = idx
+        selection = [objects[name] for name in order]
+
+        temp = TempItemList(items=selection)
+        setter = CoverArtSetter(CoverArtSetterMode.APPEND, new_image, temp)
+        self.assertTrue(setter.set_coverart())
+
+        self.assertEqual([old_image, new_image], list(album.metadata.images))
+        self.assertEqual([old_image, new_image], list(track.metadata.images))
+        if file is not None:
+            self.assertEqual([old_image, new_image], list(file.metadata.images))
+
+    @subtest_cases(
+        'order',
+        {
+            'cluster then album': (('cluster', 'album'),),
+            'album then cluster': (('album', 'cluster'),),
+        },
+    )
+    def test_append_to_album_and_unmatched_files_adds_image_once(self, order):
+        # PICARD-3661: unmatched_files is a Cluster parented by its album, so
+        # selecting both must leave the album with [old, new] in either order.
+        old_image = _front_image('old', b'old')
+        new_image = _front_image('new', b'new-front')
+        album = _OrderedAlbum('a1')
+        album.metadata.images.append(old_image)
+        album.orig_metadata.images.append(old_image)
+        cluster = _OrderedCluster('Unmatched Files', special=True, related_album=album, hide_if_empty=True)
+        cluster.metadata.images.append(old_image)
+        cluster.orig_metadata.images.append(old_image)
+        album.unmatched_files = cluster
+        cluster.metadata_images_changed.connect(album.update_metadata_images)
+        file = File('u.flac')
+        file.metadata.images.append(old_image)
+        file.orig_metadata.images.append(old_image)
+        file.parent_item = cluster
+        cluster.files.append(file)
+        file.metadata_images_changed.connect(cluster.update_metadata_images)
+        objects = {'album': album, 'cluster': cluster}
+
+        for idx, name in enumerate(order):
+            objects[name]._order_hash = idx
+        selection = [objects[name] for name in order]
+
+        temp = TempItemList(items=selection)
+        setter = CoverArtSetter(CoverArtSetterMode.APPEND, new_image, temp)
+        self.assertTrue(setter.set_coverart())
+
+        self.assertEqual([old_image, new_image], list(album.metadata.images))
+        self.assertEqual([old_image, new_image], list(cluster.metadata.images))
+        self.assertEqual([old_image, new_image], list(file.metadata.images))
 
     def test_aggregate_cleared_during_item_update_still_reaches_files(self):
         # In the real UI, updating a selected item refreshes the selection,
