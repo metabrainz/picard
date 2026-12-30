@@ -118,6 +118,34 @@ class MBAPITest(PicardTestCase):
                     handler.assert_called_with(expected, 'doc', 'reply', None)
                 ws_function.reset_mock()
 
+    def test_find_methods_forward_retry_handler(self):
+        retry_handler = MagicMock()
+        handler = MagicMock()
+        for method, path in (
+            ('find_releases', '/release'),
+            ('find_tracks', '/recording'),
+            ('find_artists', '/artist'),
+        ):
+            with self.subTest(method=method):
+                getattr(self.api, method)(
+                    handler,
+                    query='test',
+                    search=True,
+                    advanced_search=False,
+                    limit=25,
+                    retry_handler=retry_handler,
+                )
+                self.assertInPath(self.ws.get_url, path)
+                self.assertIs(self.ws.get_url.call_args.kwargs['retry_handler'], retry_handler)
+                self.ws.get_url.reset_mock()
+
+    def test_find_non_search_excludes_retry_handler_from_lucene_query(self):
+        retry_handler = MagicMock()
+        self.api.find_releases(MagicMock(), limit=25, artist='Beatles', retry_handler=retry_handler)
+        self.assertIs(self.ws.get_url.call_args.kwargs['retry_handler'], retry_handler)
+        query = self.ws.get_url.call_args.kwargs['unencoded_queryargs']['query']
+        self.assertNotIn('retry_handler', query)
+
     def test_delete_collection(self):
         self.api.delete_from_collection("1", ["1", "2", "3", "4"] * 200, MagicMock())
         collection_string = ";".join(["1", "2", "3", "4"] * 100)

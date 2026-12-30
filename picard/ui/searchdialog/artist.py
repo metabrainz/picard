@@ -63,22 +63,26 @@ class ArtistSearchDialog(SearchDialog):
         )
 
     def search(self, text):
+        self._abort_search_task()
         self.retry_params = Retry(self.search, text)
         self.search_box_text(text)
         self.show_progress()
         config = get_config()
-        self.tagger.mb_api.find_artists(
+        self._search_task = self.tagger.mb_api.find_artists(
             self.handle_reply,
             query=text,
             search=True,
             advanced_search=self.use_advanced_search,
             limit=config.setting['query_limit'],
+            retry_handler=self.show_retry_progress,
         )
 
     def retry(self):
         self.retry_params.function(self.retry_params.query)
 
     def handle_reply(self, document, http, error):
+        self._search_task = None
+        self._stop_retry_timer()
         if error:
             self.network_error(http, error)
             return

@@ -21,6 +21,7 @@
 
 
 from collections import namedtuple
+import math
 
 from PyQt6 import (
     QtCore,
@@ -31,7 +32,10 @@ from PyQt6 import (
 
 from picard.config import get_config
 from picard.const import PICARD_URLS
-from picard.i18n import gettext as _
+from picard.i18n import (
+    gettext as _,
+    ngettext,
+)
 from picard.util import (
     icontheme,
     restore_method,
@@ -158,7 +162,13 @@ class SearchDialog(TableBasedDialog):
         self.search_type = search_type
         self.force_advanced_search = force_advanced_search
         self.search_box = None
+        self._search_task = None
+        self._progress_label = None
+        self._progress_movie = None
+        self._retry_timer = None
+        self._retry_remaining_seconds = 0
         super().__init__(parent)
+        self.finished.connect(self._cleanup_search)
         self.setWindowTitle(_(window_title))
 
     @property
@@ -172,6 +182,9 @@ class SearchDialog(TableBasedDialog):
             return config.setting['use_adv_search_syntax']
 
     def setupUi(self):
+        self._retry_timer = QtCore.QTimer(self)
+        self._retry_timer.setInterval(1000)
+        self._retry_timer.timeout.connect(self._update_retry_countdown)
         self.verticalLayout = QtWidgets.QVBoxLayout(self)
         self.verticalLayout.setObjectName('vertical_layout')
         if self.show_search:
@@ -198,14 +211,44 @@ class SearchDialog(TableBasedDialog):
         self.buttonBox.rejected.connect(self.reject)
         self.verticalLayout.addWidget(self.buttonBox)
 
+    def _stop_retry_timer(self):
+        if self._retry_timer is not None:
+            self._retry_timer.stop()
+        self._retry_remaining_seconds = 0
+
+    def _stop_progress_movie(self):
+        if self._progress_movie is not None:
+            self._progress_movie.stop()
+            self._progress_movie = None
+
+    def _abort_search_task(self):
+        if self._search_task is not None:
+            self.tagger.webservice.abort_task(self._search_task)
+            self._search_task = None
+
+    def add_widget_to_center_layout(self, widget):
+        if widget.objectName() != 'progress_widget':
+            self._stop_retry_timer()
+            self._stop_progress_movie()
+            self._progress_label = None
+        super().add_widget_to_center_layout(widget)
+
+    def _cleanup_search(self):
+        self._stop_retry_timer()
+        self._stop_progress_movie()
+        self._abort_search_task()
+
     def show_progress(self):
+        self._stop_retry_timer()
+        self._stop_progress_movie()
         progress_widget = QtWidgets.QWidget(self)
         progress_widget.setObjectName('progress_widget')
         layout = QtWidgets.QVBoxLayout(progress_widget)
         text_label = QtWidgets.QLabel(_('<strong>Loading…</strong>'), progress_widget)
+        text_label.setWordWrap(True)
         text_label.setAlignment(QtCore.Qt.AlignmentFlag.AlignHCenter | QtCore.Qt.AlignmentFlag.AlignBottom)
         gif_label = QtWidgets.QLabel(progress_widget)
-        movie = QtGui.QMovie(":/images/loader.gif")
+        movie = QtGui.QMovie(":/images/loader.gif", parent=gif_label)
         gif_label.setMovie(movie)
         movie.start()
         gif_label.setAlignment(QtCore.Qt.AlignmentFlag.AlignHCenter | QtCore.Qt.AlignmentFlag.AlignTop)
@@ -213,7 +256,42 @@ class SearchDialog(TableBasedDialog):
         layout.addWidget(gif_label)
         layout.setContentsMargins(1, 1, 1, 1)
         progress_widget.setLayout(layout)
+        self._progress_label = text_label
+        self._progress_movie = movie
         self.add_widget_to_center_layout(progress_widget)
+
+    def show_retry_progress(self, delay_ms: int | None = None):
+        """Update the loading view when a search request is queued for retry."""
+        self._stop_retry_timer()
+        if self._progress_label is None:
+            return
+        if delay_ms is not None and delay_ms > 0:
+            self._retry_remaining_seconds = max(1, math.ceil(delay_ms / 1000))
+            self._set_retry_progress_text(self._retry_remaining_seconds)
+            self._retry_timer.start()
+        else:
+            self._set_retry_progress_text(0)
+
+    def _update_retry_countdown(self):
+        self._retry_remaining_seconds -= 1
+        if self._retry_remaining_seconds > 0:
+            self._set_retry_progress_text(self._retry_remaining_seconds)
+        else:
+            self._stop_retry_timer()
+            self._set_retry_progress_text(0)
+
+    def _set_retry_progress_text(self, seconds: int):
+        if self._progress_label is None:
+            return
+        if seconds > 0:
+            status = ngettext(
+                "Server busy, waiting {seconds} second…",
+                "Server busy, waiting {seconds} seconds…",
+                seconds,
+            ).format(seconds=seconds)
+        else:
+            status = _("Server busy, waiting…")
+        self._progress_label.setText(f"{_('<strong>Loading…</strong>')}<br>{status}")
 
     def show_error(self, error, show_retry_button=False):
         """Display the error string.
