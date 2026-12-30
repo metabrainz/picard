@@ -17,10 +17,16 @@
 
 """Shared fixtures for the UI tests."""
 
+from unittest.mock import MagicMock
+
+from PyQt6 import QtWidgets
+
 from picard import config as picard_config
+from picard.util.lrucache import LRUCache
 
 import pytest
 
+from picard.ui.coverartbox.coverartthumbnail import CoverArtThumbnail
 import picard.ui.util as ui_util
 
 
@@ -33,3 +39,14 @@ def config(monkeypatch):
     cfg.setting['starting_directory'] = False
     cfg.persist['file_dialog_directories'] = {}
     return cfg
+
+
+@pytest.fixture
+def thumbnail(qapp, monkeypatch):
+    """A `CoverArtThumbnail` on a screen with a device pixel ratio of 1."""
+    mock_tagger = MagicMock()
+    mock_tagger.primaryScreen.return_value.devicePixelRatio.return_value = 1.0
+    monkeypatch.setattr('picard.ui.coverartbox.coverartthumbnail.tagger_instance', lambda: mock_tagger)
+    parent = QtWidgets.QWidget()
+    yield CoverArtThumbnail(pixmap_cache=LRUCache(10), parent=parent)
+    parent.deleteLater()

@@ -221,7 +221,7 @@ class CoverArtThumbnail(ActiveLabel):
         self.setPixmap(pixmap)
         self.current_pixmap_key = key
 
-    def decorate_cover(self, pixmap):
+    def decorate_cover(self, pixmap, background=QtCore.Qt.GlobalColor.transparent):
         offx = offy = 1
         w = h = COVERART_WIDTH
         cover = QtGui.QPixmap(self.shadow)
@@ -233,18 +233,26 @@ class CoverArtThumbnail(ActiveLabel):
         )
         pixmap.setDevicePixelRatio(self.pixel_ratio)
         painter = QtGui.QPainter(cover)
-        bgcolor = QtGui.QColor.fromRgb(0, 0, 0, 128)
-        painter.fillRect(QtCore.QRectF(offx, offy, w, h), bgcolor)
-        self._draw_centered(painter, pixmap, w, h, offx, offy)
+        # Use device pixels, so that the cleared area, the cover and its outline fit together on fractional pixel ratios
+        ratio = pixmap.devicePixelRatio()
+        painter.scale(1 / ratio, 1 / ratio)
+        # Clear the placeholder under the cover area; the frame and shadow around it are kept
+        cover_area = QtCore.QRect((QtCore.QPointF(offx, offy) * ratio).toPoint(), QtCore.QSize(*self.scaled(w, h)))
+        painter.setCompositionMode(QtGui.QPainter.CompositionMode.CompositionMode_Source)
+        painter.fillRect(cover_area, background)
+        painter.setCompositionMode(QtGui.QPainter.CompositionMode.CompositionMode_SourceOver)
+        # The scaled cover can be slightly larger than the area because of rounding
+        x = offx + max(0, (w - pixmap.width() / ratio) // 2)
+        y = offy + max(0, (h - pixmap.height() / ratio) // 2)
+        cover_rect = QtCore.QRect((QtCore.QPointF(x, y) * ratio).toPoint(), pixmap.size())
+        painter.drawPixmap(cover_rect, pixmap)
+        # Outline the cover, so that its edge stays visible even if the image has dark borders
+        line_width = max(1, round(ratio))
+        margin = line_width / 2
+        painter.setPen(QtGui.QPen(QtGui.QColor(128, 128, 128, 170), line_width))
+        painter.drawRect(QtCore.QRectF(cover_rect).adjusted(-margin, -margin, margin, margin))
         painter.end()
         return cover
-
-    @staticmethod
-    def _draw_centered(painter, pixmap, width, height, offset_x=0, offset_y=0):
-        pixel_ratio = pixmap.devicePixelRatio()
-        x = int(offset_x + (width - pixmap.width() / pixel_ratio) // 2)
-        y = int(offset_y + (height - pixmap.height() / pixel_ratio) // 2)
-        painter.drawPixmap(x, y, pixmap)
 
     def render_cover_stack(self, data, has_common_images):
         w = h = THUMBNAIL_WIDTH
@@ -294,7 +302,8 @@ class CoverArtThumbnail(ActiveLabel):
                         thumb = self.file_missing_pixmap
                 except CoverArtImageIOError:
                     thumb = self.file_missing_pixmap
-            thumb = self.decorate_cover(thumb)
+            # Fill the gaps around non-square covers to hide what is behind them
+            thumb = self.decorate_cover(thumb, bgcolor)
             x, y = calculate_cover_coordinates(thumb, cx, cy)
             painter.drawPixmap(x, y, thumb)
             cx -= displacements
