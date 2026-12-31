@@ -129,7 +129,7 @@ class RenamingOptionsPage(OptionsPage):
         if self.ui.companion_file_extensions.isEnabled():
             self._check_companion_file_extensions()
 
-    def _check_companion_file_extensions(self):
+    def _check_companion_file_extensions(self) -> None:
         invalid = []
         for entry in self.ui.companion_file_extensions.text().split():
             ext = normalize_companion_extension(entry)
@@ -163,7 +163,7 @@ class RenamingOptionsPage(OptionsPage):
         if script_item and script_item['id'] in config.setting['file_renaming_scripts']:
             config.setting['active_file_naming_script_id'] = script_item['id']
 
-    def _update_companion_files_enabled(self):
+    def _update_companion_files_enabled(self) -> None:
         enabled = self.ui.rename_files.isChecked() or self.ui.move_files.isChecked()
         self.ui.companion_file_extensions_label.setEnabled(enabled)
         self.ui.companion_file_extensions.setEnabled(enabled)
