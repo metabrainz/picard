@@ -108,6 +108,28 @@ class CommonMP4Tests:
                         ['English text'],
                     )
 
+        @skipUnlessTestfile
+        def test_delete_qualified_lyrics_preserves_remaining_values(self):
+            metadata = Metadata(
+                {
+                    'lyrics:eng:original': 'English text',
+                    'lyrics:spa:translation': 'Spanish text',
+                }
+            )
+            save_metadata(self.format_registry, self.filename, metadata)
+
+            del metadata['lyrics:eng:original']
+            save_metadata(self.format_registry, self.filename, metadata)
+
+            loaded = load_metadata(self.format_registry, self.filename)
+            self.assertEqual(['Spanish text'], loaded.getall('lyrics'))
+
+            del metadata['lyrics:spa:translation']
+            save_metadata(self.format_registry, self.filename, metadata)
+
+            loaded = load_metadata(self.format_registry, self.filename)
+            self.assertEqual([], loaded.getall('lyrics'))
+
         def test_supports_tag(self):
             fmt = self.format_registry.extension_to_formats(self.testfile_ext)[0]
             self.assertTrue(fmt.supports_tag('copyright'))

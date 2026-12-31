@@ -474,6 +474,28 @@ class FLACTest(CommonVorbisTests.VorbisTestCase):
     unexpected_info = ('~video',)
 
     @skipUnlessTestfile
+    def test_delete_qualified_lyrics_preserves_remaining_values(self):
+        metadata = Metadata(
+            {
+                'lyrics:eng:original': 'English text',
+                'lyrics:spa:translation': 'Spanish text',
+            }
+        )
+        save_metadata(self.format_registry, self.filename, metadata)
+
+        del metadata['lyrics:eng:original']
+        save_metadata(self.format_registry, self.filename, metadata)
+
+        loaded = load_metadata(self.format_registry, self.filename)
+        self.assertEqual(['Spanish text'], loaded.getall('lyrics'))
+
+        del metadata['lyrics:spa:translation']
+        save_metadata(self.format_registry, self.filename, metadata)
+
+        loaded = load_metadata(self.format_registry, self.filename)
+        self.assertEqual([], loaded.getall('lyrics'))
+
+    @skipUnlessTestfile
     def test_preserve_waveformatextensible_channel_mask(self):
         config.setting['clear_existing_tags'] = True
         original_metadata = load_metadata(self.format_registry, self.filename)
