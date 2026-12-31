@@ -27,6 +27,7 @@ from PyQt6 import QtGui
 from test.picardtestcase import (
     PicardTestCase,
     load_test_json,
+    subtest_cases,
 )
 
 from picard.album import (
@@ -36,6 +37,117 @@ from picard.album import (
 from picard.file import File
 from picard.metadata import Metadata
 from picard.track import Track
+
+
+class AlbumTrackCountTest(PicardTestCase):
+    def setUp(self):
+        super().setUp()
+        self.patch_tagger_instance('picard.item')
+
+    def _load_album(self, *disc_counts):
+        self.album = Album('123')
+        self.album._new_metadata = Metadata({'totaldiscs': len(disc_counts), '~totalalbumtracks': sum(disc_counts)})
+        self.album._new_tracks = []
+        for disc, count in enumerate(disc_counts, 1):
+            for number in range(1, count + 1):
+                track = Track(f'{disc}-{number}', self.album)
+                track.metadata.copy(self.album._new_metadata)
+                track.metadata['discnumber'] = disc
+                track.metadata['totaltracks'] = count
+                self.album._new_tracks.append(track)
+        self.album._finalize_loading_album()
+
+    def _link_file(self, index, total):
+        track = self.album.tracks[index]
+        file = File(f'{index}-{len(track.files)}.flac')
+        file.state = File.State.NORMAL
+        if total is not None:
+            file.orig_metadata['totaltracks'] = total
+            file.metadata.copy(file.orig_metadata)
+        track.add_file(file)
+        return file
+
+    def test_complete_release_can_have_mismatched_original_totals(self):
+        # PICARD-3462: a scan can fill the standard release with files from a deluxe edition.
+        self._load_album(12)
+        for index in range(12):
+            file = self._link_file(index, '15')
+            self.assertEqual(file.orig_metadata['totaltracks'], '15')
+            self.assertEqual(file.metadata['totaltracks'], '12')
+        self.assertEqual(self.album.column('tracknumber'), '12')
+        self.assertIs(self.album.track_count_matches(), False)
+        self.assertTrue(self.album.is_complete())
+        self.assertTrue(self.album.can_save)
+
+    def test_incomplete_album_and_unmatched_files(self):
+        self._load_album(12)
+        extra = File('extra.flac')
+        extra.state = File.State.NORMAL
+        extra.orig_metadata['totaltracks'] = '15'
+        self.album.unmatched_files.files.append(extra)
+        self.assertIsNone(self.album.track_count_matches())
+        self._link_file(0, ' 012 ')
+        self.assertIs(self.album.track_count_matches(), True)
+        self.assertFalse(self.album.is_complete())
+
+    @subtest_cases('total', [None, '', '0', '-2', '+2', 'abc', '1/2', '1_2', ['2', '3']])
+    def test_unknown_totals(self, total):
+        self._load_album(2)
+        self._link_file(0, '2')
+        self._link_file(1, total)
+        self.assertIsNone(self.album.track_count_matches())
+
+    def test_mismatch_takes_precedence_over_missing_total(self):
+        self._load_album(2)
+        self._link_file(0, None)
+        self._link_file(1, '1')
+        self.assertIs(self.album.track_count_matches(), False)
+        self.album.tracks.reverse()
+        self.assertIs(self.album.track_count_matches(), False)
+
+    def test_multiple_files_on_one_track(self):
+        self._load_album(1)
+        self._link_file(0, '1')
+        extra = self._link_file(0, '2')
+        self.assertIs(self.album.track_count_matches(), False)
+        self.album.tracks[0].remove_file(extra)
+        self.assertIs(self.album.track_count_matches(), True)
+
+    def test_multidisc_uses_matched_medium_before_scripts(self):
+        self.set_config_values(
+            setting={
+                'enable_tagger_scripts': True,
+                'list_of_scripts': [(0, 'flatten', True, '$set(totaldiscs,1)$set(totaltracks,7)')],
+            }
+        )
+        self._load_album(4, 3)
+        self._link_file(0, '4')
+        file = self._link_file(4, '3')
+        self.assertEqual(file.metadata['totaltracks'], '7')
+        self.assertEqual(self.album.metadata['totaldiscs'], '1')
+        self.assertIs(self.album.track_count_matches(), True)
+        file.orig_metadata['totaltracks'] = '4'
+        self.assertIs(self.album.track_count_matches(), False)
+
+    @subtest_cases('tag', ['totaldiscs', 'totaltracks'])
+    def test_missing_medium_counts(self, tag):
+        self._load_album(4, 3)
+        self._link_file(0, '4')
+        file = self._link_file(4, '3')
+        del self.album.tracks[0].orig_metadata[tag]
+        self.assertIsNone(self.album.track_count_matches())
+        file.orig_metadata['totaltracks'] = '7'
+        self.assertIs(self.album.track_count_matches(), False)
+
+    def test_unavailable_release_or_count(self):
+        self._load_album(1)
+        self._link_file(0, '1')
+        for status in (AlbumStatus.NONE, AlbumStatus.LOADING, AlbumStatus.ERROR):
+            self.album.status = status
+            self.assertIsNone(self.album.track_count_matches())
+        self.album.status = AlbumStatus.LOADED
+        del self.album.metadata['~totalalbumtracks']
+        self.assertIsNone(self.album.track_count_matches())
 
 
 class TrackTest(PicardTestCase):

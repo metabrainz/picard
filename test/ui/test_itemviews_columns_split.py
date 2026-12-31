@@ -18,14 +18,34 @@
 # along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
+from unittest.mock import patch
+
+from PyQt6 import QtCore
+
+from picard.album import (
+    Album,
+    AlbumStatus,
+)
+from picard.file import File
+from picard.track import Track
+
 import pytest
 
-from picard.ui.itemviews import TreeItem
+from picard.ui.columns import (
+    ColumnGroup,
+    ColumnSortType,
+)
+from picard.ui.itemviews import (
+    AlbumItem,
+    AlbumTreeView,
+    TreeItem,
+)
 from picard.ui.itemviews.columns import (
     ALBUMVIEW_COLUMNS,
     FILEVIEW_COLUMNS,
 )
 from picard.ui.itemviews.custom_columns import DelegateColumn
+from picard.ui.itemviews.custom_columns.boolean_providers import BoolColumnState
 
 
 @pytest.fixture
@@ -44,6 +64,7 @@ def file_keys() -> list[str]:
         ("~match_quality", True),
         ("~modified", True),
         ("~complete", True),
+        ("~track_count_matches", True),
         ("title", True),
         ("albumartist", True),
     ],
@@ -58,6 +79,7 @@ def test_album_view_expected_columns(album_keys: list[str], key: str, expected_p
         ("~match_quality", False),
         ("~modified", False),
         ("~complete", False),
+        ("~track_count_matches", False),
         ("title", True),
         ("albumartist", True),
     ],
@@ -93,6 +115,64 @@ def test_album_view_complete_is_after_modified(album_keys: list[str]) -> None:
     idx_albumartist: int = _index_of(album_keys, "~modified")
     idx_match: int = _index_of(album_keys, "~complete")
     assert idx_match == idx_albumartist + 1
+
+
+def test_track_count_matches_column() -> None:
+    index, column = ALBUMVIEW_COLUMNS.get_column_by_key('~track_count_matches')
+    assert index == ALBUMVIEW_COLUMNS.pos('~complete') + 1
+    assert column.title == 'Track Count Matches'
+    assert column.column_group == ColumnGroup.MISC
+    assert not column.is_default
+    assert column.sort_type == ColumnSortType.SORTKEY
+    assert column.provider.evaluate(Track('t1')) == ''
+
+
+def test_track_count_matches_sorting_and_refresh(qapp, patch_tagger_instance) -> None:
+    tagger = patch_tagger_instance('picard.ui.itemviews.basetreeview', 'picard.util')
+    tree = AlbumTreeView(ALBUMVIEW_COLUMNS, tagger.window)
+    index = tree.columns.pos('~track_count_matches')
+    assert tree.isColumnHidden(index)
+
+    def add_album(total):
+        album = Album('album')
+        album.status = AlbumStatus.LOADED
+        album.metadata['~totalalbumtracks'] = '1'
+        track = Track('t1', album)
+        track.orig_metadata['totaldiscs'] = '1'
+        album.tracks.append(track)
+        file = File('one.flac')
+        file.state = File.State.NORMAL
+        file.orig_metadata['totaltracks'] = total
+        track.files.append(file)
+        item = AlbumItem(album, sortable=True, parent=tree)
+        item.update_colums_text()
+        return item, file
+
+    with patch.object(Album, 'track_count_matches') as compare:
+        matched, _ = add_album('1')
+        mismatch, _ = add_album('2')
+        unknown, file = add_album('')
+        compare.assert_not_called()
+
+    tree.setColumnHidden(index, False)
+    assert matched.text(index) == BoolColumnState.YES.display()
+    assert mismatch.text(index) == BoolColumnState.NO.display()
+    assert unknown.text(index) == ''
+
+    tree.sortByColumn(index, QtCore.Qt.SortOrder.AscendingOrder)
+    assert [tree.topLevelItem(i) for i in range(3)] == [unknown, mismatch, matched]
+    tree.sortByColumn(index, QtCore.Qt.SortOrder.DescendingOrder)
+    assert [tree.topLevelItem(i) for i in range(3)] == [matched, mismatch, unknown]
+
+    # Hiding the active sort column must still allow rows to move.
+    tree.setColumnHidden(index, True)
+    file.orig_metadata['totaltracks'] = '1'
+    unknown.update_colums_text()
+    qapp.processEvents()
+    assert tree.topLevelItem(2) is mismatch
+    tree.setColumnHidden(index, False)
+    assert unknown.text(index) == matched.text(index)
+    assert unknown.sortkey(index) == matched.sortkey(index)
 
 
 class _DummyObj:

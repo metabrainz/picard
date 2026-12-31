@@ -83,6 +83,7 @@ from picard.ui.itemviews.basetreeview import BaseTreeView
 from picard.ui.itemviews.columns import (
     ALBUMVIEW_COLUMNS,
     FILEVIEW_COLUMNS,
+    TRACK_COUNT_MATCHES_COLUMN,
 )
 from picard.ui.itemviews.custom_columns import DelegateColumn
 from picard.ui.match_icons import (
@@ -536,6 +537,16 @@ class AlbumTreeView(BaseTreeView):
         workspace_events().album_added.connect(self.add_album)
         workspace_events().album_removed.connect(self.remove_album)
 
+    def setColumnHidden(self, column: int, hide: bool) -> None:
+        showing = not hide and self.isColumnHidden(column)
+        super().setColumnHidden(column, hide)
+        if showing and self.columns[column] is TRACK_COUNT_MATCHES_COLUMN:
+            # The comparison is deferred while hidden. Only album rows need it.
+            for row in range(self.topLevelItemCount()):
+                item = self.topLevelItem(row)
+                if isinstance(item, AlbumItem):
+                    item.setText(column, TRACK_COUNT_MATCHES_COLUMN.provider.evaluate(item.obj))
+
     def add_album(self, album):
         if isinstance(album, NatAlbum):
             item = NatAlbumItem(album, sortable=True)
@@ -678,6 +689,13 @@ class TreeItem(QtWidgets.QTreeWidgetItem):
                     self.setTextAlignment(i, QtCore.Qt.AlignmentFlag.AlignRight | QtCore.Qt.AlignmentFlag.AlignVCenter)
 
                 if isinstance(column, CustomColumn):
+                    if column is TRACK_COUNT_MATCHES_COLUMN:
+                        # Avoid scanning every linked file on every move or save
+                        # unless this column is visible or controls the sort.
+                        view = self.treeWidget()
+                        if isinstance(view, AlbumTreeView) and view.isColumnHidden(i) and view.sortColumn() != i:
+                            self._sortkeys.pop(i, None)
+                            continue
                     # Invalidate caches for this object to reflect tag changes
                     column.invalidate_cache(self.obj)
                     # Hide custom column values for container/group rows, but preserve Title and status icon.
