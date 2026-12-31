@@ -1418,7 +1418,7 @@ class PluginCLI(BaseCLI):
 
         if not result:
             # Check if it's a failed plugin directory name
-            for plugin_dir, plugin_name, _ in self._manager._failed_plugins:
+            for plugin_dir, plugin_name, _unused in self._manager._failed_plugins:
                 if plugin_name == identifier or str(plugin_dir).endswith(identifier):
                     actual_path = Path(plugin_dir) / plugin_name
                     failed_plugin = SimpleNamespace(local_path=actual_path, plugin_id=plugin_name, manifest=None)

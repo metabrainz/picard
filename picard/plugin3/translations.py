@@ -62,7 +62,7 @@ def _collect_marker_names(files):
     # This is deliberately a plugin-wide heuristic, not Python name resolution.
     # Warnings are advisory: favor avoiding noise over tracking scopes and mutations.
     names = set()
-    for _, _, tree in files:
+    for _unused, _unused, tree in files:
         for node in ast.walk(tree):
             if isinstance(node, (ast.Assign, ast.AnnAssign)) and _contains_marker(node.value):
                 targets = node.targets if isinstance(node, ast.Assign) else [node.target]
@@ -70,7 +70,7 @@ def _collect_marker_names(files):
 
     # Also recognize loop variables over marked containers, including sorted(mapping.items()).
     loop_names = set()
-    for _, _, tree in files:
+    for _unused, _unused, tree in files:
         for node in ast.walk(tree):
             if not isinstance(node, (ast.For, ast.AsyncFor, ast.comprehension)):
                 continue
@@ -409,10 +409,10 @@ def _apply_locale_updates(updates):
 
 
 def sync_translation_files(plugin_dir, base_locale='en', dry_run=False):
-    updates, _ = _plan_locale_updates(plugin_dir, base_locale)
+    updates, _unused = _plan_locale_updates(plugin_dir, base_locale)
     if not dry_run:
         _apply_locale_updates(updates)
-    return [path for path, _, _ in updates]
+    return [path for path, _unused, _unused in updates]
 
 
 def _get_preferred_locale_files(locale_dir):
@@ -511,7 +511,7 @@ def sync_plugin_translations(plugin_dir, base_locale='en', dry_run=False):
         _apply_locale_updates(updates)
         if manifest is not None:
             atomic_write(Path(plugin_dir) / 'MANIFEST.toml', tomlkit.dumps(manifest))
-    return {'locale_files': [path for path, _, _ in updates], 'manifest_changed': manifest is not None}
+    return {'locale_files': [path for path, _unused, _unused in updates], 'manifest_changed': manifest is not None}
 
 
 def validate_locale(locale):
