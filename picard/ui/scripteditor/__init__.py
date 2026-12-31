@@ -59,6 +59,10 @@ from picard.util import (
 )
 from picard.util.display_title_base import HasDisplayTitle
 
+from .previewdiff import (
+    PreviewDiffDelegate,
+    highlight_preview,
+)
 from .utils import (
     confirmation_dialog,
     populate_script_selection_combo_box,
@@ -76,6 +80,7 @@ from picard.ui.options.scripting import (
     OptionsCheckError,
     ScriptCheckError,
 )
+from picard.ui.theme import theme
 from picard.ui.util import (
     add_accept_button,
     set_widget_fixed_width_for_text,
@@ -140,6 +145,7 @@ class ScriptEditorDialog(PicardDialog, SingletonDialog, HasDisplayTitle):
             examples (ScriptEditorExamples, required): Object containing examples to display. Defaults to None.
         """
         super().__init__(parent=parent)
+        assert examples is not None
         self.examples = examples
 
         self.set_window_title(self.display_title())
@@ -187,7 +193,11 @@ class ScriptEditorDialog(PicardDialog, SingletonDialog, HasDisplayTitle):
         doc_widget = ScriptingDocumentationWidget(include_link=False, parent=self)
         self.ui.documentation_frame_layout.addWidget(doc_widget)
 
-        self.ui.file_naming_format.textChanged.connect(self.check_formats)
+        document = self.ui.file_naming_format.document()
+        assert document is not None
+        self._script_edit_pending = False
+        document.contentsChange.connect(self._mark_script_edit)
+        self.ui.file_naming_format.textChanged.connect(self._on_script_text_changed)
         self.ui.script_title.textChanged.connect(self.update_script_title)
         self.ui.script_title.setValidator(NotEmptyValidator(self.ui.script_title))
 
@@ -200,7 +210,11 @@ class ScriptEditorDialog(PicardDialog, SingletonDialog, HasDisplayTitle):
             partial(self.select_script, update_last_selected=True)
         )
 
-        synchronize_vertical_scrollbars((self.ui.example_filename_before, self.ui.example_filename_after))
+        preview_lists = (self.ui.example_filename_before, self.ui.example_filename_after)
+        synchronize_vertical_scrollbars(preview_lists)
+        for view in preview_lists:
+            view.setItemDelegate(PreviewDiffDelegate(view))
+        theme.colors_changed.connect(self._on_colors_changed)
 
         self.toggle_documentation()  # Force update to display
         self.examples_current_row = -1
@@ -225,9 +239,6 @@ class ScriptEditorDialog(PicardDialog, SingletonDialog, HasDisplayTitle):
         if self.parent() != parent:
             flags = self.windowFlags() | QtCore.Qt.WindowType.Window
             super().setParent(parent, flags)
-            # Set appropriate state of script selector in parent
-            save_enabled = self.save_button.isEnabled()
-            self.set_selector_states(save_enabled=save_enabled)
 
     def make_menu(self):
         """Build the menu bar."""
@@ -737,7 +748,9 @@ class ScriptEditorDialog(PicardDialog, SingletonDialog, HasDisplayTitle):
     def select_script(self, update_last_selected=True, save=True):
         """Load the current script from the combo box into the editor."""
         self.selected_script_index, script_item = self.get_selected_index_and_item()
-        self.ui.script_title.setText(script_item['title'])
+        # A title edit would save the previous script text into the newly selected item.
+        with QtCore.QSignalBlocker(self.ui.script_title):
+            self.ui.script_title.setText(script_item['title'])
         self.ui.file_naming_format.setPlainText(str(script_item['script']).strip())
         self.selected_script_id = script_item['id']
         if update_last_selected:
@@ -787,9 +800,10 @@ class ScriptEditorDialog(PicardDialog, SingletonDialog, HasDisplayTitle):
         # Script selectors
         self.set_selector_states(save_enabled=save_enabled)
 
-        # Buttons
-        self.save_action.setEnabled(save_enabled)
-        self.save_button.setEnabled(save_enabled)
+        # Loading an invalid preset must still allow switching to another script.
+        can_save = save_enabled and not self.ui.renaming_error.text()
+        self.save_action.setEnabled(can_save)
+        self.save_button.setEnabled(can_save)
 
         # Menu items
         self.add_action.setEnabled(save_enabled)
@@ -887,6 +901,19 @@ class ScriptEditorDialog(PicardDialog, SingletonDialog, HasDisplayTitle):
         self.examples.update_sample_example_files()
         self.display_examples()
 
+    def update_examples_for_settings(self):
+        """Refresh the preview when Quick Settings or a profile changes Rename or Move."""
+        settings = get_config().setting
+        rename_files = settings['rename_files']
+        move_files = settings['move_files']
+        # Only a blank script changes validity when renaming is toggled.
+        if not self.get_script() and bool(self.ui.renaming_error.text()) != rename_files:
+            self.test(settings_changed=True)
+        elif (rename_files, move_files) == self._preview_mode:
+            return
+        self.examples.update_examples(override={'rename_files': rename_files, 'move_files': move_files})
+        self.display_examples()
+
     def update_examples(self, script_text=None):
         """Update the before and after file naming examples using the current file naming script in the editor."""
         if script_text is None:
@@ -896,10 +923,29 @@ class ScriptEditorDialog(PicardDialog, SingletonDialog, HasDisplayTitle):
 
     def display_examples(self):
         """Update the display of the before and after file naming examples."""
+        # The examples can reference the live settings, which already have the new values at signal time.
+        self._preview_mode = (self.examples.settings['rename_files'], self.examples.settings['move_files'])
         self.examples_current_row = -1
         self.examples.update_example_listboxes(self.ui.example_filename_before, self.ui.example_filename_after)
+        self._highlight_examples()
         if not self.loading:
             self.signal_update.emit()
+
+    @QtCore.pyqtSlot()
+    def _on_colors_changed(self):
+        if self.ui.renaming_error.text():
+            self.ui.renaming_error.setStyleSheet(stylesheet_validation_error())
+        self._highlight_examples()
+
+    def _highlight_examples(self):
+        # Clearing the editor can leave the previous script's examples visible.
+        script = self.get_script()
+        valid = (
+            not self.ui.renaming_error.text()
+            and script == self.examples.script_text
+            and (bool(script) or not self.examples.settings['rename_files'])
+        )
+        highlight_preview(self.ui.example_filename_before, self.ui.example_filename_after, valid=valid)
 
     def output_file_error(self, fmt, filename, msg):
         """Log file error and display error message dialog.
@@ -976,6 +1022,17 @@ class ScriptEditorDialog(PicardDialog, SingletonDialog, HasDisplayTitle):
         except ScriptSerializerImportExportError as error:
             self.output_file_error(error.format, error.filename, error.error_msg)
 
+    def _mark_script_edit(self):
+        # setPlainText can emit two document changes but only one textChanged,
+        # or none at all when the editor's signals are blocked.
+        self._script_edit_pending = not self.ui.file_naming_format.signalsBlocked()
+
+    def _on_script_text_changed(self):
+        # Recoloring the syntax highlighter also emits textChanged, without a document edit.
+        if self._script_edit_pending:
+            self._script_edit_pending = False
+            self.check_formats()
+
     def check_formats(self):
         """Checks for valid file naming script and settings, and updates the examples."""
         self.test()
@@ -1011,20 +1068,25 @@ class ScriptEditorDialog(PicardDialog, SingletonDialog, HasDisplayTitle):
             )
             dialog.exec()
 
-    def test(self):
+    def test(self, *, settings_changed=False):
         """Parse the script and display any errors."""
         self.ui.renaming_error.setStyleSheet("")
         self.ui.renaming_error.setText("")
-        save_enabled = True
+        allow_switch = True
         try:
             self.check_format()
-            # Update script in combobox item if no errors.
-            self.update_script_text()
+            # A settings change can make a previously invalid draft acceptable.
+            if not settings_changed or self.get_selected_item()['script'] != self.get_script():
+                self.update_script_text()
         except ScriptCheckError as e:
             self.ui.renaming_error.setStyleSheet(stylesheet_validation_error())
             self.ui.renaming_error.setText(e.info)
-            save_enabled = False
-        self.set_button_states(save_enabled=save_enabled)
+            allow_switch = False
+            if settings_changed:
+                # Keep the selector enabled if the saved preset itself became invalid.
+                saved = get_config().setting['file_renaming_scripts'].get(self.selected_script_id)
+                allow_switch = bool(saved and str(saved['script']).strip() == self.get_script())
+        self.set_button_states(save_enabled=allow_switch)
 
 
 class ScriptDetailsEditor(PicardDialog, HasDisplayTitle):
