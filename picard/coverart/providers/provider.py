@@ -120,6 +120,8 @@ class CoverArtProvider(HasDisplayTitle, metaclass=CoverArtProviderMetaClass):
         ...
 
     def error(self, msg):
+        if self.coverart.is_stale():
+            return
         self.coverart.album.error_append(msg)
 
     def queue_put(self, what):
