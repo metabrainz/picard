@@ -153,8 +153,10 @@ class AcoustIDClient(QtCore.QObject):
         recording_list = result
         if not recording_list:
             results = document.get('results')
-            if results:
-                # Set AcoustID in tags if there was no matching recording
+            if results and not error:
+                # Set AcoustID in tags if there was no matching recording (PICARD-2273),
+                # but only when the lookup succeeded. An error makes the empty result
+                # inconclusive and must not overwrite an existing acoustid_id.
                 acoustid = results[0].get('id')
                 task.file.metadata['acoustid_id'] = acoustid
                 task.file.update()
@@ -162,6 +164,12 @@ class AcoustIDClient(QtCore.QObject):
                     "AcoustID: Found no matching recordings for '%s', setting acoustid_id tag to %r",
                     task.file.filename,
                     acoustid,
+                )
+            elif results:
+                log.debug(
+                    "AcoustID: Not setting acoustid_id for '%s', recording lookup failed: %r",
+                    task.file.filename,
+                    error,
                 )
         else:
             log.debug(
