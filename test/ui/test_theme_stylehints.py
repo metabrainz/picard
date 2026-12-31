@@ -300,7 +300,7 @@ class TestSetupColorScheme:
             patch.object(theme_mod, "get_config", return_value=config_mock),
             patch("picard.ui.theme.get_style_hints", return_value=mock_style_hints),
             patch.object(theme_mod.BaseTheme, "get_system_theme", return_value=theme_mod.UiTheme.LIGHT),
-            patch.object(theme_mod, "MacOverrideStyle") as _,
+            patch.object(theme_mod, "MacOverrideStyle") as _unused,
         ):
             mock_style_hints.setColorScheme.reset_mock()
             base_theme.setup(mock_app)

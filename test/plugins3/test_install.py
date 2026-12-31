@@ -196,7 +196,7 @@ class TestPluginInstall(PicardTestCase):
         new_git_ref = GitRef('refs/tags/v1.0.0', ref_type=GitRefType.TAG)
         mock_manager.switch_ref = Mock(return_value=(old_git_ref, new_git_ref, 'abc1234', 'def5678'))
 
-        exit_code, stdout, _ = run_cli(mock_manager, verb='switch-ref', plugin='test-plugin', ref='v1.0.0')
+        exit_code, stdout, _unused = run_cli(mock_manager, verb='switch-ref', plugin='test-plugin', ref='v1.0.0')
 
         self.assertEqual(exit_code, 0)
         mock_manager.switch_ref.assert_called_once_with(mock_plugin, 'v1.0.0')
@@ -209,7 +209,7 @@ class TestPluginInstall(PicardTestCase):
         """Test switch-ref for non-existent plugin."""
         mock_manager = MockPluginManager(plugins=[])
         mock_manager.find_plugin = Mock(return_value=None)
-        exit_code, _, stderr = run_cli(mock_manager, verb='switch-ref', plugin='nonexistent', ref='v1.0.0')
+        exit_code, _unused, stderr = run_cli(mock_manager, verb='switch-ref', plugin='nonexistent', ref='v1.0.0')
 
         self.assertEqual(exit_code, 2)
         self.assertIn('not found', stderr)

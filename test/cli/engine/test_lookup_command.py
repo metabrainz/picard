@@ -300,7 +300,7 @@ class MatchCommandTest(ClusterLookupCommandTest):
         other = next(c for c in cands if not c.get('applied'))
         dispatch(self.session, self.reg, f'match {cluster_handle} {other["handle"]}')
         # Re-describe the candidate set: the chosen one is now applied, sole.
-        entities, _ = self.session.resolve('m*')
+        entities, _unused = self.session.resolve('m*')
         applied = [c for c in entities if c.applied]
         self.assertEqual(1, len(applied))
         self.assertEqual(other['handle'], self.session.handle_for(applied[0]))

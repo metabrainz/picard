@@ -95,7 +95,7 @@ class LocalEngineSessionTest(PicardTestCase):
         self.assertEqual([], unresolved)
         # Now the albums have handles; resolve one explicitly.
         h1 = self.session.handle_for(self.album1)
-        entities2, _ = self.session.resolve(h1)
+        entities2, _unused = self.session.resolve(h1)
         self.assertEqual([self.album1], entities2)
 
     def test_resolve_unknown_handle_is_unresolved(self):

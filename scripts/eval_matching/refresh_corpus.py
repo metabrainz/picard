@@ -52,7 +52,7 @@ def load_registry():
         for line in RELEASES_TSV.read_text(encoding="utf-8").splitlines():
             line = line.strip()
             if line and not line.startswith("#"):
-                mbid, _, desc = line.partition("\t")
+                mbid, _unused, desc = line.partition("\t")
                 entries.append((mbid.strip(), desc.strip()))
     return entries
 
@@ -115,7 +115,7 @@ def refresh_all():
 def add_release(release_id):
     """Fetch a release, save it, and append to releases.tsv."""
     # Check if already in registry
-    existing = {mbid for mbid, _ in load_registry()}
+    existing = {mbid for mbid, _unused in load_registry()}
     if release_id in existing:
         print(f"Already in registry: {release_id}", file=sys.stderr)
         sys.exit(1)

@@ -112,7 +112,7 @@ class UseOriginalValuesUpdateCoalescingTest(PicardTestCase):
         (and the multi-minute UI freeze reported in the ticket).
         """
         tags = ['artist', 'album', 'title', 'genre', 'date']
-        objects = [FakeTaggedObject(**{t: ['edited'] for t in tags}) for _ in range(10)]
+        objects = [FakeTaggedObject(**{t: ['edited'] for t in tags}) for _unused in range(10)]
         # Simulate edits: current metadata differs from orig_metadata.
         for obj in objects:
             for t in tags:
@@ -136,7 +136,7 @@ class UseOriginalValuesUpdateCoalescingTest(PicardTestCase):
         """The coalescing must not change the functional outcome: original
         values are restored on every object and tag."""
         tags = ['artist', 'title']
-        objects = [FakeTaggedObject(**{t: ['edited'] for t in tags}) for _ in range(3)]
+        objects = [FakeTaggedObject(**{t: ['edited'] for t in tags}) for _unused in range(3)]
         for obj in objects:
             for t in tags:
                 obj.metadata[t] = ['edited value']
@@ -186,7 +186,7 @@ class UseOriginalValuesUpdateCoalescingTest(PicardTestCase):
         on a few hundred selected tracks.
         """
         tags = ['title', 'artist', 'tracknumber']
-        objects = [FakeTaggedObject(**{t: ['original'] for t in tags}) for _ in range(20)]
+        objects = [FakeTaggedObject(**{t: ['original'] for t in tags}) for _unused in range(20)]
         for obj in objects:
             for t in tags:
                 obj.metadata[t] = ['edited']
@@ -206,7 +206,7 @@ class UseOriginalValuesUpdateCoalescingTest(PicardTestCase):
     def test_update_objects_refreshes_selection_once(self):
         """The shared helper used by edit, paste and remove coalesces the
         selection refresh as well."""
-        objects = [FakeTaggedObject(title=['x']) for _ in range(20)]
+        objects = [FakeTaggedObject(title=['x']) for _unused in range(20)]
         refreshes = self._track_selection_refreshes(objects)
 
         self.box._update_objects(objects)
@@ -218,7 +218,7 @@ class UseOriginalValuesUpdateCoalescingTest(PicardTestCase):
     def test_merge_orig_updates_each_object_once(self):
         """Same coalescing guarantee for 'Merge Original Values'."""
         tags = ['artist', 'genre', 'comment']
-        objects = [FakeTaggedObject(**{t: ['edited'] for t in tags}) for _ in range(5)]
+        objects = [FakeTaggedObject(**{t: ['edited'] for t in tags}) for _unused in range(5)]
         for obj in objects:
             for t in tags:
                 obj.metadata[t] = ['current']

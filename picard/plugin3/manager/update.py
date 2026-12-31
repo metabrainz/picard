@@ -152,7 +152,7 @@ class PluginUpdater:
         old_ref = metadata.ref if metadata else None
 
         if old_ref:
-            ref_type, _ = GitOperations.check_ref_type(plugin.local_path, old_ref)
+            ref_type, _unused = GitOperations.check_ref_type(plugin.local_path, old_ref)
             if ref_type == 'commit':
                 raise PluginCommitPinnedError(plugin.plugin_id, old_ref)
         else:

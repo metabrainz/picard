@@ -122,7 +122,7 @@ class ISRCSubmitDialog(PicardDialog):
 
     def _update_submit_button(self):
         """Enable Submit button only when at least one track is checked."""
-        has_checked = any(item.checkState(0) == QtCore.Qt.CheckState.Checked for item, _detail in self._track_items)
+        has_checked = any(item.checkState(0) == QtCore.Qt.CheckState.Checked for item, _unused in self._track_items)
         self._submit_button.setEnabled(has_checked)
 
     def get_selected_rows(self) -> list[ISRCTrackDetail]:

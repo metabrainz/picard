@@ -146,7 +146,7 @@ class ResolveSelectorTest(PicardTestCase):
         self.assertEqual(['a5-9'], unresolved)
 
     def test_range_overlapping_another_term_is_deduplicated(self):
-        entities, _ = self._resolve('a2,a1-2')
+        entities, _unused = self._resolve('a2,a1-2')
         self.assertEqual([self.a2, self.a1], entities)
 
     def test_type_wildcard(self):
@@ -167,7 +167,7 @@ class ResolveSelectorTest(PicardTestCase):
 
     def test_union_dedupes_preserving_first_order(self):
         # a1 appears both explicitly and via a*; it must appear once, first.
-        entities, _ = self._resolve('a1,a*')
+        entities, _unused = self._resolve('a1,a*')
         self.assertEqual([self.a1, self.a2], entities)
 
     def test_mixed_hit_and_miss(self):
@@ -273,7 +273,7 @@ class ResolvePathTest(PicardTestCase):
         self.assertEqual([(self.a1, Segment('t', 'ordinal', 2))], self.nav.steps)
 
     def test_wildcard_child(self):
-        entities, _ = self._resolve('a1.t*')
+        entities, _unused = self._resolve('a1.t*')
         self.assertEqual(self.nav.tracks, entities)
 
     def test_wildcard_head_steps_from_every_match(self):
@@ -299,16 +299,16 @@ class ResolvePathTest(PicardTestCase):
         self.assertEqual([], unresolved)
 
     def test_singleton_head_starts_from_the_root(self):
-        entities, _ = self._resolve('u.t*')
+        entities, _unused = self._resolve('u.t*')
         self.assertEqual((None, Segment('u', 'single')), self.nav.steps[0])
         self.assertEqual(self.nav.tracks, entities)
 
     def test_finish_expands_views(self):
-        entities, _ = self._resolve('a1.u')
+        entities, _unused = self._resolve('a1.u')
         self.assertEqual(self.nav.tracks, entities)
 
     def test_results_are_deduplicated_across_terms(self):
-        entities, _ = self._resolve('a1.t1,a1.t*')
+        entities, _unused = self._resolve('a1.t1,a1.t*')
         self.assertEqual(self.nav.tracks, entities)
 
     def test_paths_mix_with_plain_terms(self):

@@ -168,7 +168,7 @@ def _cmd_confirm_save(session: EngineSession, args: dict[str, Any]) -> EngineRes
       confirm save trash
     """
     words = arg_words(args.get('keys'))
-    _, failure = _checked_keys(words, 'confirm save')
+    _unused, failure = _checked_keys(words, 'confirm save')
     if failure:
         return failure
     written = [key for key in session.confirmations.overridden() if not words or key in words]

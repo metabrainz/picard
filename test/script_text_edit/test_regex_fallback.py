@@ -280,7 +280,7 @@ class TestRegexPerformance:
         script = '$set(var1, "value")'
 
         # Make many calls with same content
-        for _ in range(1000):
+        for _unused in range(1000):
             result = completer._variable_extractor._collect_from_regex(script)
             assert result == {'var1'}
 

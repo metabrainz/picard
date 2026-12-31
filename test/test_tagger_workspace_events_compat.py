@@ -67,7 +67,7 @@ class TaggerWorkspaceEventsCompatTest(PicardTestCase):
 
         # Core/internal code emits on the facade.
         events = workspace_events()
-        a, b, c, d, f = (object() for _ in range(5))
+        a, b, c, d, f = (object() for _unused in range(5))
         events.album_added.emit(a)
         events.album_removed.emit(b)
         events.cluster_added.emit(c)

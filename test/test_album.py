@@ -176,7 +176,7 @@ class TrackTest(PicardTestCase):
         self.assertEqual(self.album._release_node_cache, node)
 
     def test_release_node_cache_is_backed_by_tempfile(self):
-        node = {'media': [{'tracks': [{'title': 'Song'} for _ in range(30)]}]}
+        node = {'media': [{'tracks': [{'title': 'Song'} for _unused in range(30)]}]}
         self.album._release_node_cache = node
         datahash = self.album._release_node_cache_datahash
         self.assertIsNotNone(datahash)

@@ -340,7 +340,7 @@ class WorkspaceAnalyzeApiKeyTest(PicardTestCase):
 
     def test_it_is_said_once(self):
         messages = []
-        for _ in range(3):
+        for _unused in range(3):
             notifier, _client = self._analyze()
             messages.extend(notifier.status_message.call_args_list)
         self.assertEqual(1, len(messages))

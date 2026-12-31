@@ -82,7 +82,7 @@ class CommonAsfTests:
                 with self.subTest(tags=tags):
                     metadata = Metadata(tags)
 
-                    for _ in range(2):
+                    for _unused in range(2):
                         loaded = save_and_load_metadata(
                             self.format_registry,
                             self.filename,

@@ -523,7 +523,7 @@ class TestPerformanceAndMemory:
         context = {"mode": CompletionMode.TAG_NAME_ARG, "function_name": "set", "arg_index": 0}
 
         # Make many context updates
-        for _ in range(100):
+        for _unused in range(100):
             script_completer._set_context(context)
 
         # Should not accumulate memory

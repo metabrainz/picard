@@ -120,11 +120,11 @@ class SingleDiscAlbumPathTest(_PathTestBase):
         self.assertEqual(([], ['a9.t1']), self._titles('a9.t1'))
 
     def test_resolved_tracks_are_handleable(self):
-        entities, _ = self._resolve('a1.d1')
+        entities, _unused = self._resolve('a1.d1')
         handles = [self.session.handle_for(e) for e in entities]
         self.assertTrue(all(h.startswith('t') for h in handles))
         # Stable identity: the same track resolves to the same handle by path.
-        (again,), _ = self._resolve('a1.t2')
+        (again,), _unused = self._resolve('a1.t2')
         self.assertEqual(handles[1], self.session.handle_for(again))
 
     def test_pregap_is_track_zero(self):
@@ -221,31 +221,31 @@ class FilePathTest(_PathTestBase):
         self.album.unmatched_files.add_file(self.loose_in_album)
 
     def test_files_of_a_track(self):
-        entities, _ = self._resolve('a1.t1.f*')
+        entities, _unused = self._resolve('a1.t1.f*')
         self.assertEqual([self.on_one, self.on_one_too], entities)
 
     def test_file_of_a_track_by_position(self):
-        entities, _ = self._resolve('a1.t1.f2')
+        entities, _unused = self._resolve('a1.t1.f2')
         self.assertEqual([self.on_one_too], entities)
 
     def test_missing_file_of_a_track_is_unresolved(self):
         self.assertEqual(([], ['a1.t2.f2']), self._resolve('a1.t2.f2'))
 
     def test_every_file_of_an_album(self):
-        entities, _ = self._resolve('a1.f*')
+        entities, _unused = self._resolve('a1.f*')
         self.assertEqual([self.on_one, self.on_one_too, self.on_two, self.loose_in_album], entities)
 
     def test_files_of_a_disc_view(self):
-        entities, _ = self._resolve('a1.d1.f*')
+        entities, _unused = self._resolve('a1.d1.f*')
         self.assertEqual([self.on_one, self.on_one_too, self.on_two], entities)
 
     def test_unmatched_files_of_an_album(self):
-        entities, _ = self._resolve('a1.u')
+        entities, _unused = self._resolve('a1.u')
         self.assertEqual([self.loose_in_album], entities)
         self.assertEqual(entities, self._resolve('a1.u.f*')[0])
 
     def test_path_through_disc_to_file(self):
-        entities, _ = self._resolve('a1.d1.t2.f1')
+        entities, _unused = self._resolve('a1.d1.t2.f1')
         self.assertEqual([self.on_two], entities)
 
 
@@ -263,15 +263,15 @@ class ClusterAndBucketPathTest(_PathTestBase):
         self.wks.unclustered_files.add_file(self.loose)
 
     def test_files_of_a_cluster(self):
-        entities, _ = self._resolve('c1.f*')
+        entities, _unused = self._resolve('c1.f*')
         self.assertCountEqual([self.first, self.second], entities)
 
     def test_range_of_files_of_a_cluster(self):
-        entities, _ = self._resolve('c1.f1-2')
+        entities, _unused = self._resolve('c1.f1-2')
         self.assertEqual(list(self.cluster.files), entities)
 
     def test_file_of_a_cluster_by_position(self):
-        entities, _ = self._resolve('c1.f1')
+        entities, _unused = self._resolve('c1.f1')
         self.assertEqual(list(self.cluster.files)[:1], entities)
 
     def test_unclustered_bucket_stands_for_its_files(self):
@@ -280,7 +280,7 @@ class ClusterAndBucketPathTest(_PathTestBase):
         self.assertEqual(([self.loose], []), self._resolve('u.f1'))
 
     def test_universal_cluster_wildcard(self):
-        entities, _ = self._resolve('c*.f1')
+        entities, _unused = self._resolve('c*.f1')
         self.assertEqual(list(self.cluster.files)[:1], entities)
 
 
@@ -292,7 +292,7 @@ class CandidatePathTest(_PathTestBase):
         self.wks.clusters.extend([self.cluster, self.other])
         for cluster in (self.cluster, self.other):
             self.session.handle_for(cluster)
-        self.candidates = [Candidate(MagicMock()) for _ in range(3)]
+        self.candidates = [Candidate(MagicMock()) for _unused in range(3)]
         self.session.set_candidates(self.cluster, self.candidates)
         self.session.set_candidates(self.other, [Candidate(MagicMock())])
 

@@ -119,7 +119,7 @@ class TestPluginCLI(PicardTestCase):
     def test_list_plugins_empty(self):
         """Test listing plugins when none are installed."""
         manager = MockPluginManager(plugins=[])
-        exit_code, stdout, _ = run_cli(manager, verb='list')
+        exit_code, stdout, _unused = run_cli(manager, verb='list')
 
         self.assertEqual(exit_code, 0)
         self.assertIn('No plugins installed', stdout)
@@ -133,7 +133,7 @@ class TestPluginCLI(PicardTestCase):
         manager = MockPluginManager(plugins=[mock_plugin], _enabled_plugins={test_uuid})
         manager._get_plugin_metadata = Mock(return_value={})
 
-        exit_code, stdout, _ = run_cli(manager, verb='list')
+        exit_code, stdout, _unused = run_cli(manager, verb='list')
 
         self.assertEqual(exit_code, 0)
         self.assertIn('Example plugin', stdout)
@@ -154,7 +154,7 @@ class TestPluginCLI(PicardTestCase):
         manager = MockPluginManager(plugins=[plugin1, plugin2, plugin3])
         manager._get_plugin_metadata = Mock(return_value={})
 
-        exit_code, stdout, _ = run_cli(manager, verb='list')
+        exit_code, stdout, _unused = run_cli(manager, verb='list')
 
         self.assertEqual(exit_code, 0)
         # Check that plugins appear in alphabetical order
@@ -169,7 +169,7 @@ class TestPluginCLI(PicardTestCase):
         """Test info command for non-existent plugin."""
         manager = MockPluginManager(plugins=[])
         manager.find_plugin = Mock(return_value=None)
-        exit_code, _, stderr = run_cli(manager, verb='info', plugin='nonexistent')
+        exit_code, _unused, stderr = run_cli(manager, verb='info', plugin='nonexistent')
 
         self.assertEqual(exit_code, 2)
         self.assertIn('not found', stderr)
@@ -236,12 +236,12 @@ class TestPluginCLI(PicardTestCase):
         manager.update_all_plugins = Mock(return_value=[])
 
         # Test check-updates
-        exit_code, _, _ = run_cli(manager, verb='check-updates')
+        exit_code, _unused, _unused = run_cli(manager, verb='check-updates')
         self.assertEqual(exit_code, 0)
         manager.check_updates.assert_called_once()
 
         # Test update --all
-        exit_code, _, _ = run_cli(manager, verb='update', update_all=True)
+        exit_code, _unused, _unused = run_cli(manager, verb='update', update_all=True)
         self.assertEqual(exit_code, 0)
         manager.update_all_plugins.assert_called_once()
 
@@ -249,7 +249,7 @@ class TestPluginCLI(PicardTestCase):
         """Test update command for non-existent plugin."""
         manager = MockPluginManager(plugins=[])
         manager.find_plugin = Mock(return_value=None)
-        exit_code, _, stderr = run_cli(manager, verb='update', plugin='nonexistent')
+        exit_code, _unused, stderr = run_cli(manager, verb='update', plugin='nonexistent')
 
         self.assertEqual(exit_code, 2)
         self.assertIn('not found', stderr)
@@ -274,7 +274,7 @@ class TestPluginCLI(PicardTestCase):
             )
         )
 
-        exit_code, stdout, _ = run_cli(manager, verb='update', plugin=['test-plugin'])
+        exit_code, stdout, _unused = run_cli(manager, verb='update', plugin=['test-plugin'])
 
         self.assertEqual(exit_code, 0)
         self.assertIn('1.0.0', stdout)
@@ -314,7 +314,7 @@ class TestPluginCLI(PicardTestCase):
                 patch('picard.plugin3.manager.clean.get_config', return_value=test_config),
                 patch('picard.plugin3.cli.get_config', return_value=test_config),
             ):
-                exit_code, stdout, _ = run_cli(manager, verb='clean-config', plugin=test_uuid, yes=True)
+                exit_code, stdout, _unused = run_cli(manager, verb='clean-config', plugin=test_uuid, yes=True)
 
             self.assertEqual(exit_code, 0)
             self.assertIn('deleted', stdout.lower())
@@ -330,7 +330,7 @@ class TestPluginCLI(PicardTestCase):
         manager = MockPluginManager(plugins=[mock_plugin], enable_plugin=Mock())
         manager.find_plugin = Mock(return_value=mock_plugin)
 
-        exit_code, _, _ = run_cli(manager, verb='enable', plugin=['test-plugin'])
+        exit_code, _unused, _unused = run_cli(manager, verb='enable', plugin=['test-plugin'])
 
         self.assertEqual(exit_code, 0)
         manager.enable_plugin.assert_called_once_with(mock_plugin)
@@ -341,7 +341,7 @@ class TestPluginCLI(PicardTestCase):
         manager = MockPluginManager(plugins=[mock_plugin], disable_plugin=Mock())
         manager.find_plugin = Mock(return_value=mock_plugin)
 
-        exit_code, _, _ = run_cli(manager, verb='disable', plugin=['test-plugin'])
+        exit_code, _unused, _unused = run_cli(manager, verb='disable', plugin=['test-plugin'])
 
         self.assertEqual(exit_code, 0)
         manager.disable_plugin.assert_called_once_with(mock_plugin)
@@ -352,7 +352,7 @@ class TestPluginCLI(PicardTestCase):
         manager = MockPluginManager(plugins=[mock_plugin])
         manager.check_updates = Mock(side_effect=KeyboardInterrupt())
 
-        exit_code, _, stderr = run_cli(manager, verb='check-updates')
+        exit_code, _unused, stderr = run_cli(manager, verb='check-updates')
 
         self.assertEqual(exit_code, 130)
         self.assertIn('cancelled', stderr.lower())
@@ -381,7 +381,7 @@ class TestPluginCLI(PicardTestCase):
             ),
         ]
 
-        exit_code, _, _ = run_cli(manager, verb='browse')
+        exit_code, _unused, _unused = run_cli(manager, verb='browse')
 
         self.assertEqual(exit_code, ExitCode.SUCCESS)
         manager._registry.list_plugins.assert_called_once_with(category=None, trust_level=None)
@@ -401,7 +401,7 @@ class TestPluginCLI(PicardTestCase):
             ),
         ]
 
-        exit_code, _, _ = run_cli(manager, verb='browse', category='metadata', trust='official')
+        exit_code, _unused, _unused = run_cli(manager, verb='browse', category='metadata', trust='official')
 
         self.assertEqual(exit_code, ExitCode.SUCCESS)
         manager._registry.list_plugins.assert_called_once_with(category='metadata', trust_level='official')
@@ -423,7 +423,7 @@ class TestPluginCLI(PicardTestCase):
             ),
         ]
 
-        exit_code, _, _ = run_cli(manager, verb='search', query='listen')
+        exit_code, _unused, _unused = run_cli(manager, verb='search', query='listen')
 
         self.assertEqual(exit_code, ExitCode.SUCCESS)
 
@@ -441,7 +441,7 @@ class TestPluginCLI(PicardTestCase):
         manager._find_plugin_by_url.return_value = None  # Not already installed
         manager.install_plugin.return_value = 'test-plugin'
 
-        exit_code, _, _ = run_cli(manager, verb='install', source=['test-plugin'])
+        exit_code, _unused, _unused = run_cli(manager, verb='install', source=['test-plugin'])
 
         self.assertEqual(exit_code, ExitCode.SUCCESS)
         manager._registry.find_plugin.assert_called_once_with(plugin_id='test-plugin')
@@ -453,7 +453,7 @@ class TestPluginCLI(PicardTestCase):
         manager._registry.find_plugin.return_value = None
         manager._registry.list_plugins.return_value = []
 
-        exit_code, _, stderr = run_cli(manager, verb='install', source=['nonexistent'])
+        exit_code, _unused, stderr = run_cli(manager, verb='install', source=['nonexistent'])
 
         self.assertEqual(exit_code, ExitCode.NOT_FOUND)
         self.assertIn('not found in registry', stderr)
@@ -463,7 +463,7 @@ class TestPluginCLI(PicardTestCase):
         manager = MockPluginManager()
         manager._registry.is_blacklisted.return_value = (False, None)
 
-        exit_code, stdout, _ = run_cli(manager, verb='check-blacklist', url='https://github.com/test/plugin')
+        exit_code, stdout, _unused = run_cli(manager, verb='check-blacklist', url='https://github.com/test/plugin')
 
         self.assertEqual(exit_code, ExitCode.SUCCESS)
         self.assertIn('Not blacklisted', stdout)
@@ -531,7 +531,7 @@ class TestPluginCLI(PicardTestCase):
             ),
         ]
 
-        exit_code, _, _ = run_cli(manager, verb='search', query='test', category='metadata')
+        exit_code, _unused, _unused = run_cli(manager, verb='search', query='test', category='metadata')
 
         self.assertEqual(exit_code, ExitCode.SUCCESS)
         manager._registry.list_plugins.assert_called_once_with(category='metadata', trust_level=None)
@@ -541,7 +541,7 @@ class TestPluginCLI(PicardTestCase):
         manager = MockPluginManager()
         manager._registry.list_plugins.return_value = []
 
-        exit_code, _, _ = run_cli(manager, verb='search', query='test', trust='official')
+        exit_code, _unused, _unused = run_cli(manager, verb='search', query='test', trust='official')
 
         self.assertEqual(exit_code, ExitCode.SUCCESS)
         manager._registry.list_plugins.assert_called_once_with(category=None, trust_level='official')
@@ -562,7 +562,7 @@ class TestPluginCLI(PicardTestCase):
             'registry_url': 'https://test.example.com/registry.toml',
         }
 
-        exit_code, stdout, _ = run_cli(manager, verb='refresh-registry')
+        exit_code, stdout, _unused = run_cli(manager, verb='refresh-registry')
 
         self.assertEqual(exit_code, ExitCode.SUCCESS)
         manager.refresh_registry_and_caches.assert_called_once()
@@ -575,7 +575,7 @@ class TestPluginCLI(PicardTestCase):
         manager = MockPluginManager()
         manager.refresh_registry_and_caches.side_effect = Exception('Network error')
 
-        exit_code, _, stderr = run_cli(manager, verb='refresh-registry')
+        exit_code, _unused, stderr = run_cli(manager, verb='refresh-registry')
 
         self.assertEqual(exit_code, ExitCode.ERROR)
         self.assertIn('Failed to refresh registry', stderr)
@@ -588,7 +588,7 @@ class TestPluginCLI(PicardTestCase):
             'https://test.example.com/registry.toml', Exception('Connection timeout')
         )
 
-        exit_code, _, stderr = run_cli(manager, verb='refresh-registry')
+        exit_code, _unused, stderr = run_cli(manager, verb='refresh-registry')
 
         self.assertEqual(exit_code, ExitCode.ERROR)
         self.assertIn('Failed to fetch registry', stderr)
@@ -602,7 +602,7 @@ class TestPluginCLI(PicardTestCase):
             'https://test.example.com/registry.toml', Exception('Invalid JSON')
         )
 
-        exit_code, _, stderr = run_cli(manager, verb='refresh-registry')
+        exit_code, _unused, stderr = run_cli(manager, verb='refresh-registry')
 
         self.assertEqual(exit_code, ExitCode.ERROR)
         self.assertIn('Failed to parse registry', stderr)
@@ -1781,7 +1781,7 @@ class TestPluginCLIInitGit(PicardTestCase):
         self.assertEqual(ExitCode.SUCCESS, exit_code)
         repo = get_backend_repo(target)
         commit_id = repo.get_head_target()
-        author_name, _ = repo.get_commit_author(commit_id)
+        author_name, _unused = repo.get_commit_author(commit_id)
         self.assertEqual(author_name, 'Jane Doe')
         repo.free()
 

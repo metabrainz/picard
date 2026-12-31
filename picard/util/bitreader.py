@@ -63,7 +63,7 @@ class _BitReader(ABC):
                 raise BitReaderError("not enough data")
             return data
 
-        return bytes(bytearray(self.bits(8) for _ in range(count)))
+        return bytes(bytearray(self.bits(8) for _unused in range(count)))
 
     def skip(self, count: int) -> None:
         """Skip `count` bits.

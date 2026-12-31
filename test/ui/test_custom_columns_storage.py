@@ -591,7 +591,9 @@ def test_validator_key_required_and_uniqueness() -> None:
     report2 = validator.validate(
         good_spec,
         context=type(
-            "C", (), {'existing_keys': {"550e8400-e29b-41d4-a716-446655440000"}, 'is_field_valid': lambda *_: True}
+            "C",
+            (),
+            {'existing_keys': {"550e8400-e29b-41d4-a716-446655440000"}, 'is_field_valid': lambda *_unused: True},
         )(),
     )
     assert any(r.code == "KEY_DUPLICATE" for r in report2.results)
