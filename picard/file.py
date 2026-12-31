@@ -48,6 +48,10 @@
 
 
 from collections import Counter
+from collections.abc import (
+    Iterable,
+    Iterator,
+)
 from enum import (
     Enum,
     auto,
@@ -78,7 +82,10 @@ from picard import (
     PICARD_APP_NAME,
     log,
 )
-from picard.config import get_config
+from picard.config import (
+    Config,
+    get_config,
+)
 from picard.const.defaults import DEFAULT_TIME_FORMAT
 from picard.const.sys import (
     IS_MACOS,
@@ -939,7 +946,7 @@ class File(MetadataItem):
             image.save(dirname, metadata, counters)
 
     @staticmethod
-    def _companion_extensions(config):
+    def _companion_extensions(config: Config) -> list[str]:
         """Returns the companion file extensions, each with a single leading dot.
 
         These are the user configured extensions followed by the ones
@@ -957,7 +964,9 @@ class File(MetadataItem):
                 extensions.append(ext)
         return extensions
 
-    def _companion_files_moves(self, old_filename, new_filename, extensions):
+    def _companion_files_moves(
+        self, old_filename: str, new_filename: str, extensions: Iterable[str]
+    ) -> Iterator[tuple[str, str, bool]]:
         """Yields (old path, new path, is format companion) for every possible companion file.
 
         Format specific companions (e.g. WavPack .wvc) replace the extension.
@@ -973,7 +982,7 @@ class File(MetadataItem):
                 yield old_filename + ext, new_filename + ext, False
 
     @staticmethod
-    def _path_identity(path):
+    def _path_identity(path: str) -> tuple[int, int] | None:
         """Returns (st_dev, st_ino) of an existing file, or None."""
         try:
             stat = os.stat(path)
@@ -981,7 +990,7 @@ class File(MetadataItem):
             return None
         return (stat.st_dev, stat.st_ino)
 
-    def _move_companion_files(self, old_filename, new_filename, config):
+    def _move_companion_files(self, old_filename: str, new_filename: str, config: Config) -> tuple[set[str], list[str]]:
         """Rename and move companion files, like lyrics, together with the audio file.
 
         The new name always follows the audio file's new name, so the pair
@@ -1043,7 +1052,7 @@ class File(MetadataItem):
         return protected_names, extensions
 
     @staticmethod
-    def _companion_names_of_loaded_files(path, folder_names, extensions):
+    def _companion_names_of_loaded_files(path: str, folder_names: Iterable[str], extensions: Iterable[str]) -> set[str]:
         """Returns the possible companion file names of all files in path that are loaded in Picard.
 
         Those are moved when the file they belong to is saved."""
@@ -1057,7 +1066,7 @@ class File(MetadataItem):
                 names.update(os.path.basename(old_path) for old_path, _new_path, _is_format_companion in moves)
         return names
 
-    def _unmoved_companion_names(self, path):
+    def _unmoved_companion_names(self, path: str) -> set[str]:
         """Returns the names of the companion files in path that could not be moved with their audio file."""
         names = set()
         for companion in tuple(self._unmoved_companions):
@@ -1071,7 +1080,15 @@ class File(MetadataItem):
                 self._unmoved_companions.discard(companion)
         return names
 
-    def _move_additional_files(self, old_filename, new_filename, config, *, excluded_names=(), companion_extensions=()):
+    def _move_additional_files(
+        self,
+        old_filename: str,
+        new_filename: str,
+        config: Config,
+        *,
+        excluded_names: Iterable[str] = (),
+        companion_extensions: Iterable[str] = (),
+    ) -> None:
         """Move extra files, like images, playlists…"""
         if config.setting['move_files'] and config.setting['move_additional_files']:
             new_path = os.path.dirname(new_filename)
@@ -1110,7 +1127,15 @@ class File(MetadataItem):
             for pattern in set(patterns_string.lower().split())
         }
 
-    def _get_additional_files_moves(self, old_path, new_path, patterns, *, excluded_names=(), companion_extensions=()):
+    def _get_additional_files_moves(
+        self,
+        old_path: str,
+        new_path: str,
+        patterns,
+        *,
+        excluded_names: Iterable[str] = (),
+        companion_extensions: Iterable[str] = (),
+    ) -> Iterator[tuple[str, str]]:
         if not patterns:
             return
         folder_names = os.listdir(old_path)
