@@ -57,6 +57,7 @@ from PyQt6 import (
     QtCore,
     QtGui,
     QtWidgets,
+    sip,
 )
 
 from picard import (
@@ -263,6 +264,34 @@ class SearchButton(QtWidgets.QToolButton):
             global_pos = event.globalPos()
         menu.exec(global_pos)
         event.accept()
+
+
+class _StatusBar(QtWidgets.QStatusBar):
+    """Keep status tips from interrupting timed messages."""
+
+    def __init__(self, window: QtWidgets.QMainWindow):
+        super().__init__(window)
+        window.installEventFilter(self)
+
+    def _has_timed_message(self) -> bool:
+        if not self.currentMessage():
+            return False
+        # Qt 6 keeps the showMessage timeout on a direct child timer. Checking
+        # it here preserves Qt's native slots and ignores Python plugin timers.
+        timers = self.findChildren(QtCore.QTimer, options=QtCore.Qt.FindChildOption.FindDirectChildrenOnly)
+        return any(not sip.ispycreated(timer) and timer.isActive() for timer in timers)
+
+    def eventFilter(self, watched, event):
+        # A removed bar can await deletion. Calling statusBar() to check
+        # whether this bar is still installed would create a replacement.
+        if (
+            event.type() == QtCore.QEvent.Type.StatusTip
+            and self._has_timed_message()
+            and watched.layout().indexOf(self) >= 0
+        ):
+            event.accept()
+            return True
+        return super().eventFilter(watched, event)
 
 
 class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
@@ -806,7 +835,9 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
 
     def _create_statusbar(self):
         """Creates a new status bar."""
-        self.statusBar().showMessage(_("Ready"))
+        statusbar = _StatusBar(self)
+        self.setStatusBar(statusbar)
+        statusbar.showMessage(_("Ready"))
         infostatus = InfoStatus(self)
         self._progress = infostatus.get_progress
         self.listening_label = QtWidgets.QLabel()
@@ -832,9 +863,9 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
         )
         self.plugin_updates_button.clicked.connect(partial(self.show_options, page='plugins'))
 
-        self.statusBar().addPermanentWidget(infostatus)
-        self.statusBar().addPermanentWidget(self.listening_label)
-        self.statusBar().addPermanentWidget(self.plugin_updates_button)
+        statusbar.addPermanentWidget(infostatus)
+        statusbar.addPermanentWidget(self.listening_label)
+        statusbar.addPermanentWidget(self.plugin_updates_button)
         infostatus.stop_requested.connect(self.stop_network_requests)
         workspace_events().tagger_stats_changed.connect(self._update_statusbar_stats)
         self.tagger.listen_port_changed.connect(self._update_statusbar_listen_port)
