@@ -868,6 +868,14 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
         for album in list(self.tagger.albums.values()):
             if not album.loaded:
                 album.abort_loading(reason=_("Stopped by user"))
+        # The same goes for queued lookups: without this, the cluster or file
+        # would wait for a reply forever and ignore any further lookup.
+        for album in self.tagger.albums.values():
+            album.unmatched_files.clear_lookup_task()
+        for cluster in self.tagger.clusters:
+            cluster.clear_lookup_task()
+        for file in self.tagger.files.values():
+            file.clear_lookup_task()
         self.tagger.webservice.pending_requests_changed.emit()
 
     def _update_statusbar_plugin_updates_available(self):

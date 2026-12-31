@@ -139,7 +139,7 @@ class Cluster(FileList):
 
     def clear(self):
         super().clear()
-        self._clear_lookup_task()
+        self.clear_lookup_task()
 
     @property
     def album(self) -> 'Album | None':
@@ -541,7 +541,7 @@ class Cluster(FileList):
         self._lookup_task = None
         callback(document, http, error)
 
-    def _clear_lookup_task(self):
+    def clear_lookup_task(self):
         if self._lookup_task:
             services().webservice.abort_task(self._lookup_task)
             self._lookup_task = None
