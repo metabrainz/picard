@@ -282,10 +282,70 @@ class Track(FileListItem):
             return "%s%s  %s" % (prefix, m['tracknumber'].zfill(2), m['title'])
 
         value = super().column(column)
-        if not value and self.num_linked_files == 1:
-            return self.files[0].column(column)
-        else:
-            return value
+        if not value:
+            if self.num_linked_files == 1:
+                return self.files[0].column(column)
+            if self.num_linked_files > 1:
+                return self._aggregate_children_column(column, self.files)
+        return value
+
+    def columns_values(self, columns) -> dict[str, str]:
+        result: dict[str, str] = {}
+        empty_cols: list[str] = []
+        for col in columns:
+            if col == 'title':
+                result[col] = self.column(col)
+            else:
+                value = super().column(col)
+                if value:
+                    result[col] = value
+                elif self.num_linked_files > 0:
+                    empty_cols.append(col)
+                else:
+                    result[col] = ''
+        if empty_cols:
+            if self.num_linked_files == 1:
+                result.update(self.files[0].columns_values(empty_cols))
+            else:
+                result.update(self._aggregate_children_columns(empty_cols, self.files))
+        return result
+
+    def _collect_column_values(self, column: str, values: set[str]) -> bool:
+        if column == 'title':
+            return super()._collect_column_values(column, values)
+        value = super().column(column)
+        if value:
+            values.add(value)
+            return False
+        if self.num_linked_files == 0:
+            return True
+        has_empty = False
+        for file in self.files:
+            if file._collect_column_values(column, values):
+                has_empty = True
+        return has_empty
+
+    def _collect_columns_values(
+        self,
+        columns: list[str],
+        values_by_col: dict[str, set[str]],
+        has_empty_by_col: dict[str, bool],
+    ) -> None:
+        empty_cols: list[str] = []
+        for col in columns:
+            if col == 'title':
+                value = self.column(col)
+            else:
+                value = super().column(col)
+            if value:
+                values_by_col[col].add(value)
+            elif self.num_linked_files > 0:
+                empty_cols.append(col)
+            else:
+                has_empty_by_col[col] = True
+        if empty_cols:
+            for file in self.files:
+                file._collect_columns_values(empty_cols, values_by_col, has_empty_by_col)
 
     def is_video(self):
         return self.metadata['~video'] == '1'

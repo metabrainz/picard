@@ -45,6 +45,8 @@
 
 from collections import defaultdict
 from functools import partial
+import re
+from weakref import WeakKeyDictionary
 
 from PyQt6 import (
     QtCore,
@@ -68,6 +70,7 @@ from picard.i18n import (
     ngettext,
     sort_key,
 )
+from picard.item import MetadataItem
 from picard.track import Track
 from picard.util import icontheme
 from picard.util.bidi import BIDI_CONTROLS_TABLE
@@ -524,6 +527,41 @@ class FileTreeView(BaseTreeView):
         return self.tagger.unclustered_files
 
 
+_FIELD_COLUMN_KEY_CACHE: WeakKeyDictionary = WeakKeyDictionary()
+
+
+def _field_column_key(column) -> str | None:
+    """Return normalized field key when column directly evaluates obj.column(key)."""
+    try:
+        return _FIELD_COLUMN_KEY_CACHE[column]
+    except KeyError:
+        cacheable = True
+    except TypeError:
+        cacheable = False
+
+    result: str | None = None
+    if not isinstance(column, (ImageColumn, DelegateColumn)):
+        # Local imports to avoid circular dependency with custom_columns
+        from picard.script.parser import normalize_tagname
+
+        from picard.ui.itemviews.custom_columns.providers import FieldReferenceProvider
+        from picard.ui.itemviews.custom_columns.sorting_adapters import _AdapterBase
+
+        provider = getattr(column, 'provider', None)
+        while isinstance(provider, _AdapterBase):
+            provider = provider._base
+        if isinstance(provider, FieldReferenceProvider):
+            lookup_key = provider.key.strip()
+            m = re.fullmatch(r"%(.+)%", lookup_key)
+            if m:
+                lookup_key = m.group(1)
+            result = normalize_tagname(lookup_key)
+
+    if cacheable:
+        _FIELD_COLUMN_KEY_CACHE[column] = result
+    return result
+
+
 class AlbumTreeView(BaseTreeView):
     NAME = N_("Album view")
     DESCRIPTION = N_("Contains albums and matched files")
@@ -543,11 +581,23 @@ class AlbumTreeView(BaseTreeView):
         else:
             item = AlbumItem(album, sortable=True, parent=self)
         item.setIcon(self.columns.status_icon_column, AlbumItem.icon_cd)
+        field_pairs = [(i, key) for i, column in enumerate(self.columns) if (key := _field_column_key(column))]
+        column_values = album.columns_values([key for _, key in field_pairs]) if field_pairs else {}
+        field_keys_by_col = dict(field_pairs)
         for i, column in enumerate(self.columns):
             font = item.font(i)
             font.setBold(True)
             item.setFont(i, font)
-            item.setText(i, album.column(column.key))
+            if i in field_keys_by_col:
+                item.setText(i, column_values[field_keys_by_col[i]])
+            elif not isinstance(column, (ImageColumn, DelegateColumn)):
+                if hasattr(column, 'provider'):
+                    try:
+                        item.setText(i, column.provider.evaluate(album))
+                    except (AttributeError, TypeError, ValueError, KeyError, NotImplementedError) as exc:
+                        log.debug("Custom column '%s' evaluate failed: %r", column.key, exc)
+                else:
+                    item.setText(i, album.column(column.key))
         self.add_cluster(album.unmatched_files, item)
         self.window.tutorial.show('album_loaded')
 
@@ -655,6 +705,15 @@ class TreeItem(QtWidgets.QTreeWidgetItem):
         # Local import to avoid cycles
         from picard.ui.itemviews.custom_columns import CustomColumn
 
+        is_group_row = isinstance(self.obj, ClusterList) or (isinstance(self.obj, Cluster) and self.obj.special)
+        field_keys = [
+            key
+            for column in self.columns
+            if (key := _field_column_key(column)) is not None
+            and not (is_group_row and key != 'title' and not column.status_icon)
+        ]
+        column_values = self.obj.columns_values(field_keys) if field_keys and isinstance(self.obj, MetadataItem) else {}
+
         for i, column in enumerate(self.columns):
             if color is _AUTO_COLOR:
                 # Reset to automatic, palette-driven rendering so the item
@@ -684,11 +743,12 @@ class TreeItem(QtWidgets.QTreeWidgetItem):
                     # - ClusterList: Represents the "Clusters" root. Title is set elsewhere.
                     # - Special Cluster instances (e.g. "Unclustered Files"): Should show their Title
                     #   but no other per-entity values in custom columns.
-                    is_group_row = isinstance(self.obj, ClusterList) or (
-                        isinstance(self.obj, Cluster) and self.obj.special
-                    )
                     if is_group_row and (column.key != 'title' and not column.status_icon):
                         self.setText(i, "")
+                        continue
+
+                    if (field_key := _field_column_key(column)) is not None and field_key in column_values:
+                        self.setText(i, column_values[field_key])
                         continue
 
                     try:
@@ -697,7 +757,7 @@ class TreeItem(QtWidgets.QTreeWidgetItem):
                         log.debug("Custom column '%s' evaluate failed: %r", column.key, exc)
                     continue
 
-                self.setText(i, self.obj.column(column.key))
+                self.setText(i, column_values.get(column.key, self.obj.column(column.key)))
 
 
 class ClusterListItem(TreeItem):

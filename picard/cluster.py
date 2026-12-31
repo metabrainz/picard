@@ -379,7 +379,52 @@ class Cluster(FileList):
         elif column == 'discnumber':
             return self.metadata['totaldiscs']
         else:
-            return super().column(column)
+            value = super().column(column)
+            if not value and not self.special:
+                return self._aggregate_children_column(column, self.files)
+            return value
+
+    def columns_values(self, columns) -> dict[str, str]:
+        cols = list(columns)
+        direct_cols = {'title', '~length', 'artist', 'tracknumber', 'discnumber'}
+        meta_vals = self.metadata.get_many(cols)
+        result: dict[str, str] = {}
+        empty_cols: list[str] = []
+        for col in cols:
+            if col in direct_cols or (self.special and col in {'album', 'covercount'}):
+                result[col] = self.column(col)
+            elif col == 'covercount':
+                result[col] = MetadataItem.column(self, col)
+            elif col == 'coverdimensions':
+                if val := MetadataItem.column(self, col):
+                    result[col] = val
+                elif self.special:
+                    result[col] = ''
+                else:
+                    empty_cols.append(col)
+            elif val := meta_vals.get(col, ''):
+                result[col] = val
+            elif self.special:
+                result[col] = ''
+            else:
+                empty_cols.append(col)
+        if empty_cols:
+            clear_existing_tags = get_config().setting['clear_existing_tags']
+            result.update(
+                self._aggregate_children_columns(
+                    empty_cols,
+                    self.files.data,
+                    child_sig_fn=lambda f: (
+                        id(f),
+                        f.metadata._version,
+                        f.metadata.images._version,
+                        f.orig_metadata._version,
+                        f.orig_metadata.images._version,
+                    ),
+                    outer_context=clear_existing_tags,
+                )
+            )
+        return result
 
     def _lookup_finished(self, document, http, error):
         self._lookup_task = None

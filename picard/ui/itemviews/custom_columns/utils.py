@@ -43,8 +43,44 @@ def parse_bitrate(bitrate_str: str) -> float:
     """
     if not bitrate_str:
         return 0.0
-    # Extract number from bitrate string
-    match = re.search(r'([\d.]+)', bitrate_str)
+    # Match a standalone number or '<number> kbps' so aggregated labels like
+    # '2 values' are rejected and fall back to natural string sorting.
+    match = re.match(r'^\s*(\d+(?:\.\d+)?)(?:\s*kbps)?\s*$', bitrate_str, re.IGNORECASE)
     if not match:
         raise ValueError(f"Invalid bitrate format: {bitrate_str}")
     return float(match.group(1))
+
+
+_FILESIZE_UNITS = {
+    '': 1,
+    'b': 1,
+    'kb': 1000,
+    'kib': 1024,
+    'mb': 1000**2,
+    'mib': 1024**2,
+    'gb': 1000**3,
+    'gib': 1024**3,
+    'tb': 1000**4,
+    'tib': 1024**4,
+    'pb': 1000**5,
+    'pib': 1024**5,
+}
+
+
+def parse_filesize(size_str: str) -> float:
+    """Parse raw byte count or formatted size (e.g., '5 MiB') to bytes.
+
+    Rejects non-size strings such as aggregated labels like '2 values'.
+    """
+    if not size_str:
+        return 0.0
+    match = re.match(
+        r'^\s*(\d+(?:[.,]\d+)?)\s*(B|kB|KiB|MB|MiB|GB|GiB|TB|TiB|PB|PiB)?\s*$',
+        size_str,
+        re.IGNORECASE,
+    )
+    if not match:
+        raise ValueError(f"Invalid filesize format: {size_str}")
+    num = float(match.group(1).replace(',', '.'))
+    unit = (match.group(2) or '').lower()
+    return num * _FILESIZE_UNITS[unit]
