@@ -1550,6 +1550,8 @@ class File(MetadataItem):
                     wks.move_file_to_track(self, release_id, recording_id)
                 else:
                     workspace().move_file_to_nat(self, recording_id)
+        elif error:
+            statusbar(N_('Lookup failed for file "%(filename)s"'))
         else:
             statusbar(N_('No matching tracks for file "%(filename)s"'))
 

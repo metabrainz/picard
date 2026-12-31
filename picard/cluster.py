@@ -401,6 +401,10 @@ class Cluster(FileList):
                 timeout=3000,
             )
 
+        if error:
+            statusbar(N_("Lookup failed for cluster %(album)s"))
+            return
+
         best_match_release = None
         match_reason = None
         if releases:
