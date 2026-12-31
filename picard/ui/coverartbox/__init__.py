@@ -573,8 +573,15 @@ class CoverArtBox(QtWidgets.QGroupBox):
 
         return coverartimage
 
+    def _item_directory(self):
+        """Directory of the first file of the current item, or '' if there is none."""
+        file = next(iter(self.item.iterfiles()), None) if self.item is not None else None
+        directory = os.path.dirname(file.filename) if file is not None else ''
+        return directory if os.path.isdir(directory) else ''
+
     def choose_local_file(self):
-        file_chooser = FileDialog(parent=self, history_key='cover_art_file')
+        # An empty directory makes the dialog fall back to the last used one
+        file_chooser = FileDialog(parent=self, directory=self._item_directory(), history_key='cover_art_file')
         file_chooser.setFileMode(QtWidgets.QFileDialog.FileMode.ExistingFiles)
         extensions = ['*' + ext for ext in imageinfo.get_supported_extensions()]
         extensions.sort()
