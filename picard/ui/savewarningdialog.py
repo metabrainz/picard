@@ -38,20 +38,38 @@ class SaveWarningDialog(DoNotShowAgainMessageBox):
         actions = []
         config = get_config()
 
-        if config.setting['enable_tag_saving']:
+        if config.setting['move_files'] and config.setting['move_files_keep_originals']:
             actions.append(
                 ngettext(
-                    "overwrite existing metadata (tags) within the file",
-                    "overwrite existing metadata (tags) within the files",
+                    "save a copy to the destination directory and keep the original file unchanged",
+                    "save copies to the destination directory and keep the original files unchanged",
                     file_count,
                 )
             )
-        if config.setting['rename_files']:
-            actions.append(ngettext("rename the file", "rename the files", file_count))
-        if config.setting['move_files']:
             actions.append(
-                ngettext("move the file to a different location", "move the files to a different location", file_count)
+                ngettext(
+                    "change the file in place if it already is in the destination directory",
+                    "change files in place which already are in the destination directory",
+                    file_count,
+                )
             )
+        else:
+            if config.setting['enable_tag_saving']:
+                actions.append(
+                    ngettext(
+                        "overwrite existing metadata (tags) within the file",
+                        "overwrite existing metadata (tags) within the files",
+                        file_count,
+                    )
+                )
+            if config.setting['rename_files']:
+                actions.append(ngettext("rename the file", "rename the files", file_count))
+            if config.setting['move_files']:
+                actions.append(
+                    ngettext(
+                        "move the file to a different location", "move the files to a different location", file_count
+                    )
+                )
 
         if actions:
             header = ngettext(

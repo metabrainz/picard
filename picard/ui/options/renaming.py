@@ -72,6 +72,7 @@ class RenamingOptionsPage(OptionsPage):
     OPTIONS: ClassVar[PageOptionConfigs] = {
         'move_files': {'widgets': ['move_files']},
         'move_files_to': {'widgets': ['move_files_to']},
+        'move_files_keep_originals': {'widgets': ['move_files_keep_originals']},
         'move_overwrite_existing_files': {'widgets': ['move_overwrite_existing_files']},
         'move_additional_files': {'widgets': ['move_additional_files']},
         'move_additional_files_pattern': {'widgets': ['move_additional_files_pattern']},
@@ -101,6 +102,9 @@ class RenamingOptionsPage(OptionsPage):
         self.ui.rename_files.toggled.connect(self._update_companion_files_enabled)
         self.ui.move_files.toggled.connect(self._update_companion_files_enabled)
 
+        # Nothing is removed from the source directory if the originals are kept
+        self.ui.move_files_keep_originals.toggled.connect(self.ui.delete_empty_dirs.setDisabled)
+
         self.examples = ScriptEditorExamples(tagger=self.tagger)
         synchronize_vertical_scrollbars((self.ui.example_filename_before, self.ui.example_filename_after))
 
@@ -110,6 +114,7 @@ class RenamingOptionsPage(OptionsPage):
         self.ui.move_files.setChecked(config.setting['move_files'])
         self.ui.move_files_to.setText(config.setting['move_files_to'])
         self.ui.move_files_to.setCursorPosition(0)
+        self.ui.move_files_keep_originals.setChecked(config.setting['move_files_keep_originals'])
         self.ui.move_additional_files.setChecked(config.setting['move_additional_files'])
         self.ui.move_additional_files_pattern.setText(config.setting['move_additional_files_pattern'])
         self.ui.delete_empty_dirs.setChecked(config.setting['delete_empty_dirs'])
@@ -151,6 +156,7 @@ class RenamingOptionsPage(OptionsPage):
         config.setting['rename_files'] = self.ui.rename_files.isChecked()
         config.setting['move_files'] = self.ui.move_files.isChecked()
         config.setting['move_files_to'] = os.path.normpath(self.ui.move_files_to.text())
+        config.setting['move_files_keep_originals'] = self.ui.move_files_keep_originals.isChecked()
         config.setting['move_additional_files'] = self.ui.move_additional_files.isChecked()
         config.setting['move_additional_files_pattern'] = self.ui.move_additional_files_pattern.text()
         config.setting['delete_empty_dirs'] = self.ui.delete_empty_dirs.isChecked()

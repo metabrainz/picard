@@ -22,6 +22,7 @@
 
 import os
 import re
+import shutil
 import time
 from types import (
     GeneratorType,
@@ -34,6 +35,7 @@ from unittest.mock import (
     patch,
 )
 
+from test.formats.common import settings as format_settings
 from test.picardtestcase import (
     PicardTestCase,
     create_image,
@@ -1969,3 +1971,176 @@ class FileCompanionFilesTest(PicardTestCase):
         config = self._move_config('*.lrc')
         self._move_with_additional_files(self.file, self.old_filename, self.new_filename, config)
         self.assertEqual(['b.lrc'], os.listdir(self.dst_dir))
+
+
+class FileKeepOriginalsTest(PicardTestCase):
+    """PICARD-183: save copies to the destination directory and keep the original files."""
+
+    def setUp(self):
+        super().setUp()
+        self.patch_tagger_instance('picard.item')
+        self.tagger.stopping = False
+        self.setup_test_format_registry()
+        self.src_dir = self.mktmpdir()
+        self.dst_dir = self.mktmpdir()
+        self.set_config_values(
+            {
+                **format_settings,
+                'companion_file_extensions': ['.lrc'],
+                'delete_empty_dirs': True,
+                'enable_tag_saving': True,
+                'move_additional_files': True,
+                'move_additional_files_pattern': '*.jpg',
+                'move_files': True,
+                'move_files_keep_originals': True,
+                'move_files_to': self.dst_dir,
+                'move_overwrite_existing_files': False,
+                'preserve_timestamps': False,
+                'rename_files': True,
+                'save_images_to_files': False,
+                'windows_compatibility': False,
+                'windows_long_paths': False,
+            }
+        )
+        naming_script = patch('picard.file.get_file_naming_script', return_value='%album%/%title%')
+        naming_script.start()
+        self.addCleanup(naming_script.stop)
+        self.addCleanup(File._unmoved_companions.clear)
+
+    def _add_file(self, name, sample='test.mp3', directory=None):
+        path = os.path.join(directory or self.src_dir, name)
+        shutil.copy(os.path.join('test', 'data', sample), path)
+        file = self.format_registry.open(path)
+        file._copy_loaded_metadata(file._load(path))
+        file._file_identity = FileIdentity(path)
+        return file
+
+    @staticmethod
+    def _save(file, title):
+        return file._save_and_rename(file.filename, Metadata({'album': 'Album', 'title': title}))
+
+    @staticmethod
+    def _content(path):
+        with open(path, 'rb') as f:
+            return f.read()
+
+    def _touch(self, name, content='x'):
+        with open(os.path.join(self.src_dir, name), 'w') as f:
+            f.write(content)
+
+    def _dst(self, *names):
+        return os.path.join(self.dst_dir, 'Album', *names)
+
+    def _title(self, path):
+        return self.format_registry.open(path)._load(path)['title']
+
+    def test_original_is_untouched_and_copy_is_tagged(self):
+        for sample in ('test.mp3', 'test.flac', 'test.ogg', 'test.m4a', 'test.wma', 'test.wv'):
+            with self.subTest(sample=sample):
+                file = self._add_file('source' + os.path.splitext(sample)[1], sample)
+                original = self._content(file.filename)
+                new_filename = self._save(file, 'New title')
+                self.assertEqual(self._dst('New title' + os.path.splitext(sample)[1]), new_filename)
+                self.assertEqual(original, self._content(file.filename))
+                self.assertEqual('New title', self._title(new_filename))
+
+    def test_disabled_option_moves_the_file(self):
+        config.setting['move_files_keep_originals'] = False
+        # Keep the test directory
+        config.setting['delete_empty_dirs'] = False
+        file = self._add_file('a.mp3')
+        self.assertEqual(self._dst('A.mp3'), self._save(file, 'A'))
+        self.assertFalse(os.path.exists(file.filename))
+
+    def test_option_is_ignored_if_files_are_not_moved(self):
+        config.setting['move_files'] = False
+        file = self._add_file('a.mp3')
+        self.assertEqual(os.path.join(self.src_dir, 'A.mp3'), self._save(file, 'A'))
+        self.assertEqual(['A.mp3'], os.listdir(self.src_dir))
+
+    def test_file_in_destination_directory_is_saved_in_place(self):
+        file = self._add_file('a.mp3')
+        file.filename = self._save(file, 'A')
+        file.filename = self._save(file, 'B')
+        self.assertEqual(self._dst('B.mp3'), file.filename)
+        self.assertEqual('B', self._title(file.filename))
+        self.assertEqual(['B.mp3'], os.listdir(self._dst()))
+
+    def test_existing_file_is_not_overwritten(self):
+        self._save(self._add_file('a.mp3'), 'A')
+        new_filename = self._save(self._add_file('b.mp3'), 'A')
+        self.assertEqual(self._dst('A (1).mp3'), new_filename)
+        self.assertEqual({'A.mp3', 'A (1).mp3'}, set(os.listdir(self._dst())))
+
+    def test_existing_file_is_replaced_with_overwrite(self):
+        config.setting['move_overwrite_existing_files'] = True
+        self._save(self._add_file('a.mp3'), 'A')
+        self.assertEqual(self._dst('A.mp3'), self._save(self._add_file('b.mp3'), 'A'))
+        self.assertEqual(['A.mp3'], os.listdir(self._dst()))
+
+    def test_failed_save_leaves_no_copy(self):
+        file = self._add_file('a.mp3')
+        original = self._content(file.filename)
+        with patch.object(file, '_save', side_effect=OSError('disk full')), self.assertRaises(OSError):
+            self._save(file, 'A')
+        self.assertEqual(original, self._content(file.filename))
+        self.assertEqual([], os.listdir(self._dst()))
+
+    def test_without_tag_saving_the_copy_is_identical(self):
+        config.setting['enable_tag_saving'] = False
+        file = self._add_file('a.mp3')
+        self.assertEqual(self._content(file.filename), self._content(self._save(file, 'A')))
+
+    def test_read_only_file(self):
+        file = self._add_file('a.mp3')
+        os.chmod(file.filename, 0o444)
+        self.addCleanup(os.chmod, file.filename, 0o644)
+        new_filename = self._save(file, 'A')
+        self.assertEqual('A', self._title(new_filename))
+        self.assertTrue(os.stat(new_filename).st_mode & 0o200)
+        self.assertFalse(os.stat(file.filename).st_mode & 0o200)
+
+    def test_preserve_timestamps(self):
+        config.setting['preserve_timestamps'] = True
+        file = self._add_file('a.mp3')
+        os.utime(file.filename, (1000000000, 1000000000))
+        self.assertEqual(1000000000, int(os.stat(self._save(file, 'A')).st_mtime))
+
+    def test_companion_and_additional_files_are_copied(self):
+        self._touch('a.lrc')
+        self._touch('cover.jpg')
+        self._save(self._add_file('a.mp3'), 'A')
+        self.assertEqual({'a.mp3', 'a.lrc', 'cover.jpg'}, set(os.listdir(self.src_dir)))
+        self.assertEqual({'A.mp3', 'A.lrc', 'cover.jpg'}, set(os.listdir(self._dst())))
+
+    def test_additional_files_are_copied_only_once(self):
+        self._touch('cover.jpg')
+        files = [self._add_file('a.mp3'), self._add_file('b.mp3')]
+        with patch('picard.file.log') as mock_log:
+            self._save(files[0], 'A')
+            self._save(files[1], 'B')
+        mock_log.warning.assert_not_called()
+        self.assertEqual({'A.mp3', 'B.mp3', 'cover.jpg'}, set(os.listdir(self._dst())))
+
+    def test_different_additional_file_is_not_replaced(self):
+        self._touch('cover.jpg', 'new')
+        os.mkdir(self._dst())
+        with open(self._dst('cover.jpg'), 'w') as f:
+            f.write('old')
+        # Same size and time, only the content is different
+        for path in (os.path.join(self.src_dir, 'cover.jpg'), self._dst('cover.jpg')):
+            os.utime(path, (1000000000, 1000000000))
+        with patch('picard.file.log') as mock_log:
+            self._save(self._add_file('a.mp3'), 'A')
+        mock_log.warning.assert_called_once()
+        self.assertEqual(b'old', self._content(self._dst('cover.jpg')))
+
+    def test_additional_directory_is_copied(self):
+        config.setting['move_additional_files_pattern'] = 'scans'
+        os.mkdir(os.path.join(self.src_dir, 'scans'))
+        self._touch(os.path.join('scans', 'back.png'))
+        files = [self._add_file('a.mp3'), self._add_file('b.mp3')]
+        self._save(files[0], 'A')
+        self._save(files[1], 'B')
+        self.assertTrue(os.path.isfile(os.path.join(self.src_dir, 'scans', 'back.png')))
+        self.assertEqual(['back.png'], os.listdir(self._dst('scans')))

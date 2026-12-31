@@ -60,6 +60,16 @@
        </layout>
       </item>
       <item>
+       <widget class="QCheckBox" name="move_files_keep_originals">
+        <property name="toolTip">
+         <string>Leave files from outside the destination directory untouched. Files which are already in the destination directory are saved in place.</string>
+        </property>
+        <property name="text">
+         <string>Keep original files and save copies to the destination directory</string>
+        </property>
+       </widget>
+      </item>
+      <item>
        <widget class="QCheckBox" name="move_additional_files">
         <property name="text">
          <string>Move additional files (case insensitive):</string>
@@ -253,6 +263,7 @@
   <tabstop>move_files</tabstop>
   <tabstop>move_files_to</tabstop>
   <tabstop>move_files_to_browse</tabstop>
+  <tabstop>move_files_keep_originals</tabstop>
   <tabstop>move_additional_files</tabstop>
   <tabstop>move_additional_files_pattern</tabstop>
   <tabstop>delete_empty_dirs</tabstop>

@@ -498,6 +498,7 @@ BoolOption('setting', 'move_files', False, title=N_("Move files"), in_profile=Tr
 TextOption(
     'setting', 'move_files_to', DEFAULT_MUSIC_DIR, title=N_("Destination directory"), in_profile=True, shareable=False
 )
+BoolOption('setting', 'move_files_keep_originals', False, title=N_("Keep original files"), in_profile=True)
 BoolOption('setting', 'move_overwrite_existing_files', False, title=N_("Overwrite existing files"), in_profile=True)
 TextOption('setting', 'nat_name', '[standalone recordings]', title=N_("Standalone recordings name"), in_profile=True)
 IntOption(
