@@ -731,7 +731,7 @@ class OptionsDialog(PicardDialog, SingletonDialog):
         option_group = profile_groups_group_from_page(page)
         enabled = False
         if option_group:
-            working_profiles, _ = self.get_working_profile_data()
+            working_profiles, _unused = self.get_working_profile_data()
             enabled = any(p['enabled'] for p in working_profiles)
         self.ui.attached_profiles_button.setEnabled(enabled)
         self.update_profile_save_warning(page)
