@@ -15,7 +15,7 @@
 # You should have received a copy of the GNU General Public License
 # along with this program; if not, see <https://www.gnu.org/licenses/>.
 
-"""Status tips must not replace or cancel timed status bar messages."""
+"""Action help must not overwrite Picard's status messages."""
 
 from unittest.mock import Mock
 
@@ -31,6 +31,7 @@ from picard.notification import Notifier
 
 import pytest
 
+from picard.ui.enums import MainAction
 from picard.ui.mainwindow import (
     MainWindow,
     actions,
@@ -71,95 +72,93 @@ def test_leaving_lookup_preserves_no_match_result(window, monkeypatch):
     action.setEnabled(True)
     button = QtWidgets.QToolButton(window)
     button.setDefaultAction(action)
-    assert button.toolTip()
+    assert button.toolTip() == 'Lookup selected items in MusicBrainz'
     bar = window.statusBar()
+    previous = bar.currentMessage()
 
     Cluster('Amorica')._lookup_finished({'releases': []}, None, 0)
-    # The queued result must not inhibit normal tips before it is delivered.
-    action.showStatusText(window)
-    assert bar.currentMessage() == action.statusTip()
+    # Hovering while the result is queued must leave the previous status intact.
+    send_tip(window, 'Lookup')
+    assert bar.currentMessage() == previous
     show_message, message, timeout = to_main.call_args.args
-    assert 'Amorica' in message
-    assert timeout == 3000
+    assert message == 'No matching releases for cluster Amorica'
+    assert timeout == 0
     show_message(message, timeout)
     assert bar.currentMessage() == message
 
     changes = QtTest.QSignalSpy(bar.messageChanged)
     QtCore.QCoreApplication.sendEvent(button, QtCore.QEvent(QtCore.QEvent.Type.Leave))
+    send_tip(window, '')
     send_tip(window, 'Scan')
     assert bar.currentMessage() == message
     assert len(changes) == 0
 
 
-def test_repeated_identical_tips_do_not_restart_or_cancel_expiry(window):
-    bar = window.statusBar()
-    hover = QtCore.QTimer(window)
-    hover.timeout.connect(lambda: send_tip(window, 'Result'))
-    tips = QtTest.QSignalSpy(hover.timeout)
-    bar.showMessage('Result', 120)
-    changes = QtTest.QSignalSpy(bar.messageChanged)
-    bar.messageChanged.connect(hover.stop)
-    hover.start(10)
+def test_action_descriptions_are_available_as_tooltips(window):
+    add_files = actions._create_add_files_action(window)
+    assert add_files.toolTip() == 'Add files to the tagger'
+    assert not add_files.statusTip()
 
-    assert changes.wait(2000)
-    assert len(tips) > 0
-    assert len(changes) == 1
-    assert changes[0] == ['']
-    assert bar.currentMessage() == ''
-    send_tip(window, 'Scan')
-    assert bar.currentMessage() == 'Scan'
-    send_tip(window, '')
-    assert bar.currentMessage() == ''
+    scan = actions._create_analyze_action(window)
+    assert 'even if they have no metadata' in scan.toolTip()
+    fingerprints = actions._create_generate_fingerprints_action(window)
+    assert 'without doing a lookup' in fingerprints.toolTip()
+
+    lookup = actions._create_lookup_isrc_action(window)
+    window.action_map = {MainAction.LOOKUP_ISRC: lookup}
+    menu = window.create_lookup_by_menu(window)
+    assert menu.toolTipsVisible()
+    assert menu.actions()[0].toolTip() == 'Lookup selected item by ISRC'
+
+
+def test_status_tips_are_suppressed_only_in_picards_main_window(window):
+    action = QtGui.QAction(window)
+    action.setStatusTip('Plugin help')
+    bar = window.statusBar()
+    bar.showMessage('Result')
+    action.showStatusText(window)
+    assert bar.currentMessage() == 'Result'
+
+    other = QtWidgets.QMainWindow(window)
+    other_bar = other.statusBar()
+    assert other_bar is not None
+    action.showStatusText(other)
+    assert other_bar.currentMessage() == 'Plugin help'
 
 
 def test_new_result_and_explicit_clear_take_priority(window, monkeypatch):
     monkeypatch.setattr('picard.ui.mainwindow.thread.to_main', lambda callback, *args: callback(*args))
     bar = window.statusBar()
-    window.set_statusbar_message('First', timeout=3000)
+    window.set_statusbar_message('First')
     assert bar.currentMessage() == 'First'
-    window.set_statusbar_message('Second', timeout=3000)
+    window.set_statusbar_message('Second')
     send_tip(window, '')
     assert bar.currentMessage() == 'Second'
 
     window.set_statusbar_message('')
+    send_tip(window, 'Scan')
     assert bar.currentMessage() == ''
-    send_tip(window, 'Scan')
-    assert bar.currentMessage() == 'Scan'
 
 
-def test_same_text_with_new_timeout(window):
+def test_identical_tip_does_not_cancel_explicit_timeout(window):
     bar = window.statusBar()
-    bar.showMessage('Result')
-    bar.showMessage('Result', msecs=3000)
-    send_tip(window, 'Scan')
+    bar.showMessage('Result', 100)
+    changes = QtTest.QSignalSpy(bar.messageChanged)
+    send_tip(window, 'Result')
     assert bar.currentMessage() == 'Result'
-
-    bar.showMessage('Result')
+    assert changes.wait(2000)
+    assert changes[0] == ['']
     send_tip(window, 'Scan')
-    assert bar.currentMessage() == 'Scan'
-
-
-def test_untimed_plugin_replaces_identical_picard_message(window, monkeypatch):
-    monkeypatch.setattr('picard.ui.mainwindow.thread.to_main', lambda callback, *args: callback(*args))
-    bar = window.statusBar()
-    window.set_statusbar_message('Result', timeout=3000)
-    send_tip(window, 'Scan')
-    assert bar.currentMessage() == 'Result'
-    bar.showMessage('Result')
-    send_tip(window, 'Scan')
-    assert bar.currentMessage() == 'Scan'
-
-
-def test_explicit_clear_allows_tips_again(window):
-    bar = window.statusBar()
-    bar.showMessage('Result', 3000)
-    with QtCore.QSignalBlocker(bar):
-        bar.clearMessage()
     assert bar.currentMessage() == ''
-    send_tip(window, 'Lookup')
-    assert bar.currentMessage() == 'Lookup'
+
+
+def test_untimed_plugin_replaces_identical_timed_message(window):
+    bar = window.statusBar()
+    bar.showMessage('Result', 50)
+    bar.showMessage('Result')
     send_tip(window, 'Scan')
-    assert bar.currentMessage() == 'Scan'
+    assert not QtTest.QSignalSpy(bar.messageChanged).wait(150)
+    assert bar.currentMessage() == 'Result'
 
 
 def test_qt_slot_calls_with_and_without_timeout(window):
@@ -169,23 +168,8 @@ def test_qt_slot_calls_with_and_without_timeout(window):
     assert bar.currentMessage() == 'Timed'
 
     QtCore.QMetaObject.invokeMethod(bar, 'showMessage', QtCore.Q_ARG(str, 'Untimed'))
-    assert bar.currentMessage() == 'Untimed'
     send_tip(window, 'Scan')
-    assert bar.currentMessage() == 'Scan'
-
-
-def test_synchronous_replacement_takes_priority(window):
-    bar = window.statusBar()
-
-    def replace_message(message):
-        if message == 'Timed':
-            bar.showMessage('Untimed')
-
-    bar.messageChanged.connect(replace_message)
-    bar.showMessage('Timed', 3000)
     assert bar.currentMessage() == 'Untimed'
-    send_tip(window, 'Scan')
-    assert bar.currentMessage() == 'Scan'
 
 
 @pytest.mark.parametrize(
@@ -211,44 +195,18 @@ def test_plugin_signals_keep_their_timeout(window, text_type, timeout_type):
     sender.message.emit('Progress')
     assert bar.currentMessage() == 'Progress'
     send_tip(window, 'Scan')
-    assert bar.currentMessage() == 'Scan'
-
-
-def test_extra_signal_argument_is_not_a_timeout(window):
-    class Plugin(QtCore.QObject):
-        status = QtCore.pyqtSignal(str, bool)
-
-    sender = Plugin()
-    bar = window.statusBar()
-    sender.status.connect(bar.showMessage)
-    sender.status.emit('Result', True)
-    assert bar.currentMessage() == 'Result'
-    send_tip(window, 'Scan')
-    assert bar.currentMessage() == 'Scan'
-
-
-def test_plugin_timer_does_not_block_status_tips(window):
-    bar = window.statusBar()
-    timer = QtCore.QTimer(bar)
-    timer.start(5000)
-    bar.showMessage('Progress')
-    send_tip(window, 'Scan')
-    assert bar.currentMessage() == 'Scan'
-
-    bar.showMessage('Result', 3000)
-    send_tip(window, '')
-    assert bar.currentMessage() == 'Result'
+    assert bar.currentMessage() == 'Progress'
 
 
 @pytest.mark.parametrize('replace', [True, False])
-def test_removed_status_bar_does_not_filter_tips_or_create_a_new_bar(window, replace):
-    window.statusBar().showMessage('Old result', 3000)
+def test_status_tip_does_not_create_or_overwrite_a_status_bar(window, replace):
     replacement = QtWidgets.QStatusBar(window) if replace else None
     window.setStatusBar(replacement)
+    if replacement is not None:
+        replacement.showMessage('Replacement')
     bars = window.findChildren(QtWidgets.QStatusBar)
 
-    # Qt defers deletion of the original bar until the next event loop turn.
     send_tip(window, 'Scan')
     assert window.findChildren(QtWidgets.QStatusBar) == bars
     if replacement is not None:
-        assert replacement.currentMessage() == 'Scan'
+        assert replacement.currentMessage() == 'Replacement'

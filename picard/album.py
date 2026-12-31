@@ -876,7 +876,6 @@ class Album(MetadataItem):
                 'artist': self.metadata['albumartist'],
                 'album': self.metadata['album'],
             },
-            timeout=3000,
         )
         for func, _run_on_error in self._after_load_callbacks:
             func()

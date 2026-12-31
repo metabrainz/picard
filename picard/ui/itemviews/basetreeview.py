@@ -272,6 +272,7 @@ class BaseTreeView(QtWidgets.QTreeWidget):
         can_view_info = self.window.action_map[MainAction.VIEW_INFO].isEnabled()
         can_play = self.window.player is not None
         menu = QtWidgets.QMenu(self)
+        menu.setToolTipsVisible(True)
         menu.setSeparatorsCollapsible(True)
 
         def add_actions(*args):

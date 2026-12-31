@@ -77,6 +77,17 @@ class FileTest(PicardTestCase):
         self.assertEqual('somepath/somefile.mp3', self.file.filename)
         self.assertEqual('somefile.mp3', self.file.base_filename)
 
+    def test_no_matching_tracks_message_has_no_timeout(self):
+        with patch('picard.file.notifier') as notifier:
+            self.file._lookup_finished(File.LookupType.METADATA, {'recordings': []}, None, 0)
+
+        status = notifier.return_value.status_message
+        status.assert_called_once()
+        self.assertEqual(
+            status.call_args.args, ('No matching tracks for file "%(filename)s"', {'filename': self.file.filename})
+        )
+        self.assertEqual(status.call_args.kwargs.get('timeout', 0), 0)
+
     def test_tracknumber(self):
         self.assertEqual(0, self.file.tracknumber)
         self.file.metadata['tracknumber'] = '42'

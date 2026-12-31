@@ -57,7 +57,6 @@ from PyQt6 import (
     QtCore,
     QtGui,
     QtWidgets,
-    sip,
 )
 
 from picard import (
@@ -264,34 +263,6 @@ class SearchButton(QtWidgets.QToolButton):
             global_pos = event.globalPos()
         menu.exec(global_pos)
         event.accept()
-
-
-class _StatusBar(QtWidgets.QStatusBar):
-    """Keep status tips from interrupting timed messages."""
-
-    def __init__(self, window: QtWidgets.QMainWindow):
-        super().__init__(window)
-        window.installEventFilter(self)
-
-    def _has_timed_message(self) -> bool:
-        if not self.currentMessage():
-            return False
-        # Qt 6 keeps the showMessage timeout on a direct child timer. Checking
-        # it here preserves Qt's native slots and ignores Python plugin timers.
-        timers = self.findChildren(QtCore.QTimer, options=QtCore.Qt.FindChildOption.FindDirectChildrenOnly)
-        return any(not sip.ispycreated(timer) and timer.isActive() for timer in timers)
-
-    def eventFilter(self, watched, event):
-        # A removed bar can await deletion. Calling statusBar() to check
-        # whether this bar is still installed would create a replacement.
-        if (
-            event.type() == QtCore.QEvent.Type.StatusTip
-            and self._has_timed_message()
-            and watched.layout().indexOf(self) >= 0
-        ):
-            event.accept()
-            return True
-        return super().eventFilter(watched, event)
 
 
 class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
@@ -576,6 +547,14 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
     def set_filters(self, processing=True):
         Filter.suspended = not processing
 
+    def event(self, event):
+        # QMainWindow forwards even empty status tips to the status bar,
+        # clearing the last result when the pointer leaves an action.
+        if event.type() == QtCore.QEvent.Type.StatusTip:
+            event.accept()
+            return True
+        return super().event(event)
+
     def keyPressEvent(self, event):
         # On macOS Command+Backspace triggers the so called "Forward Delete".
         # It should be treated the same as the Delete button.
@@ -835,7 +814,7 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
 
     def _create_statusbar(self):
         """Creates a new status bar."""
-        statusbar = _StatusBar(self)
+        statusbar = QtWidgets.QStatusBar(self)
         self.setStatusBar(statusbar)
         statusbar.showMessage(_("Ready"))
         infostatus = InfoStatus(self)
@@ -1024,6 +1003,7 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
     def create_lookup_by_menu(self, parent):
         """Create a 'Lookup by…' submenu for use in context menus."""
         lookup_menu = create_qmenu(_("Lookup by…"), icontheme.lookup('system-search'), parent)
+        lookup_menu.setToolTipsVisible(True)
         lookup_menu.addAction(self.action_map[MainAction.LOOKUP_ISRC])
         return lookup_menu
 
@@ -1032,6 +1012,7 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
 
     def _create_cd_lookup_menu(self):
         menu = create_qmenu(_("Lookup &CD…"), icontheme.lookup('media-optical'))
+        menu.setToolTipsVisible(True)
         self.cd_lookup_menu = menu
         self._init_cd_lookup_menu()
 
@@ -1041,6 +1022,7 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
         The menu content is populated from the persisted recent sessions list.
         """
         self.recent_sessions_menu = create_qmenu(_("Recent Sessions"), icontheme.lookup('document-open-recent'))
+        self.recent_sessions_menu.setToolTipsVisible(True)
         self._populate_recent_sessions_menu()
         return self.recent_sessions_menu
 
@@ -1107,7 +1089,6 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
             action = menu.addAction(label)
             action.setData(path)
             action.setToolTip(path)
-            action.setStatusTip(path)
             action.triggered.connect(partial(self._load_session_from_recent, path))
 
         # Add separator and clear action at the bottom
@@ -1212,6 +1193,7 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
     def _create_menus(self):
         def add_menu(menu_title, *args):
             menu = self.menuBar().addMenu(menu_title)
+            menu.setToolTipsVisible(True)
             menu.setSeparatorsCollapsible(True)
             menu_builder(menu, self.action_map, *args)
             return menu

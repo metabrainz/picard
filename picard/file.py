@@ -1289,11 +1289,7 @@ class File(MetadataItem):
             tracks = None
 
         def statusbar(message):
-            notifier().status_message(
-                message,
-                {'filename': self.filename},
-                timeout=3000,
-            )
+            notifier().status_message(message, {'filename': self.filename})
 
         if tracks:
             if lookuptype == File.LookupType.ACOUSTID:
