@@ -175,7 +175,7 @@ class TestUnixPipeCreateRace(PicardTestCase):
             raise FileExistsError(path)
 
         args = ['/tmp/first.flac', '/tmp/second.flac']
-        pipe_handler, _, _ = self._run_concurrent(
+        pipe_handler, _unused, _unused = self._run_concurrent(
             start_delayed_reader,
             args=args,
             # Replace `time` in the pipe module only, other threads keep the real time.sleep()
@@ -190,14 +190,14 @@ class TestUnixPipeCreateRace(PicardTestCase):
 
     def test_concurrent_instance_timeout_logs_warning_without_reading(self):
         with patch.object(pipe.UnixPipe, 'read_from_pipe') as mock_read:
-            pipe_handler, _, warnings = self._run_concurrent(timeout=0.15)
+            pipe_handler, _unused, warnings = self._run_concurrent(timeout=0.15)
 
         self.assertFalse(pipe_handler.is_pipe_owner)
         mock_read.assert_not_called()
         self.assertTrue(any('arguments not passed on' in msg for msg in warnings))
 
     def test_concurrent_instance_skips_regular_file_replacement(self):
-        def swap_regular_file(path, _):
+        def swap_regular_file(path, _unused):
             with open(path, 'w') as f:
                 f.write('keep')
             raise FileExistsError(path)
@@ -212,7 +212,7 @@ class TestUnixPipeCreateRace(PicardTestCase):
             self.assertEqual(f.read(), 'keep')
 
     def test_concurrent_instance_handles_removed_fifo(self):
-        def vanish(path, _):
+        def vanish(path, _unused):
             raise FileExistsError(path)
 
         pipe_handler, path, warnings = self._run_concurrent(vanish, assume_fifo=True)
@@ -222,7 +222,7 @@ class TestUnixPipeCreateRace(PicardTestCase):
         self.assertTrue(any('arguments not passed on' in msg for msg in warnings))
 
     def test_concurrent_instance_handles_unencodable_args(self):
-        pipe_handler, _, warnings = self._run_concurrent(
+        pipe_handler, _unused, warnings = self._run_concurrent(
             args=['/tmp/café.flac'],
             patches=(patch.object(pipe.locale, 'getpreferredencoding', return_value='ascii'),),
         )
@@ -240,7 +240,7 @@ class TestUnixPipeCreateRace(PicardTestCase):
 
         # assume_fifo skips the _is_fifo() check, which would reject the symlink as well.
         # Here it is O_NOFOLLOW that makes os.open() fail.
-        pipe_handler, _, warnings = self._run_concurrent(swap_symlink, assume_fifo=True)
+        pipe_handler, _unused, warnings = self._run_concurrent(swap_symlink, assume_fifo=True)
 
         self.assertFalse(pipe_handler.is_pipe_owner)
         self.assertTrue(any("Couldn't open concurrent pipe" in msg for msg in warnings))
@@ -252,7 +252,7 @@ class TestUnixPipeCreateRace(PicardTestCase):
             os.close(rfd)
             return wfd
 
-        pipe_handler, _, warnings = self._run_concurrent(
+        pipe_handler, _unused, warnings = self._run_concurrent(
             patches=(patch.object(pipe.os, 'open', side_effect=open_closed_pipe),),
         )
 
@@ -267,7 +267,7 @@ class TestUnixPipeCreateRace(PicardTestCase):
         raise FileExistsError(path)
 
     def test_concurrent_instance_times_out_when_reader_stops_reading(self):
-        pipe_handler, _, warnings = self._run_concurrent(
+        pipe_handler, _unused, warnings = self._run_concurrent(
             self._create_fifo_with_idle_reader,
             args=['a' * 2**20],  # Larger than the pipe buffer
             timeout=0.15,
@@ -280,7 +280,7 @@ class TestUnixPipeCreateRace(PicardTestCase):
     def test_concurrent_instance_without_poll(self):
         # select.poll is not available on all platforms
         with patch.object(pipe, 'select', Mock(spec=[])):
-            pipe_handler, _, warnings = self._run_concurrent(self._create_fifo_with_idle_reader)
+            pipe_handler, _unused, warnings = self._run_concurrent(self._create_fifo_with_idle_reader)
 
         self.assertFalse(pipe_handler.is_pipe_owner)
         self.assertTrue(any('arguments not passed on' in msg for msg in warnings))

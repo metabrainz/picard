@@ -162,7 +162,7 @@ class FunctionSignatureTest(PicardTestCase):
         for name, item in self._functions():
             with self.subTest(function=name):
                 self.assertIsNotNone(item.argcount, "argument count is not checked")
-                _, required, optional, variadic = parse_signature(item.signature)
+                _unused, required, optional, variadic = parse_signature(item.signature)
                 if variadic:
                     # Names such as "a1,a2,…" are examples of repeated arguments,
                     # so only the upper bound can be checked reliably.

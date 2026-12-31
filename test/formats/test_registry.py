@@ -205,7 +205,7 @@ class TestFormatRegistry:
         registry.register(MockFormat3)  # No NAME attribute
 
         formats = registry.supported_formats()
-        names = [name for _, name in formats]
+        names = [name for _unused, name in formats]
 
         assert "Mock Format 1" in names
         assert len(names) == 1

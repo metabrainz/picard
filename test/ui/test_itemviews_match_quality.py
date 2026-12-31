@@ -92,7 +92,7 @@ class TestMatchQualityProvider:
         """Test evaluate returns correct percentage as string."""
         # Setup mock album
         mock_album.get_num_matched_tracks.return_value = matched
-        mock_album.tracks = [Mock() for _ in range(total)]
+        mock_album.tracks = [Mock() for _unused in range(total)]
 
         result = provider.evaluate(mock_album)
         assert result == expected_percentage
@@ -131,8 +131,8 @@ class TestMatchQualityProvider:
         # Setup mock album
         mock_album.get_num_matched_tracks.return_value = matched
         mock_album.get_num_unmatched_files.return_value = unmatched
-        mock_album.tracks = [Mock() for _ in range(total)]
-        mock_album.unmatched_files.files = [Mock() for _ in range(extra)]
+        mock_album.tracks = [Mock() for _unused in range(total)]
+        mock_album.unmatched_files.files = [Mock() for _unused in range(extra)]
 
         # Setup tracks with appropriate file counts
         for i, track in enumerate(mock_album.tracks):
@@ -233,7 +233,7 @@ class TestMatchQualityColumnFactory:
 
         mock_album = Mock()
         mock_album.get_num_matched_tracks.return_value = 5
-        mock_album.tracks = [Mock() for _ in range(10)]
+        mock_album.tracks = [Mock() for _unused in range(10)]
 
         # The column's sortkey should return a tuple for sorting
         sort_key = column.sortkey(mock_album)
@@ -285,7 +285,7 @@ class TestMatchQualityColumn:
         """Test that the provider correctly evaluates match percentage."""
         # Setup mock album
         mock_album.get_num_matched_tracks.return_value = 5
-        mock_album.tracks = [Mock() for _ in range(10)]
+        mock_album.tracks = [Mock() for _unused in range(10)]
 
         # Test that the provider evaluates correctly
         result = match_quality_column.delegate_provider.evaluate(mock_album)
@@ -296,7 +296,7 @@ class TestMatchQualityColumn:
         # Setup mock album
         mock_album.get_num_matched_tracks.return_value = 3
         mock_album.get_num_unmatched_files.return_value = 1
-        mock_album.tracks = [Mock() for _ in range(5)]
+        mock_album.tracks = [Mock() for _unused in range(5)]
         mock_album.unmatched_files.files = [Mock()]
 
         # Setup tracks with appropriate file counts
@@ -632,7 +632,7 @@ class TestMatchQualityColumnDelegate:
         mock_album = Mock()
         mock_album.get_num_matched_tracks.return_value = 5
         mock_album.get_num_unmatched_files.return_value = 2
-        mock_album.tracks = [Mock() for _ in range(10)]  # 10 tracks
+        mock_album.tracks = [Mock() for _unused in range(10)]  # 10 tracks
         mock_album.unmatched_files = Mock()
         mock_album.unmatched_files.files = [Mock()]  # 1 unmatched file
 
@@ -703,7 +703,7 @@ class TestItemViewsIntegration:
     def mock_album(self) -> Mock:
         """Create a mock album for testing."""
         album = Mock(spec=Album)
-        album.tracks = [Mock() for _ in range(5)]
+        album.tracks = [Mock() for _unused in range(5)]
         album.get_num_matched_tracks.return_value = 3
         album.get_num_unmatched_files.return_value = 1
         album.unmatched_files = Mock()
@@ -773,7 +773,7 @@ class TestItemViewsIntegration:
         # Test with album object
         album = Mock()
         album.get_num_matched_tracks.return_value = 3
-        album.tracks = [Mock() for _ in range(5)]
+        album.tracks = [Mock() for _unused in range(5)]
 
         # Test that the provider correctly evaluates match percentage
         result = match_quality_column.delegate_provider.evaluate(album)

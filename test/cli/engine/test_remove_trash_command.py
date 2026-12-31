@@ -118,7 +118,7 @@ class TrashCommandTest(_EngineTestBase):
             self.assertTrue(result.ok)
             self.assertEqual('trashed', result.items[0].status)
             # Exactly the selected file is passed to trash_files.
-            (called_files,), _ = mock_trash.call_args
+            (called_files,), _unused = mock_trash.call_args
             self.assertEqual([f], list(called_files))
 
     def test_trash_of_something_that_matches_nothing_is_a_failure(self):

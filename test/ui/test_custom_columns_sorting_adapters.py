@@ -237,9 +237,9 @@ def test_cached_sort_adapter() -> None:
 
     values = ["B", "a", "b", "A"]
     # First run: compute and cache
-    _ = _sorted_values(factory, values)
+    _unused = _sorted_values(factory, values)
     # Second run: should hit the cache for same object instances in sort
-    _ = _sorted_values(factory, values)
+    _unused = _sorted_values(factory, values)
 
     # Each distinct value should have been computed at least once
     assert set(calls.keys()) == {"A", "a", "B", "b"}

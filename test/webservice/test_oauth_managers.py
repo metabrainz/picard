@@ -192,8 +192,8 @@ class WebServiceAuthorizationQueuesTest(OAuthRoutingTestCase):
         self.other.is_authorized.return_value = False
         self.required = MagicMock()
         self.ws.authorization_required.connect(self.required)
-        self.mb_request, _ = self.unauthorized('https://musicbrainz.org/ws/2/collection')
-        self.other_request, _ = self.unauthorized('https://auth.example.org/oauth2/userinfo')
+        self.mb_request, _unused = self.unauthorized('https://musicbrainz.org/ws/2/collection')
+        self.other_request, _unused = self.unauthorized('https://auth.example.org/oauth2/userinfo')
 
     def test_each_request_waits_for_the_login_of_its_provider(self):
         self.assertEqual([self.mb_request], self.ws._awaiting_authorization[METABRAINZ_PROVIDER.name])

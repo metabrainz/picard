@@ -488,7 +488,7 @@ class TestPerformanceAndMemory:
         script = '$set(var1, "value")'
 
         # Make many calls with same content
-        for _ in range(100):
+        for _unused in range(100):
             completer.update_dynamic_variables(script)
 
         # Should not accumulate memory

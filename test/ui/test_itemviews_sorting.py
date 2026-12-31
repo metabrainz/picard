@@ -110,7 +110,7 @@ def _title_column_sortkey(obj):
 
 def _album(title, matched=1, total=1):
     album = _album_mock(title)
-    album.tracks = [MagicMock() for _ in range(total)]
+    album.tracks = [MagicMock() for _unused in range(total)]
     album.get_num_matched_tracks.return_value = matched
     album.column = lambda column: Album.column(album, column)
     return album

@@ -386,7 +386,7 @@ uuid = "3fa397ec-0f2a-47dd-9223-e47ce9f2d692"
 
         # Verify __getitem__ raises (dict-style access is forbidden)
         with self.assertRaises(TypeError):
-            _ = registry_plugin['id']
+            _unused = registry_plugin['id']
 
         result = metadata_manager.get_plugin_registry_id(plugin)
         self.assertEqual(result, 'my-plugin')

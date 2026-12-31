@@ -138,7 +138,7 @@ class _FakeCompleter:
     def completionPrefix(self) -> str:  # noqa: N802
         return self._prefix
 
-    def complete(self, *_: Any, **__: Any) -> None:
+    def complete(self, *_unused: Any, **__: Any) -> None:
         # No-op in fake; ScriptTextEdit defers selection via QTimer
         pass
 
