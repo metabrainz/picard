@@ -17,9 +17,11 @@
 # along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
+from contextlib import nullcontext
 import os
 from unittest.mock import (
     Mock,
+    patch,
 )
 
 from PyQt6 import QtGui
@@ -27,15 +29,19 @@ from PyQt6 import QtGui
 from test.picardtestcase import (
     PicardTestCase,
     load_test_json,
+    subtest_cases,
 )
 
 from picard.album import (
     Album,
     AlbumStatus,
 )
+from picard.album_requests import TaskType
 from picard.file import File
 from picard.metadata import Metadata
+from picard.session.session_exporter import SessionExporter
 from picard.track import Track
+from picard.workspace import workspace
 
 
 class TrackTest(PicardTestCase):
@@ -154,6 +160,16 @@ class TrackTest(PicardTestCase):
         self.assertEqual(self.album.column('covercount'), '1')
         self.assertEqual(self.album.column('coverdimensions'), '100x100')
 
+    def _load_tracks(self):
+        track_node = {'id': '789', 'artist-credit': [], 'recording': {'id': '456', 'artist-credit': []}}
+        node = {'id': '123', 'media': [{'position': 1, 'tracks': [track_node]}]}
+        self.album._new_metadata = Metadata()
+        self.album._new_tracks = []
+        self.album._release_node = node
+        self.album._release_artist_nodes = {}
+        self.album._load_tracks()
+        return node
+
     def test_release_node_cache_none(self):
         self.assertIsNone(self.album._release_node_cache)
         self.album._release_node_cache = None
@@ -176,11 +192,12 @@ class TrackTest(PicardTestCase):
         self.assertEqual(self.album._release_node_cache, node)
 
     def test_release_node_cache_is_backed_by_tempfile(self):
-        node = {'media': [{'tracks': [{'title': 'Song'} for _unused in range(30)]}]}
-        self.album._release_node_cache = node
+        self._load_tracks()
         datahash = self.album._release_node_cache_datahash
         self.assertIsNotNone(datahash)
         self.assertTrue(os.path.exists(datahash.filename))
+        # The live node must not stay in memory next to the file.
+        self.assertFalse(hasattr(self.album, '_release_node'))
 
     def test_release_node_cache_missing_file_returns_none(self):
         # If the backing temp file disappears, the getter degrades to None
@@ -189,3 +206,61 @@ class TrackTest(PicardTestCase):
         self.album._release_node_cache = node
         os.unlink(self.album._release_node_cache_datahash.filename)
         self.assertIsNone(self.album._release_node_cache)
+
+    def test_release_node_cache_unwritable_temp_folder_drops_cache(self):
+        """A full temporary folder must not abort loading the album (PICARD-2523)."""
+        self.album._release_node_cache = {'id': 'old'}
+        with (
+            patch('picard.album.DataHash', side_effect=OSError(28, 'No space left on device')),
+            patch('picard.album.log') as log,
+        ):
+            self.album._release_node_cache = {'id': 'new'}
+        self.assertIsNone(self.album._release_node_cache)
+        log.error.assert_called_once()
+        # Headless commands treat album errors as a failed load.
+        self.assertEqual([], self.album.errors)
+
+    def test_load_tracks_unwritable_temp_folder_keeps_release_for_session(self):
+        """A session saved with a full temporary folder must include the release data (PICARD-2523)."""
+        with (
+            patch('picard.album.DataHash', side_effect=OSError(28, 'No space left on device')),
+            patch('picard.album.log'),
+        ):
+            node = self._load_tracks()
+        sources = SessionExporter()._collect_mb_cache_sources(Mock(albums={'123': self.album}))
+        self.assertEqual({'123': node}, sources)
+
+    def _switch_release_version(self, mbid):
+        self.set_config_values(
+            setting={'release_ars': False, 'track_ars': False, 'use_genres': False, 'enable_ratings': False}
+        )
+        self.album.release_group = Mock()
+        workspace().albums = {self.album.id: self.album}
+        with patch('picard.album.metabrainz_oauth_manager') as oauth_manager:
+            oauth_manager.return_value.is_authorized.return_value = False
+            self.album.switch_release_version(mbid)
+
+    @subtest_cases('disk_error', {'data on disk': None, 'temp folder full': OSError(28, 'No space left on device')})
+    def test_switch_release_version_failed_lookup_exports_no_old_release(self, disk_error):
+        """The old release must not be saved in a session under the new MBID (PICARD-2523)."""
+        self.album = Album('123')
+        temp_folder = patch('picard.album.DataHash', side_effect=disk_error) if disk_error else nullcontext()
+        with temp_folder, patch('picard.album.log'):
+            self._load_tracks()
+        tagger = Mock(albums={'123': self.album})
+        self.assertIn('123', SessionExporter()._collect_mb_cache_sources(tagger))
+        self._switch_release_version('new-mbid')
+        # The lookup of the new release fails.
+        self.album._release_request_finished(None, Mock(), True)
+        sources = SessionExporter()._collect_mb_cache_sources(Mock(albums=workspace().albums))
+        self.assertEqual({}, sources)
+
+    def test_switch_release_version_while_loading_keeps_release_data(self):
+        """The load still running reads the release node, it must stay (PICARD-2523)."""
+        node = {'id': '123', 'media': []}
+        self.album._release_node = node
+        self.album._release_node_cache = node
+        self.album.add_task('release_metadata', TaskType.CRITICAL, 'Release metadata')
+        self._switch_release_version('new-mbid')
+        self.assertIs(node, self.album._release_node)
+        self.assertEqual(node, self.album._release_node_cache)

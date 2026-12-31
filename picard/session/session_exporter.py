@@ -200,8 +200,8 @@ class SessionExporter:
             if isinstance(dh, DataHash):
                 sources[album_id] = dh
                 continue
-            # Loaded albums always have _release_node_cache_datahash (album.py:820);
-            # deepcopy only runs for mid-load albums or test stubs without a DataHash.
+            # Loaded albums have a DataHash, unless it could not be written to the temporary folder.
+            # deepcopy only runs for those, for mid-load albums and for test stubs without a DataHash.
             node = getattr(album, '_release_node_cache', None) or getattr(album, '_release_node', None)
             if node:
                 sources[album_id] = copy.deepcopy(node)

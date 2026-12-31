@@ -261,7 +261,13 @@ class Album(MetadataItem):
             self._release_node_cache_datahash = None
         else:
             blob = gzip.compress(json.dumps(node).encode('utf-8'), compresslevel=6)
-            self._release_node_cache_datahash = DataHash(blob, prefix='picard-release-', suffix='.json.gz')
+            try:
+                self._release_node_cache_datahash = DataHash(blob, prefix='picard-release-', suffix='.json.gz')
+            except OSError as error:
+                # A full temporary folder must not abort loading. Without the cache, session export
+                # uses the live release node, which _load_tracks() then keeps.
+                self._release_node_cache_datahash = None
+                log.error("Could not cache release data of %r: %s", self, error)
 
     def add_task(
         self,
@@ -818,7 +824,8 @@ class Album(MetadataItem):
 
         # Preserve release JSON for session export after load finished
         self._release_node_cache = self._release_node
-        del self._release_node
+        if self._release_node_cache_datahash is not None:
+            del self._release_node
         del self._release_artist_nodes
         self._tracks_loaded = True
 
@@ -1219,6 +1226,12 @@ class Album(MetadataItem):
             self.release_group.loaded_albums.discard(self.id)
             self.id = mbid
             wks.albums[mbid] = self
+            if not self.has_critical_tasks():
+                # Do not save the old release in a session under the new MBID. A load that is
+                # still running reads the release node, so keep the data in that case.
+                self._release_node_cache = None
+                if hasattr(self, '_release_node'):
+                    del self._release_node
             self.load(priority=True, refresh=True)
 
     def update_metadata_images(self):
