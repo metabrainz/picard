@@ -165,6 +165,11 @@ class CompanionMove(NamedTuple):
     # Declared by the file format (e.g. WavPack .wvc), not configured
     is_format_companion: bool
 
+    @property
+    def names(self) -> set[str]:
+        """The file names (without directory) before and after the move."""
+        return {os.path.basename(self.old_path), os.path.basename(self.new_path)}
+
 
 FILE_COMPARISON_WEIGHTS = {
     'identifiers': {
@@ -1026,13 +1031,11 @@ class File(MetadataItem):
         # configured on a case insensitive file system, or .wvc both configured
         # and built in. Each file is only handled once.
         seen = set()
-        for old_path, new_path, is_format_companion in self._companion_files_moves(
-            old_filename, new_filename, extensions
-        ):
-            names = {os.path.basename(old_path), os.path.basename(new_path)}
+        for move in self._companion_files_moves(old_filename, new_filename, extensions):
+            old_path, new_path, is_format_companion = move
             if is_format_companion:
                 # Even without a companion an unrelated file must not take its name
-                protected_names |= names
+                protected_names |= move.names
             if not os.path.isfile(old_path):
                 continue
             identity = self._path_identity(old_path)
@@ -1043,7 +1046,7 @@ class File(MetadataItem):
             if workspace().files.get(old_path):
                 log.debug("File loaded in the tagger, not moving %r", old_path)
                 continue
-            protected_names |= names
+            protected_names |= move.names
             # Forgotten again once it was moved
             self._unmoved_companions.add(old_path)
             try:
@@ -1075,8 +1078,8 @@ class File(MetadataItem):
             # FIXME we shouldn't do this from a thread!
             file = workspace().files.get(filename)
             if file:
-                moves = file._companion_files_moves(filename, filename, extensions)
-                names.update(os.path.basename(move.old_path) for move in moves)
+                for move in file._companion_files_moves(filename, filename, extensions):
+                    names |= move.names
         return names
 
     def _unmoved_companion_names(self, path: str) -> set[str]:
