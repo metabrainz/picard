@@ -21,12 +21,12 @@
 
 from collections.abc import Mapping
 from dataclasses import dataclass
-from html import escape
 from operator import attrgetter
 import re
 from secrets import token_bytes
 from types import ModuleType
 from typing import (
+    Any,
     Literal,
     TypeVar,
 )
@@ -35,6 +35,8 @@ from picard import (
     log,
     tagger_instance,
 )
+from picard.browser.addrelease_page import render_review_page
+from picard.config import get_config
 from picard.const import BROWSER_INTEGRATION_LOCALHOST
 from picard.const.language_names import LANGUAGE_NAMES
 from picard.i18n import gettext as _
@@ -59,28 +61,14 @@ __algorithm = 'HS256'
 
 ArtistTagChoice = Literal['auto', 'artists', 'artist']
 DateTagChoice = Literal['auto', 'releasedate', 'date']
+JoinModeChoice = Literal['credit', 'custom']
 
 ARTIST_TAG_CHOICES: tuple[ArtistTagChoice, ...] = ('auto', 'artists', 'artist')
 DATE_TAG_CHOICES: tuple[DateTagChoice, ...] = ('auto', 'releasedate', 'date')
+JOIN_MODE_CHOICES: tuple[JoinModeChoice, ...] = ('credit', 'custom')
+SEEDING_OPTION_QUERY_KEYS = ('split_artists', 'join_mode', 'join_phrase', 'artist_tag', 'date_tag')
 
 _ChoiceT = TypeVar('_ChoiceT', bound=str)
-
-_form_template = '''<!doctype html>
-<meta charset="UTF-8">
-<html>
-<head>
-    <title>{title}</title>
-</head>
-<body>
-    <form action="{action}" method="{method}">
-        {form_data}
-        <input type="submit" value="{submit_label}">
-    </form>
-    <script>document.forms[0].submit()</script>
-</body>
-'''
-
-_form_input_template = '<input type="hidden" name="{name}" value="{value}" >'
 
 
 class InvalidTokenError(Exception):
@@ -119,6 +107,14 @@ def _parse_choice_arg(
     return default
 
 
+def _coerce_choice(value: Any, choices: tuple[_ChoiceT, ...], default: _ChoiceT) -> _ChoiceT:
+    if isinstance(value, str):
+        for choice in choices:
+            if value == choice:
+                return choice
+    return default
+
+
 @dataclass(frozen=True)
 class SeedingOptions:
     """User-configurable choices controlling how metadata is seeded to MusicBrainz."""
@@ -136,9 +132,10 @@ class SeedingOptions:
 
         defaults = cls()
 
+        join_mode = _parse_choice_arg(args, 'join_mode', JOIN_MODE_CHOICES, 'credit')
         join_phrase: str | None = defaults.join_phrase
-        if 'join_phrase' in args and args['join_phrase']:
-            join_phrase = args['join_phrase'][-1]
+        if join_mode == 'custom':
+            join_phrase = args['join_phrase'][-1] if args.get('join_phrase') else ''
 
         return cls(
             split_artists=_parse_bool_arg(args, 'split_artists', defaults.split_artists),
@@ -147,8 +144,50 @@ class SeedingOptions:
             date_tag=_parse_choice_arg(args, 'date_tag', DATE_TAG_CHOICES, defaults.date_tag),
         )
 
+    def to_dict(self) -> dict[str, Any]:
+        """Serialize options for storage in Picard's persistent config."""
+        return {
+            'split_artists': self.split_artists,
+            'join_phrase': self.join_phrase,
+            'artist_tag': self.artist_tag,
+            'date_tag': self.date_tag,
+        }
+
+    @classmethod
+    def from_dict(cls, data: Mapping[str, Any] | None) -> 'SeedingOptions':
+        """Deserialize options from persistent config, falling back to defaults."""
+        if not isinstance(data, Mapping):
+            return cls()
+
+        defaults = cls()
+        raw_split = data.get('split_artists', defaults.split_artists)
+        split_artists = raw_split if isinstance(raw_split, bool) else defaults.split_artists
+        raw_join = data.get('join_phrase', defaults.join_phrase)
+        join_phrase = raw_join if (raw_join is None or isinstance(raw_join, str)) else defaults.join_phrase
+
+        return cls(
+            split_artists=split_artists,
+            join_phrase=join_phrase,
+            artist_tag=_coerce_choice(data.get('artist_tag'), ARTIST_TAG_CHOICES, defaults.artist_tag),
+            date_tag=_coerce_choice(data.get('date_tag'), DATE_TAG_CHOICES, defaults.date_tag),
+        )
+
 
 DEFAULT_SEEDING_OPTIONS = SeedingOptions()
+
+
+def _options_config_key(is_release: bool) -> str:
+    return 'addrelease_release_options' if is_release else 'addrelease_recording_options'
+
+
+def _load_saved_options(is_release: bool) -> SeedingOptions:
+    config = get_config()
+    return SeedingOptions.from_dict(config.persist[_options_config_key(is_release)])
+
+
+def _save_options(options: SeedingOptions, is_release: bool) -> None:
+    config = get_config()
+    config.persist[_options_config_key(is_release)] = options.to_dict()
 
 
 def is_available():
@@ -168,7 +207,7 @@ def submit_file(file, as_release=False):
     _open_url_with_token({'file': file.filename, 'as_release': as_release})
 
 
-def serve_form(token, options: SeedingOptions = DEFAULT_SEEDING_OPTIONS):
+def serve_form(token, options: SeedingOptions | None = None):
     assert jwt, "jwt is not available"
     try:
         payload = jwt.decode(token, __key, algorithms=__algorithm)
@@ -179,15 +218,24 @@ def serve_form(token, options: SeedingOptions = DEFAULT_SEEDING_OPTIONS):
             cluster = _find_cluster(tagger, payload['cluster'])
             if not cluster:
                 raise NotFoundError("Cluster not found")
-            return _get_cluster_form(cluster, tport, options=options)
+            resolved = _load_saved_options(True) if options is None else options
+            if options is not None:
+                _save_options(resolved, True)
+            return _get_cluster_form(cluster, tport, token=token, options=resolved)
         elif 'file' in payload:
             file = _find_file(tagger, payload['file'])
             if not file:
                 raise NotFoundError("File not found")
             if payload.get('as_release', False):
-                return _get_file_as_release_form(file, tport, options=options)
+                resolved = _load_saved_options(True) if options is None else options
+                if options is not None:
+                    _save_options(resolved, True)
+                return _get_file_as_release_form(file, tport, token=token, options=resolved)
             else:
-                return _get_file_as_recording_form(file, tport, options=options)
+                resolved = _load_saved_options(False) if options is None else options
+                if options is not None:
+                    _save_options(resolved, False)
+                return _get_file_as_recording_form(file, tport, token=token, options=resolved)
         else:
             raise InvalidTokenError
     except jwt.exceptions.InvalidTokenError as e:
@@ -220,36 +268,57 @@ def _find_file(tagger, path):
     return tagger.files.get(path, None)
 
 
-def _get_cluster_form(cluster, tport, options: SeedingOptions = DEFAULT_SEEDING_OPTIONS):
+def _get_cluster_form(
+    cluster,
+    tport,
+    token: str = '',
+    options: SeedingOptions = DEFAULT_SEEDING_OPTIONS,
+):
     return _get_form(
         _("Add cluster as release"),
         '/release/add',
-        _("Add cluster as release…"),
         _get_cluster_data(cluster, options=options),
         {'tport': tport},
+        token=token,
+        options=options,
+        is_release=True,
     )
 
 
-def _get_file_as_release_form(file, tport, options: SeedingOptions = DEFAULT_SEEDING_OPTIONS):
+def _get_file_as_release_form(
+    file,
+    tport,
+    token: str = '',
+    options: SeedingOptions = DEFAULT_SEEDING_OPTIONS,
+):
     return _get_form(
         _("Add file as release"),
         '/release/add',
-        _("Add file as release…"),
         _get_file_as_release_data(file, options=options),
         {'tport': tport},
+        token=token,
+        options=options,
+        is_release=True,
     )
 
 
-def _get_file_as_recording_form(file, tport, options: SeedingOptions = DEFAULT_SEEDING_OPTIONS):
+def _get_file_as_recording_form(
+    file,
+    tport,
+    token: str = '',
+    options: SeedingOptions = DEFAULT_SEEDING_OPTIONS,
+):
     data = _get_file_as_recording_data(file, options=options)
     return _get_form(
         _("Add file as recording"),
         '/recording/create',
-        _("Add file as recording…"),
         data,
         {'tport': tport},
         # The artist MBID is only read from the query string (MBS-14038)
         method='get' if 'artist' in data else 'post',
+        token=token,
+        options=options,
+        is_release=False,
     )
 
 
@@ -479,22 +548,29 @@ def _add_track_data(data, files, options: SeedingOptions = DEFAULT_SEEDING_OPTIO
         data['language'] = next(iter(languages))
 
 
-def _get_form(title, action, label, form_data, query_args=None, method='post'):
+def _get_form(
+    title,
+    action,
+    form_data,
+    query_args=None,
+    method='post',
+    token: str = '',
+    options: SeedingOptions = DEFAULT_SEEDING_OPTIONS,
+    is_release: bool = True,
+):
     if method == 'get' and query_args:
         # A GET form replaces the query string of its action with the form data
         form_data = {**{name: str(value) for name, value in query_args.items()}, **form_data}
         query_args = None
-    return _form_template.format(
-        title=escape(title),
-        submit_label=escape(label),
-        action=escape(build_submission_url(action, query_args)),
-        method=method,
-        form_data=_format_form_data(form_data),
+    return render_review_page(
+        title=title,
+        form_data=form_data,
+        token=token,
+        options=options,
+        is_release=is_release,
+        submit_action=build_submission_url(action, query_args),
+        submit_method=method,
     )
-
-
-def _format_form_data(data):
-    return ''.join(_form_input_template.format(name=escape(name), value=escape(value)) for name, value in data.items())
 
 
 @dataclass(frozen=True)

@@ -28,12 +28,58 @@ from collections import namedtuple
 from html import escape
 
 from picard import PICARD_APP_NAME
-from picard.i18n import gettext as _
+from picard.i18n import (
+    get_locale_bcp47,
+    gettext as _,
+)
 
 
 # Page colors, by role. Change here to restyle the pages.
-Colors = namedtuple('Colors', ('ok', 'failed', 'background', 'text', 'hint'))
-COLORS = Colors(ok="#771b85", failed="#eb743b", background="#fffedb", text="#2b2b2b", hint="#6b6b6b")
+Colors = namedtuple(
+    'Colors',
+    (
+        'ok',
+        'ok_hover',
+        'failed',
+        'background',
+        'text',
+        'hint',
+        'surface',
+        'border',
+        'border_strong',
+        'border_subtle',
+        'accent_bg',
+        'accent_border',
+        'accent_hover_bg',
+        'badge_bg',
+    ),
+)
+COLORS = Colors(
+    ok="#771b85",
+    ok_hover="#5e1569",
+    failed="#eb743b",
+    background="#fffedb",
+    text="#2b2b2b",
+    hint="#6b6b6b",
+    surface="#ffffff",
+    border="#e4dec0",
+    border_strong="#cfc9ad",
+    border_subtle="#eee9d3",
+    accent_bg="#f4ebf6",
+    accent_border="#e0c8e5",
+    accent_hover_bg="#f7eef9",
+    badge_bg="#ede0f0",
+)
+
+BASE_CSS = '''* {{ box-sizing: border-box; }}
+body {{
+  margin: 0;
+  background: {colors.background};
+  color: {colors.text};
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  line-height: 1.5;
+}}
+.logo {{ display: block; }}'''
 
 # The Picard logo, inlined from resources/img-src/Picard_logo_small_no_text.svg
 # (editor metadata stripped, whitespace collapsed). Inlined so no extra asset
@@ -72,24 +118,19 @@ _PICARD_LOGO_SVG = (
 
 
 _PAGE_TEMPLATE = '''<!doctype html>
-<html lang="en">
+<html lang="{lang}">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" type="image/svg+xml" href="/favicon.ico">
 <title>{title}</title>
 <style>
-* {{ box-sizing: border-box; }}
+{base_css}
 body {{
-  margin: 0;
   min-height: 100vh;
   display: flex;
   align-items: flex-start;
   justify-content: center;
-  background: {colors.background};
-  color: {colors.text};
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  line-height: 1.5;
 }}
 .card {{
   text-align: center;
@@ -97,7 +138,7 @@ body {{
   width: calc(100% - 2rem);
   padding: 3rem 1.5rem 1.5rem;
 }}
-.logo {{ display: block; width: 96px; height: 96px; margin: 0 auto 1.5rem; }}
+.logo {{ width: 96px; height: 96px; margin: 0 auto 1.5rem; }}
 .status {{ font-size: 1.2rem; font-weight: bold; margin: 0; }}
 .status .icon {{ margin-right: 0.4rem; }}
 .status.ok {{ color: {colors.ok}; }}
@@ -118,8 +159,20 @@ body {{
 '''
 
 
+def html_lang() -> str:
+    """Return the current UI locale as a BCP 47 tag, falling back to 'en'."""
+    return get_locale_bcp47() or 'en'
+
+
+def base_css() -> str:
+    """Return the shared CSS rules formatted with the browser page color palette."""
+    return BASE_CSS.format(colors=COLORS)
+
+
 def _render(*, title, status, detail, icon, status_class, hint):
     return _PAGE_TEMPLATE.format(
+        lang=escape(html_lang()),
+        base_css=base_css(),
         title=escape(title),
         status=escape(status),
         detail=escape(detail),

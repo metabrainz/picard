@@ -35,7 +35,6 @@ from picard.browser.addrelease import (
     SeedingOptions,
     _add_track_data,
     _artist_credit_data,
-    _form_input_template,
     _generate_token,
     _get_cluster_data,
     _get_file_as_recording_data,
@@ -46,6 +45,11 @@ from picard.browser.addrelease import (
     serve_form,
     submit_cluster,
     submit_file,
+)
+from picard.browser.addrelease_page import (
+    _HIDDEN_INPUT_TEMPLATE,
+    _format_mbid_badge,
+    _format_track_length,
 )
 from picard.metadata import Metadata
 
@@ -374,7 +378,7 @@ class ServeFormTest(PicardTestCase):
         token = _generate_token({'file': file.filename})
         form = serve_form(token)
         # The recording form reads the artist MBID from the query string only
-        self.assertIn('<form action="https://musicbrainz.org/recording/create" method="get">', form)
+        self.assertIn('<form id="mb-submit-form" action="https://musicbrainz.org/recording/create" method="get">', form)
         self._validate_form(
             form,
             expected_fields={
@@ -451,10 +455,10 @@ class ServeFormTest(PicardTestCase):
 
     def _validate_form(self, form, expected_fields=None):
         self.assertTrue(form.startswith('<!doctype html>'))
-        self.assertIn('<script>document.forms[0].submit()</script>', form)
+        self.assertIn('id="mb-submit-form"', form)
         if expected_fields:
             for name, value in expected_fields.items():
-                self.assertIn(_form_input_template.format(name=escape(name), value=escape(value)), form)
+                self.assertIn(_HIDDEN_INPUT_TEMPLATE.format(name=escape(name), value=escape(value)), form)
 
 
 class ArtistCreditDataTest(PicardTestCase):
@@ -625,6 +629,7 @@ class SeedingOptionsTest(PicardTestCase):
         options = SeedingOptions.from_query_args(
             {
                 'split_artists': ['0'],
+                'join_mode': ['custom'],
                 'join_phrase': [' & '],
                 'artist_tag': ['artists'],
                 'date_tag': ['date'],
@@ -648,19 +653,33 @@ class SeedingOptionsTest(PicardTestCase):
         )
         self.assertTrue(options.split_artists)
 
-    def test_from_query_args_empty_join_phrase_preserved(self):
-        options = SeedingOptions.from_query_args({'join_phrase': ['']})
+    def test_from_query_args_empty_join_phrase_preserved_in_custom_mode(self):
+        options = SeedingOptions.from_query_args({'join_mode': ['custom'], 'join_phrase': ['']})
         self.assertEqual(options.join_phrase, '')
+
+    def test_from_query_args_join_phrase_ignored_without_custom_mode(self):
+        self.assertIsNone(SeedingOptions.from_query_args({'join_phrase': [' / ']}).join_phrase)
+        self.assertIsNone(SeedingOptions.from_query_args({'join_mode': ['credit'], 'join_phrase': [' / ']}).join_phrase)
 
     def test_from_query_args_invalid_values_fall_back_to_defaults(self):
         options = SeedingOptions.from_query_args(
             {
                 'split_artists': ['maybe'],
+                'join_mode': ['invalid'],
                 'artist_tag': ['unknown'],
                 'date_tag': ['invalid'],
             }
         )
         self.assertEqual(options, SeedingOptions())
+
+    def test_to_dict_and_from_dict_roundtrip_and_fallback(self):
+        options = SeedingOptions(split_artists=False, join_phrase=' / ', artist_tag='artists', date_tag='date')
+        self.assertEqual(SeedingOptions.from_dict(options.to_dict()), options)
+        self.assertEqual(SeedingOptions.from_dict(None), SeedingOptions())
+        self.assertEqual(
+            SeedingOptions.from_dict({'split_artists': 'bad', 'join_phrase': 123, 'artist_tag': 'x', 'date_tag': 'y'}),
+            SeedingOptions(),
+        )
 
 
 class SeedingDataOptionsTest(PicardTestCase):
@@ -828,3 +847,337 @@ class SeedingDataOptionsTest(PicardTestCase):
         self.assertEqual(recording_data['edit-recording.artist_credit.names.0.name'], 'Artist A feat. Artist B')
         self.assertEqual(recording_data['artist'], ARTIST_ID_A)
         self.assertEqual(recording_data['edit-recording.length'], '1:42')
+
+
+def _badge(mbid):
+    return (
+        f'<a class="linked-badge" href="https://musicbrainz.org/artist/{mbid}" title="{mbid}" '
+        'aria-label="MBID: open artist page" target="_blank" rel="noopener noreferrer">MBID</a>'
+    )
+
+
+class ReviewPageFormattingTest(PicardTestCase):
+    def test_track_length_display_matches_musicbrainz(self):
+        for length, expected in {
+            '194159': ('3:14', '3:14.159'),
+            '194500': ('3:15', '3:14.500'),  # halves round up, unlike round()
+            '192500': ('3:13', '3:12.500'),
+            '194000': ('3:14', ''),
+            '999': ('999 ms', ''),
+            '3723400': ('1:02:03', '1:02:03.400'),
+            '0': ('', ''),
+            '': ('', ''),
+        }.items():
+            with self.subTest(length=length):
+                self.assertEqual(_format_track_length(length), expected)
+
+    def test_mbid_badge_is_unlinked_when_mbid_is_invalid(self):
+        self.assertEqual(
+            _format_mbid_badge('not-"a"-uuid'),
+            '<span class="linked-badge" title="not-&quot;a&quot;-uuid">MBID</span>',
+        )
+
+
+@unittest.skipIf(jwt is None, "PyJWT not available")
+class ReviewPageTest(PicardTestCase):
+    def setUp(self):
+        super().setUp()
+        self.patch_tagger_instance('picard.browser.addrelease')
+        self.tagger.browser_integration = MagicMock()
+        self.tagger.browser_integration.port = 8000
+        self.tagger.clusters = []
+        self.tagger.files = {}
+        self.set_config_values(
+            {
+                'server_host': 'musicbrainz.org',
+                'use_server_for_submission': False,
+            }
+        )
+
+    def _make_cluster(self):
+        cluster = MagicMock()
+        file1 = MagicMock()
+        file1.discnumber = 1
+        file1.tracknumber = 1
+        file1.metadata = Metadata(
+            {
+                'tracknumber': '1',
+                'title': 'Track One',
+                'artist': 'Alice feat. Bob',
+                'artists': ['Alice', 'Bob'],
+                'releasedate': '2024-05-10',
+                'date': '2020-01-02',
+                'releasecountry': 'GB',
+                'language': 'eng',
+                'barcode': '1234567890123',
+                'label': 'Acme Records',
+                'catalognumber': 'ACME-01',
+                'media': 'CD',
+                'discsubtitle': 'Main Disc',
+            }
+        )
+        file1.metadata.length = 185000
+        cluster.files = [file1]
+        cluster.metadata = Metadata({'album': 'My Album', 'albumartist': 'Album Artist'})
+        self.tagger.clusters.append(cluster)
+        return cluster
+
+    def test_release_review_page_renders_options_and_preview(self):
+        cluster = self._make_cluster()
+        token = _generate_token({'cluster': hash(cluster)})
+        html = serve_form(token)
+
+        self.assertNotIn('document.forms[0].submit()', html)
+        self.assertIn('<form id="seeding-options-form" action="/add" method="get" autocomplete="off">', html)
+        self.assertIn(f'<input type="hidden" name="token" value="{escape(token)}">', html)
+        self.assertIn(
+            f'href="/add?token={escape(token)}&amp;split_artists=1&amp;artist_tag=auto&amp;join_mode=credit&amp;date_tag=auto"',
+            html,
+        )
+        self.assertIn('id="split_artists" name="split_artists" value="1" checked', html)
+        self.assertIn('<option value="credit" selected>', html)
+        self.assertIn('id="join_phrase" name="join_phrase" value=""', html)
+        # The hint is only shown when JavaScript is unavailable
+        self.assertIn(
+            '<noscript><span id="join_phrase_hint" class="hint">Used only when Custom is selected.</span></noscript>',
+            html,
+        )
+        # The phrase input is greyed out by script, never disabled server-side
+        self.assertIn("joinInput.disabled = joinMode.value !== 'custom'", html)
+        self.assertNotIn('name="join_phrase" value="" disabled', html)
+        self.assertIn(
+            '<button type="submit" id="submit_btn" form="mb-submit-form" class="submit-btn" autocomplete="off">', html
+        )
+        self.assertLess(html.index('class="panel"'), html.index('id="seeding-options-form"'))
+        # The submit button sits between the preview and the options form
+        self.assertLess(html.index('class="submit-btn"'), html.index('id="seeding-options-form"'))
+        self.assertGreater(html.index('class="submit-btn"'), html.index('</section>'))
+        self.assertIn('Open release editor on MusicBrainz', html)
+        self.assertIn('id="date_tag"', html)
+        self.assertIn('My Album', html)
+        self.assertIn('2024-05-10 (GB)', html)
+        self.assertIn('Acme Records (ACME-01)', html)
+        self.assertIn('1234567890123', html)
+        self.assertIn('Medium 1 — CD · Main Disc', html)
+        self.assertIn('<span class="artist-chip">Alice</span>', html)
+        self.assertIn('<span class="join-phrase"> feat. </span>', html)
+        self.assertIn('<span class="artist-chip">Bob</span>', html)
+        self.assertIn('<td class="len">3:05</td>', html)
+        self.assertIn('<th class="len">Length</th>', html)
+
+    def test_release_review_page_reflects_custom_options(self):
+        cluster = self._make_cluster()
+        token = _generate_token({'cluster': hash(cluster)})
+        options = SeedingOptions(
+            split_artists=False,
+            artist_tag='artist',
+            join_phrase=' / ',
+            date_tag='date',
+        )
+        html = serve_form(token, options=options)
+
+        self.assertNotIn('id="split_artists" name="split_artists" value="1" checked', html)
+        self.assertIn('<option value="artist" selected>', html)
+        self.assertIn('<option value="date" selected>', html)
+        self.assertIn('<option value="custom" selected>', html)
+        self.assertIn('id="join_phrase" name="join_phrase" value=" / "', html)
+        self.assertIn('2020-01-02 (GB)', html)
+        self.assertIn('<span class="artist-chip">Alice feat. Bob</span>', html)
+
+    def test_empty_join_phrase_selects_custom_mode(self):
+        cluster = self._make_cluster()
+        token = _generate_token({'cluster': hash(cluster)})
+        html = serve_form(token, options=SeedingOptions(join_phrase=''))
+
+        self.assertIn('<option value="custom" selected>', html)
+        self.assertNotIn('name="join_phrase" value="" disabled', html)
+        self.assertNotIn('<span class="join-phrase">', html)
+
+    def test_recording_review_page_omits_date_tag_control(self):
+        file = MagicMock()
+        file.filename = '/some/file'
+        file.metadata = Metadata({'title': 'Solo Song', 'artist': 'The Artist'})
+        file.metadata.length = 102000
+        self.tagger.files = {file.filename: file}
+        token = _generate_token({'file': file.filename})
+        html = serve_form(token)
+
+        self.assertNotIn('id="date_tag"', html)
+        self.assertIn('Solo Song', html)
+        self.assertIn('<span class="artist-chip">The Artist</span>', html)
+        self.assertIn('1:42', html)
+
+    def test_review_page_submits_directly_to_musicbrainz(self):
+        cluster = self._make_cluster()
+        token = _generate_token({'cluster': hash(cluster)})
+        html = serve_form(token)
+
+        self.assertIn(
+            '<form id="mb-submit-form" action="https://musicbrainz.org/release/add?tport=8000" method="post">', html
+        )
+        self.assertIn('<input type="hidden" name="name" value="My Album">', html)
+        self.assertNotIn('name="submit"', html)
+
+    def test_options_are_persisted_when_previewing(self):
+        cluster = self._make_cluster()
+        token = _generate_token({'cluster': hash(cluster)})
+        serve_form(token, options=SeedingOptions(date_tag='date'))
+        self.assertIn('<option value="date" selected>', serve_form(token))
+
+    def test_review_page_cannot_submit_options_that_are_not_previewed(self):
+        cluster = self._make_cluster()
+        token = _generate_token({'cluster': hash(cluster)})
+        html = serve_form(token)
+
+        # The submission is built from the options of the last rendering: any change
+        # disables the submit button, and a changed join phrase reloads the page
+        self.assertIn("optionsForm.addEventListener('input', markDirty)", html)
+        self.assertIn("optionsForm.addEventListener('change', markDirty)", html)
+        self.assertIn("joinInput.addEventListener('change', function () {", html)
+        self.assertIn('submitBtn.disabled = true', html)
+        self.assertIn('<span id="dirty_hint" class="hint" hidden>', html)
+        self.assertIn('Options changed. Update the preview before submitting.', html)
+        # Without JavaScript the user is told to update the preview, and the
+        # browser must not restore a stale state of the controls
+        self.assertIn(
+            '<noscript><span class="hint">After changing the options, click Update preview before submitting.</span></noscript>',
+            html,
+        )
+        self.assertNotIn(
+            '<button type="submit" id="submit_btn" form="mb-submit-form" class="submit-btn" disabled', html
+        )
+
+    def test_review_page_does_not_send_a_referrer(self):
+        # The page URL contains the token, which must not be sent to MusicBrainz
+        cluster = self._make_cluster()
+        token = _generate_token({'cluster': hash(cluster)})
+        html = serve_form(token)
+        self.assertIn('<meta name="referrer" content="no-referrer">', html)
+
+    def test_release_review_page_renders_multiple_media(self):
+        cluster = self._make_cluster()
+        file2 = MagicMock()
+        file2.discnumber = 2
+        file2.tracknumber = 1
+        file2.metadata = Metadata(
+            {'tracknumber': '1', 'title': 'Second Disc Track', 'artist': 'Carol', 'media': 'Vinyl'}
+        )
+        file2.metadata.length = 60000
+        cluster.files.append(file2)
+        token = _generate_token({'cluster': hash(cluster)})
+        html = serve_form(token)
+
+        self.assertIn('Medium 1 — CD · Main Disc', html)
+        self.assertIn('Medium 2 — Vinyl', html)
+        self.assertEqual(html.count('<table class="tracks">'), 2)
+        self.assertLess(html.index('Track One'), html.index('Second Disc Track'))
+        self.assertIn('<input type="hidden" name="mediums.1.track.0.name" value="Second Disc Track">', html)
+
+    def test_submit_form_matches_options(self):
+        cluster = self._make_cluster()
+        token = _generate_token({'cluster': hash(cluster)})
+        options = SeedingOptions(split_artists=False, artist_tag='artist', join_phrase=' / ', date_tag='date')
+        html = serve_form(token, options=options)
+
+        self.assertIn(
+            '<form id="mb-submit-form" action="https://musicbrainz.org/release/add?tport=8000" method="post">', html
+        )
+        self.assertIn(
+            _HIDDEN_INPUT_TEMPLATE.format(
+                name='mediums.0.track.0.artist_credit.names.0.name',
+                value='Alice feat. Bob',
+            ),
+            html,
+        )
+        self.assertIn(_HIDDEN_INPUT_TEMPLATE.format(name='events.0.date.year', value='2020'), html)
+
+    def test_options_persist_separately_for_release_and_recording(self):
+        cluster = self._make_cluster()
+        release_token = _generate_token({'cluster': hash(cluster)})
+        file = MagicMock()
+        file.filename = '/some/file'
+        file.metadata = Metadata({'title': 'Solo Song', 'artist': 'Alice feat. Bob', 'artists': ['Alice', 'Bob']})
+        file.metadata.length = 102000
+        self.tagger.files = {file.filename: file}
+        recording_token = _generate_token({'file': file.filename})
+
+        release_opts = SeedingOptions(split_artists=False, artist_tag='artists', join_phrase=' / ', date_tag='date')
+        recording_opts = SeedingOptions(split_artists=True, artist_tag='artist', join_phrase=' & ')
+
+        serve_form(release_token, options=release_opts)
+        next_release_html = serve_form(release_token)
+        self.assertNotIn('id="split_artists" name="split_artists" value="1" checked', next_release_html)
+        self.assertIn('<option value="artists" selected>', next_release_html)
+        self.assertIn('<option value="custom" selected>', next_release_html)
+        self.assertIn('value=" / "', next_release_html)
+        self.assertIn('<option value="date" selected>', next_release_html)
+
+        serve_form(recording_token, options=recording_opts)
+        next_recording_html = serve_form(recording_token)
+        self.assertIn('id="split_artists" name="split_artists" value="1" checked', next_recording_html)
+        self.assertIn('<option value="artist" selected>', next_recording_html)
+        self.assertIn('value=" &amp; "', next_recording_html)
+
+        # Release stored options remain unaffected by recording submission
+        still_release_html = serve_form(release_token)
+        self.assertNotIn('id="split_artists" name="split_artists" value="1" checked', still_release_html)
+        self.assertIn('<option value="date" selected>', still_release_html)
+
+    def test_review_page_uses_locale_bcp47_for_html_lang(self):
+        cluster = self._make_cluster()
+        token = _generate_token({'cluster': hash(cluster)})
+
+        with patch('picard.browser.auth_responses.get_locale_bcp47', return_value='fr-FR'):
+            self.assertIn('<html lang="fr-FR">', serve_form(token))
+
+        with patch('picard.browser.auth_responses.get_locale_bcp47', return_value=''):
+            self.assertIn('<html lang="en">', serve_form(token))
+
+    def test_review_page_escapes_html_in_metadata_and_join_phrase(self):
+        file = MagicMock()
+        file.filename = '/some/file'
+        file.metadata = Metadata(
+            {
+                'title': '<script>alert(1)</script>',
+                'artist': ['A<b>', 'C&D'],
+            }
+        )
+        file.metadata.length = 60000
+        self.tagger.files = {file.filename: file}
+        token = _generate_token({'file': file.filename})
+        html = serve_form(token, options=SeedingOptions(join_phrase='<b>&</b>'))
+
+        self.assertNotIn('<script>alert(1)</script>', html)
+        self.assertIn('&lt;script&gt;alert(1)&lt;/script&gt;', html)
+        self.assertIn('&lt;b&gt;&amp;&lt;/b&gt;', html)
+        self.assertIn('<span class="artist-chip">A&lt;b&gt;</span>', html)
+        self.assertIn('<span class="join-phrase">&lt;b&gt;&amp;&lt;/b&gt;</span>', html)
+
+    def test_release_review_page_shows_mbid_badges_only_when_linked(self):
+        cluster = self._make_cluster()
+        cluster.files[0].metadata['musicbrainz_artistid'] = [ARTIST_ID_A, ARTIST_ID_B]
+        token = _generate_token({'cluster': hash(cluster)})
+
+        split_html = serve_form(token, options=SeedingOptions(split_artists=True))
+        self.assertIn(_badge(ARTIST_ID_A), split_html)
+        self.assertIn(_badge(ARTIST_ID_B), split_html)
+
+        unsplit_html = serve_form(token, options=SeedingOptions(split_artists=False))
+        self.assertNotIn('class="linked-badge"', unsplit_html)
+
+    def test_recording_review_page_shows_single_artist_mbid_badge(self):
+        file = MagicMock()
+        file.filename = '/some/file'
+        file.metadata = Metadata(
+            {
+                'title': 'Solo Song',
+                'artist': 'The Artist',
+                'musicbrainz_artistid': ARTIST_ID_A,
+            }
+        )
+        file.metadata.length = 102000
+        self.tagger.files = {file.filename: file}
+        token = _generate_token({'file': file.filename})
+        html = serve_form(token)
+
+        self.assertIn(_badge(ARTIST_ID_A), html)
