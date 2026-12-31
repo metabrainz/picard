@@ -1032,8 +1032,8 @@ class File(MetadataItem):
         # and built in. Each file is only handled once.
         seen = set()
         for move in self._companion_files_moves(old_filename, new_filename, extensions):
-            old_path, new_path, is_format_companion = move
-            if is_format_companion:
+            old_path = move.old_path
+            if move.is_format_companion:
                 # Even without a companion an unrelated file must not take its name
                 protected_names |= move.names
             if not os.path.isfile(old_path):
@@ -1047,25 +1047,30 @@ class File(MetadataItem):
                 log.debug("File loaded in the tagger, not moving %r", old_path)
                 continue
             protected_names |= move.names
-            # Forgotten again once it was moved
-            self._unmoved_companions.add(old_path)
-            try:
-                if os.path.isdir(new_path):
-                    log.warning("%r is a directory, not moving %r", new_path, old_path)
-                    continue
-                # Without overwrite an existing file is kept, like for additional
-                # files. Using another name like "song (1).lrc" would break the
-                # pairing. The names of format companions were checked together
-                # with the audio file and never replace an existing file.
-                if (is_format_companion or not overwrite) and not is_filename_available(new_path, old_path):
-                    log.warning("File %r already exists, not moving %r", new_path, old_path)
-                    continue
-                log.debug("Moving companion file %r => %r", old_path, new_path)
-                move_ensure_casing(old_path, new_path)
-                self._unmoved_companions.discard(old_path)
-            except OSError as why:
-                log.error("Failed to move companion file %r: %s", old_path, why)
+            self._move_companion_file(move, overwrite)
         return protected_names
+
+    def _move_companion_file(self, move: CompanionMove, overwrite: bool) -> None:
+        """Moves one existing companion file, keeping any file at the new name unless overwrite is set."""
+        old_path, new_path, is_format_companion = move
+        # Forgotten again once it was moved
+        self._unmoved_companions.add(old_path)
+        try:
+            if os.path.isdir(new_path):
+                log.warning("%r is a directory, not moving %r", new_path, old_path)
+                return
+            # Without overwrite an existing file is kept, like for additional
+            # files. Using another name like "song (1).lrc" would break the
+            # pairing. The names of format companions were checked together
+            # with the audio file and never replace an existing file.
+            if (is_format_companion or not overwrite) and not is_filename_available(new_path, old_path):
+                log.warning("File %r already exists, not moving %r", new_path, old_path)
+                return
+            log.debug("Moving companion file %r => %r", old_path, new_path)
+            move_ensure_casing(old_path, new_path)
+            self._unmoved_companions.discard(old_path)
+        except OSError as why:
+            log.error("Failed to move companion file %r: %s", old_path, why)
 
     @staticmethod
     def _companion_names_of_loaded_files(path: str, folder_names: Iterable[str], extensions: Iterable[str]) -> set[str]:
