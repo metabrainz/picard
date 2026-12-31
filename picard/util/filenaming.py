@@ -321,10 +321,8 @@ def _get_filename_limit(target: str) -> int:
     try:
         limit = limits[target]
     except KeyError:
-        # we need to call statvfs on an existing target
+        # statvfs needs an existing target, walk up to the parent on errors
         p = Path(target)
-        while not p.exists():
-            p = p.parent
         # XXX http://bugs.python.org/issue18695
         limit = 0
         while not limit:
@@ -333,7 +331,7 @@ def _get_filename_limit(target: str) -> int:
                     limit = os.statvfs(p).f_namemax
                 except UnicodeEncodeError:
                     limit = os.statvfs(str(p).encode(_io_encoding)).f_namemax
-            except (FileNotFoundError, PermissionError):
+            except (OSError, ValueError):
                 if p == p.parent:  # we reached the root
                     raise
                 p = p.parent
