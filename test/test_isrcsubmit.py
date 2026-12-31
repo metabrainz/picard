@@ -22,6 +22,7 @@ from unittest.mock import (
     Mock,
     patch,
 )
+import weakref
 
 from PyQt6.QtNetwork import QNetworkReply
 
@@ -31,10 +32,12 @@ from test.picardtestcase import (
 )
 
 from picard.album import Album
+from picard.debug_opts import DebugOpt
 from picard.file import File
 from picard.isrcsubmit import ISRCSubmitManager
 from picard.metadata import Metadata
 from picard.track import Track
+from picard.util.isrc import NormalizedISRC
 
 from picard.ui.enums import MainAction
 
@@ -286,6 +289,17 @@ class ReleaseSubmissionTest(ISRCSubmitTestCase):
         self.assertIn('disc', call.kwargs['edit_note'])
         self.assertEqual(0, self.manager.unsubmitted_count)
 
+    def test_log_submission_counts_without_logging_payload_by_default(self):
+        self.manager.add(self.file, 'rec-1', ['GBAYE0000351', 'USRC17607839'], [])
+        self.manager.add(self.first, 'rec-1', ['GBAYE0000351'], [])
+        with patch('picard.isrcsubmit.log') as log:
+            self.manager.submit()
+        log.debug.assert_any_call('ISRC submission: submitting %d ISRCs for %d recordings', 2, 1)
+        log.debug.assert_any_call('ISRC submission finished successfully')
+        self.assertNotIn('GBAYE0000351', str(log.debug.call_args_list))
+        self.assertEqual(DebugOpt.ISRC, log.debug_if.call_args.args[0])
+        self.assertEqual({'rec-1': ['GBAYE0000351', 'USRC17607839']}, log.debug_if.call_args.args[-1])
+
     def test_standalone_recording_has_no_release_link(self):
         self.album_b.id = 'NATS'
         self.manager.add(self.file, 'rec-1', ['GBAYE0000351'], [])
@@ -295,6 +309,33 @@ class ReleaseSubmissionTest(ISRCSubmitTestCase):
         self.assertEqual(2, len(calls))
         self.assertNotIn('/release/', calls[1].kwargs['edit_note'])
         self.assertNotIn('NATS', calls[1].kwargs['edit_note'])
+
+    def test_standalone_tracks_are_batched_by_recording(self):
+        self.mock_api.submit_isrcs = post = Mock()
+        self.album_a.id = 'NATS'
+        self.second.album = self.album_a
+        self.album_a.tracks.append(self.second)
+        # Recording MBIDs are valid UUIDs too, but never belong in a release link.
+        self.first.orig_metadata['musicbrainz_recordingid'] = RELEASE_C
+        self.manager.add(self.file, RELEASE_C, ['GBAYE0000351'], [])
+        self.manager.add(MagicMock(spec=File, parent_item=self.second), 'rec-2', ['USRC17607839'], [])
+        self.manager.add(MagicMock(spec=File, parent_item=self.first), RELEASE_C, ['FRZ039100014'], [])
+
+        self.manager.submit(selected_rows=self.manager.pending_details()['NATS'].tracks)
+        post.assert_called_once()
+        self.assertEqual({RELEASE_C: ['FRZ039100014', 'GBAYE0000351']}, post.call_args.args[0])
+        post.call_args.args[1]({}, None, None)
+        self.assertEqual(2, post.call_count)
+        self.assertEqual({'rec-2': ['USRC17607839']}, post.call_args.args[0])
+        for request in post.call_args_list:
+            self.assertEqual('Picard read these ISRCs from file tags.', request.kwargs['edit_note'])
+        post.call_args.args[1]({}, None, True)
+        self.assertEqual(1, self.manager.unsubmitted_count)
+        self.manager.submit()
+        self.assertEqual(3, post.call_count)
+        self.assertEqual({'rec-2': ['USRC17607839']}, post.call_args.args[0])
+        post.call_args.args[1]({}, None, None)
+        self.assertEqual(0, self.manager.unsubmitted_count)
 
     def _add_three_releases(self, manager):
         third = make_mock_track('1', 'Third', recording_id='rec-3')
@@ -331,6 +372,7 @@ class ReleaseSubmissionTest(ISRCSubmitTestCase):
         self.manager.add(self.file, 'rec-1', ['GBAYE0000351'], [])
         self.manager.add(self.second, 'rec-2', ['USRC17607839'], [])
         self.manager.submit()
+        self.first.orig_metadata['musicbrainz_recordingid'] = 'rec-3'
         self.manager.update(self.file, 'rec-3', [])
         self.manager.remove_album(self.album_b)
         self.mock_api.submit_isrcs.call_args.args[1]({}, None, None)
@@ -350,6 +392,73 @@ class ReleaseSubmissionTest(ISRCSubmitTestCase):
         self.assertTrue(self.manager.is_submitted(self.file))
         self.assertFalse(self.manager.is_submitted(self.second))
         self.notifier.status_message.assert_called_with('Some ISRC submissions failed', echo=None, timeout=3000)
+
+    def test_completed_shared_entry_is_released_while_next_request_waits(self):
+        replies = []
+        self.mock_api.submit_isrcs = lambda payload, handler, **kwargs: replies.append(handler)
+        self.second.metadata['musicbrainz_recordingid'] = 'rec-1'
+        self.manager.add(self.file, 'rec-1', ['GBAYE0000351'], [])
+        self.manager.add(self.second, 'rec-1', ['GBAYE0000351'], [])
+        completed = weakref.ref(self.manager._entries[self.file])
+        self.manager.submit()
+        replies.pop()({}, None, None)
+        self.assertEqual(1, len(replies))
+        self.assertIsNone(completed())
+        replies.pop()({}, None, None)
+
+    def test_mixed_sources_block_the_whole_track_but_not_its_neighbors(self):
+        neighbor = make_mock_track('2', recording_id='rec-3')
+        neighbor.album = self.album_a
+        self.album_a.tracks.append(neighbor)
+        self.manager.add(self.file, 'rec-1', ['GBAYE0000351'], [])
+        self.manager.add(self.first, 'rec-1', ['USRC17607839'], [])
+        self.manager.add(self.second, 'rec-2', ['USRC17607839'], [])
+        self.manager.add(neighbor, 'rec-3', ['FRZ039100014'], [])
+
+        blocked, allowed = self.manager.pending_details()[RELEASE_A].tracks
+        self.assertFalse(blocked.submittable)
+        self.assertTrue(allowed.submittable)
+        self.manager.submit()
+        self.mock_api.submit_isrcs.assert_called_once()
+        self.assertEqual({'rec-3': ['FRZ039100014']}, self.mock_api.submit_isrcs.call_args.args[0])
+        self.assertEqual(3, self.manager.unsubmitted_count)
+
+    @subtest_cases('conflict', [True, False])
+    def test_queued_track_rechecks_all_sources_without_adding_unapproved_codes(self, conflict):
+        api = Mock()
+        manager = ISRCSubmitManager(api)
+        manager.add(self.second, 'rec-2', ['FRZ039100014'], [])
+        manager.add(self.file, 'rec-1', ['GBAYE0000351'], [])
+        rows = [row for release in manager.pending_details().values() for row in release.tracks]
+        manager.submit(selected_rows=rows)
+
+        # A disc source for the queued track appears after the user reviewed the file.
+        manager.add(self.first, 'rec-1', ['USRC17607839'], [])
+        if conflict:
+            manager.add(object(), 'rec-3', ['USRC17607839'], [])
+        self.assertEqual(not conflict, manager.pending_details()[RELEASE_A].tracks[0].submittable)
+        api.submit_isrcs.call_args.args[1]({}, None, None)
+        if conflict:
+            api.submit_isrcs.assert_called_once()
+            self.assertFalse(manager.is_submitted(self.file))
+        else:
+            self.assertEqual({'rec-1': ['GBAYE0000351']}, api.submit_isrcs.call_args.args[0])
+            api.submit_isrcs.call_args.args[1]({}, None, None)
+            self.assertTrue(manager.is_submitted(self.file))
+        self.assertFalse(manager.is_submitted(self.first))
+
+    def test_partial_removal_from_queued_entry_reports_skipped_codes(self):
+        self.mock_api.submit_isrcs = post = Mock()
+        self.manager.add(self.file, 'rec-1', ['GBAYE0000351'], [])
+        self.manager.add(self.second, 'rec-2', ['USRC17607839', 'FRZ039100014'], [])
+        self.manager.submit()
+        self.manager._entries[self.second].new_isrcs.remove(NormalizedISRC('FRZ039100014'))
+        post.call_args.args[1]({}, None, None)
+        self.assertEqual({'rec-2': ['USRC17607839']}, post.call_args.args[0])
+        post.call_args.args[1]({}, None, None)
+        self.notifier.status_message.assert_called_with(
+            'Some ISRCs were skipped because the pending data changed', echo=None, timeout=3000
+        )
 
     def test_conflict_appears_on_queued_release(self):
         self.mock_api.submit_isrcs = Mock()
@@ -504,6 +613,9 @@ class DiscRefreshTest(ISRCSubmitTestCase):
                 track.metadata['musicbrainz_recordingid'] = recording_id
                 track.update()
                 self.notifier.enable_action.assert_called_with(MainAction.SUBMIT_ISRC, enabled)
+                self.assertEqual(not enabled, self.manager.is_submitted(track))
+                self.assertEqual(enabled, bool(self.manager.pending_details()))
+                self.assertEqual(int(enabled), self.manager.unsubmitted_count)
         self.mock_api.submit_isrcs.assert_not_called()
 
     def test_restored_disc_recording_requires_fresh_review(self):

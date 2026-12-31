@@ -96,6 +96,25 @@ def test_unchecked_edition_sharing_recording_and_isrc_stays_pending(window, monk
     assert not manager.is_submitted(second)
 
 
+@pytest.mark.parametrize('same_group', [False, True])
+def test_prefix_collisions_are_scoped_to_the_same_artist_and_title(window, same_group):
+    first = '60a834bf-31fb-4d35-8c7e-10bb216770c0'
+    third = '60a834bf-7ea1-49c9-bb77-25b1fd5452a9'
+    add_edition(window, first)
+    add_edition(window, '91f23d34-b7ea-49c9-bb77-25b1fd5452a9')
+    other = add_edition(window, third)
+    if not same_group:
+        other.parent_item.album.metadata['albumartist'] = 'Other artist'
+
+    dialog = ISRCSubmitDialog(window.tagger.isrc_submit_manager.pending_details(), parent=window)
+    a, b, c = (dialog._tree.topLevelItem(i) for i in range(3))
+    assert a is not None and b is not None and c is not None
+    assert a.text(0) == f'[{first if same_group else first[:8]}] Artist - Same title'
+    assert b.text(0) == '[91f23d34] Artist - Same title'
+    assert c.text(0) == (f'[{third}] Artist - Same title' if same_group else 'Other artist - Same title')
+    assert a.toolTip(0) == first
+
+
 def test_conflict_across_editions_disables_submit(window):
     add_edition(window, '60a834bf-31fb-4d35-8c7e-10bb216770c0')
     add_edition(window, '91f23d34-b7ea-49c9-bb77-25b1fd5452a9', 'rec-2')
@@ -115,7 +134,9 @@ def test_cancel_sends_nothing_and_releases_dialog(window, monkeypatch, qapp):
 
 
 @pytest.mark.parametrize('recording', ['rec-2', None])
-def test_recording_changes_before_confirmation(window, recording):
+def test_recording_changes_before_confirmation(window, recording, monkeypatch):
+    notifier = Mock()
+    monkeypatch.setattr('picard.isrcsubmit.notifier', lambda: notifier)
     file = add_edition(window, '60a834bf-31fb-4d35-8c7e-10bb216770c0')
     manager = window.tagger.isrc_submit_manager
     rows = manager.pending_details()[file.parent_item.album.id].tracks
@@ -125,7 +146,18 @@ def test_recording_changes_before_confirmation(window, recording):
         file.parent_item.orig_metadata['musicbrainz_recordingid'] = recording
     manager.submit(selected_rows=rows)
     window.tagger.webservice.post_url.assert_not_called()
+    notifier.status_message.assert_called_with(
+        'Some ISRCs were skipped because the pending data changed', echo=None, timeout=3000
+    )
+    assert manager.is_submitted(file)
+    assert manager.unsubmitted_count == 0
+    assert not manager.pending_details()
+
+    file.parent_item.orig_metadata['musicbrainz_recordingid'] = 'rec-1'
     assert not manager.is_submitted(file)
+    assert manager.unsubmitted_count == 1
+    assert manager.pending_details()[file.parent_item.album.id].tracks[0].submittable
+    window.tagger.webservice.post_url.assert_not_called()
 
 
 @pytest.mark.parametrize(

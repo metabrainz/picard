@@ -46,7 +46,7 @@ class ISRCSubmitDialog(PicardDialog):
 
         label = QtWidgets.QLabel(
             _(
-                "Picard will submit the checked ISRCs to MusicBrainz separately for each release. "
+                "Picard will submit the checked ISRCs to MusicBrainz separately for each release or standalone recording. "
                 "Edit notes will include the matched release link and ISRC source when available."
             ),
             self,
@@ -61,7 +61,11 @@ class ISRCSubmitDialog(PicardDialog):
 
         self._track_items = []
         names = Counter((detail.album, detail.albumartist) for detail in details.values())
-        prefixes = Counter(release_id[:8] for release_id in details if isinstance(release_id, str))
+        prefixes = Counter(
+            (detail.album, detail.albumartist, release_id[:8])
+            for release_id, detail in details.items()
+            if isinstance(release_id, str) and mbid_validate(release_id)
+        )
         for release_id, (album, albumartist, tracks) in details.items():
             release_label = f"{albumartist} - {album}" if albumartist else album
             release_item = QtWidgets.QTreeWidgetItem(self._tree)
@@ -69,7 +73,7 @@ class ISRCSubmitDialog(PicardDialog):
                 release_item.setToolTip(0, release_id)
                 if names[album, albumartist] > 1:
                     prefix = release_id[:8]
-                    identifier = prefix if prefixes[prefix] == 1 else release_id
+                    identifier = prefix if prefixes[album, albumartist, prefix] == 1 else release_id
                     release_label = f"[{identifier}] {release_label}"
             release_item.setText(0, release_label)
             release_item.setFirstColumnSpanned(True)
@@ -118,7 +122,7 @@ class ISRCSubmitDialog(PicardDialog):
 
     def _update_submit_button(self):
         """Enable Submit button only when at least one track is checked."""
-        has_checked = any(item.checkState(0) == QtCore.Qt.CheckState.Checked for item, _ in self._track_items)
+        has_checked = any(item.checkState(0) == QtCore.Qt.CheckState.Checked for item, _detail in self._track_items)
         self._submit_button.setEnabled(has_checked)
 
     def get_selected_rows(self) -> list[ISRCTrackDetail]:
