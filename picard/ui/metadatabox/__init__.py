@@ -565,6 +565,14 @@ class MetadataBox(QtWidgets.QTableWidget):
             return editor.toPlainText()
         return ''
 
+    @staticmethod
+    def _preserve_tag(tag):
+        UserPreservedTags().add(tag)
+
+    @staticmethod
+    def _unpreserve_tag(tag):
+        UserPreservedTags().discard(tag)
+
     def _add_single_tag_actions(self, menu, selected_tag):
         """
         Adds actions for a single selected tag to the context menu.
@@ -577,16 +585,15 @@ class MetadataBox(QtWidgets.QTableWidget):
         edit_tag_action.setShortcut(self.edit_tag_shortcut.key())
         edit_tag_action.setEnabled(editable)
         menu.addAction(edit_tag_action)
-        # Read the list each time, it can be changed in the options
-        preserved_tags = UserPreservedTags()
-        if selected_tag not in preserved_tags:
+        # Read the list when the action is triggered, it can be changed in the options
+        if selected_tag not in UserPreservedTags():
             add_to_preserved_tags_action = QtGui.QAction(_('Add to "Preserve Tags" List'), self)
-            add_to_preserved_tags_action.triggered.connect(partial(preserved_tags.add, selected_tag))
+            add_to_preserved_tags_action.triggered.connect(partial(self._preserve_tag, selected_tag))
             add_to_preserved_tags_action.setEnabled(editable)
             menu.addAction(add_to_preserved_tags_action)
         else:
             remove_from_preserved_tags_action = QtGui.QAction(_('Remove from "Preserve Tags" List'), self)
-            remove_from_preserved_tags_action.triggered.connect(partial(preserved_tags.discard, selected_tag))
+            remove_from_preserved_tags_action.triggered.connect(partial(self._unpreserve_tag, selected_tag))
             remove_from_preserved_tags_action.setEnabled(editable)
             menu.addAction(remove_from_preserved_tags_action)
 
