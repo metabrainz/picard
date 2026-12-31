@@ -1436,9 +1436,15 @@ class File(MetadataItem):
         if self._lookup_task:
             services().webservice.abort_task(self._lookup_task)
             self._lookup_task = None
-            # A file being saved stays pending until the save has finished
-            if not self._saving:
-                self.clear_pending()
+            self.clear_pending_lookup()
+
+    def clear_pending_lookup(self):
+        """Reset the pending state of a file whose lookup will never reply.
+
+        A file being saved stays pending until the save has finished.
+        """
+        if not self._saving:
+            self.clear_pending()
 
     def set_pending(self):
         if self.state != File.State.REMOVED:

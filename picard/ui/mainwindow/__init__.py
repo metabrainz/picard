@@ -876,6 +876,7 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
             cluster.clear_lookup_task()
         for file in self.tagger.files.values():
             file.clear_lookup_task()
+        self.tagger.acoustid_client.stop_lookups()
         self.tagger.webservice.pending_requests_changed.emit()
 
     def _update_statusbar_plugin_updates_available(self):

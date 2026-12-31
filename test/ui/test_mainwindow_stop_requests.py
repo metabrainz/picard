@@ -24,11 +24,18 @@ from unittest.mock import (
 
 from test.picardtestcase import PicardTestCase
 
+from picard.acoustid import (
+    AcoustIDClient,
+    AcoustIDTask,
+)
 from picard.album import Album
 from picard.cluster import Cluster
 from picard.file import File
 from picard.webservice import WebService
-from picard.webservice.api_helpers import MBAPIHelper
+from picard.webservice.api_helpers import (
+    AcoustIdAPIHelper,
+    MBAPIHelper,
+)
 from picard.workspace import Workspace
 
 from picard.ui.mainwindow import MainWindow
@@ -48,6 +55,9 @@ class WebServiceTestCase(PicardTestCase):
                 'server_host': 'musicbrainz.test',
                 'server_port': 443,
                 'use_proxy': False,
+                'acoustid_apikey': 'apikey',
+                'acoustid_max_duration_diff': 10,
+                'fpcalc_threads': 1,
             }
         )
         patcher = patch('picard.webservice.appdirs.cache_folder', return_value=self.mktmpdir())
@@ -59,6 +69,7 @@ class WebServiceTestCase(PicardTestCase):
         self.addCleanup(self.webservice.stop)
         self.tagger.webservice = self.webservice
         self.tagger.mb_api = MBAPIHelper(self.webservice)
+        self.tagger.acoustid_client = AcoustIDClient(AcoustIdAPIHelper(self.webservice))
         self.tagger.save_thread_pool = Mock()
         self.tagger.clusters = []
         self.tagger.albums = {}
@@ -144,6 +155,55 @@ class StopQueuedLookupsTest(WebServiceTestCase):
         file.lookup_metadata()
         self.stop()
         self.assertEqual(File.State.NORMAL, file.state)
+
+
+class StopQueuedAcoustIDLookupsTest(WebServiceTestCase):
+    def setUp(self):
+        super().setUp()
+        self.client = self.tagger.acoustid_client
+        self.file = File('/music/track.mp3')
+        self.file.state = File.State.NORMAL
+        self.tagger.files[self.file.filename] = self.file
+        self.addCleanup(self.file.clear_pending)
+        self.next_func = Mock()
+        self.task = AcoustIDTask(self.file, self.next_func)
+
+    def queue_lookup(self):
+        self.file.set_pending()
+        self.client._lookup_fingerprint(self.task, result=('fingerprint', 'abc', 120))
+        self.assertEqual(1, self.webservice.pending_requests_count())
+
+    def test_file_is_not_left_pending(self):
+        self.queue_lookup()
+        self.stop()
+        self.assertEqual(File.State.NORMAL, self.file.state)
+
+    def test_file_being_saved_stays_pending(self):
+        self.queue_lookup()
+        self.file._saving = True
+        self.stop()
+        self.assertEqual(File.State.PENDING, self.file.state)
+
+    def test_finished_lookup_is_forgotten(self):
+        self.queue_lookup()
+        self.client._on_lookup_finished(self.task, {}, Mock(), 1)
+        self.next_func.assert_called_once()
+        self.file.set_pending()
+        self.stop()
+        # not an AcoustID lookup in progress anymore, the state is left to its owner
+        self.assertEqual(File.State.PENDING, self.file.state)
+
+    def test_stopped_analysis_is_forgotten(self):
+        self.queue_lookup()
+        self.client.stop_analyze(self.file)
+        self.file.set_pending()
+        self.stop()
+        self.assertEqual(File.State.PENDING, self.file.state)
+
+    def test_stop_without_lookup_does_nothing(self):
+        self.file.set_pending()
+        self.stop()
+        self.assertEqual(File.State.PENDING, self.file.state)
 
 
 class ClearLookupTaskOfFilesTest(WebServiceTestCase):
