@@ -81,6 +81,13 @@ class WebServiceTestCase(PicardTestCase):
         MainWindow.stop_network_requests(window)
         self.assertEqual(0, self.webservice.pending_requests_count())
 
+    def start_fake_fpcalc(self, file):
+        """Queue/start an fpcalc entry for ``file`` without spawning a process."""
+        client = self.tagger.acoustid_client
+        with patch('picard.util.externalcommand.ExternalCommand.start'):
+            client._fpcalc_runner.run(['fpcalc', file.filename], Mock(), Mock(), key=file)
+        self.addCleanup(client._fpcalc_runner.cancel_all)
+
 
 class StopQueuedLookupsTest(WebServiceTestCase):
     def assert_lookup_works_after_stop(self, item):
@@ -125,6 +132,43 @@ class StopQueuedLookupsTest(WebServiceTestCase):
         self.addCleanup(file.clear_pending)
         self.stop()
         self.assertEqual(File.State.PENDING, file.state)
+
+    def test_file_being_fingerprinted_stays_pending(self):
+        running_file = File('/music/running.mp3')
+        queued_file = File('/music/queued.mp3')
+        for file in (running_file, queued_file):
+            file.state = File.State.NORMAL
+            self.tagger.files[file.filename] = file
+            self.addCleanup(file.clear_pending)
+            self.start_fake_fpcalc(file)
+            file.lookup_metadata()
+        self.assertEqual(2, self.webservice.pending_requests_count())
+
+        self.stop()
+        self.assertEqual(File.State.PENDING, running_file.state)
+        self.assertEqual(File.State.PENDING, queued_file.state)
+        self.assertIsNone(running_file._lookup_task)
+        self.assertIsNone(queued_file._lookup_task)
+
+        # A new lookup can be queued right away, and resets once fpcalc stops.
+        running_file.lookup_metadata()
+        self.assertEqual(1, self.webservice.pending_requests_count())
+        with patch('picard.util.externalcommand.ExternalCommand.start'):
+            self.tagger.acoustid_client.stop_analyze(running_file)
+        self.stop()
+        self.assertEqual(File.State.NORMAL, running_file.state)
+
+    def test_other_file_being_fingerprinted_does_not_keep_file_pending(self):
+        fingerprinting_file = File('/music/fingerprinting.mp3')
+        file = File('/music/track.mp3')
+        for item in (fingerprinting_file, file):
+            item.state = File.State.NORMAL
+            self.tagger.files[item.filename] = item
+            self.addCleanup(item.clear_pending)
+        self.start_fake_fpcalc(fingerprinting_file)
+        file.lookup_metadata()
+        self.stop()
+        self.assertEqual(File.State.NORMAL, file.state)
 
     @patch('picard.file.thread.run_task')
     def test_file_being_saved_stays_pending(self, mock_run_task):
@@ -178,11 +222,44 @@ class StopQueuedAcoustIDLookupsTest(WebServiceTestCase):
         self.stop()
         self.assertEqual(File.State.NORMAL, self.file.state)
 
+    def test_file_is_not_left_pending_during_recording_lookup(self):
+        self.queue_lookup()
+        doc = {
+            'status': 'ok',
+            'results': [{'id': 'acoustid-1', 'recordings': [{'id': 'mbid-1'}]}],
+        }
+        self.client._on_lookup_finished(self.task, doc, Mock(), 0)
+        self.next_func.assert_not_called()
+        # The initial AcoustID request stays queued alongside the MB lookup
+        # because the event loop does not run here.
+        self.assertEqual(2, self.webservice.pending_requests_count())
+        self.stop()
+        self.assertEqual(File.State.NORMAL, self.file.state)
+        self.next_func.assert_not_called()
+
     def test_file_being_saved_stays_pending(self):
         self.queue_lookup()
         self.file._saving = True
         self.stop()
         self.assertEqual(File.State.PENDING, self.file.state)
+
+    def test_file_being_fingerprinted_stays_pending(self):
+        queued_file = File('/music/queued.mp3')
+        queued_file.state = File.State.NORMAL
+        self.tagger.files[queued_file.filename] = queued_file
+        self.addCleanup(queued_file.clear_pending)
+        queued_task = AcoustIDTask(queued_file, Mock())
+
+        self.queue_lookup()
+        self.start_fake_fpcalc(self.file)
+        queued_file.set_pending()
+        self.client._lookup_fingerprint(queued_task, result=('fingerprint', 'def', 120))
+        self.start_fake_fpcalc(queued_file)
+        self.assertEqual(2, self.webservice.pending_requests_count())
+
+        self.stop()
+        self.assertEqual(File.State.PENDING, self.file.state)
+        self.assertEqual(File.State.PENDING, queued_file.state)
 
     def test_finished_lookup_is_forgotten(self):
         self.queue_lookup()
@@ -212,6 +289,7 @@ class ClearLookupTaskOfFilesTest(WebServiceTestCase):
     def setUp(self):
         super().setUp()
         self.tagger.acoustid_client = Mock()
+        self.tagger.acoustid_client.is_fingerprinting_file.return_value = False
         self.tagger.acoustid_manager = Mock()
         self.tagger.isrc_submit_manager = Mock()
         self.file = File('/music/track.mp3')
@@ -230,6 +308,22 @@ class ClearLookupTaskOfFilesTest(WebServiceTestCase):
         self.assertNotIn(self.file.filename, workspace.files)
 
     def test_move_without_parent_resets_pending_state(self):
+        target = Cluster('Album', 'Artist')
+        self.assertTrue(self.file.move(target))
+        self.assertEqual(File.State.NORMAL, self.file.state)
+        self.assertEqual(0, self.webservice.pending_requests_count())
+        self.assertIn(self.file, target.files)
+
+    def test_move_without_parent_stops_fpcalc_before_clearing_lookup(self):
+        fingerprinting = True
+
+        def stop_analyze(file):
+            nonlocal fingerprinting
+            if file == self.file:
+                fingerprinting = False
+
+        self.tagger.acoustid_client.is_fingerprinting_file.side_effect = lambda file: fingerprinting
+        self.tagger.acoustid_client.stop_analyze.side_effect = stop_analyze
         target = Cluster('Album', 'Artist')
         self.assertTrue(self.file.move(target))
         self.assertEqual(File.State.NORMAL, self.file.state)

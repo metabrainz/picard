@@ -240,3 +240,39 @@ class ExternalCommandRunnerTest(ExternalCommandQtTestBase):
         outputs = [r.stdout.strip() for r in collector.results]
         self.assertNotIn("b", outputs)
         self.assertNotIn("c", outputs)
+
+    def test_has_pending_tracks_queued_running_and_completion(self):
+        collector = _Collector()
+        runner = ExternalCommandRunner(max_concurrent=1)
+        self.addCleanup(runner.cancel_all)
+        self.assertFalse(runner.has_pending(lambda k: k == "first"))
+        runner.run(
+            _py("import time; time.sleep(0.2); print('a')"),
+            collector.on_success,
+            collector.on_error,
+            key="first",
+        )
+        runner.run(_py("print('b')"), collector.on_success, collector.on_error, key="second")
+        self.assertTrue(runner.has_pending(lambda k: k == "first"))
+        self.assertTrue(runner.has_pending(lambda k: k == "second"))
+        self.assertFalse(runner.has_pending(lambda k: k == "other"))
+        self._wait_for(lambda: collector.total == 2, timeout_ms=10000)
+        self.assertFalse(runner.has_pending(lambda k: k == "first"))
+        self.assertFalse(runner.has_pending(lambda k: k == "second"))
+
+    def test_has_pending_false_after_cancel(self):
+        collector = _Collector()
+        runner = ExternalCommandRunner(max_concurrent=1)
+        self.addCleanup(runner.cancel_all)
+        runner.run(
+            _py("import time; time.sleep(0.5); print('a')"),
+            collector.on_success,
+            collector.on_error,
+            key="first",
+        )
+        runner.run(_py("print('b')"), collector.on_success, collector.on_error, key="second")
+        runner.cancel(lambda k: k == "second")
+        self.assertFalse(runner.has_pending(lambda k: k == "second"))
+        self.assertTrue(runner.has_pending(lambda k: k == "first"))
+        runner.cancel(lambda k: k == "first")
+        self.assertFalse(runner.has_pending(lambda k: k == "first"))

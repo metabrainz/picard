@@ -308,7 +308,7 @@ class File(MetadataItem):
         self._lookup_task = None
         # True from save() until _saving_finished(). The PENDING state also
         # means "being saved", so a stopped lookup must not reset it while
-        # this is set (see clear_lookup_task()).
+        # this is set (see clear_pending_lookup()).
         self._saving = False
 
         self.acoustid_fingerprint = None
@@ -990,8 +990,8 @@ class File(MetadataItem):
         # To be able to move a file the target must implement add_file(file)
         if hasattr(to_parent_item, 'add_file') and to_parent_item != self.parent_item:
             log.debug("Moving %r from %r to %r", self, self.parent_item, to_parent_item)
-            self.clear_lookup_task()
             services().acoustid_client.stop_analyze(self)
+            self.clear_lookup_task()
             new_album = True
             if self.parent_item:
                 new_album = self.parent_item.album != to_parent_item.album
@@ -1441,9 +1441,9 @@ class File(MetadataItem):
     def clear_pending_lookup(self):
         """Reset the pending state of a file whose lookup will never reply.
 
-        A file being saved stays pending until the save has finished.
+        A file being saved or fingerprinted stays pending until that finishes.
         """
-        if not self._saving:
+        if not self._saving and not services().acoustid_client.is_fingerprinting_file(self):
             self.clear_pending()
 
     def set_pending(self):

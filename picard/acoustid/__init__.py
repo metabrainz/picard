@@ -102,6 +102,10 @@ class AcoustIDClient(QtCore.QObject):
         """
         return self._fpcalc_runner.busy
 
+    def is_fingerprinting_file(self, file) -> bool:
+        """True while fpcalc fingerprint computation is queued or running for ``file``."""
+        return self._fpcalc_runner.has_pending(lambda key: key == file)
+
     def init(self):
         pass
 
