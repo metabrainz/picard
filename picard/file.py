@@ -306,6 +306,9 @@ class File(MetadataItem):
         self.parent_item = None
 
         self._lookup_task = None
+        # True from save() until _saving_finished(). The PENDING state also
+        # means "being saved", so a stopped lookup must not reset it while
+        # this is set (see clear_lookup_task()).
         self._saving = False
 
         self.acoustid_fingerprint = None
