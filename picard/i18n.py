@@ -236,7 +236,14 @@ def setup_gettext(localedir, ui_language=None, logger=None):
     trans_constants = _load_translation('picard-constants', localedir, language=current_locale)
     trans_countries = _load_translation('picard-countries', localedir, language=current_locale)
 
-    trans.install(['ngettext'])
+    def translate(message):
+        # The empty msgid is reserved for the translation catalog header.
+        if message == '':
+            return message
+        return trans.gettext(message)
+
+    builtins.__dict__['_'] = translate
+    builtins.__dict__['ngettext'] = trans.ngettext
     builtins.__dict__['gettext_attributes'] = trans_attributes.gettext
     builtins.__dict__['gettext_constants'] = trans_constants.gettext
     builtins.__dict__['gettext_countries'] = trans_countries.gettext

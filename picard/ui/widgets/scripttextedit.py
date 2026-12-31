@@ -253,6 +253,8 @@ class FunctionScriptToken(DocumentedScriptToken):
         if self._doc.characterAt(position) != '$':
             return None
         function = self._read_allowed_chars(position + 1)
+        if not function:
+            return None
         try:
             return script_function_documentation(function, 'html')
         except ScriptFunctionDocError:
@@ -261,7 +263,10 @@ class FunctionScriptToken(DocumentedScriptToken):
 
 class VariableScriptToken(DocumentedScriptToken):
 
-    allowed_chars = re.compile('[A-Za-z0-9_:]')
+    # characterAt() returns one UTF-16 unit. Check surrogate pairs in the full match.
+    allowed_chars = re.compile(r'[\w:\ud800-\udfff]')
+    # Consume escapes and empty pairs (%%), but allow unfinished names while typing.
+    _variables = QtCore.QRegularExpression(r'\\.|%([\p{L}\p{N}_:]*)%?')
 
     def is_start_char(self, char):
         return char == '%'
@@ -269,8 +274,23 @@ class VariableScriptToken(DocumentedScriptToken):
     def get_tooltip(self, position):
         if self._doc.characterAt(position) != '%':
             return None
-        tag = self._read_allowed_chars(position + 1)
-        return display_tag_name(tag)
+
+        # A closing % belongs to the preceding variable, even before literal text.
+        # Use Qt offsets throughout so surrogate pairs count the same as in the cursor.
+        block = self._doc.findBlock(position)
+        marker = position - block.position()
+        hover = self._cursor_position - block.position()
+        matches = self._variables.globalMatch(block.text())
+        while matches.hasNext():
+            match = matches.next()
+            if match.capturedStart() > marker:
+                break
+            if marker <= hover < match.capturedEnd():
+                tag = match.captured(1)
+                if tag and not tag.startswith(':'):
+                    return display_tag_name(tag)
+                break
+        return None
 
 
 class UnicodeEscapeScriptToken(DocumentedScriptToken):
@@ -362,8 +382,9 @@ class ScriptTextEdit(QTextEdit):
         return super().mouseMoveEvent(event)
 
     def update_tooltip(self):
-        if self.underMouse() and self.toolTip():
-            position = self.mapFromGlobal(QCursor.pos())
+        viewport = self.viewport()
+        if viewport is not None and self.underMouse() and self.toolTip():
+            position = viewport.mapFromGlobal(QCursor.pos())
             tooltip = self.get_tooltip_at_mouse_position(position)
             if tooltip != self.toolTip():
                 # Hide tooltip if the entity causing this tooltip
