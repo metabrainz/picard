@@ -285,7 +285,7 @@ class MP4File(File):
     def _save(self, filename, metadata):
         log.debug("Saving file %r", filename)
         config = get_config()
-        file = MP4(self.filename)
+        file = MP4(filename)
         if file.tags is None:
             file.add_tags()
         tags = file.tags

@@ -320,6 +320,19 @@ class CommonMP4Tests:
             for name in metadata.deleted_tags:
                 self.assertNotIn(name, loaded_metadata)
 
+        @skipUnlessTestfile
+        def test_save_writes_to_given_filename(self):
+            """The tags must be written to the given file, not to the one that was loaded"""
+            f = self.format_registry.open(self.filename)
+            f._copy_loaded_metadata(f._load(self.filename))
+            other_filename = self.copy_of_original_testfile()
+            with open(self.filename, 'rb') as original:
+                content = original.read()
+            f._save(other_filename, Metadata({'title': 'Other file'}))
+            self.assertEqual('Other file', load_metadata(self.format_registry, other_filename)['title'])
+            with open(self.filename, 'rb') as original:
+                self.assertEqual(content, original.read())
+
 
 class M4ATest(CommonMP4Tests.MP4TestCase):
     testfile = 'test.m4a'
