@@ -29,11 +29,14 @@ from picard.cluster import Cluster
 from picard.file import File
 from picard.webservice import WebService
 from picard.webservice.api_helpers import MBAPIHelper
+from picard.workspace import Workspace
 
 from picard.ui.mainwindow import MainWindow
 
 
-class StopQueuedLookupsTest(PicardTestCase):
+class WebServiceTestCase(PicardTestCase):
+    """Tagger with a real WebService whose requests stay queued."""
+
     def setUp(self):
         super().setUp()
         self.patch_tagger_instance('picard.item')
@@ -67,6 +70,8 @@ class StopQueuedLookupsTest(PicardTestCase):
         MainWindow.stop_network_requests(window)
         self.assertEqual(0, self.webservice.pending_requests_count())
 
+
+class StopQueuedLookupsTest(WebServiceTestCase):
     def assert_lookup_works_after_stop(self, item):
         item.lookup_metadata()
         self.assertEqual(1, self.webservice.pending_requests_count())
@@ -139,3 +144,46 @@ class StopQueuedLookupsTest(PicardTestCase):
         file.lookup_metadata()
         self.stop()
         self.assertEqual(File.State.NORMAL, file.state)
+
+
+class ClearLookupTaskOfFilesTest(WebServiceTestCase):
+    """Other callers of File.clear_lookup_task() must cope with a file pending because of a lookup."""
+
+    def setUp(self):
+        super().setUp()
+        self.tagger.acoustid_client = Mock()
+        self.tagger.acoustid_manager = Mock()
+        self.tagger.isrc_submit_manager = Mock()
+        self.file = File('/music/track.mp3')
+        self.file.state = File.State.NORMAL
+        self.addCleanup(self.file.clear_pending)
+        self.file.lookup_metadata()
+        self.assertEqual(File.State.PENDING, self.file.state)
+        self.assertEqual(1, self.webservice.pending_requests_count())
+
+    def test_remove_files_with_pending_lookup(self):
+        workspace = Workspace()
+        workspace.files[self.file.filename] = self.file
+        workspace.remove_files([self.file])
+        self.assertEqual(File.State.REMOVED, self.file.state)
+        self.assertEqual(0, self.webservice.pending_requests_count())
+        self.assertNotIn(self.file.filename, workspace.files)
+
+    def test_move_without_parent_resets_pending_state(self):
+        target = Cluster('Album', 'Artist')
+        self.assertTrue(self.file.move(target))
+        self.assertEqual(File.State.NORMAL, self.file.state)
+        self.assertEqual(0, self.webservice.pending_requests_count())
+        self.assertIn(self.file, target.files)
+
+    def test_move_with_parent_resets_pending_state(self):
+        source = Cluster('Source', 'Artist', special=True)
+        self.file.move(source)
+        self.file.lookup_metadata()
+        self.assertEqual(File.State.PENDING, self.file.state)
+        target = Cluster('Album', 'Artist')
+        self.assertTrue(self.file.move(target))
+        self.assertEqual(File.State.NORMAL, self.file.state)
+        self.assertEqual(0, self.webservice.pending_requests_count())
+        self.assertNotIn(self.file, source.files)
+        self.assertIn(self.file, target.files)
