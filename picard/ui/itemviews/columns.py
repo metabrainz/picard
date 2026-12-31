@@ -330,5 +330,5 @@ ALBUMVIEW_COLUMNS.insert(ALBUMVIEW_COLUMNS.pos('~match_quality') + 1, _is_modifi
 _is_complete_column = create_is_complete_column()
 ALBUMVIEW_COLUMNS.insert(ALBUMVIEW_COLUMNS.pos('~modified') + 1, _is_complete_column)
 # Insert the track count comparison after Complete.
-TRACK_COUNT_MATCHES_COLUMN = create_track_count_matches_column()
-ALBUMVIEW_COLUMNS.insert(ALBUMVIEW_COLUMNS.pos('~complete') + 1, TRACK_COUNT_MATCHES_COLUMN)
+_track_count_matches_column = create_track_count_matches_column()
+ALBUMVIEW_COLUMNS.insert(ALBUMVIEW_COLUMNS.pos('~complete') + 1, _track_count_matches_column)

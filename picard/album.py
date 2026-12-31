@@ -119,9 +119,9 @@ from picard.workspace import workspace
 RECORDING_QUERY_LIMIT = 100
 
 
-def _positive_count(metadata: Metadata, tag: str) -> int | None:
-    """Read a single positive decimal count, allowing zero padding."""
-    values = metadata.getall(tag)
+def _track_count(metadata: Metadata) -> int | None:
+    """Read one positive totaltracks value, allowing Unicode decimal digits and zero padding."""
+    values = metadata.getall('totaltracks')
     if len(values) != 1:
         return None
     value = values[0].strip()
@@ -1166,7 +1166,7 @@ class Album(MetadataItem):
         return not self.get_num_unmatched_files()
 
     def track_count_matches(self) -> bool | None:
-        """Check original file totals against the release, independently of completeness.
+        """Compare original file totals with the matched medium before tagging scripts run.
 
         Return False on any known mismatch and True if every linked file agrees.
         Return None for missing or ambiguous counts without a known mismatch,
@@ -1175,22 +1175,19 @@ class Album(MetadataItem):
         if self.status != AlbumStatus.LOADED:
             return None
 
-        album_total = _positive_count(self.metadata, '~totalalbumtracks')
         matched = False
         unknown = False
         for track in self.tracks:
             if not track.files:
                 continue
-            # totaltracks is per medium. Use the release layout before tagging
-            # scripts can renumber discs or flatten a multi-disc release.
-            discs = _positive_count(track.orig_metadata, 'totaldiscs')
-            if discs is None:
+            # Even on a single disc, ~totalalbumtracks can include extra data tracks.
+            expected = _track_count(track.orig_metadata)
+            if expected is None:
                 unknown = True
                 continue
-            expected = album_total if discs == 1 else _positive_count(track.orig_metadata, 'totaltracks')
             for file in track.files:
-                original = _positive_count(file.orig_metadata, 'totaltracks')
-                if original is None or expected is None:
+                original = _track_count(file.orig_metadata)
+                if original is None:
                     unknown = True
                 elif original != expected:
                     return False

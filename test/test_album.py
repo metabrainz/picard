@@ -90,7 +90,13 @@ class AlbumTrackCountTest(PicardTestCase):
         self.assertIs(self.album.track_count_matches(), True)
         self.assertFalse(self.album.is_complete())
 
-    @subtest_cases('total', [None, '', '0', '-2', '+2', 'abc', '1/2', '1_2', ['2', '3']])
+    @subtest_cases('total', ['١٢', '१२'])
+    def test_unicode_decimal_totals(self, total):
+        self._load_album(12)
+        self._link_file(0, total)
+        self.assertIs(self.album.track_count_matches(), True)
+
+    @subtest_cases('total', [None, '', '0', '-2', '+2', 'abc', '1/2', '1_2', '²', ['2', '3']])
     def test_unknown_totals(self, total):
         self._load_album(2)
         self._link_file(0, '2')
@@ -113,6 +119,40 @@ class AlbumTrackCountTest(PicardTestCase):
         self.album.tracks[0].remove_file(extra)
         self.assertIs(self.album.track_count_matches(), True)
 
+    def test_single_disc_uses_matched_medium_before_scripts(self):
+        self.set_config_values(
+            setting={
+                'enable_tagger_scripts': True,
+                'list_of_scripts': [(0, 'renumber', True, '$set(~totalalbumtracks,99)$set(totaltracks,99)')],
+            }
+        )
+        self._load_album(12)
+        file = self._link_file(0, '12')
+        self.assertEqual(self.album.metadata['~totalalbumtracks'], '99')
+        self.assertEqual(file.metadata['totaltracks'], '99')
+        self.assertIs(self.album.track_count_matches(), True)
+        file.orig_metadata['totaltracks'] = '99'
+        self.assertIs(self.album.track_count_matches(), False)
+
+    def test_enhanced_cd_excludes_data_track_from_totaltracks(self):
+        release = load_test_json('release.json')
+        medium = release['media'][0]
+        medium['data-tracks'] = [
+            {'id': 'data-track', 'position': 11, 'number': '11', 'recording': {'id': 'data-recording'}}
+        ]
+        for track in medium['tracks'] + medium['data-tracks']:
+            track['artist-credit'] = release['artist-credit']
+            track['recording']['artist-credit'] = release['artist-credit']
+        self.album = Album(release['id'])
+        self.album.load()
+        self.album._release_request_finished(release, None, False)
+        file = self._link_file(0, '10')
+        self.assertEqual(self.album.column('tracknumber'), '11')
+        self.assertEqual(file.metadata['totaltracks'], '10')
+        self.assertIs(self.album.track_count_matches(), True)
+        file.orig_metadata['totaltracks'] = '11'
+        self.assertIs(self.album.track_count_matches(), False)
+
     def test_multidisc_uses_matched_medium_before_scripts(self):
         self.set_config_values(
             setting={
@@ -129,15 +169,22 @@ class AlbumTrackCountTest(PicardTestCase):
         file.orig_metadata['totaltracks'] = '4'
         self.assertIs(self.album.track_count_matches(), False)
 
-    @subtest_cases('tag', ['totaldiscs', 'totaltracks'])
-    def test_missing_medium_counts(self, tag):
+    @subtest_cases('total', ['', '0', 'invalid', ['4', '7']])
+    def test_unknown_medium_total(self, total):
         self._load_album(4, 3)
         self._link_file(0, '4')
         file = self._link_file(4, '3')
-        del self.album.tracks[0].orig_metadata[tag]
+        self.album.tracks[0].orig_metadata['totaltracks'] = total
         self.assertIsNone(self.album.track_count_matches())
         file.orig_metadata['totaltracks'] = '7'
         self.assertIs(self.album.track_count_matches(), False)
+
+    def test_only_medium_total_is_required(self):
+        self._load_album(1)
+        self._link_file(0, '1')
+        del self.album.metadata['~totalalbumtracks']
+        del self.album.tracks[0].orig_metadata['totaldiscs']
+        self.assertIs(self.album.track_count_matches(), True)
 
     def test_unavailable_release_or_count(self):
         self._load_album(1)
@@ -146,7 +193,7 @@ class AlbumTrackCountTest(PicardTestCase):
             self.album.status = status
             self.assertIsNone(self.album.track_count_matches())
         self.album.status = AlbumStatus.LOADED
-        del self.album.metadata['~totalalbumtracks']
+        del self.album.tracks[0].orig_metadata['totaltracks']
         self.assertIsNone(self.album.track_count_matches())
 
 
