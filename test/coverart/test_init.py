@@ -171,9 +171,13 @@ class CoverArtDownloadedTest(PicardTestCase):
         other_image = CoverArtImage(url='https://example.org/back.png', types=['back'])
         self.coverart.queue_put(other_image)
         self.image.fallback_urls = [QUrl('https://example.org/500.png'), QUrl('https://example.org/250.png')]
-        error = QNetworkReply.NetworkError.ContentNotFoundError
+        not_found = QNetworkReply.NetworkError.ContentNotFoundError
+        gone = QNetworkReply.NetworkError.ContentGoneError
         with patch.object(self.coverart, 'next_in_queue') as next_in_queue:
-            for expected_url in ('https://example.org/500.png', 'https://example.org/250.png'):
+            for error, expected_url in (
+                (not_found, 'https://example.org/500.png'),
+                (gone, 'https://example.org/250.png'),
+            ):
                 self.coverart._coverart_downloaded(self.image, b'', Mock(), error)
                 next_in_queue.assert_called_once_with()
                 next_in_queue.reset_mock()
@@ -183,7 +187,7 @@ class CoverArtDownloadedTest(PicardTestCase):
             self.album.error_append.assert_not_called()
 
             # No size left, this is an error now
-            self.coverart._coverart_downloaded(self.image, b'', Mock(), error)
+            self.coverart._coverart_downloaded(self.image, b'', Mock(), not_found)
             next_in_queue.assert_called_once_with()
         self.album.error_append.assert_called_once()
         self.assertIs(self.coverart._queue_get(), other_image)

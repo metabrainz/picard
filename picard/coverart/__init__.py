@@ -66,6 +66,13 @@ from picard.util import (
 )
 
 
+# Errors telling that there is no image at the requested URL
+_MISSING_IMAGE_ERRORS = (
+    QNetworkReply.NetworkError.ContentNotFoundError,
+    QNetworkReply.NetworkError.ContentGoneError,
+)
+
+
 class CoverArt:
     def __init__(self, album: Album, metadata: Metadata, release: dict):
         self._queue_new()
@@ -322,7 +329,7 @@ class CoverArt:
         task_id = f'coverart_{id(image)}'
         self.album.complete_task(task_id)
 
-        if error == QNetworkReply.NetworkError.ContentNotFoundError and image.fallback_urls:
+        if error in _MISSING_IMAGE_ERRORS and image.fallback_urls:
             log.warning("Cover art image not found, trying another size: %r", image)
             image.url = image.fallback_urls.pop(0)
             # Try again before any other queued image, to keep the order of the images
