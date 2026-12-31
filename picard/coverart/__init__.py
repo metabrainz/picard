@@ -28,6 +28,8 @@ from collections.abc import Generator
 from functools import partial
 import traceback
 
+from PyQt6.QtNetwork import QNetworkReply
+
 from picard import (
     log,
 )
@@ -320,7 +322,12 @@ class CoverArt:
         task_id = f'coverart_{id(image)}'
         self.album.complete_task(task_id)
 
-        if error:
+        if error == QNetworkReply.NetworkError.ContentNotFoundError and image.fallback_urls:
+            log.warning("Cover art image not found, trying another size: %r", image)
+            image.url = image.fallback_urls.pop(0)
+            # Try again before any other queued image, to keep the order of the images
+            self.__queue.insert(0, image)
+        elif error:
             self.album.error_append("Coverart error: %s" % http.errorString())
         elif len(data) < 1000:
             log.warning("Not enough data, skipping %s", image)

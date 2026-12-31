@@ -33,6 +33,7 @@ from collections import (
 )
 from typing import ClassVar
 
+from PyQt6.QtCore import QUrl
 from PyQt6.QtNetwork import (
     QNetworkReply,
     QNetworkRequest,
@@ -352,6 +353,7 @@ class CoverArtProviderCaa(CoverArtProvider):
                         accepted = True
 
                     if accepted:
+                        fallback_urls = []
                         thumbnail_list = caa_url_fallback_list(config.setting['caa_image_size'], image['thumbnails'])
                         if not thumbnail_list or is_pdf:
                             url = image['image']
@@ -366,14 +368,19 @@ class CoverArtProviderCaa(CoverArtProvider):
                                     thumbnail_list[0].width,
                                 )
                                 continue
-                            # FIXME: try other urls in case of 404
                             url = thumbnail_list[0].url
+                            fallback_urls = [
+                                QUrl(thumbnail.url)
+                                for thumbnail in thumbnail_list[1:]
+                                if run_image_metadata_filters({'width': thumbnail.width, 'height': -1})
+                            ]
                         coverartimage = self.coverartimage_class(
                             url,
                             types=image['types'],
                             is_front=image['front'],
                             comment=image['comment'],
                         )
+                        coverartimage.fallback_urls = fallback_urls
                         if thumbnail_list and is_pdf:
                             # thumbnail will be used to "display" PDF in info
                             # dialog
@@ -383,6 +390,7 @@ class CoverArtProviderCaa(CoverArtProvider):
                                 is_front=image['front'],
                                 comment=image['comment'],
                             )
+                            thumbnail.fallback_urls = [QUrl(item.url) for item in thumbnail_list[1:]]
                             self.queue_put(thumbnail)
                             coverartimage.thumbnail = thumbnail
                             # PDFs cannot be saved to tags (as 2014/05/29)

@@ -18,9 +18,15 @@
 # along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
+from unittest.mock import (
+    Mock,
+    patch,
+)
+
 from test.picardtestcase import PicardTestCase
 
 from picard.coverart.providers.caa import (
+    CoverArtProviderCaa,
     caa_image_types_accepted,
     caa_url_fallback_list,
 )
@@ -143,3 +149,59 @@ class CaaImageTypesAcceptedTest(PicardTestCase):
         # 'unknown' is included and not excluded.
         self.assertTrue(caa_image_types_accepted(['unknown'], {'unknown'}, set()))
         self.assertFalse(caa_image_types_accepted(['unknown'], {'front'}, set()))
+
+
+class CaaFallbackUrlsTest(PicardTestCase):
+    """Tests for the sizes to try if the selected one does not exist (PICARD-2033)."""
+
+    def _queued_images(self, image_size=1200, filename='1.jpg', save_images_to_files=False):
+        self.set_config_values(
+            {
+                'caa_approved_only': False,
+                'caa_image_size': image_size,
+                'caa_restrict_image_types': False,
+                'save_images_to_files': save_images_to_files,
+                'save_only_one_front_image': False,
+            }
+        )
+        coverart = Mock()
+        coverart.metadata = {'musicbrainz_albumid': 'mbid'}
+        url = 'https://example.org/'
+        data = {
+            'images': [
+                {
+                    'image': url + filename,
+                    'types': ['Front'],
+                    'front': True,
+                    'approved': True,
+                    'comment': '',
+                    'thumbnails': {size: f'{url}1-{size}.jpg' for size in ('250', '500', '1200')},
+                }
+            ]
+        }
+        CoverArtProviderCaa(coverart)._caa_json_downloaded(data, Mock(), None)
+        coverart.next_in_queue.assert_called_once_with()
+        return [
+            [url.fileName() for url in (image.url, *image.fallback_urls)]
+            for (image,), _kwargs in coverart.queue_put.call_args_list
+        ]
+
+    def test_smaller_sizes_are_used_as_fallback(self):
+        self.assertEqual(self._queued_images(1200), [['1-1200.jpg', '1-500.jpg', '1-250.jpg']])
+        self.assertEqual(self._queued_images(500), [['1-500.jpg', '1-250.jpg']])
+        self.assertEqual(self._queued_images(250), [['1-250.jpg']])
+
+    def test_full_size_has_no_fallback(self):
+        self.assertEqual(self._queued_images(-1), [['1.jpg']])
+
+    def test_filtered_sizes_are_not_used_as_fallback(self):
+        with patch(
+            'picard.coverart.providers.caa.run_image_metadata_filters', side_effect=lambda data: data['width'] >= 500
+        ):
+            self.assertEqual(self._queued_images(1200), [['1-1200.jpg', '1-500.jpg']])
+
+    def test_pdf_thumbnail_has_fallback(self):
+        self.assertEqual(
+            self._queued_images(500, filename='1.pdf', save_images_to_files=True),
+            [['1-500.jpg', '1-250.jpg'], ['1.pdf']],
+        )

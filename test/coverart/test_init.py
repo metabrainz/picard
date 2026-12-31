@@ -21,6 +21,9 @@ from unittest.mock import (
     patch,
 )
 
+from PyQt6.QtCore import QUrl
+from PyQt6.QtNetwork import QNetworkReply
+
 from test.picardtestcase import (
     PicardTestCase,
     create_fake_png,
@@ -139,7 +142,8 @@ class CoverArtAllImagesSatisfiedTest(PicardTestCase):
 class CoverArtDownloadedTest(PicardTestCase):
     def setUp(self):
         super().setUp()
-        self.coverart = CoverArt(Mock(), Mock(), {})
+        self.album = Mock()
+        self.coverart = CoverArt(self.album, Mock(), {})
         self.image = CoverArtImage(url='https://example.org/front.png', types=['front'])
 
     @patch('picard.coverart.log.warning')
@@ -161,3 +165,34 @@ class CoverArtDownloadedTest(PicardTestCase):
             self.coverart._coverart_downloaded(self.image, data, Mock(), None)
         process_image_data.assert_called_once()
         next_in_queue.assert_not_called()
+
+    def test_not_found_tries_fallback_urls(self):
+        """A missing image size falls back to the next one (PICARD-2033)."""
+        other_image = CoverArtImage(url='https://example.org/back.png', types=['back'])
+        self.coverart.queue_put(other_image)
+        self.image.fallback_urls = [QUrl('https://example.org/500.png'), QUrl('https://example.org/250.png')]
+        error = QNetworkReply.NetworkError.ContentNotFoundError
+        with patch.object(self.coverart, 'next_in_queue') as next_in_queue:
+            for expected_url in ('https://example.org/500.png', 'https://example.org/250.png'):
+                self.coverart._coverart_downloaded(self.image, b'', Mock(), error)
+                next_in_queue.assert_called_once_with()
+                next_in_queue.reset_mock()
+                # The same image is tried again before the other queued images
+                self.assertIs(self.coverart._queue_get(), self.image)
+                self.assertEqual(self.image.url, QUrl(expected_url))
+            self.album.error_append.assert_not_called()
+
+            # No size left, this is an error now
+            self.coverart._coverart_downloaded(self.image, b'', Mock(), error)
+            next_in_queue.assert_called_once_with()
+        self.album.error_append.assert_called_once()
+        self.assertIs(self.coverart._queue_get(), other_image)
+        self.assertTrue(self.coverart._queue_empty())
+
+    def test_other_errors_do_not_try_fallback_urls(self):
+        self.image.fallback_urls = [QUrl('https://example.org/500.png')]
+        with patch.object(self.coverart, 'next_in_queue') as next_in_queue:
+            self.coverart._coverart_downloaded(self.image, b'', Mock(), QNetworkReply.NetworkError.HostNotFoundError)
+        next_in_queue.assert_called_once_with()
+        self.album.error_append.assert_called_once()
+        self.assertTrue(self.coverart._queue_empty())
