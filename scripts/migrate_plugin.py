@@ -825,9 +825,9 @@ def convert_plugin_code(content, metadata):
         all_warnings.append("   Example:")
         all_warnings.append("     def enable(api):")
         all_warnings.append("         instance = MyClass()")
-        if any(pt == 'metadata_processor' for _, _, pt in method_processors):
+        if any(pt == 'metadata_processor' for _unused, _unused, pt in method_processors):
             all_warnings.append("         api.register_track_metadata_processor(instance.method_name)")
-        if any(pt == 'file_processor' for _, _, pt in method_processors):
+        if any(pt == 'file_processor' for _unused, _unused, pt in method_processors):
             all_warnings.append("         api.register_file_post_load_processor(instance.method_name)")
         all_warnings.append("")
         all_warnings.append("   Or if they're not processors, you can ignore this warning.")

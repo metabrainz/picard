@@ -1176,7 +1176,7 @@ def print_report(results, weights_name, verbose=False):
                 _print_field_diff(p)
 
     # Per-degradation
-    deg_names = [name for name, _ in DEGRADATIONS]
+    deg_names = [name for name, _unused in DEGRADATIONS]
     rows = _grouped_breakdown(results["details"], "degradation", deg_names)
     has_scores = results.get("has_scores")
     if has_scores:
@@ -1200,7 +1200,7 @@ def print_report(results, weights_name, verbose=False):
     rows = _grouped_breakdown(results["details"], "scenario")
     print(f"\n  {'Scenario':<30} {'Pass':>4} {'Fail':>4} {'N':>3} {'Rate':>6}")
     print(f"  {'-' * 30} {'-' * 4} {'-' * 4} {'-' * 3} {'-' * 6}")
-    for name, ok, fail, n, _ in rows:
+    for name, ok, fail, n, _unused in rows:
         rate = ok / n if n else 0
         flag = " ✗" if rate < 1.0 else ""
         print(f"  {name:<30} {ok:>4} {fail:>4} {n:>3} {rate:>5.0%}{flag}")
@@ -1308,7 +1308,7 @@ def print_comparison(all_results):
     print("\n  Per-scenario pass rate by config:")
     header = f"  {'Scenario':<30}" + "".join(f" {n[:12]:>12}" for n in all_results)
     print(header)
-    print(f"  {'-' * 30}" + "".join(f" {'-' * 12}" for _ in all_results))
+    print(f"  {'-' * 30}" + "".join(f" {'-' * 12}" for _unused in all_results))
     for scen in scenarios:
         row = f"  {scen:<30}"
         for results in all_results.values():
@@ -1413,13 +1413,13 @@ def _compare_snapshot(current_results, snapshot_path):
     if improved:
         print(f"\n  IMPROVED ({len(improved)}):")
         for key, prev_s, curr_s, prev_sim, curr_sim in improved:
-            _, release, deg, _ = key
+            _unused, release, deg, _unused = key
             print(f"    {release[:20]:<20} {deg:<22} {prev_s:>9} → {curr_s:<9} ({prev_sim:.4f} → {curr_sim:.4f})")
 
     if regressed:
         print(f"\n  REGRESSED ({len(regressed)}):")
         for key, prev_s, curr_s, prev_sim, curr_sim in regressed:
-            _, release, deg, _ = key
+            _unused, release, deg, _unused = key
             print(f"    {release[:20]:<20} {deg:<22} {prev_s:>9} → {curr_s:<9} ({prev_sim:.4f} → {curr_sim:.4f})")
 
 
@@ -1479,7 +1479,7 @@ def main():
         for s in sorted({sc["scenario"] for sc in SCENARIOS}):
             print(f"  {s}")
         print("\nDegradations:")
-        for name, _ in DEGRADATIONS:
+        for name, _unused in DEGRADATIONS:
             print(f"  {name}")
         print("\nProfiles:")
         for name in CONFIG_PROFILES:
