@@ -878,7 +878,7 @@ class TestPerformanceAndMemory:
         # Create specs with many duplicates
         specs_with_duplicates = []
         for i in range(5):  # 5 unique specs
-            for _ in range(10):  # 10 duplicates each
+            for _unused in range(10):  # 10 duplicates each
                 specs_with_duplicates.append(replace(base_spec, key=f"key-{i}", title=f"Title {i}"))
 
         model = SpecListModel(specs_with_duplicates)

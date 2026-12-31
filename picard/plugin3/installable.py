@@ -74,7 +74,7 @@ class InstallablePlugin(ABC):
     @property
     def blacklist_reason(self):
         """Get blacklist reason if plugin is blacklisted."""
-        _, reason = self.is_blacklisted()
+        _unused, reason = self.is_blacklisted()
         return reason
 
 

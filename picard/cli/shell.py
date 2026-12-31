@@ -109,7 +109,7 @@ def _read_history_lines(path: str) -> list[str]:
             data = f.read()
     except FileNotFoundError:
         return []
-    first, _, rest = data.partition(b'\n')
+    first, _unused, rest = data.partition(b'\n')
     if first == _LIBEDIT_HEADER:
         data = _OCTAL_ESCAPE.sub(lambda match: bytes([int(match[1], 8)]), rest)
     lines = data.decode('utf-8', errors='surrogateescape').split('\n')

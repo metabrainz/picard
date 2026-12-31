@@ -82,7 +82,7 @@ class CliOutput:
 
     def nl(self, count=1):
         """Print blank line(s)."""
-        for _ in range(count):
+        for _unused in range(count):
             print('', file=self.stdout)
 
     def success(self, msg):

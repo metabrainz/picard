@@ -245,7 +245,7 @@ def test_track_mover_resets_retry_cap_when_file_moves(track_mover: TrackMover, m
         track_mover.move_files_to_tracks(mock_album, [(fpath1, "recording-1"), (fpath2, "recording-2")])
 
         # Advance to the tick right before the cap, where file1 finally finishes.
-        for _ in range(SessionConstants.MAX_TRACK_MOVE_RETRIES - 2):
+        for _unused in range(SessionConstants.MAX_TRACK_MOVE_RETRIES - 2):
             queue.popleft()()
         file1.state = File.State.NORMAL
         queue.popleft()()

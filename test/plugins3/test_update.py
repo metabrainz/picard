@@ -466,7 +466,7 @@ class TestResolveRefToCommit(PicardTestCase):
         self.assertEqual(resolved_commit, commit_id)
 
     def test_resolve_nonexistent_ref(self):
-        repo_path, _ = _create_plugin_repo(self.tmpdir)
+        repo_path, _unused = _create_plugin_repo(self.tmpdir)
 
         backend = git_backend()
         with backend.create_repository(repo_path) as repo:

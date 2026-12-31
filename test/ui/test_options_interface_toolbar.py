@@ -433,7 +433,7 @@ def test_rebuild_leaves_only_the_current_plugin_action(qapp, config, monkeypatch
         action_id = plugin_action_toolbar_id(action_class)
         config.setting['toolbar_layout'] = [action_id]
         win = _build_toolbar(config, monkeypatch)
-        for _ in range(3):
+        for _unused in range(3):
             MainWindow._make_plugin_tools_menu(win)
             MainWindow.create_action_toolbar(win)
         QtCore.QCoreApplication.sendPostedEvents(None, QtCore.QEvent.Type.DeferredDelete.value)

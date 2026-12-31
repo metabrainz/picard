@@ -333,6 +333,29 @@ class ManifestTranslations:
 - Translations managed via [Weblate](https://translations.metabrainz.org/projects/picard/)
 - See `po/README.md` for details
 
+#### Gotcha: never use `_` as a placeholder
+
+Modules import `gettext as _`. Using `_` as a throwaway name for unused values
+rebinds it, so any later `_("...")` in that scope fails with "object is not
+callable" (or silently calls the wrong thing).
+
+```python
+# ❌ Shadows the gettext alias
+working_profiles, _ = self.get_working_profile_data()
+for _ in range(count):
+    ...
+
+# ✅ Use _unused (or a more descriptive underscore-prefixed name)
+working_profiles, _unused = self.get_working_profile_data()
+for _unused in range(count):
+    ...
+```
+
+Ruff's `F402` catches `for _ in ...` when `_` is imported at module level, but
+not tuple unpacking (`a, _ = ...`) or comprehension targets, so check those by hand.
+Never use a bare `_` as a placeholder, even in modules that do not import the
+gettext alias, so the habit is safe everywhere and the code stays greppable.
+
 #### Gotcha: `picard/const/` uses a separate gettext domain
 
 Picard has **five** gettext domains (see `picard/i18n/gettext.py`), not one.

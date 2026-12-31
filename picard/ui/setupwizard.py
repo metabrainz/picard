@@ -456,7 +456,7 @@ class CoverArtPage(SetupWizardPage):
         del providers[rg_index]
 
         # Find CAA's new index after removal
-        caa_index = next(i for i, (name, _) in enumerate(providers) if name == CoverArtProviderCaa.NAME)
+        caa_index = next(i for i, (name, _unused) in enumerate(providers) if name == CoverArtProviderCaa.NAME)
 
         # Insert before or after CAA
         insert_index = caa_index if prefer_release_group else caa_index + 1

@@ -62,5 +62,5 @@ class LookupCommandTest(_EngineTestBase):
             result = dispatch(self.session, self.reg, 'lookup c*')
             self.assertTrue(result.ok)
             mock_autotag.assert_called_once()
-            (called,), _ = mock_autotag.call_args
+            (called,), _unused = mock_autotag.call_args
             self.assertIn(cluster, list(called))

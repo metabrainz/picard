@@ -47,7 +47,7 @@ MAX_WAITS = 1000
 
 def finish_pending_batches():
     """Let the batch dispatches still waiting for the event loop finish, return whether they did."""
-    for _ in range(MAX_WAITS):
+    for _unused in range(MAX_WAITS):
         if not thread.pending_batches():
             return True
         QTest.qWait(1)
@@ -176,7 +176,7 @@ class WorkspaceSaveDispatchTest(PicardTestCase):
         self.wks.save(files)
         # The save thread is faster than the dispatch: everything queued so far
         # finishes before the next batch starts.
-        for _ in range(MAX_WAITS):
+        for _unused in range(MAX_WAITS):
             if not thread.pending_batches():
                 break
             self._finish_all()
@@ -292,7 +292,7 @@ class WorkspaceSaveDispatchTest(PicardTestCase):
         files = self._make_files(10)
         self.wks.save(files)
         seen = []
-        for _ in range(MAX_WAITS):
+        for _unused in range(MAX_WAITS):
             if not thread.pending_batches():
                 break
             seen.append(len(self.queued))

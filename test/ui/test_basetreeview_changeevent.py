@@ -94,7 +94,7 @@ def test_palette_change_recomputes_colors(qapp):
 
 def test_change_before_panel_ready_falls_back_to_repaint(qapp):
     """During early init the panel may be missing; fall back to a plain repaint."""
-    viewport, _ = _run_change_event(qapp, QtCore.QEvent.Type.EnabledChange, with_panel=False)
+    viewport, _unused = _run_change_event(qapp, QtCore.QEvent.Type.EnabledChange, with_panel=False)
     viewport.update.assert_called_once_with()
 
 

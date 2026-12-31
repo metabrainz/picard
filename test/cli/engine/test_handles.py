@@ -66,7 +66,7 @@ class HandleRegistryTest(PicardTestCase):
     def test_ordinals_are_not_reused_after_drop(self):
         # Keep strong refs so they are not collected; "removal" here is only
         # about ordinal allocation, which must keep climbing.
-        entities = [_Entity('a') for _ in range(3)]
+        entities = [_Entity('a') for _unused in range(3)]
         handles = [self.reg.handle_for(e) for e in entities]
         self.assertEqual(['a1', 'a2', 'a3'], handles)
         # Drop the middle entity's strong ref and force collection.
@@ -111,7 +111,7 @@ class RemintTest(PicardTestCase):
         self.reg = HandleRegistry(_classifier)
 
     def test_a_kind_with_no_entity_left_starts_again_from_one(self):
-        files = [_Entity('f') for _ in range(3)]
+        files = [_Entity('f') for _unused in range(3)]
         self.assertEqual(['f1', 'f2', 'f3'], [self.reg.handle_for(f) for f in files])
         del files
         gc.collect()

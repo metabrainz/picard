@@ -96,7 +96,7 @@ def test_numeric_sort_adapter_mixed_values_no_typeerror_and_ordering() -> None:
     keys = [a.sort_key(Dummy()) for a in adapters]
     # Should not raise TypeError
     sorted_pairs = sorted(zip(values, keys, strict=True), key=lambda p: p[1])
-    sorted_values = [v for v, _ in sorted_pairs]
+    sorted_values = [v for v, _unused in sorted_pairs]
     # Numbers first, ascending; then non-numeric by natural order
     assert sorted_values[:3] == ["-3.5", "2", "10"]
 
@@ -125,7 +125,7 @@ def test_composite_sort_adapter_mixed_component_types_no_typeerror() -> None:
     keys = [adapter.sort_key(it) for it in items]
     # Should not raise TypeError when sorting
     sorted_pairs = sorted(zip(values, keys, strict=True), key=lambda p: p[1])
-    sorted_values = [v for v, _ in sorted_pairs]
+    sorted_values = [v for v, _unused in sorted_pairs]
     # Numbers first (ascending), then strings (case-insensitive order)
     assert sorted_values == ["2", "10", "A", "abc"]
 
@@ -142,6 +142,6 @@ def test_cached_sort_adapter_key_func_mixed_types_normalized() -> None:
 
     keys = [a.sort_key(Dummy()) for a in adapters]
     sorted_pairs = sorted(zip(["10", "abc", "2"], keys, strict=True), key=lambda p: p[1])
-    sorted_values = [v for v, _ in sorted_pairs]
+    sorted_values = [v for v, _unused in sorted_pairs]
     # Numbers first (ascending), then strings
     assert sorted_values == ["2", "10", "abc"]

@@ -625,7 +625,7 @@ class WSRequestTest(PicardTestCase):
             method='GET',
             handler=dummy_handler,
         )
-        for _ in range(TEMP_ERRORS_RETRIES + 1):
+        for _unused in range(TEMP_ERRORS_RETRIES + 1):
             self.assertEqual(request.mark_for_retry(count_retry=False), 0)
         self.assertFalse(request.max_retries_reached())
 
@@ -726,7 +726,7 @@ class WebServiceRateLimitTest(PicardTestCase):
 
     def _drive(self):
         """Run the queue as the timer would, until nothing is left to do."""
-        for _ in range(MAX_DRIVE_STEPS):
+        for _unused in range(MAX_DRIVE_STEPS):
             delay = self.ws._queue.run_ready_tasks()
             if self._in_flight:
                 replies, self._in_flight = self._in_flight, []

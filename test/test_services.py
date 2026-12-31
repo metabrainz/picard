@@ -57,12 +57,12 @@ class TaggingServicesAppInstanceWrapperTest(PicardTestCase):
             svc = TaggingServicesAppInstanceWrapper()
             self.assertFalse(svc.available)
             with self.assertRaises(RuntimeError):
-                _ = svc.webservice
+                _unused = svc.webservice
 
     def test_unknown_attribute_raises_attribute_error(self):
         svc = TaggingServicesAppInstanceWrapper(SimpleNamespace())
         with self.assertRaises(AttributeError):
-            _ = svc.not_a_service
+            _unused = svc.not_a_service
 
     def test_process_wide_accessor_is_stable(self):
         self.assertIs(services(), services())

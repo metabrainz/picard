@@ -241,6 +241,7 @@ database.
 - **UI Files**: Don't edit `picard/ui/ui_*.py` directly - these are auto-generated. Use Qt Designer to edit `ui/*.ui` files, then run `python setup.py build_ui` to regenerate the Python files
 - **Naming**: Use snake_case for functions/variables (except pre-generated PyQt code)
 - **Internationalization**: Use `_()` for translatable strings and `N_()` for gettext-noop
+- **Unused variables**: Never use `_` as a placeholder (`a, _ = ...`, `for _ in ...`), it shadows the gettext `_()` in modules that import it. Use `_unused` (or a more descriptive underscore-prefixed name) instead
 
 ## Git Workflow
 

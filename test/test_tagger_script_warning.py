@@ -130,7 +130,7 @@ def test_recheck_only_warns_when_new_errors_appear():
         patch('picard.tagger.iter_unknown_script_functions', side_effect=[[error], [error], [], [error]]),
         patch('picard.tagger.QtWidgets.QMessageBox') as message,
     ):
-        for _ in range(4):
+        for _unused in range(4):
             Tagger.warn_about_unknown_script_functions(tagger, None)
     assert message.call_count == 2
 
@@ -171,7 +171,7 @@ def test_profile_change_requires_confirmation_before_applying(tmp_path, accept):
     dialog.clickedButton.return_value = proceed_button if accept else None
     with (
         patch('picard.ui.mainwindow.get_config', return_value=config),
-        patch('picard.ui.mainwindow.QtCore.QTimer.singleShot', side_effect=lambda _, cb: callbacks.append(cb)),
+        patch('picard.ui.mainwindow.QtCore.QTimer.singleShot', side_effect=lambda _unused, cb: callbacks.append(cb)),
         patch('picard.ui.mainwindow.QtWidgets.QMessageBox', return_value=dialog),
     ):
         MainWindow._set_profile_enabled(window, 'p1', True)
@@ -249,7 +249,7 @@ def test_disabling_profile_can_require_confirmation(tmp_path):
     dialog.clickedButton.return_value = None
     with (
         patch('picard.ui.mainwindow.get_config', return_value=config),
-        patch('picard.ui.mainwindow.QtCore.QTimer.singleShot', side_effect=lambda _, cb: callbacks.append(cb)),
+        patch('picard.ui.mainwindow.QtCore.QTimer.singleShot', side_effect=lambda _unused, cb: callbacks.append(cb)),
         patch('picard.ui.mainwindow.QtWidgets.QMessageBox', return_value=dialog),
     ):
         MainWindow._set_profile_enabled(window, 'p1', False)
@@ -282,7 +282,7 @@ def test_acknowledge_unknown_script_functions():
 def test_options_close_rechecks_scripts(result):
     window = Mock(spec=MainWindow)
     window.tagger = Mock(spec=Tagger)
-    with patch('picard.ui.mainwindow.QtCore.QTimer.singleShot', side_effect=lambda _, callback: callback()):
+    with patch('picard.ui.mainwindow.QtCore.QTimer.singleShot', side_effect=lambda _unused, callback: callback()):
         MainWindow._options_closed(window, result)
     window.tagger.warn_about_unknown_script_functions.assert_called_once_with(
         settings_applied=result == QtWidgets.QDialog.DialogCode.Accepted
@@ -305,7 +305,7 @@ def test_session_load_rechecks_restored_settings(tmp_path):
         patch('picard.session.session_loader.get_config', return_value=config),
         patch(
             'picard.tagger.load_session_from_path',
-            side_effect=lambda *_: ConfigurationManager().restore_options({'rename_files': True}),
+            side_effect=lambda *_unused: ConfigurationManager().restore_options({'rename_files': True}),
         ),
     ):
         Tagger.load_session_from_path(tagger, tmp_path / 'session.mbps.gz')

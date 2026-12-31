@@ -198,7 +198,7 @@ def _provider_names(page):
 def _reverse_list(page):
     """Reverse the provider list widget, preserving each item's state."""
     widget = page.ui.ca_providers_list
-    items = [widget.takeItem(0) for _ in range(widget.count())]
+    items = [widget.takeItem(0) for _unused in range(widget.count())]
     for item in items:
         widget.insertItem(0, item)
 

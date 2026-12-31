@@ -162,7 +162,7 @@ class TestRegistryAdvanced(PicardTestCase):
         self.assertIn('Malicious fork', reason)
 
         # Same UUID, different URL - should NOT be blacklisted
-        is_blacklisted, _ = registry.is_blacklisted('https://example.com/good.git', plugin_uuid='test-uuid-123')
+        is_blacklisted, _unused = registry.is_blacklisted('https://example.com/good.git', plugin_uuid='test-uuid-123')
         self.assertFalse(is_blacklisted)
 
     def test_blacklist_uuid_only(self):
@@ -185,7 +185,7 @@ class TestRegistryAdvanced(PicardTestCase):
         registry.set_raw_registry_data(registry_data)
 
         # Should not raise, just log warning
-        is_blacklisted, _ = registry.is_blacklisted('https://example.com/repo.git')
+        is_blacklisted, _unused = registry.is_blacklisted('https://example.com/repo.git')
         self.assertFalse(is_blacklisted)
 
     def test_list_plugins_empty_registry(self):

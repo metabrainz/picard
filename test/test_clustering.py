@@ -482,7 +482,7 @@ class ComputeAggregateTagsTest(PicardTestCase):
         self.assertEqual(result, {})
 
     def test_most_frequent_values_multiple_tags(self):
-        for _ in range(3):
+        for _unused in range(3):
             f = File('test.flac')
             f.metadata['label'] = 'Rhino'
             f.metadata['catalognumber'] = 'ABC'

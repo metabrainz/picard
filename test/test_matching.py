@@ -209,7 +209,7 @@ class CompareToReleaseTest(PicardTestCase):
         return {
             'title': title,
             'artist-credit': [{'name': artist, 'artist': {'name': artist, 'sort-name': artist}}],
-            'media': [{'track-count': ntracks, 'tracks': [{} for _ in range(ntracks)]}],
+            'media': [{'track-count': ntracks, 'tracks': [{} for _unused in range(ntracks)]}],
             'track-count': ntracks,
         }
 

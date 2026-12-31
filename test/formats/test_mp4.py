@@ -78,7 +78,7 @@ class CommonMP4Tests:
                 with self.subTest(tags=tags):
                     metadata = Metadata(tags)
 
-                    for _ in range(2):
+                    for _unused in range(2):
                         loaded = save_and_load_metadata(
                             self.format_registry,
                             self.filename,
@@ -174,7 +174,7 @@ class CommonMP4Tests:
             tags['----:com.apple.iTunes:Acoustid Id'] = [b'fa428b28-5c56-4d3f-a9ec-bb7295debc4c']
             tags['----:com.apple.iTunes:ACOUSTID_ID'] = [b'fa428b28-5c56-4d3f-a9ec-bb7295debc4c']
             save_raw(self.filename, tags)
-            for _ in range(2):
+            for _unused in range(2):
                 metadata = load_metadata(self.format_registry, self.filename)
                 self.assertEqual(['2020 Label'], metadata.getall('copyright'))
                 self.assertEqual(['fa428b28-5c56-4d3f-a9ec-bb7295debc4c'], metadata.getall('acoustid_id'))
@@ -192,7 +192,7 @@ class CommonMP4Tests:
             tags['----:com.apple.iTunes:LABEL'] = [b'Warp']
             tags['----:com.apple.iTunes:Label'] = [b'Warp']
             save_raw(self.filename, tags)
-            for _ in range(2):
+            for _unused in range(2):
                 metadata = load_metadata(self.format_registry, self.filename)
                 self.assertEqual(['Warp'], metadata.getall('label'))
                 save_metadata(self.format_registry, self.filename, metadata)
