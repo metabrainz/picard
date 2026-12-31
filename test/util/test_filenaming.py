@@ -21,6 +21,7 @@
 # along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
+import errno
 import os
 import os.path
 from pathlib import Path
@@ -29,8 +30,10 @@ from tempfile import (
     NamedTemporaryFile,
     TemporaryDirectory,
 )
+from types import SimpleNamespace
 import unittest
 from unittest import SkipTest
+from unittest.mock import patch
 
 from test.picardtestcase import PicardTestCase
 
@@ -42,6 +45,7 @@ from picard.util.filenaming import (
     WINDOWS_FORBIDDEN_NAMES,
     ShortenMode,
     WinPathTooLong,
+    _get_filename_limit,
     get_available_filename,
     make_save_path,
     make_short_filename,
@@ -205,6 +209,35 @@ class ShortFilenameTest(PicardTestCase):
     def test_whitespace(self):
         fn = make_short_filename(self.root, os.path.join("a1234567890   ", "  b1234567890  "))
         self.assertEqual(fn, os.path.join("a1234567890", "b1234567890"))
+
+
+@unittest.skipIf(IS_WIN, "statvfs is not available on Windows")
+class FilenameLimitTest(PicardTestCase):
+    def test_unmounted_device_uses_parent_limit(self):
+        """An automount point without its device exists, but statvfs fails with ENODEV (PICARD-1508)."""
+        with TemporaryDirectory() as mount_point:
+
+            def statvfs_no_device(path):
+                if str(path) == mount_point:
+                    raise OSError(errno.ENODEV, os.strerror(errno.ENODEV), mount_point)
+                return SimpleNamespace(f_namemax=123)
+
+            fake_os = SimpleNamespace(statvfs=statvfs_no_device)
+            with patch('picard.util.filenaming.os', fake_os):
+                self.assertEqual(123, _get_filename_limit(mount_point))
+
+    def test_path_too_long_uses_parent_limit(self):
+        """statvfs() can fail with other errors than for a missing path (PICARD-1508)."""
+        with TemporaryDirectory() as directory:
+            # statvfs() fails here with ENAMETOOLONG
+            target = os.path.join(directory, 'x' * 1000, 'sub')
+            self.assertEqual(os.statvfs(directory).f_namemax, _get_filename_limit(target))
+
+    def test_null_byte_uses_parent_limit(self):
+        """statvfs() raises ValueError, not OSError, for an embedded null byte (PICARD-1508)."""
+        with TemporaryDirectory() as directory:
+            target = os.path.join(directory, 'a\0b')
+            self.assertEqual(os.statvfs(directory).f_namemax, _get_filename_limit(target))
 
 
 class SamefileDifferentCasingTest(PicardTestCase):
