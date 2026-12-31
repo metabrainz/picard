@@ -69,6 +69,7 @@ from typing import (
     IO,
     TYPE_CHECKING,
     ClassVar,
+    NamedTuple,
 )
 import unicodedata
 import weakref
@@ -154,6 +155,15 @@ if TYPE_CHECKING:
 
     from picard.cluster import Cluster
     from picard.track import Track
+
+
+class CompanionMove(NamedTuple):
+    """A possible companion file and where it moves to."""
+
+    old_path: str
+    new_path: str
+    # Declared by the file format (e.g. WavPack .wvc), not configured
+    is_format_companion: bool
 
 
 FILE_COMPARISON_WEIGHTS = {
@@ -662,7 +672,8 @@ class File(MetadataItem):
         if config.setting['rename_files'] or config.setting['move_files']:
             new_filename = self._rename(old_filename, metadata, config.setting)
             # Rename companion files (lyrics, etc.) together with the audio file
-            protected_names, companion_extensions = self._move_companion_files(old_filename, new_filename, config)
+            companion_extensions = self._companion_extensions(config)
+            protected_names = self._move_companion_files(old_filename, new_filename, companion_extensions, config)
         # Move extra files (images, playlists, etc.), but leave the audio file
         # and its companions alone, they were already handled above
         self._move_additional_files(
@@ -966,8 +977,8 @@ class File(MetadataItem):
 
     def _companion_files_moves(
         self, old_filename: str, new_filename: str, extensions: Iterable[str]
-    ) -> Iterator[tuple[str, str, bool]]:
-        """Yields (old path, new path, is format companion) for every possible companion file.
+    ) -> Iterator[CompanionMove]:
+        """Yields a CompanionMove for every possible companion file.
 
         Format specific companions (e.g. WavPack .wvc) replace the extension.
         Configured companions are checked both with the extension replaced
@@ -975,11 +986,11 @@ class File(MetadataItem):
         full file name (song.mp3.asd)."""
         has_extension = bool(os.path.splitext(old_filename)[1])
         for ext in self.COMPANION_EXTENSIONS:
-            yield replace_extension(old_filename, ext), replace_extension(new_filename, ext), True
+            yield CompanionMove(replace_extension(old_filename, ext), replace_extension(new_filename, ext), True)
         for ext in extensions:
-            yield replace_extension(old_filename, ext), replace_extension(new_filename, ext), False
+            yield CompanionMove(replace_extension(old_filename, ext), replace_extension(new_filename, ext), False)
             if has_extension:
-                yield old_filename + ext, new_filename + ext, False
+                yield CompanionMove(old_filename + ext, new_filename + ext, False)
 
     @staticmethod
     def _path_identity(path: str) -> tuple[int, int] | None:
@@ -990,20 +1001,22 @@ class File(MetadataItem):
             return None
         return (stat.st_dev, stat.st_ino)
 
-    def _move_companion_files(self, old_filename: str, new_filename: str, config: Config) -> tuple[set[str], list[str]]:
+    def _move_companion_files(
+        self, old_filename: str, new_filename: str, extensions: Iterable[str], config: Config
+    ) -> set[str]:
         """Rename and move companion files, like lyrics, together with the audio file.
 
         The new name always follows the audio file's new name, so the pair
         stays together. Only the exact file names are checked, there is no
         directory scan.
 
-        Returns the file names the additional files move must leave alone, and
-        the companion extensions in use. The names are the old and new names of
-        the audio file and of its companions, whether the companions were
-        moved, skipped or failed."""
+        extensions are the companion extensions in use, see _companion_extensions.
+
+        Returns the file names the additional files move must leave alone.
+        These are the old and new names of the audio file and of its
+        companions, whether the companions were moved, skipped or failed."""
         if old_filename == new_filename:
-            return set(), []
-        extensions = self._companion_extensions(config)
+            return set()
         protected_names = {os.path.basename(old_filename), os.path.basename(new_filename)}
         overwrite = config.setting['move_overwrite_existing_files']
         # The audio file itself is never a companion. It has already been
@@ -1049,7 +1062,7 @@ class File(MetadataItem):
                 self._unmoved_companions.discard(old_path)
             except OSError as why:
                 log.error("Failed to move companion file %r: %s", old_path, why)
-        return protected_names, extensions
+        return protected_names
 
     @staticmethod
     def _companion_names_of_loaded_files(path: str, folder_names: Iterable[str], extensions: Iterable[str]) -> set[str]:
@@ -1063,7 +1076,7 @@ class File(MetadataItem):
             file = workspace().files.get(filename)
             if file:
                 moves = file._companion_files_moves(filename, filename, extensions)
-                names.update(os.path.basename(old_path) for old_path, _new_path, _is_format_companion in moves)
+                names.update(os.path.basename(move.old_path) for move in moves)
         return names
 
     def _unmoved_companion_names(self, path: str) -> set[str]:
