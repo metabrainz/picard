@@ -677,8 +677,9 @@ class File(MetadataItem):
         if config.setting['rename_files'] or config.setting['move_files']:
             new_filename = self._rename(old_filename, metadata, config.setting)
             # Rename companion files (lyrics, etc.) together with the audio file
-            companion_extensions = self._companion_extensions(config)
-            protected_names = self._move_companion_files(old_filename, new_filename, companion_extensions, config)
+            if new_filename != old_filename:
+                companion_extensions = self._companion_extensions(config)
+                protected_names = self._move_companion_files(old_filename, new_filename, companion_extensions, config)
         # Move extra files (images, playlists, etc.), but leave the audio file
         # and its companions alone, they were already handled above
         self._move_additional_files(
@@ -1152,7 +1153,7 @@ class File(MetadataItem):
         self,
         old_path: str,
         new_path: str,
-        patterns,
+        patterns: set[tuple[re.Pattern[str], bool]],
         *,
         excluded_names: Iterable[str] = (),
         companion_extensions: Iterable[str] = (),
