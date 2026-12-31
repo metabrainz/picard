@@ -191,16 +191,16 @@ class ISRCSubmitManagerTest(ISRCSubmitTestCase):
     def test_update_nonexistent(self):
         self.manager.update(object(), 'rec-1', [])  # Should not raise
 
-    def test_submit_success(self):
+    def test_submit_without_an_album_separates_recordings(self):
         file1 = object()
         file2 = object()
         self.manager.add(file1, 'rec-1', ['USRC17607839'], [])
         self.manager.add(file2, 'rec-2', ['GBAYE0000351'], [])
         self.manager.submit()
-        self.mock_api.submit_isrcs.assert_called_once()
-        payload = self.mock_api.submit_isrcs.call_args[0][0]
-        self.assertIn('rec-1', payload)
-        self.assertIn('rec-2', payload)
+        calls = self.mock_api.submit_isrcs.call_args_list
+        self.assertEqual([{'rec-1': ['USRC17607839']}, {'rec-2': ['GBAYE0000351']}], [c.args[0] for c in calls])
+        for request in calls:
+            self.assertIsNone(request.kwargs['edit_note'])
         self.assertTrue(self.manager.is_submitted(file1))
         self.assertTrue(self.manager.is_submitted(file2))
         self.assertEqual(0, self.manager.unsubmitted_count)
@@ -232,6 +232,7 @@ class ISRCSubmitManagerTest(ISRCSubmitTestCase):
         self.manager.add(object(), 'rec-1', ['USRC17607839'], [])
         self.manager.add(object(), 'rec-1', ['GBAYE0000351'], [])
         self.manager.submit()
+        self.mock_api.submit_isrcs.assert_called_once()
         pending = self.mock_api.submit_isrcs.call_args.args[0]
         self.assertIn('USRC17607839', pending['rec-1'])
         self.assertIn('GBAYE0000351', pending['rec-1'])
@@ -310,18 +311,20 @@ class ReleaseSubmissionTest(ISRCSubmitTestCase):
         self.assertNotIn('/release/', calls[1].kwargs['edit_note'])
         self.assertNotIn('NATS', calls[1].kwargs['edit_note'])
 
-    def test_standalone_tracks_are_batched_by_recording(self):
+    @subtest_cases('release_id', ['NATS', '', 'invalid'])
+    def test_tracks_without_a_valid_release_are_batched_by_recording(self, release_id):
         self.mock_api.submit_isrcs = post = Mock()
-        self.album_a.id = 'NATS'
+        self.manager = ISRCSubmitManager(self.mock_api)
+        self.album_a.id = release_id
         self.second.album = self.album_a
-        self.album_a.tracks.append(self.second)
+        self.album_a.tracks = [self.first, self.second]
         # Recording MBIDs are valid UUIDs too, but never belong in a release link.
         self.first.orig_metadata['musicbrainz_recordingid'] = RELEASE_C
         self.manager.add(self.file, RELEASE_C, ['GBAYE0000351'], [])
         self.manager.add(MagicMock(spec=File, parent_item=self.second), 'rec-2', ['USRC17607839'], [])
         self.manager.add(MagicMock(spec=File, parent_item=self.first), RELEASE_C, ['FRZ039100014'], [])
 
-        self.manager.submit(selected_rows=self.manager.pending_details()['NATS'].tracks)
+        self.manager.submit(selected_rows=self.manager.pending_details()[release_id].tracks)
         post.assert_called_once()
         self.assertEqual({RELEASE_C: ['FRZ039100014', 'GBAYE0000351']}, post.call_args.args[0])
         post.call_args.args[1]({}, None, None)
@@ -617,6 +620,41 @@ class DiscRefreshTest(ISRCSubmitTestCase):
                 self.assertEqual(enabled, bool(self.manager.pending_details()))
                 self.assertEqual(int(enabled), self.manager.unsubmitted_count)
         self.mock_api.submit_isrcs.assert_not_called()
+
+    @subtest_cases('error, pending', [(None, False), (QNetworkReply.NetworkError.TimeoutError, True)])
+    def test_restoring_disc_recording_after_reply(self, error, pending):
+        self.mock_api.submit_isrcs = post = Mock()
+        self.load_tracks()
+        track = self.album.tracks[0]
+        self.manager.submit()
+        track.metadata['musicbrainz_recordingid'] = 'rec-2'
+        track.update()
+        post.call_args.args[1]({}, None, error)
+
+        track.metadata['musicbrainz_recordingid'] = 'rec-1'
+        track.update()
+        self.assertEqual(int(pending), self.manager.unsubmitted_count)
+        self.assertEqual(not pending, self.manager.is_submitted(track))
+        self.assertEqual(pending, bool(self.manager.pending_details()))
+        self.notifier.enable_action.assert_called_with(MainAction.SUBMIT_ISRC, pending)
+        self.manager.submit()
+        self.assertEqual(2 if pending else 1, post.call_count)
+
+    def test_restoring_disc_recording_keeps_unselected_codes(self):
+        self.mock_api.submit_isrcs = post = Mock()
+        self.load_tracks()
+        track = self.album.tracks[0]
+        self.manager.add(track, 'rec-1', ['USRC17607839', 'GBAYE0000351'], [])
+        self.manager.submit(isrcs_to_submit={'USRC17607839'})
+        del track.metadata['musicbrainz_recordingid']
+        track.update()
+        post.call_args.args[1]({}, None, None)
+
+        track.metadata['musicbrainz_recordingid'] = 'rec-1'
+        track.update()
+        self.manager.submit()
+        self.assertEqual(2, post.call_count)
+        self.assertEqual({'rec-1': ['GBAYE0000351']}, post.call_args.args[0])
 
     def test_restored_disc_recording_requires_fresh_review(self):
         self.mock_api.submit_isrcs = Mock()

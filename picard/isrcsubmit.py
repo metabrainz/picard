@@ -108,7 +108,7 @@ class _Batch(NamedTuple):
             lines.append("Picard read these ISRCs from file tags.")
         elif discs:
             lines.append("Picard read these ISRCs from a disc.")
-        if isinstance(self.release_id, str) and mbid_validate(self.release_id):
+        if self.release_id is not None:
             url = build_submission_url(f'/release/{self.release_id}')
             lines.append(f"Picard matched the recordings to {url}")
         return '\n'.join(lines) or None
@@ -379,10 +379,14 @@ class ISRCSubmitManager:
                 codes = codes.intersection(selection[entry])
             if isrcs_to_submit is not None:
                 codes = codes.intersection(isrcs_to_submit)
-            if codes:
-                # NATS is a display group. Keep the recording ID separate from the release link.
-                recording = entry.recording_id if entry.release_id == 'NATS' else None
-                groups.setdefault((entry.release_id, recording), {})[entry] = frozenset(codes)
+            if not codes:
+                continue
+            if isinstance(entry.release_id, str) and mbid_validate(entry.release_id):
+                key = (entry.release_id, None)
+            else:
+                # NATS and missing or invalid release IDs provide no release link.
+                key = (None, entry.recording_id)
+            groups.setdefault(key, {})[entry] = frozenset(codes)
 
         self._submission_server = get_submission_server()
         self._queue.extend(_Batch(release, entries) for (release, _recording), entries in groups.items())
@@ -485,7 +489,8 @@ class ISRCSubmitManager:
         else:
             self._succeeded += 1
             for entry, codes in batch.entries.items():
-                if self._is_current(entry):
+                # A metadata edit can temporarily hide the entry. A rematch replaces it.
+                if self._entries.get(entry.source) is entry:
                     entry.new_isrcs.difference_update(codes)
                     if entry.is_submitted:
                         del self._entries[entry.source]
