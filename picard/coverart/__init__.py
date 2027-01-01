@@ -28,6 +28,7 @@ from collections.abc import Generator
 from functools import partial
 import traceback
 
+from PyQt6.QtCore import QUrl
 from PyQt6.QtNetwork import QNetworkReply
 
 from picard import (
@@ -44,6 +45,7 @@ from picard.coverart.image import (
 from picard.coverart.processing import (
     CoverArtImageProcessing,
     run_image_filters,
+    run_image_metadata_filters,
 )
 from picard.coverart.providers import (
     CoverArtProvider,
@@ -324,16 +326,24 @@ class CoverArt:
         else:
             log.debug("Not storing to metadata: %r", image)
 
+    def _next_fallback_url(self, image: CoverArtImage) -> QUrl | None:
+        """Remove and return the next fallback URL accepted by the metadata filters, if any"""
+        while image.fallback_urls:
+            url, width = image.fallback_urls.pop(0)
+            if not image.can_be_filtered or run_image_metadata_filters({'width': width, 'height': -1}):
+                return url
+        return None
+
     def _coverart_downloaded(self, image: CoverArtImage, data, http, error):
         """Handle finished download, save it to metadata"""
         task_id = f'coverart_{id(image)}'
         self.album.complete_task(task_id)
 
-        if error in _MISSING_IMAGE_ERRORS and image.fallback_urls:
-            log.warning("Cover art image not found, trying another size: %r", image)
-            image.url = image.fallback_urls.pop(0)
+        if error in _MISSING_IMAGE_ERRORS and (fallback_url := self._next_fallback_url(image)):
+            log.warning("%s is not available, trying %s", image.source, fallback_url.toString())
+            image.url = fallback_url
             # Try again before any other queued image, to keep the order of the images
-            self.__queue.insert(0, image)
+            self._queue_put_front(image)
         elif error:
             self.album.error_append("Coverart error: %s" % http.errorString())
         elif len(data) < 1000:
@@ -367,6 +377,11 @@ class CoverArt:
         """Add an image to queue"""
         log.debug("Queuing cover art image %r", image)
         self.__queue.append(image)
+
+    def _queue_put_front(self, image: CoverArtImage):
+        """Add an image to the front of the queue, to be handled next"""
+        log.debug("Queuing cover art image %r first", image)
+        self.__queue.insert(0, image)
 
     def _queue_get(self) -> CoverArtImage:
         """Get next image and remove it from queue"""

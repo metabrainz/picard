@@ -91,6 +91,10 @@ class CoverArtImageProviderCaaTest(PicardTestCase):
         }
         do_tests(sizes, expectations)
 
+        # Identical urls are only listed once, for the biggest size
+        thumbnails = {'1200': 'same', '500': 'other', '250': 'same'}
+        self.assertEqual(caa_url_fallback_list(1200, thumbnails), [('same', 1200), ('other', 500)])
+
         with self.assertRaises(TypeError):
             caa_url_fallback_list("not_an_integer", {"250": "url 250"})
 
@@ -182,7 +186,7 @@ class CaaFallbackUrlsTest(PicardTestCase):
         CoverArtProviderCaa(coverart)._caa_json_downloaded(data, Mock(), None)
         coverart.next_in_queue.assert_called_once_with()
         return [
-            [url.fileName() for url in (image.url, *image.fallback_urls)]
+            [url.fileName() for url in (image.url, *(url for url, _width in image.fallback_urls))]
             for (image,), _kwargs in coverart.queue_put.call_args_list
         ]
 
@@ -194,11 +198,11 @@ class CaaFallbackUrlsTest(PicardTestCase):
     def test_full_size_has_no_fallback(self):
         self.assertEqual(self._queued_images(-1), [['1.jpg']])
 
-    def test_filtered_sizes_are_not_used_as_fallback(self):
-        with patch(
-            'picard.coverart.providers.caa.run_image_metadata_filters', side_effect=lambda data: data['width'] >= 500
-        ):
-            self.assertEqual(self._queued_images(1200), [['1-1200.jpg', '1-500.jpg']])
+    def test_only_the_selected_size_is_filtered(self):
+        """The smaller sizes are only filtered once they are needed."""
+        with patch('picard.coverart.providers.caa.run_image_metadata_filters', return_value=True) as run_filters:
+            self.assertEqual(self._queued_images(1200), [['1-1200.jpg', '1-500.jpg', '1-250.jpg']])
+        run_filters.assert_called_once_with({'width': 1200, 'height': -1})
 
     def test_pdf_thumbnail_has_fallback(self):
         self.assertEqual(

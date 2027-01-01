@@ -99,6 +99,7 @@ def caa_url_fallback_list(desired_size, thumbnails):
     smaller thumbnails is possible
     This function returns the list of possible urls, ordered from the biggest
     matching the user choice to the smallest one, together with its thumbnail's size.
+    If several sizes have the same url, only the biggest one is in the list.
     Of course, if none are possible, the returned list may be empty.
     """
     reversed_map = OrderedDict(reversed(list(_CAA_THUMBNAIL_SIZE_MAP.items())))
@@ -111,7 +112,7 @@ def caa_url_fallback_list(desired_size, thumbnails):
             size_alias = _CAA_THUMBNAIL_SIZE_ALIASES.get(item.thumbnail, None)
             if size_alias is not None:
                 url = thumbnails.get(size_alias, None)
-        if url is not None:
+        if url is not None and all(url != thumbnail.url for thumbnail in thumbnail_list):
             thumbnail_list.append(CaaThumbnailListItem(url, thumbnail_width))
     return thumbnail_list
 
@@ -369,11 +370,7 @@ class CoverArtProviderCaa(CoverArtProvider):
                                 )
                                 continue
                             url = thumbnail_list[0].url
-                            fallback_urls = [
-                                QUrl(thumbnail.url)
-                                for thumbnail in thumbnail_list[1:]
-                                if run_image_metadata_filters({'width': thumbnail.width, 'height': -1})
-                            ]
+                            fallback_urls = [(QUrl(item.url), item.width) for item in thumbnail_list[1:]]
                         coverartimage = self.coverartimage_class(
                             url,
                             types=image['types'],
@@ -390,7 +387,7 @@ class CoverArtProviderCaa(CoverArtProvider):
                                 is_front=image['front'],
                                 comment=image['comment'],
                             )
-                            thumbnail.fallback_urls = [QUrl(item.url) for item in thumbnail_list[1:]]
+                            thumbnail.fallback_urls = [(QUrl(item.url), item.width) for item in thumbnail_list[1:]]
                             self.queue_put(thumbnail)
                             coverartimage.thumbnail = thumbnail
                             # PDFs cannot be saved to tags (as 2014/05/29)
