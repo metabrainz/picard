@@ -148,6 +148,7 @@ class ProviderOptionsCaa(ProviderOptions):
 
     OPTIONS: ClassVar[PageOptionConfigs] = {
         'caa_image_size': {'widgets': ['cb_image_size']},
+        'caa_image_size_fallback': {'widgets': ['cb_image_size_fallback']},
         'caa_approved_only': {'widgets': ['cb_approved_only']},
         'caa_restrict_image_types': {'widgets': ['restrict_images_types']},
         'caa_image_types': {'widgets': ['select_caa_types']},
@@ -178,6 +179,7 @@ class ProviderOptionsCaa(ProviderOptions):
             index = self.ui.cb_image_size.findData(DEFAULT_CAA_IMAGE_SIZE)
         self.ui.cb_image_size.setCurrentIndex(index)
 
+        self.ui.cb_image_size_fallback.setChecked(config.setting['caa_image_size_fallback'])
         self.ui.cb_approved_only.setChecked(config.setting['caa_approved_only'])
         self.ui.restrict_images_types.setChecked(config.setting['caa_restrict_image_types'])
         self.caa_image_types = config.setting['caa_image_types']
@@ -188,6 +190,7 @@ class ProviderOptionsCaa(ProviderOptions):
         config = get_config()
         size = self.ui.cb_image_size.currentData()
         config.setting['caa_image_size'] = size
+        config.setting['caa_image_size_fallback'] = self.ui.cb_image_size_fallback.isChecked()
         config.setting['caa_approved_only'] = self.ui.cb_approved_only.isChecked()
         config.setting['caa_restrict_image_types'] = self.ui.restrict_images_types.isChecked()
         config.setting['caa_image_types'] = self.caa_image_types
@@ -354,8 +357,11 @@ class CoverArtProviderCaa(CoverArtProvider):
                         accepted = True
 
                     if accepted:
-                        fallback_urls = []
                         thumbnail_list = caa_url_fallback_list(config.setting['caa_image_size'], image['thumbnails'])
+                        if config.setting['caa_image_size_fallback']:
+                            fallback_urls = [(QUrl(item.url), item.width) for item in thumbnail_list[1:]]
+                        else:
+                            fallback_urls = []
                         if not thumbnail_list or is_pdf:
                             url = image['image']
                         else:
@@ -370,14 +376,12 @@ class CoverArtProviderCaa(CoverArtProvider):
                                 )
                                 continue
                             url = thumbnail_list[0].url
-                            fallback_urls = [(QUrl(item.url), item.width) for item in thumbnail_list[1:]]
                         coverartimage = self.coverartimage_class(
                             url,
                             types=image['types'],
                             is_front=image['front'],
                             comment=image['comment'],
                         )
-                        coverartimage.fallback_urls = fallback_urls
                         if thumbnail_list and is_pdf:
                             # thumbnail will be used to "display" PDF in info
                             # dialog
@@ -387,11 +391,13 @@ class CoverArtProviderCaa(CoverArtProvider):
                                 is_front=image['front'],
                                 comment=image['comment'],
                             )
-                            thumbnail.fallback_urls = [(QUrl(item.url), item.width) for item in thumbnail_list[1:]]
+                            thumbnail.fallback_urls = fallback_urls
                             self.queue_put(thumbnail)
                             coverartimage.thumbnail = thumbnail
                             # PDFs cannot be saved to tags (as 2014/05/29)
                             coverartimage.can_be_saved_to_tags = False
+                        else:
+                            coverartimage.fallback_urls = fallback_urls
                         self.queue_put(coverartimage)
                         if (
                             config.setting['save_only_one_front_image']

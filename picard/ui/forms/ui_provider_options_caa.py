@@ -1,6 +1,6 @@
 # Form implementation generated from reading ui file 'ui/provider_options_caa.ui'
 #
-# Created by: PyQt6 UI code generator 6.9.1
+# Created by: PyQt6 UI code generator 6.12.2
 #
 # Automatically generated - do not edit.
 # Use `python setup.py build_ui` to update it.
@@ -61,6 +61,9 @@ class Ui_CaaOptions(object):
         self.cb_image_size.setObjectName("cb_image_size")
         self.horizontalLayout.addWidget(self.cb_image_size)
         self.verticalLayout.addLayout(self.horizontalLayout)
+        self.cb_image_size_fallback = QtWidgets.QCheckBox(parent=CaaOptions)
+        self.cb_image_size_fallback.setObjectName("cb_image_size_fallback")
+        self.verticalLayout.addWidget(self.cb_image_size_fallback)
         self.cb_approved_only = QtWidgets.QCheckBox(parent=CaaOptions)
         self.cb_approved_only.setObjectName("cb_approved_only")
         self.verticalLayout.addWidget(self.cb_approved_only)
@@ -72,11 +75,14 @@ class Ui_CaaOptions(object):
         QtCore.QMetaObject.connectSlotsByName(CaaOptions)
         CaaOptions.setTabOrder(self.restrict_images_types, self.select_caa_types)
         CaaOptions.setTabOrder(self.select_caa_types, self.cb_image_size)
-        CaaOptions.setTabOrder(self.cb_image_size, self.cb_approved_only)
+        CaaOptions.setTabOrder(self.cb_image_size, self.cb_image_size_fallback)
+        CaaOptions.setTabOrder(self.cb_image_size_fallback, self.cb_approved_only)
 
     def retranslateUi(self, CaaOptions):
         CaaOptions.setWindowTitle(_("Form"))
         self.restrict_images_types.setText(_("Download only selected image types"))
         self.select_caa_types.setText(_("Select types…"))
         self.label.setText(_("Only use images of at most the following size:"))
+        self.cb_image_size_fallback.setToolTip(_("If the Cover Art Archive lists an image size which does not exist, try the next smaller ones instead of reporting an error. This has no effect for full size images."))
+        self.cb_image_size_fallback.setText(_("Use a smaller size if the selected one is not available"))
         self.cb_approved_only.setText(_("Download only approved images"))

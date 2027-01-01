@@ -158,11 +158,12 @@ class CaaImageTypesAcceptedTest(PicardTestCase):
 class CaaFallbackUrlsTest(PicardTestCase):
     """Tests for the sizes to try if the selected one does not exist (PICARD-2033)."""
 
-    def _queued_images(self, image_size=1200, filename='1.jpg', save_images_to_files=False):
+    def _queued_images(self, image_size=1200, filename='1.jpg', save_images_to_files=False, fallback=True):
         self.set_config_values(
             {
                 'caa_approved_only': False,
                 'caa_image_size': image_size,
+                'caa_image_size_fallback': fallback,
                 'caa_restrict_image_types': False,
                 'save_images_to_files': save_images_to_files,
                 'save_only_one_front_image': False,
@@ -194,6 +195,13 @@ class CaaFallbackUrlsTest(PicardTestCase):
         self.assertEqual(self._queued_images(1200), [['1-1200.jpg', '1-500.jpg', '1-250.jpg']])
         self.assertEqual(self._queued_images(500), [['1-500.jpg', '1-250.jpg']])
         self.assertEqual(self._queued_images(250), [['1-250.jpg']])
+
+    def test_no_fallback_if_disabled(self):
+        self.assertEqual(self._queued_images(1200, fallback=False), [['1-1200.jpg']])
+        self.assertEqual(
+            self._queued_images(500, filename='1.pdf', save_images_to_files=True, fallback=False),
+            [['1-500.jpg'], ['1.pdf']],
+        )
 
     def test_full_size_has_no_fallback(self):
         self.assertEqual(self._queued_images(-1), [['1.jpg']])

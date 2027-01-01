@@ -106,6 +106,7 @@ class CoverArt:
         'dont_replace_included_types',
         'caa_approved_only',
         'caa_image_size',
+        'caa_image_size_fallback',
         'caa_restrict_image_types',
         'caa_image_types',
         'caa_image_types_to_omit',

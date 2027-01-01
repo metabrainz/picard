@@ -94,6 +94,16 @@
     </layout>
    </item>
    <item>
+    <widget class="QCheckBox" name="cb_image_size_fallback">
+     <property name="toolTip">
+      <string>If the Cover Art Archive lists an image size which does not exist, try the next smaller ones instead of reporting an error. This has no effect for full size images.</string>
+     </property>
+     <property name="text">
+      <string>Use a smaller size if the selected one is not available</string>
+     </property>
+    </widget>
+   </item>
+   <item>
     <widget class="QCheckBox" name="cb_approved_only">
      <property name="text">
       <string>Download only approved images</string>
@@ -119,6 +129,7 @@
   <tabstop>restrict_images_types</tabstop>
   <tabstop>select_caa_types</tabstop>
   <tabstop>cb_image_size</tabstop>
+  <tabstop>cb_image_size_fallback</tabstop>
   <tabstop>cb_approved_only</tabstop>
  </tabstops>
  <resources/>
