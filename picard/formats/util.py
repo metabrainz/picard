@@ -66,3 +66,16 @@ def date_sanitization_format_entries(registry: FormatRegistry) -> tuple[tuple[st
             # dropping `_()` here as it's done in the UI, e.g. see `tags.py`
             entries.append((key, desc))
     return tuple(sorted(entries))
+
+
+def is_shared_lyrics_field_in_use(deleted_tag, metadata):
+    """Whether deleting `deleted_tag` must keep the native lyrics field.
+
+    Some formats store `lyrics` and all `lyrics:*` tags in one native field,
+    which must survive as long as any of these tags remains.
+    """
+
+    def is_lyrics(name):
+        return name == 'lyrics' or name.startswith('lyrics:')
+
+    return is_lyrics(deleted_tag) and any(is_lyrics(name) for name in metadata)

@@ -51,6 +51,7 @@ from picard.coverart.image import (
     TagCoverArtImage,
 )
 from picard.file import File
+from picard.formats.util import is_shared_lyrics_field_in_use
 from picard.i18n import N_
 from picard.metadata import Metadata
 from picard.util import (
@@ -270,6 +271,8 @@ class APEv2File(File):
     def _remove_deleted_tags(self, metadata, tags):
         """Remove the tags from the file that were deleted in the UI"""
         for tag in metadata.deleted_tags:
+            if is_shared_lyrics_field_in_use(tag, metadata):
+                continue
             real_name = self._get_tag_name(tag)
             if real_name in {'Lyrics', 'Comment', 'Performer'}:
                 parts = tag.split(':', 1)

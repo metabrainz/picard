@@ -49,6 +49,7 @@ from picard.coverart.image import (
 )
 from picard.file import File
 from picard.formats.mutagenext import delall_ci
+from picard.formats.util import is_shared_lyrics_field_in_use
 from picard.metadata import Metadata
 
 
@@ -386,10 +387,8 @@ class MP4File(File):
     def _remove_deleted_tags(self, metadata, tags):
         """Remove the tags from the file that were deleted in the UI"""
         for tag in metadata.deleted_tags:
-            if tag.startswith('lyrics:'):
-                has_other_qualified_lyrics = any(name.startswith('lyrics:') for name, _values in metadata.rawitems())
-                if has_other_qualified_lyrics:
-                    continue
+            if is_shared_lyrics_field_in_use(tag, metadata):
+                continue
             real_name = self._get_tag_name(tag)
             if real_name and real_name in tags:
                 if tag not in {'totaltracks', 'totaldiscs'}:

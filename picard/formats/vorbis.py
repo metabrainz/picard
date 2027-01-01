@@ -52,6 +52,7 @@ from picard.coverart.image import (
 )
 from picard.coverart.utils import types_from_id3
 from picard.file import File
+from picard.formats.util import is_shared_lyrics_field_in_use
 from picard.i18n import N_
 from picard.metadata import Metadata
 from picard.services import services
@@ -412,10 +413,8 @@ class VCommentFile(File):
     def _remove_deleted_tags(self, metadata, tags, rating_user_email):
         """Remove the tags from the file that were deleted in the UI"""
         for tag in metadata.deleted_tags:
-            if tag.startswith('lyrics:'):
-                has_other_qualified_lyrics = any(name.startswith('lyrics:') for name, _values in metadata.rawitems())
-                if has_other_qualified_lyrics:
-                    continue
+            if is_shared_lyrics_field_in_use(tag, metadata):
+                continue
             real_name = self._get_tag_name(tag, rating_user_email)
             if tag in {'totaldiscs', 'totaltracks'} and tag in tags:
                 del tags[tag]
