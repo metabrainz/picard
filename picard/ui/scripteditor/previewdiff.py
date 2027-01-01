@@ -18,6 +18,7 @@
 """Highlight file naming changes without replacing the list items' plain text."""
 
 from html import escape
+import math
 import os
 
 from PyQt6 import (
@@ -150,7 +151,10 @@ class PreviewDiffDelegate(QtWidgets.QStyledItemDelegate):
         try:
             style.drawControl(QStyle.ControlElement.CE_ItemViewItem, opt, painter, opt.widget)
             painter.setClipRect(area, QtCore.Qt.ClipOperation.IntersectClip)
-            rect = QStyle.alignedRect(opt.direction, opt.displayAlignment, doc.size().toSize(), area)
+            # Keep fractional edges inside the clip when aligning right or bottom.
+            size = doc.size()
+            bounds = QtCore.QSize(math.ceil(size.width()), math.ceil(size.height()))
+            rect = QStyle.alignedRect(opt.direction, opt.displayAlignment, bounds, area)
             painter.translate(rect.topLeft())
             doc.drawContents(painter)
         finally:

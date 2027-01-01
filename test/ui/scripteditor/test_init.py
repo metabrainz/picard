@@ -316,6 +316,18 @@ def test_empty_draft_is_only_written_when_rename_is_off(editor, editor_config):
     assert reopened.setting['file_renaming_scripts'][script_id]['script'] == ''
 
 
+def test_settings_refresh_before_first_preview(editor):
+    with patch.object(ScriptEditorDialog, 'display_examples'):
+        dialog = ScriptEditorDialog(parent=editor, examples=ScriptEditorExamples(editor.examples.tagger))
+
+    updates = QSignalSpy(dialog.signal_update)
+    dialog.update_examples_for_settings()
+    before, after = _views(dialog)
+    assert before.count() == after.count() == 1
+    dialog.update_examples_for_settings()
+    assert len(updates) == 1
+
+
 def test_settings_changes_skip_unnecessary_validation(editor, editor_config):
     saves = QSignalSpy(editor.signal_save)
     editor_config.setting['rename_files'] = False

@@ -131,6 +131,18 @@ def test_replaced_item_text_uses_native_paint(changed_pair):
     assert paint_preview(before) == paint_preview(before, delegate=QtWidgets.QStyledItemDelegate())
 
 
+def test_fractional_document_fits_at_right_and_bottom_edges(changed_pair):
+    before, _after = changed_pair
+    before.item(0).setTextAlignment(QtCore.Qt.AlignmentFlag.AlignRight | QtCore.Qt.AlignmentFlag.AlignBottom)
+    document = QtGui.QTextDocument()
+    document.setHtml(before.item(0).data(DIFF_HTML_ROLE))
+    with patch.object(previewdiff, 'create_diff_document', return_value=document):
+        with patch.object(document, 'size', return_value=QtCore.QSizeF(60.25, 18.25)):
+            fractional = paint_preview(before)
+        with patch.object(document, 'size', return_value=QtCore.QSizeF(61, 19)):
+            assert fractional == paint_preview(before)
+
+
 @pytest.mark.parametrize(
     ('state', 'expected'),
     [

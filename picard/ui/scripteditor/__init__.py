@@ -147,6 +147,7 @@ class ScriptEditorDialog(PicardDialog, SingletonDialog, HasDisplayTitle):
         super().__init__(parent=parent)
         assert examples is not None
         self.examples = examples
+        self._preview_mode = None
 
         self.set_window_title(self.display_title())
         self.loading = True
