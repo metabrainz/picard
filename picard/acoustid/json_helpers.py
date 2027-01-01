@@ -89,9 +89,13 @@ def _make_releases_node(recording: dict[str, Any]) -> list[dict[str, Any]]:
             # So if we have releaseevents, then use them to create multiple records, and ignore what is coming on the release
             if 'releaseevents' in release:
                 for releaseevent in release['releaseevents']:
-                    release_mb['country'] = releaseevent.get('country', '')
-                    release_mb['date'] = releaseevent.get('date', '')
-                    release_list.append(release_mb)
+                    # Each release event is its own release: without a copy
+                    # every entry ends up pointing at the same dict and shows
+                    # the country and date of the last event.
+                    release_event_mb = dict(release_mb)
+                    release_event_mb['country'] = releaseevent.get('country', '')
+                    release_event_mb['date'] = releaseevent.get('date', '')
+                    release_list.append(release_event_mb)
             else:
                 release_list.append(release_mb)
 
