@@ -1009,13 +1009,21 @@ class ScriptParserTest(PicardTestCase):
             ("$initials(Abc)", "A"),
             ("$initials(%unknown%)", ""),
             ("$initials(  a  b)", "ab"),
+            ("$initials(Some album volume 20)", "Sav"),
+            ("$initials(Some album volume 20,)", "Sav"),
+            ("$initials(Some album volume 20,1)", "Sav20"),
+            ("$initials(Some album volume 20,0)", "Sav20"),
+            ("$initials(This is a 123 test,1)", "Tia123t"),
+            ("$initials(Abc 1def Ghi,1)", "AG"),
+            ("$initials(Abc #def 42 Ghi,1)", "A42G"),
+            ("$initials(  a  42  b,1)", "a42b"),
         ],
     )
     def test_cmd_initials(self, expression, expected):
         self.assertScriptResultEquals(expression, expected)
 
     def test_cmd_initials_arg_count(self):
-        self._assert_arg_count_errors('initials', 'exactly 1', ("$initials()", "$initials(abc,def)"))
+        self._assert_arg_count_errors('initials', 'between 1 and 2', ("$initials()", "$initials(abc,1,extra)"))
 
     @subtest_cases(
         "expression,expected",
