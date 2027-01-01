@@ -191,22 +191,15 @@ class FusionOverrideStyle(QtWidgets.QProxyStyle):
     which yields low-contrast borders on dark backgrounds (PICARD-3316).
     """
 
-    _INDICATOR_ELEMENTS = frozenset(
-        {
-            QtWidgets.QStyle.PrimitiveElement.PE_IndicatorCheckBox,
-            QtWidgets.QStyle.PrimitiveElement.PE_IndicatorItemViewItemCheck,
-        }
-    )
-    _DARK_CHECKBOX_WINDOW_ENABLED = QtGui.QColor(95, 95, 95)
-    _DARK_CHECKBOX_WINDOW_DISABLED = QtGui.QColor(65, 65, 65)
-
     def drawPrimitive(self, element, option, painter, widget=None):
-        if option is not None and element in self._INDICATOR_ELEMENTS and palette_is_dark(option.palette):
+        if (
+            option is not None
+            and element == QtWidgets.QStyle.PrimitiveElement.PE_IndicatorCheckBox
+            and palette_is_dark(option.palette)
+        ):
             orig_palette = QtGui.QPalette(option.palette)
-            new_palette = QtGui.QPalette(option.palette)
-            is_enabled = bool(option.state & QtWidgets.QStyle.StateFlag.State_Enabled)
-            border_base = self._DARK_CHECKBOX_WINDOW_ENABLED if is_enabled else self._DARK_CHECKBOX_WINDOW_DISABLED
-            new_palette.setColor(QtGui.QPalette.ColorRole.Window, border_base)
+            new_palette = QtGui.QPalette(orig_palette)
+            new_palette.setColor(QtGui.QPalette.ColorRole.Window, QtGui.QColor(95, 95, 95))
             option.palette = new_palette
             try:
                 super().drawPrimitive(element, option, painter, widget)
@@ -363,8 +356,7 @@ class BaseTheme(QtCore.QObject):
         # macOS, where Fusion is otherwise not used; it has no visible effect on
         # platforms that already default to Fusion.
         if _should_use_fusion_style():
-            fusion_style = QtWidgets.QStyleFactory.create('Fusion')
-            app.setStyle(FusionOverrideStyle(fusion_style) if fusion_style else 'Fusion')
+            app.setStyle(FusionOverrideStyle(QtWidgets.QStyleFactory.create('Fusion')))
         elif IS_MACOS:
             app.setStyle(MacOverrideStyle(app.style()))
 

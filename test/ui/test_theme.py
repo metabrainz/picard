@@ -837,11 +837,25 @@ def test_should_use_fusion_style(force_env, is_macos, is_haiku, expected):
         assert theme_mod._should_use_fusion_style() is expected
 
 
+def test_setup_installs_fusion_override_style(qapp, monkeypatch):
+    monkeypatch.setattr(theme_mod, "_should_use_fusion_style", lambda: True)
+    monkeypatch.setattr(theme_mod, "get_config", lambda: types.SimpleNamespace(setting={"ui_theme": "light"}))
+    monkeypatch.setattr(theme_mod, "get_style_hints", lambda: None)
+    theme = theme_mod.BaseTheme()
+    monkeypatch.setattr(theme, "apply_theme", Mock())
+    app = Mock(spec=QtWidgets.QApplication)
+    app.palette.return_value = qapp.palette()
+
+    theme.setup(app)
+
+    assert isinstance(app.setStyle.call_args.args[0], theme_mod.FusionOverrideStyle)
+
+
 @pytest.mark.parametrize(
     ("enabled", "expected_window"),
     [
         (True, QtGui.QColor(95, 95, 95)),
-        (False, QtGui.QColor(65, 65, 65)),
+        (False, QtGui.QColor(95, 95, 95)),
     ],
 )
 def test_fusion_override_style_dark_checkbox_contrast(qapp, enabled, expected_window):
@@ -867,9 +881,7 @@ def test_fusion_override_style_dark_checkbox_contrast(qapp, enabled, expected_wi
 
     with patch.object(QtWidgets.QProxyStyle, "drawPrimitive", side_effect=capture_draw):
         style.drawPrimitive(QtWidgets.QStyle.PrimitiveElement.PE_IndicatorCheckBox, option, None)
-        style.drawPrimitive(QtWidgets.QStyle.PrimitiveElement.PE_IndicatorItemViewItemCheck, option, None)
-
-    assert seen_windows == [expected_window, expected_window]
+    assert seen_windows == [expected_window]
     # Original option palette must be restored after drawing
     assert option.palette.color(QtGui.QPalette.ColorRole.Window) == original_window
 
