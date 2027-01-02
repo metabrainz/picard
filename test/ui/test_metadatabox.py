@@ -94,7 +94,7 @@ class MetadataBoxPreservedTagsTest(PicardTestCase):
     def _preserve_action(self, box, tag):
         """Return the "Preserve Tags" entry of the context menu for a single selected tag."""
         menu = QtWidgets.QMenu(box)
-        box._add_single_tag_actions(menu, tag)
+        box._add_preserved_tags_actions(menu, [tag])
         actions = [action for action in menu.actions() if action.text() in {self.ADD, self.REMOVE}]
         self.assertEqual(1, len(actions))
         return actions[0]
