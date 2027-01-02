@@ -21,7 +21,6 @@
 """Tests for consistent display of cover art marked for removal from tags."""
 
 from types import SimpleNamespace
-from unittest.mock import MagicMock
 
 from PyQt6 import (
     QtCore,
@@ -31,7 +30,6 @@ from PyQt6 import (
 from picard.cluster import Cluster
 from picard.config import get_config
 from picard.util.imagelist import ImageList
-from picard.util.lrucache import LRUCache
 
 import pytest
 
@@ -117,24 +115,6 @@ def test_artwork_row_no_orig_fallback_without_removal_predicted() -> None:
 
 
 # --- CoverArtThumbnail removal overlay ---------------------------------------
-
-
-@pytest.fixture
-def thumbnail(qapp, monkeypatch):
-    from PyQt6 import QtWidgets
-
-    mock_tagger = MagicMock()
-    mock_tagger.primaryScreen.return_value.devicePixelRatio.return_value = 1.0
-    monkeypatch.setattr(
-        'picard.ui.coverartbox.coverartthumbnail.tagger_instance',
-        lambda: mock_tagger,
-    )
-    from picard.ui.coverartbox.coverartthumbnail import CoverArtThumbnail
-
-    parent = QtWidgets.QWidget()
-    thumb = CoverArtThumbnail(pixmap_cache=LRUCache(10), parent=parent)
-    yield thumb
-    parent.deleteLater()
 
 
 def test_thumbnail_removal_overlay_changes_pixmap(thumbnail) -> None:
