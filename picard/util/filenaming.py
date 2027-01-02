@@ -443,6 +443,23 @@ def is_same_file_location(path1: str, path2: str) -> bool:
         return False
 
 
+def is_inside_directory(path: str, directory: str) -> bool:
+    """Returns True if path is located in directory or one of its subdirectories.
+
+    Compares the actual directories, so it also works if path and directory are
+    spelled differently (casing, symbolic links, mapped network drives).
+    Returns False if directory does not exist.
+    """
+    parents = {*Path(os.path.abspath(path)).parents, *Path(os.path.realpath(path)).parents}
+    for parent in parents:
+        try:
+            if samefile(str(parent), directory):
+                return True
+        except OSError:
+            continue
+    return False
+
+
 def _make_unique_temp_name(target_path: str) -> str:
     i = 0
     target_dir = os.path.dirname(target_path)

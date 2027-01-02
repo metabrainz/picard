@@ -47,6 +47,7 @@ from picard.util.filenaming import (
     WinPathTooLong,
     _get_filename_limit,
     get_available_filename,
+    is_inside_directory,
     make_save_path,
     make_short_filename,
     move_ensure_casing,
@@ -57,6 +58,8 @@ from picard.util.filenaming import (
     shorten_path,
     split_unc_path,
 )
+
+import pytest
 
 
 class ShortFilenameTest(PicardTestCase):
@@ -460,3 +463,30 @@ def test_get_available_filename_preserves_dangling_symlink(tmp_path):
 
     assert get_available_filename(str(link)) == str(tmp_path / 'Song (1).mp3')
     assert link.is_symlink()
+
+
+def test_is_inside_directory(tmp_path):
+    music = tmp_path / 'music'
+    (music / 'artist' / 'album').mkdir(parents=True)
+    (tmp_path / 'music-new').mkdir()
+
+    assert is_inside_directory(str(music / 'a.mp3'), str(music))
+    assert is_inside_directory(str(music / 'artist' / 'album' / 'a.mp3'), str(music))
+    assert is_inside_directory(str(music / 'artist' / '..' / 'a.mp3'), str(music) + os.sep)
+    # Only the beginning of the name is the same
+    assert not is_inside_directory(str(tmp_path / 'music-new' / 'a.mp3'), str(music))
+    assert not is_inside_directory(str(tmp_path / 'a.mp3'), str(music))
+    assert not is_inside_directory(str(tmp_path / 'a.mp3'), str(tmp_path / 'missing'))
+
+
+@pytest.mark.skipif(IS_WIN, reason="Creating symbolic links requires extra privileges on Windows")
+def test_is_inside_directory_follows_symlinks(tmp_path):
+    music = tmp_path / 'music'
+    music.mkdir()
+    (music / 'a.mp3').touch()
+    (tmp_path / 'link').symlink_to(music)
+    (tmp_path / 'a.mp3').symlink_to(music / 'a.mp3')
+
+    assert is_inside_directory(str(tmp_path / 'link' / 'a.mp3'), str(music))
+    assert is_inside_directory(str(music / 'a.mp3'), str(tmp_path / 'link'))
+    assert is_inside_directory(str(tmp_path / 'a.mp3'), str(music))

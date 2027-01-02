@@ -56,6 +56,7 @@ from enum import (
     Enum,
     auto,
 )
+import filecmp
 import fnmatch
 from functools import partial
 import hashlib
@@ -64,6 +65,8 @@ import os.path
 from pathlib import Path
 import re
 import shutil
+from stat import S_IWUSR
+import tempfile
 import time
 from typing import (
     IO,
@@ -138,6 +141,7 @@ from picard.util import (
 from picard.util.filenaming import (
     get_available_filename,
     is_filename_available,
+    is_inside_directory,
     is_same_file_location,
     make_save_path,
     make_short_filename,
@@ -651,6 +655,7 @@ class File(MetadataItem):
             log.debug("File not saved because %s is stopping: %r", PICARD_APP_NAME, self.filename)
             return None
         new_filename = old_filename
+        keep_original = self._keeps_original(old_filename, config)
         if config.setting['enable_tag_saving']:
             # Detect source changes before saving (debug only)
             current = FileIdentity(old_filename)
@@ -663,23 +668,22 @@ class File(MetadataItem):
                 # Comparing identities may fail if the file became unreadable.
                 # This is only a diagnostic check and must never abort the save.
                 log.warning("Could not verify whether file was externally modified: %r", old_filename, exc_info=True)
-            save = partial(self._save, old_filename, metadata)
-            if config.setting['preserve_timestamps']:
-                try:
-                    self._retry_on_permission_error(partial(self._preserve_times, old_filename, save))
-                except self.PreserveTimesUtimeError as why:
-                    log.warning(why)
-            else:
-                self._retry_on_permission_error(save)
+            if not keep_original:
+                self._write_tags(old_filename, metadata, config)
         # Rename files
         protected_names = set()
         companion_extensions = []
         if config.setting['rename_files'] or config.setting['move_files']:
-            new_filename = self._rename(old_filename, metadata, config.setting)
+            if keep_original:
+                new_filename = self._save_copy(old_filename, metadata, config)
+            else:
+                new_filename = self._rename(old_filename, metadata, config.setting)
             # Rename companion files (lyrics, etc.) together with the audio file
             if new_filename != old_filename:
                 companion_extensions = self._companion_extensions(config)
-                protected_names = self._move_companion_files(old_filename, new_filename, companion_extensions, config)
+                protected_names = self._move_companion_files(
+                    old_filename, new_filename, companion_extensions, config, keep_original=keep_original
+                )
         # Move extra files (images, playlists, etc.), but leave the audio file
         # and its companions alone, they were already handled above
         self._move_additional_files(
@@ -688,9 +692,10 @@ class File(MetadataItem):
             config,
             excluded_names=protected_names,
             companion_extensions=companion_extensions,
+            keep_original=keep_original,
         )
         # Delete empty directories
-        if config.setting['delete_empty_dirs']:
+        if config.setting['delete_empty_dirs'] and not keep_original:
             dirname = os.path.dirname(old_filename)
             try:
                 emptydir.rm_empty_dir(dirname)
@@ -707,6 +712,58 @@ class File(MetadataItem):
         # Save cover art images
         if config.setting['save_images_to_files']:
             self._save_images(os.path.dirname(new_filename), metadata)
+        return new_filename
+
+    def _write_tags(self, filename: str, metadata: Metadata, config: Config) -> None:
+        """Write the metadata to the tags of filename."""
+        save = partial(self._save, filename, metadata)
+        if config.setting['preserve_timestamps']:
+            try:
+                self._retry_on_permission_error(partial(self._preserve_times, filename, save))
+            except self.PreserveTimesUtimeError as why:
+                log.warning(why)
+        else:
+            self._retry_on_permission_error(save)
+
+    @staticmethod
+    def _keeps_original(filename: str, config: Config) -> bool:
+        """Returns True if saving must leave filename untouched and create a copy instead.
+
+        Files which are already in the destination directory are saved in place,
+        otherwise every save would create another copy."""
+        if not config.setting['move_files'] or not config.setting['move_files_keep_originals']:
+            return False
+        return not is_inside_directory(filename, File._destination_directory(filename, config.setting))
+
+    def _save_copy(self, old_filename: str, metadata: Metadata, config: Config) -> str:
+        """Save the file as a tagged copy in the destination directory.
+
+        The tags are written to a temporary file, which only gets its final name
+        after everything succeeded. old_filename is never modified.
+
+        Returns the file name of the copy."""
+        new_filename = self.make_filename(old_filename, metadata, config.setting)
+        new_dirname = os.path.dirname(new_filename)
+        os.makedirs(new_dirname, exist_ok=True)
+        new_filename = self._get_rename_destination(old_filename, new_filename, config.setting)
+        log.debug("Copying file %r => %r", old_filename, new_filename)
+        # Keep the extension, it can be needed to detect the format
+        extension = os.path.splitext(new_filename)[1]
+        fd, temp_filename = tempfile.mkstemp(prefix='.picard-', suffix=extension, dir=new_dirname)
+        os.close(fd)
+        try:
+            shutil.copy2(old_filename, temp_filename)
+            # The copy of a read-only file must still be writable
+            os.chmod(temp_filename, os.stat(temp_filename).st_mode | S_IWUSR)
+            if config.setting['enable_tag_saving']:
+                self._write_tags(temp_filename, metadata, config)
+            self._retry_on_permission_error(partial(os.replace, temp_filename, new_filename))
+        except BaseException:
+            try:
+                os.remove(temp_filename)
+            except OSError as why:
+                log.warning("Failed to remove temporary file %r: %s", temp_filename, why)
+            raise
         return new_filename
 
     def _expected_embedded_images(self) -> 'ImageList':
@@ -883,6 +940,14 @@ class File(MetadataItem):
             new_filename = make_save_path(new_filename, win_compat=win_compat, mac_compat=IS_MACOS)
         return new_filename
 
+    @staticmethod
+    def _destination_directory(filename: str, settings) -> str:
+        """Returns the directory files are moved to. A relative one is relative to the folder of filename."""
+        directory = settings['move_files_to']
+        if not is_absolute_path(directory):
+            directory = os.path.join(os.path.dirname(filename), directory)
+        return directory
+
     def make_filename(self, filename, metadata, settings=None, naming_format=None):
         """Constructs file name based on metadata and file naming formats."""
         if settings is None:
@@ -891,9 +956,7 @@ class File(MetadataItem):
         if naming_format is None:
             naming_format = get_file_naming_script(settings)
         if settings['move_files']:
-            new_dirname = settings['move_files_to']
-            if not is_absolute_path(new_dirname):
-                new_dirname = os.path.join(os.path.dirname(filename), new_dirname)
+            new_dirname = self._destination_directory(filename, settings)
         else:
             new_dirname = os.path.dirname(filename)
         new_filename = os.path.basename(filename)
@@ -1008,9 +1071,17 @@ class File(MetadataItem):
         return (stat.st_dev, stat.st_ino)
 
     def _move_companion_files(
-        self, old_filename: str, new_filename: str, extensions: Iterable[str], config: Config
+        self,
+        old_filename: str,
+        new_filename: str,
+        extensions: Iterable[str],
+        config: Config,
+        *,
+        keep_original: bool = False,
     ) -> set[str]:
         """Rename and move companion files, like lyrics, together with the audio file.
+
+        With keep_original the companion files are copied instead.
 
         The new name always follows the audio file's new name, so the pair
         stays together. Only the exact file names are checked, there is no
@@ -1048,11 +1119,11 @@ class File(MetadataItem):
                 log.debug("File loaded in the tagger, not moving %r", old_path)
                 continue
             protected_names |= move.names
-            self._move_companion_file(move, overwrite)
+            self._move_companion_file(move, overwrite, keep_original=keep_original)
         return protected_names
 
-    def _move_companion_file(self, move: CompanionMove, overwrite: bool) -> None:
-        """Moves one existing companion file, keeping any file at the new name unless overwrite is set."""
+    def _move_companion_file(self, move: CompanionMove, overwrite: bool, *, keep_original: bool = False) -> None:
+        """Moves or copies one existing companion file, keeping any file at the new name unless overwrite is set."""
         old_path, new_path, is_format_companion = move
         # Forgotten again once it was moved
         self._unmoved_companions.add(old_path)
@@ -1067,8 +1138,12 @@ class File(MetadataItem):
             if (is_format_companion or not overwrite) and not is_filename_available(new_path, old_path):
                 log.warning("File %r already exists, not moving %r", new_path, old_path)
                 return
-            log.debug("Moving companion file %r => %r", old_path, new_path)
-            move_ensure_casing(old_path, new_path)
+            if keep_original:
+                log.debug("Copying companion file %r => %r", old_path, new_path)
+                shutil.copy2(old_path, new_path)
+            else:
+                log.debug("Moving companion file %r => %r", old_path, new_path)
+                move_ensure_casing(old_path, new_path)
             self._unmoved_companions.discard(old_path)
         except OSError as why:
             log.error("Failed to move companion file %r: %s", old_path, why)
@@ -1110,8 +1185,11 @@ class File(MetadataItem):
         *,
         excluded_names: Iterable[str] = (),
         companion_extensions: Iterable[str] = (),
+        keep_original: bool = False,
     ) -> None:
-        """Move extra files, like images, playlists…"""
+        """Move extra files, like images, playlists…
+
+        With keep_original the files are copied instead."""
         if config.setting['move_files'] and config.setting['move_additional_files']:
             new_path = os.path.dirname(new_filename)
             old_path = os.path.dirname(old_filename)
@@ -1126,7 +1204,9 @@ class File(MetadataItem):
                         excluded_names=excluded_names,
                         companion_extensions=companion_extensions,
                     )
-                    self._apply_additional_files_moves(moves, config.setting['move_overwrite_existing_files'])
+                    self._apply_additional_files_moves(
+                        moves, config.setting['move_overwrite_existing_files'], keep_original=keep_original
+                    )
                 except OSError as why:
                     log.error("Failed to scan %r: %s", old_path, why)
 
@@ -1183,20 +1263,47 @@ class File(MetadataItem):
                     yield (old_file_path, os.path.join(new_path, name))
                     break  # we are done with this file
 
-    def _apply_additional_files_moves(self, moves, overwrite_existing_files=False):
+    def _apply_additional_files_moves(self, moves, overwrite_existing_files=False, *, keep_original: bool = False):
         for old_file_path, new_file_path in moves:
             # FIXME we shouldn't do this from a thread!
             if workspace().files.get(old_file_path):
                 log.debug("File loaded in the tagger, not moving %r", old_file_path)
                 continue
+            if keep_original and self._is_already_copied(old_file_path, new_file_path):
+                continue
             if not overwrite_existing_files and os.path.exists(new_file_path):
                 log.warning("File %r already exists, not moving %r", new_file_path, old_file_path)
                 continue
-            log.debug("Moving %r to %r", old_file_path, new_file_path)
             try:
-                shutil.move(old_file_path, new_file_path)
+                if keep_original:
+                    log.debug("Copying %r to %r", old_file_path, new_file_path)
+                    self._copy_additional_file(old_file_path, new_file_path)
+                else:
+                    log.debug("Moving %r to %r", old_file_path, new_file_path)
+                    shutil.move(old_file_path, new_file_path)
             except OSError as why:
                 log.error("Failed to move %r to %r: %s", old_file_path, new_file_path, why)
+
+    @staticmethod
+    def _is_already_copied(old_path: str, new_path: str) -> bool:
+        """Returns True if new_path is a copy of old_path.
+
+        The additional files stay in the source folder, so they are found again
+        for every audio file saved from there. For directories only the
+        existence is checked."""
+        try:
+            if os.path.isdir(old_path):
+                return os.path.isdir(new_path)
+            return os.path.isfile(new_path) and filecmp.cmp(old_path, new_path, shallow=False)
+        except OSError:
+            return False
+
+    @staticmethod
+    def _copy_additional_file(old_path: str, new_path: str) -> None:
+        if os.path.isdir(old_path):
+            shutil.copytree(old_path, new_path)
+        else:
+            shutil.copy2(old_path, new_path)
 
     def remove(self, from_parent_item=True):
         if from_parent_item and self.parent_item:
