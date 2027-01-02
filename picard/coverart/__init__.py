@@ -28,6 +28,9 @@ from collections.abc import Generator
 from functools import partial
 import traceback
 
+from PyQt6.QtCore import QUrl
+from PyQt6.QtNetwork import QNetworkReply
+
 from picard import (
     log,
 )
@@ -42,6 +45,7 @@ from picard.coverart.image import (
 from picard.coverart.processing import (
     CoverArtImageProcessing,
     run_image_filters,
+    run_image_metadata_filters,
 )
 from picard.coverart.providers import (
     CoverArtProvider,
@@ -61,6 +65,13 @@ from picard.util import (
     imageinfo,
     resolve_fs_path,
     thread,
+)
+
+
+# Errors telling that there is no image at the requested URL
+_MISSING_IMAGE_ERRORS = (
+    QNetworkReply.NetworkError.ContentNotFoundError,
+    QNetworkReply.NetworkError.ContentGoneError,
 )
 
 
@@ -95,6 +106,7 @@ class CoverArt:
         'dont_replace_included_types',
         'caa_approved_only',
         'caa_image_size',
+        'caa_image_size_fallback',
         'caa_restrict_image_types',
         'caa_image_types',
         'caa_image_types_to_omit',
@@ -315,12 +327,25 @@ class CoverArt:
         else:
             log.debug("Not storing to metadata: %r", image)
 
+    def _next_fallback_url(self, image: CoverArtImage) -> QUrl | None:
+        """Remove and return the next fallback URL accepted by the metadata filters, if any"""
+        while image.fallback_urls:
+            url, width = image.fallback_urls.pop(0)
+            if not image.can_be_filtered or run_image_metadata_filters({'width': width, 'height': -1}):
+                return url
+        return None
+
     def _coverart_downloaded(self, image: CoverArtImage, data, http, error):
         """Handle finished download, save it to metadata"""
         task_id = f'coverart_{id(image)}'
         self.album.complete_task(task_id)
 
-        if error:
+        if error in _MISSING_IMAGE_ERRORS and (fallback_url := self._next_fallback_url(image)):
+            log.warning("%s is not available, trying %s", image.source, fallback_url.toString())
+            image.url = fallback_url
+            # Try again before any other queued image, to keep the order of the images
+            self._queue_put_front(image)
+        elif error:
             self.album.error_append("Coverart error: %s" % http.errorString())
         elif len(data) < 1000:
             log.warning("Not enough data, skipping %s", image)
@@ -353,6 +378,11 @@ class CoverArt:
         """Add an image to queue"""
         log.debug("Queuing cover art image %r", image)
         self.__queue.append(image)
+
+    def _queue_put_front(self, image: CoverArtImage):
+        """Add an image to the front of the queue, to be handled next"""
+        log.debug("Queuing cover art image %r first", image)
+        self.__queue.insert(0, image)
 
     def _queue_get(self) -> CoverArtImage:
         """Get next image and remove it from queue"""

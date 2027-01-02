@@ -111,6 +111,8 @@ class CoverArtImage:
                 self.url = url
         else:
             self.url = None
+        # Alternative URLs with their image width, to try in order if the image does not exist at `url`
+        self.fallback_urls: list[tuple[QUrl, int]] = []
         self.comment = comment
         self.datahash = None
         self.width = 0

@@ -243,6 +243,13 @@ BoolOption('setting', 'builtin_search', True, title=N_("Use builtin search (not 
 ListOption('setting', 'ca_providers', DEFAULT_CA_PROVIDERS, title=N_("Cover art providers"), in_profile=True)
 BoolOption('setting', 'caa_approved_only', False, title=N_("Download only approved images"), in_profile=True)
 IntOption('setting', 'caa_image_size', DEFAULT_CAA_IMAGE_SIZE, title=N_("Cover art image size"), in_profile=True)
+BoolOption(
+    'setting',
+    'caa_image_size_fallback',
+    False,
+    title=N_("Use a smaller size if the selected one is not available"),
+    in_profile=True,
+)
 ListOption(
     'setting', 'caa_image_types', DEFAULT_CAA_IMAGE_TYPE_INCLUDE, title=N_("Cover art image types"), in_profile=True
 )
