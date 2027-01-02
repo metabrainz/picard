@@ -1366,19 +1366,24 @@ def func_firstalphachar(parser, text, nonalpha="#"):
 
 @script_function(
     category=Category.TEXT,
-    signature=N_("$initials(text)"),
+    signature=N_("$initials(text[,include_numbers])"),
     documentation=N_(
         """Returns the first letter of each word in `text`.
 
-Only alphabetic characters are kept."""
+By default, only alphabetic characters are kept.
+If `include_numbers` is set to any non-empty value, numeric words are also kept in full."""
     ),
     examples=(
         ScriptExample('$initials(ab cd ef)', result='ace'),
         ScriptExample('$initials(This is a 123 test)', result='Tiat'),
+        ScriptExample('$initials(This is a 123 test,1)', result='Tia123t'),
+        ScriptExample('$initials(Some album volume 20,1)', result='Sav20'),
     ),
     since='0.12',
 )
-def func_initials(parser, text):
+def func_initials(parser, text, include_numbers=""):
+    if include_numbers:
+        return ''.join(a if a.isdigit() else a[:1] for a in text.split(" ") if a.isdigit() or a[:1].isalpha())
     return ''.join(a[:1] for a in text.split(" ") if a[:1].isalpha())
 
 
