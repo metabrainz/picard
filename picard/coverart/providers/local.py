@@ -24,6 +24,7 @@ import os
 import re
 from typing import ClassVar
 
+from picard import log
 from picard.config import get_config
 from picard.coverart.image import LocalFileCoverArtImage
 from picard.coverart.providers.provider import (
@@ -35,6 +36,9 @@ from picard.i18n import (
     N_,
     gettext as _,
 )
+from picard.script.parser import ScriptError
+from picard.util import samefile
+from picard.util.filenaming import WinPathTooLong
 
 from picard.ui.forms.ui_provider_options_local import Ui_LocalOptions
 from picard.ui.options import PageOptionConfigs
@@ -128,8 +132,11 @@ class CoverArtProviderLocal(CoverArtProvider):
         return list(found.intersection(self._known_types))
 
     def find_local_images(self, current_dir, match_re):
+        target_failed = False
         for root, _dirs, files in os.walk(current_dir):
-            for filename in files:
+            primary = None
+            others = []
+            for filename in sorted(files):
                 m = match_re.search(filename)
                 if not m:
                     continue
@@ -140,9 +147,41 @@ class CoverArtProviderLocal(CoverArtProvider):
                     type_from_filename = self.get_types(m.group(1))
                 except IndexError:
                     type_from_filename = []
-                yield LocalFileCoverArtImage(
+                types = type_from_filename or self._default_types
+                image = LocalFileCoverArtImage(
                     filepath,
-                    types=type_from_filename or self._default_types,
+                    types=types,
                     support_types=True,
                     support_multi_types=True,
                 )
+                is_primary = False
+                if primary is None and 'front' in types and not target_failed:
+                    try:
+                        target = image.get_save_filename(current_dir, self.metadata)
+                    except (ScriptError, WinPathTooLong) as e:
+                        # Log once per call so a bad target setting does not spam per file.
+                        log.warning(
+                            "Could not resolve primary cover image filename %r: %r",
+                            get_config().setting['cover_image_filename'],
+                            e,
+                        )
+                        target_failed = True
+                    else:
+                        target_path = target + os.path.splitext(filepath)[1]
+                        # Use samefile to match OS case and macOS NFD normalization semantics.
+                        try:
+                            is_primary = samefile(filepath, target_path)
+                        except OSError:
+                            is_primary = False
+                if is_primary:
+                    primary = image
+                else:
+                    others.append(image)
+
+            if primary is not None:
+                primary.is_front = True
+                yield primary
+            for image in others:
+                if primary is not None and 'front' in image.types:
+                    image.is_front = False
+                yield image

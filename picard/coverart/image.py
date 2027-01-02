@@ -28,6 +28,7 @@
 
 
 import os
+import re
 import shutil
 
 from PyQt6.QtCore import QUrl
@@ -339,6 +340,23 @@ class CoverArtImage:
         filename = make_save_path(filename, win_compat=win_compat, mac_compat=IS_MACOS)
         return filename
 
+    def get_save_filename(self, dirname: str, metadata: Metadata) -> str:
+        """Returns the target filename (without extension) for saving this image.
+
+        :dirname: The name of the directory that contains the audio file
+        :metadata: A metadata object
+        """
+        config = get_config()
+        win_compat = IS_WIN or config.setting['windows_compatibility']
+        win_shorten_path = win_compat and not config.setting['windows_long_paths']
+        if config.setting['image_type_as_filename'] and not self.is_front_image():
+            filename = sanitize_filename(self.maintype, win_compat=win_compat)
+            log.debug("Make cover filename from types: %r -> %r", self.types, filename)
+        else:
+            filename = config.setting['cover_image_filename']
+            log.debug("Using default cover image filename %r", filename)
+        return self._make_image_filename(filename, dirname, metadata, win_compat, win_shorten_path)
+
     def save(self, dirname: str, metadata: Metadata, counters: dict[str, int]) -> None:
         """Saves this image.
 
@@ -353,19 +371,28 @@ class CoverArtImage:
         if not self.can_be_saved_to_disk:
             return
         config = get_config()
-        win_compat = IS_WIN or config.setting['windows_compatibility']
-        win_shorten_path = win_compat and not config.setting['windows_long_paths']
-        if config.setting['image_type_as_filename'] and not self.is_front_image():
-            filename = sanitize_filename(self.maintype, win_compat=win_compat)
-            log.debug("Make cover filename from types: %r -> %r", self.types, filename)
-        else:
-            filename = config.setting['cover_image_filename']
-            log.debug("Using default cover image filename %r", filename)
-        filename = self._make_image_filename(filename, dirname, metadata, win_compat, win_shorten_path)
+        filename = self.get_save_filename(dirname, metadata)
 
         overwrite = config.setting['save_images_overwrite']
         ext = self.extension
         image_filename = self._next_filename(filename, counters)
+        # Don't save a second local front image again if its own file is already in the target folder.
+        # Some file names can also be given to a later image, which may then overwrite that file:
+        # numbered names like "cover (1).png" and, if overwriting and using image types as file names
+        # are both enabled, the cover file name. Save images with such a name as usual. Not every
+        # case is detected, for example not if the cover file name is a script.
+        if self.is_front is False and self.url is not None and self.url.isLocalFile():
+            source_name = self.url.fileName()
+            source_stem = os.path.splitext(source_name)[0]
+            is_numbered = re.search(r' \([1-9]\d?\)\.\w+$', source_name)
+            cover_name = config.setting['cover_image_filename'] or DEFAULT_COVER_IMAGE_FILENAME
+            is_cover_name = source_stem.lower() == cover_name.lower()
+            may_be_overwritten = is_numbered or (
+                overwrite and config.setting['image_type_as_filename'] and is_cover_name
+            )
+            source_file = os.path.join(os.path.dirname(filename), source_name)
+            if not may_be_overwritten and not self._is_write_needed(source_file):
+                return
         while os.path.exists(image_filename + ext) and not overwrite:
             if not self._is_write_needed(image_filename + ext):
                 break
@@ -509,8 +536,16 @@ class TagCoverArtImage(CoverArtImage):
 class LocalFileCoverArtImage(CoverArtImage):
     sourceprefix = 'LOCAL'
 
-    def __init__(self, filepath, types=None, comment='', support_types=False, support_multi_types=False):
+    def __init__(
+        self,
+        filepath,
+        types=None,
+        comment='',
+        support_types=False,
+        support_multi_types=False,
+        is_front: bool | None = None,
+    ):
         url = QUrl.fromLocalFile(filepath).toString()
-        super().__init__(url=url, types=types, comment=comment)
+        super().__init__(url=url, types=types, comment=comment, is_front=is_front)
         self.support_types = support_types
         self.support_multi_types = support_multi_types
