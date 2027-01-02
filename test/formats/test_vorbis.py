@@ -440,6 +440,41 @@ class CommonVorbisTests:
             self.assertEqual('Lyrics with description', metadata['lyrics:desc'])
 
         @skipUnlessTestfile
+        def test_delete_lyrics_preserves_remaining_values(self):
+            cases = (
+                ('lyrics:eng:original', 'lyrics:spa:translation'),
+                ('lyrics:eng:original', 'lyrics'),
+                ('lyrics', 'lyrics:eng:original'),
+            )
+            for deleted, remaining in cases:
+                with self.subTest(deleted=deleted, remaining=remaining):
+                    metadata = Metadata({deleted: 'Deleted text', remaining: 'Remaining text'})
+                    save_metadata(self.format_registry, self.filename, metadata)
+
+                    del metadata[deleted]
+                    save_metadata(self.format_registry, self.filename, metadata)
+                    loaded = load_metadata(self.format_registry, self.filename)
+                    self.assertEqual(['Remaining text'], loaded.getall('lyrics'))
+
+                    del metadata[remaining]
+                    save_metadata(self.format_registry, self.filename, metadata)
+                    loaded = load_metadata(self.format_registry, self.filename)
+                    self.assertEqual([], loaded.getall('lyrics'))
+
+        @skipUnlessTestfile
+        def test_delete_qualified_lyrics_after_reload(self):
+            metadata = Metadata({'lyrics:eng:original': 'English text', 'lyrics:spa:translation': 'Spanish text'})
+            save_metadata(self.format_registry, self.filename, metadata)
+
+            # The qualifiers are not stored, both values load as plain `lyrics`
+            loaded = load_metadata(self.format_registry, self.filename)
+            del loaded['lyrics:eng:original']
+            save_metadata(self.format_registry, self.filename, loaded)
+
+            reloaded = load_metadata(self.format_registry, self.filename)
+            self.assertEqual(['English text', 'Spanish text'], reloaded.getall('lyrics'))
+
+        @skipUnlessTestfile
         def test_unsyncedlyrics_saved_as_lyrics(self):
             # After loading UNSYNCEDLYRICS and re-saving with clear_existing_tags,
             # the tag should be written as LYRICS (the Hydrogenaudio standard

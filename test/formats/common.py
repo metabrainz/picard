@@ -386,6 +386,10 @@ class CommonTests:
                     self.assertIn(name, original_metadata)
                     del metadata[name]
                     new_metadata = save_and_load_metadata(self.format_registry, self.filename, metadata)
+                    if name.startswith('lyrics') and name_with_description not in original_metadata:
+                        # Both are stored in one field, only the deleted value must be gone
+                        self.assertEqual(['other'], new_metadata.getall('lyrics'))
+                        continue
                     self.assertNotIn(name, new_metadata)
                     # Ensure the names with description did not get deleted
                     if name_with_description in original_metadata:
