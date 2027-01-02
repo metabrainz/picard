@@ -313,3 +313,17 @@ class WebServiceRedirectTest(PicardTestCase):
 
         follow_up = mock_add_request.call_args[0][0]
         self.assertTrue(follow_up.mblogin, "Explicit default port must count as same origin")
+
+    def test_redirect_preserves_retry_handler(self):
+        """Follow-up redirect requests must retain the original retry_handler."""
+        old_url = 'https://musicbrainz.org/ws/2/release/abc'
+        new_url = 'https://musicbrainz.org/ws/2/release/xyz'
+        retry_handler = MagicMock()
+        request = WSRequest(method='GET', url=old_url, handler=dummy_handler, retry_handler=retry_handler)
+        reply = self._make_reply(old_url, new_url, status_code=HTTP_FOUND)
+
+        with patch.object(self.ws, 'add_request') as mock_add_request:
+            self.ws._handle_redirect(reply, request, QUrl(new_url))
+
+        follow_up = mock_add_request.call_args[0][0]
+        self.assertIs(follow_up.retry_handler, retry_handler)

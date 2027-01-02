@@ -268,7 +268,7 @@ def handle_rate_limit(hostkey: HostKey, info: RateLimitInfo, is_rate_limit_statu
     return True
 
 
-def _get_blocked_delay_ms(hostkey: HostKey) -> int:
+def get_blocked_delay_ms(hostkey: HostKey) -> int:
     """Return remaining block delay in ms for ``hostkey``, clearing expired deadlines."""
     blocked_until = BLOCKED_UNTIL.get(hostkey, 0.0)
     if not blocked_until:
@@ -304,6 +304,11 @@ def current_delay(hostkey: HostKey) -> int:
     return REQUEST_DELAY[hostkey]
 
 
+def is_host_throttled(hostkey: HostKey) -> bool:
+    """Return ``True`` if ``hostkey`` is rate-limit blocked or in backoff."""
+    return get_blocked_delay_ms(hostkey) > 0 or REQUEST_DELAY_EXPONENT[hostkey] > 0
+
+
 def get_delay_to_next_request(hostkey: HostKey) -> tuple[bool, int]:
     """Calculate delay to next request to hostkey (host, port)
     returns a tuple (wait, delay) where:
@@ -317,7 +322,7 @@ def get_delay_to_next_request(hostkey: HostKey) -> tuple[bool, int]:
         return (True, sys.maxsize)
 
     interval = REQUEST_DELAY[hostkey]
-    blocked_ms = _get_blocked_delay_ms(hostkey)
+    blocked_ms = get_blocked_delay_ms(hostkey)
     if blocked_ms > 0:
         last_request = LAST_REQUEST_TIMES[hostkey]
         if interval and last_request:

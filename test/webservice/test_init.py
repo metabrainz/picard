@@ -990,3 +990,102 @@ class WebServiceRateLimitTest(PicardTestCase):
         self.assertEqual(self.sent, ['a'])
         self.assertEqual(self.handled, [])
         self.assertEqual(self.ws._queue.count(), 0)
+
+    def test_retry_handler_notified_with_retry_after_delay(self):
+        self.responses['a'] = [(503, [(b'Retry-After', b'5')], False)]
+        retry_delays = []
+        self._get('a', retry_handler=retry_delays.append)
+
+        self._drive()
+
+        self.assertEqual(retry_delays, [5000])
+        self.assertEqual(self.handled, [('a', None)])
+
+    def test_retry_handler_notified_with_backoff_delays_until_exhausted(self):
+        self.responses['a'] = [(503, (), False)] * (TEMP_ERRORS_RETRIES + 1)
+        retry_delays = []
+        self._get('a', retry_handler=retry_delays.append)
+
+        self._drive()
+
+        # Called once per queued retry, not on the final failure passed to handler
+        self.assertEqual(len(retry_delays), TEMP_ERRORS_RETRIES)
+        self.assertEqual(retry_delays, [1000, 2000, 4000, 8000, 16000])
+        self.assertEqual(self.handled, [('a', QT_ERRORS[503])])
+
+    def test_retry_handler_not_called_on_success_or_non_retried_error(self):
+        self.responses['ok'] = [(200, (), False)]
+        self.responses['missing'] = [(404, (), False)]
+        retry_delays = []
+        self._get('ok', retry_handler=retry_delays.append)
+        self._get('missing', retry_handler=retry_delays.append)
+
+        self._drive()
+
+        self.assertEqual(retry_delays, [])
+        self.assertEqual(self.handled, [('ok', None), ('missing', QT_ERRORS[404])])
+
+    def test_retry_handler_slow_503_with_no_wait_reports_zero_delay(self):
+        self.responses['a'] = [(503, (), False)]
+        retry_delays = []
+        self._get('a', retry_handler=retry_delays.append)
+
+        # Send request at t=1000, but 503 reply arrives 5s later (past backoff interval)
+        self.ws._queue.run_ready_tasks()
+        self.now += 5.0
+        for reply in self._in_flight:
+            self.ws._process_reply(reply)
+        self._in_flight.clear()
+
+        self.assertEqual(retry_delays, [0])
+
+    def test_retry_handler_notified_when_queued_on_already_blocked_host(self):
+        self.responses['collection'] = [(503, [(b'Retry-After', b'5')], False)]
+        self._get('collection')
+        self.ws._queue.run_ready_tasks()
+        for reply in self._in_flight:
+            self.ws._process_reply(reply)
+        self._in_flight.clear()
+
+        # Start a search 1s into the 5s block
+        self.now += 1.0
+        retry_delays = []
+        self._get('search', retry_handler=retry_delays.append)
+
+        self.assertEqual(retry_delays, [4000])
+
+    def test_retry_handler_notified_when_re_searched_during_block(self):
+        self.responses['search1'] = [(503, [(b'Retry-After', b'5')], False)]
+        first_delays = []
+        first_task = self.ws.get_url(
+            url=BASE_URL + 'search1',
+            handler=self._handler('search1'),
+            retry_handler=first_delays.append,
+            parse_response_type=None,
+        )
+        self.ws._queue.run_ready_tasks()
+        for reply in self._in_flight:
+            self.ws._process_reply(reply)
+        self._in_flight.clear()
+        self.assertEqual(first_delays, [5000])
+
+        # User re-runs search 2.2s later while host is still blocked
+        self.now += 2.2
+        self.ws.abort_task(first_task)
+        second_delays = []
+        self._get('search2', retry_handler=second_delays.append)
+
+        self.assertEqual(second_delays, [2800])
+
+    def test_retry_handler_not_called_during_normal_rate_limit_interval(self):
+        self.responses['a'] = [(200, (), False)]
+        self._get('a')
+        self.ws._queue.run_ready_tasks()
+        for reply in self._in_flight:
+            self.ws._process_reply(reply)
+        self._in_flight.clear()
+
+        retry_delays = []
+        self._get('b', retry_handler=retry_delays.append)
+
+        self.assertEqual(retry_delays, [])

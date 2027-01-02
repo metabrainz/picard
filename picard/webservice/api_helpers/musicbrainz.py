@@ -171,6 +171,8 @@ class MBAPIHelper(APIHelper):
         if limit:
             filters['limit'] = limit
 
+        retry_handler = kwargs.pop('retry_handler', None)
+
         is_search = kwargs.pop('search', False)
         if is_search:
             config = get_config()
@@ -189,6 +191,7 @@ class MBAPIHelper(APIHelper):
         return self.get(
             f"/{entitytype}",
             handler,
+            retry_handler=retry_handler,
             unencoded_queryargs=filters,
             priority=True,
             important=True,

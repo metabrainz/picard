@@ -151,6 +151,7 @@ class ReplyLike(Protocol):
 
 
 ReplyHandler: TypeAlias = Callable[[Any, ReplyLike, QNetworkReply.NetworkError | Exception | None], None]
+RetryHandler: TypeAlias = Callable[[int | None], None]
 
 
 class UnknownResponseParserError(Exception):
@@ -181,6 +182,7 @@ class WSRequest(QNetworkRequest):
         *,
         method: str | None = None,
         handler: ReplyHandler | None = None,
+        retry_handler: RetryHandler | None = None,
         parse_response_type: str | None = None,
         data: str | None = None,
         mblogin: bool = False,
@@ -199,6 +201,9 @@ class WSRequest(QNetworkRequest):
             method: HTTP method.  One of ``GET``, ``POST``, ``PUT``, or ``DELETE``.
             handler: Callback which takes a 3-tuple of `(str:document,
                 QNetworkReply:reply, QNetworkReply.Error:error)`.
+            retry_handler: Optional callback called with the retry delay in
+                milliseconds (or ``None`` if unknown) when a request is queued
+                for retry after a temporary rate-limit or server-busy response.
             parse_response_type: Specifies that request either sends or accepts
                 data as ``application/{{response_mimetype}}``.
             data: Data to include with ``PUT`` or ``POST`` requests.
@@ -224,6 +229,7 @@ class WSRequest(QNetworkRequest):
         if handler is None:
             raise AssertionError('handler undefined')
         self.handler: ReplyHandler = handler
+        self.retry_handler: RetryHandler | None = retry_handler
 
         if url is None:
             raise AssertionError('URL undefined')
@@ -771,6 +777,7 @@ class WebService(QtCore.QObject):
             method=method,
             url=redirect_url,
             handler=request.handler,
+            retry_handler=request.retry_handler,
             parse_response_type=request.parse_response_type,
             data=data,
             request_mimetype=request_mimetype,
@@ -803,6 +810,7 @@ class WebService(QtCore.QObject):
         self._timer_run_next_task.start(0)
 
         slow_down = False
+        retrying = False
 
         error = reply.error()
 
@@ -862,13 +870,14 @@ class WebService(QtCore.QObject):
 
             elif is_rate_limit_status and (rate_limit_blocked or not request.max_retries_reached()):
                 slow_down = True
+                retrying = True
                 retries = request.mark_for_retry(count_retry=not rate_limit_blocked)
                 if rate_limit_blocked:
                     log.debug("Retrying %s after the rate limit", display_reply_url)
                 else:
                     log.debug("Retrying %s (#%d)", display_reply_url, retries)
                 # Reuse the task the caller holds, so aborting it stops the retry
-                self.add_request(request, task)
+                self.add_request(request, task, notify_if_throttled=False)
 
             elif handler is not None:
                 handler(reply.readAll().data(), reply, error)
@@ -908,6 +917,21 @@ class WebService(QtCore.QObject):
                     handler(reply.readAll().data(), reply, error)
 
         ratecontrol.adjust(hostkey, slow_down, rate_limit_blocked=rate_limit_blocked)
+
+        if retrying and request.retry_handler is not None:
+            request.retry_handler(self._retry_delay_ms(hostkey))
+
+    def _retry_delay_ms(self, hostkey: ratecontrol.HostKey) -> int | None:
+        # Note: get_delay_to_next_request() is not purely side-effect-free on a
+        # host's first request (it calls _remember_request_time()), which is
+        # safe here because the host just replied or is already throttled.
+        wait, delay_ms = ratecontrol.get_delay_to_next_request(hostkey)
+        if not wait:
+            return 0
+        if delay_ms >= sys.maxsize:
+            blocked_ms = ratecontrol.get_blocked_delay_ms(hostkey)
+            return blocked_ms if blocked_ms > 0 else None
+        return delay_ms
 
     def _process_reply(self, reply: QNetworkReply):
         try:
@@ -1006,7 +1030,13 @@ class WebService(QtCore.QObject):
 
         return task
 
-    def add_request(self, request: WSRequest, task: PendingRequest | None = None) -> PendingRequest:
+    def add_request(
+        self,
+        request: WSRequest,
+        task: PendingRequest | None = None,
+        *,
+        notify_if_throttled: bool = True,
+    ) -> PendingRequest:
         if task is None:
             task = PendingRequest.from_request(request, None)
         else:
@@ -1019,6 +1049,13 @@ class WebService(QtCore.QObject):
 
         if not self._timer_count_pending_requests.isActive():
             self._timer_count_pending_requests.start(0)
+
+        if notify_if_throttled and request.retry_handler is not None:
+            hostkey = request.get_host_key()
+            if ratecontrol.is_host_throttled(hostkey):
+                delay_ms = self._retry_delay_ms(hostkey)
+                if delay_ms is None or delay_ms > 0:
+                    request.retry_handler(delay_ms)
 
         return task
 

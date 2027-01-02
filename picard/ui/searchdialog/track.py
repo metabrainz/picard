@@ -93,16 +93,18 @@ class TrackSearchDialog(SearchDialog):
 
     def search(self, query: str):
         """Perform search using query provided by the user."""
+        self._abort_search_task()
         self.retry_params = Retry(self.search, query)
         self.search_box_text(query)
         self.show_progress()
         config = get_config()
-        self.tagger.mb_api.find_tracks(
+        self._search_task = self.tagger.mb_api.find_tracks(
             self.handle_reply,
             query=query,
             search=True,
             advanced_search=self.use_advanced_search,
             limit=config.setting['query_limit'],
+            retry_handler=self.show_retry_progress,
         )
 
     def show_similar_tracks(self, matched_file: File):
@@ -132,6 +134,8 @@ class TrackSearchDialog(SearchDialog):
         self.retry_params.function(self.retry_params.query)
 
     def handle_reply(self, document, http, error):
+        self._search_task = None
+        self._stop_retry_timer()
         if error:
             self.network_error(http, error)
             return
