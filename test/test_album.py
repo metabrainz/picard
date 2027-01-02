@@ -20,6 +20,7 @@
 import os
 from unittest.mock import (
     Mock,
+    patch,
 )
 
 from PyQt6 import QtGui
@@ -48,6 +49,23 @@ class TrackTest(PicardTestCase):
         self.album.metadata['test'] = 'foo'
         self.assertEqual(self.album.column('test'), 'foo')
         self.assertEqual(self.album.column('unknown'), '')
+
+    def test_album_loaded_message_has_no_timeout(self):
+        self.album._new_tracks = []
+        self.album._new_metadata = Metadata({'albumartist': 'The Artist', 'album': 'Greatest Hits'})
+        with patch('picard.album.notifier') as notifier:
+            self.album._finalize_loading_album()
+
+        status = notifier.return_value.status_message
+        status.assert_called_once()
+        self.assertEqual(
+            status.call_args.args,
+            (
+                'Album %(id)s loaded: %(artist)s - %(album)s',
+                {'id': self.album.id, 'artist': 'The Artist', 'album': 'Greatest Hits'},
+            ),
+        )
+        self.assertEqual(status.call_args.kwargs.get('timeout', 0), 0)
 
     def test_finalize_loading_album_preserves_script_whitespace(self):
         # PICARD-3570: whitespace in tagging script output (e.g. join phrases

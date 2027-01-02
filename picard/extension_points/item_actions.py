@@ -134,6 +134,7 @@ def add_action_to_menu(
         action_menu = submenu
     action = action_class()
     action.setParent(action_menu)  # Set parent to keep action alive
+    action_menu.setToolTipsVisible(True)
     action_menu.addAction(action)
     return action
 

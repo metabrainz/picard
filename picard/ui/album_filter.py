@@ -136,9 +136,9 @@ class AlbumFilter(Filter):
         self._status_button.setArrowType(QtCore.Qt.ArrowType.NoArrow)
         self._status_button.setToolButtonStyle(QtCore.Qt.ToolButtonStyle.ToolButtonTextOnly)
         self._status_button.setText(_('Status'))
-        tooltip = _('Drop-down containing Album status filters(modified/unmodified, complete/incomplete)')
-        self._status_button.setToolTip(tooltip)
-        self._status_button.setStatusTip(tooltip)
+        self._status_button.setToolTip(
+            _('Drop-down containing Album status filters(modified/unmodified, complete/incomplete)')
+        )
 
         self.status_filters = self._get_saved_status_filters()
         # Find the layout child to add the modified and complete buttons to

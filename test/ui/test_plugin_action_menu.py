@@ -59,6 +59,7 @@ def test_action_without_menu_added_to_root(qapp):
     add_action_to_menu(_make_action_class("Do Thing", ()), root, submenus)
 
     assert _action_titles(root) == ["Do Thing"]
+    assert root.toolTipsVisible()
     assert _submenu_titles(root) == []
     assert submenus == {}
 
@@ -86,6 +87,7 @@ def test_action_with_nested_menu_creates_nested_submenus(qapp):
     assert _submenu_titles(submenus[("A",)]) == ["B"]
     assert _submenu_titles(submenus[("A", "B")]) == ["C"]
     assert _action_titles(submenus[("A", "B", "C")]) == ["Deep"]
+    assert submenus[("A", "B", "C")].toolTipsVisible()
 
 
 def test_actions_sharing_menu_path_reuse_submenu(qapp):

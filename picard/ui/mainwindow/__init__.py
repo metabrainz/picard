@@ -547,6 +547,14 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
     def set_filters(self, processing=True):
         Filter.suspended = not processing
 
+    def event(self, event):
+        # QMainWindow forwards even empty status tips to the status bar,
+        # clearing the last result when the pointer leaves an action.
+        if event.type() == QtCore.QEvent.Type.StatusTip:
+            event.accept()
+            return True
+        return super().event(event)
+
     def keyPressEvent(self, event):
         # On macOS Command+Backspace triggers the so called "Forward Delete".
         # It should be treated the same as the Delete button.
@@ -805,8 +813,10 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
         self.file_browser.restore_state()
 
     def _create_statusbar(self):
-        """Creates a new status bar."""
-        self.statusBar().showMessage(_("Ready"))
+        """Set up the main window's status bar."""
+        statusbar = self.statusBar()
+        assert statusbar is not None
+        statusbar.showMessage(_("Ready"))
         infostatus = InfoStatus(self)
         self._progress = infostatus.get_progress
         self.listening_label = QtWidgets.QLabel()
@@ -832,9 +842,9 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
         )
         self.plugin_updates_button.clicked.connect(partial(self.show_options, page='plugins'))
 
-        self.statusBar().addPermanentWidget(infostatus)
-        self.statusBar().addPermanentWidget(self.listening_label)
-        self.statusBar().addPermanentWidget(self.plugin_updates_button)
+        statusbar.addPermanentWidget(infostatus)
+        statusbar.addPermanentWidget(self.listening_label)
+        statusbar.addPermanentWidget(self.plugin_updates_button)
         infostatus.stop_requested.connect(self.stop_network_requests)
         workspace_events().tagger_stats_changed.connect(self._update_statusbar_stats)
         self.tagger.listen_port_changed.connect(self._update_statusbar_listen_port)
@@ -994,6 +1004,7 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
     def create_lookup_by_menu(self, parent):
         """Create a 'Lookup by…' submenu for use in context menus."""
         lookup_menu = create_qmenu(_("Lookup by…"), icontheme.lookup('system-search'), parent)
+        lookup_menu.setToolTipsVisible(True)
         lookup_menu.addAction(self.action_map[MainAction.LOOKUP_ISRC])
         return lookup_menu
 
@@ -1002,6 +1013,7 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
 
     def _create_cd_lookup_menu(self):
         menu = create_qmenu(_("Lookup &CD…"), icontheme.lookup('media-optical'))
+        menu.setToolTipsVisible(True)
         self.cd_lookup_menu = menu
         self._init_cd_lookup_menu()
 
@@ -1011,6 +1023,7 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
         The menu content is populated from the persisted recent sessions list.
         """
         self.recent_sessions_menu = create_qmenu(_("Recent Sessions"), icontheme.lookup('document-open-recent'))
+        self.recent_sessions_menu.setToolTipsVisible(True)
         self._populate_recent_sessions_menu()
         return self.recent_sessions_menu
 
@@ -1077,7 +1090,6 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
             action = menu.addAction(label)
             action.setData(path)
             action.setToolTip(path)
-            action.setStatusTip(path)
             action.triggered.connect(partial(self._load_session_from_recent, path))
 
         # Add separator and clear action at the bottom
@@ -1182,6 +1194,7 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
     def _create_menus(self):
         def add_menu(menu_title, *args):
             menu = self.menuBar().addMenu(menu_title)
+            menu.setToolTipsVisible(True)
             menu.setSeparatorsCollapsible(True)
             menu_builder(menu, self.action_map, *args)
             return menu

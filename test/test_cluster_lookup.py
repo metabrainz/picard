@@ -14,9 +14,15 @@
 # You should have received a copy of the GNU General Public License
 # along with this program; if not, see <https://www.gnu.org/licenses/>.
 
-from unittest.mock import MagicMock
+from unittest.mock import (
+    MagicMock,
+    patch,
+)
 
-from test.picardtestcase import PicardTestCase
+from test.picardtestcase import (
+    PicardTestCase,
+    subtest_cases,
+)
 
 from picard.cluster import Cluster
 
@@ -59,3 +65,29 @@ class ClusterLookupCallbackTest(PicardTestCase):
         cluster.lookup_metadata(callback=lambda *args: None)
         cluster.lookup_metadata(callback=lambda *args: None)
         self.assertEqual(1, len(self.callbacks))
+
+    @subtest_cases(
+        'reason,expected',
+        [
+            (None, 'Cluster %(album)s identified!'),
+            ('ambiguous', 'Best match for cluster %(album)s is ambiguous'),
+        ],
+    )
+    def test_lookup_result_survives_moving_files_to_loaded_album(self, reason, expected):
+        cluster = Cluster('Greatest Hits', 'The Artist')
+        release = {'id': 'a5e90d33-24c6-43a8-8d29-f732dcf60821'}
+        cluster.lookup_metadata()
+        with (
+            patch.object(cluster, '_match_to_release', return_value=(release, reason)),
+            patch('picard.cluster.workspace') as workspace,
+            patch('picard.cluster.notifier') as notifier,
+        ):
+            status = notifier.return_value.status_message
+            move_files = workspace.return_value.move_files_to_album
+            # Moving the last file deselects the cluster and clears the status bar.
+            move_files.side_effect = lambda _files, _album_id: status('')
+            self.callbacks[-1]({'releases': [release]}, None, None)
+
+        move_files.assert_called_once_with(cluster.files, release['id'])
+        self.assertEqual(status.call_args.args, (expected, {'album': 'Greatest Hits'}))
+        self.assertEqual(status.call_args.kwargs.get('timeout', 0), 0)

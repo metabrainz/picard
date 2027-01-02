@@ -154,7 +154,7 @@ def _create_support_forum_action(parent):
 @add_action(MainAction.ADD_FILES)
 def _create_add_files_action(parent):
     action = create_qaction(_("&Add Files…"), icontheme.lookup('document-open'), parent)
-    action.setStatusTip(_("Add files to the tagger"))
+    action.setToolTip(_("Add files to the tagger"))
     # TR: Keyboard shortcut for "Add Files…"
     action.setShortcut(QtGui.QKeySequence.StandardKey.Open)
     action.triggered.connect(parent.add_files)
@@ -164,7 +164,7 @@ def _create_add_files_action(parent):
 @add_action(MainAction.ADD_DIRECTORY)
 def _create_add_directory_action(parent):
     action = create_qaction(_("Add Fold&er…"), icontheme.lookup('folder'), parent)
-    action.setStatusTip(_("Add a folder to the tagger"))
+    action.setToolTip(_("Add a folder to the tagger"))
     # TR: Keyboard shortcut for "Add Directory…"
     action.setShortcut(QtGui.QKeySequence(_("Ctrl+E")))
     action.triggered.connect(parent.add_directory)
@@ -185,7 +185,7 @@ def _create_close_window_action(parent):
 @add_action(MainAction.SAVE)
 def _create_save_action(parent):
     action = create_qaction(_("&Save"), icontheme.lookup('document-save'), parent)
-    action.setStatusTip(_("Save selected files"))
+    action.setToolTip(_("Save selected files"))
     # TR: Keyboard shortcut for "Save"
     action.setShortcut(QtGui.QKeySequence.StandardKey.Save)
     action.setEnabled(False)
@@ -197,7 +197,7 @@ def _create_save_action(parent):
 def _create_trash_action(parent):
     icon = parent.style().standardIcon(QtWidgets.QStyle.StandardPixmap.SP_TrashIcon)
     action = create_qaction(_("Move to &trash"), icon, parent)
-    action.setStatusTip(_("Move files to trash"))
+    action.setToolTip(_("Move files to trash"))
     action.setShortcut(QtGui.QKeySequence(_("Shift+Del")))
     action.setEnabled(False)
     action.triggered.connect(parent.trash_files)
@@ -207,7 +207,7 @@ def _create_trash_action(parent):
 @add_action(MainAction.SUBMIT_ACOUSTID)
 def _create_submit_acoustid_action(parent):
     action = create_qaction(_("S&ubmit AcoustIDs"), icontheme.lookup('acoustid-fingerprinter'), parent)
-    action.setStatusTip(_("Submit acoustic fingerprints"))
+    action.setToolTip(_("Submit acoustic fingerprints"))
     action.setEnabled(False)
     action.triggered.connect(parent._on_submit_acoustid)
     return action
@@ -216,7 +216,7 @@ def _create_submit_acoustid_action(parent):
 @add_action(MainAction.SUBMIT_ISRC)
 def _create_submit_isrc_action(parent):
     action = create_qaction(_("Submit &ISRCs"), icontheme.lookup('isrc-submit'), parent)
-    action.setStatusTip(_("Submit ISRCs to MusicBrainz"))
+    action.setToolTip(_("Submit ISRCs to MusicBrainz"))
     action.setEnabled(False)
     action.triggered.connect(parent._on_submit_isrc)
     return action
@@ -235,7 +235,7 @@ def _create_exit_action(parent):
 @add_action(MainAction.REMOVE)
 def _create_remove_action(parent):
     action = create_qaction(_("&Remove"), icontheme.lookup('list-remove'), parent)
-    action.setStatusTip(_("Remove selected files/albums"))
+    action.setToolTip(_("Remove selected files/albums"))
     action.setEnabled(False)
     # The shortcut is only shown in menus (WidgetShortcut).
     # Delete itself is handled by MainWindow.keyPressEvent(),
@@ -266,7 +266,7 @@ def show_remove_shortcut_while_open(menu, action):
 @add_action(MainAction.BROWSER_LOOKUP)
 def _create_browser_lookup_action(parent):
     action = create_qaction(_("Lookup in &Browser"), icontheme.lookup('lookup-musicbrainz'), parent)
-    action.setStatusTip(_("Lookup selected item on MusicBrainz website"))
+    action.setToolTip(_("Lookup selected item on MusicBrainz website"))
     action.setEnabled(False)
     # TR: Keyboard shortcut for "Lookup in Browser"
     action.setShortcut(QtGui.QKeySequence(_("Ctrl+Shift+L")))
@@ -277,7 +277,7 @@ def _create_browser_lookup_action(parent):
 @add_action(MainAction.LOOKUP_ISRC)
 def _create_lookup_isrc_action(parent):
     action = create_qaction(_("Lookup by &ISRC"), parent=parent)
-    action.setStatusTip(_("Lookup selected item by ISRC"))
+    action.setToolTip(_("Lookup selected item by ISRC"))
     action.setEnabled(False)
     action.triggered.connect(parent._on_lookup_isrc)
     return action
@@ -287,7 +287,7 @@ def _create_lookup_isrc_action(parent):
 def _create_submit_cluster_action(parent):
     if addrelease.is_available():
         action = create_qaction(_("Submit cluster as release…"), parent=parent)
-        action.setStatusTip(_("Submit cluster as a new release to MusicBrainz"))
+        action.setToolTip(_("Submit cluster as a new release to MusicBrainz"))
         action.setEnabled(False)
         action.triggered.connect(parent.submit_cluster)
     else:
@@ -299,7 +299,7 @@ def _create_submit_cluster_action(parent):
 def _create_submit_file_as_recording_action(parent):
     if addrelease.is_available():
         action = create_qaction(_("Submit file as standalone recording…"), parent=parent)
-        action.setStatusTip(_("Submit file as a new recording to MusicBrainz"))
+        action.setToolTip(_("Submit file as a new recording to MusicBrainz"))
         action.setEnabled(False)
         action.triggered.connect(parent.submit_file)
     else:
@@ -311,7 +311,7 @@ def _create_submit_file_as_recording_action(parent):
 def _create_submit_file_as_release_action(parent):
     if addrelease.is_available():
         action = create_qaction(_("Submit file as release…"), parent=parent)
-        action.setStatusTip(_("Submit file as a new release to MusicBrainz"))
+        action.setToolTip(_("Submit file as a new release to MusicBrainz"))
         action.setEnabled(False)
         action.triggered.connect(partial(parent.submit_file, as_release=True))
     else:
@@ -323,7 +323,7 @@ def _create_submit_file_as_release_action(parent):
 def _create_similar_items_search_action(parent):
     action = create_qaction(_("Search for similar items…"), icontheme.lookup('system-search'), parent)
     action.setIconText(_("Similar items"))
-    action.setStatusTip(_("View similar releases or recordings and optionally choose a different one"))
+    action.setToolTip(_("View similar releases or recordings and optionally choose a different one"))
     action.setEnabled(False)
     action.setShortcut(QtGui.QKeySequence(_("Ctrl+T")))
     action.triggered.connect(parent.show_similar_items_search)
@@ -333,7 +333,7 @@ def _create_similar_items_search_action(parent):
 @add_action(MainAction.ALBUM_SEARCH)
 def _create_album_search_action(parent):
     action = create_qaction(_("Search for similar albums…"), icontheme.lookup('system-search'), parent)
-    action.setStatusTip(_("View similar releases and optionally choose a different release"))
+    action.setToolTip(_("View similar releases and optionally choose a different release"))
     action.setEnabled(False)
     action.setShortcut(QtGui.QKeySequence(_("Ctrl+T")))
     action.triggered.connect(parent.show_more_albums)
@@ -343,7 +343,7 @@ def _create_album_search_action(parent):
 @add_action(MainAction.TRACK_SEARCH)
 def _create_track_search_action(parent):
     action = create_qaction(_("Search for similar tracks…"), icontheme.lookup('system-search'), parent)
-    action.setStatusTip(_("View similar tracks and optionally choose a different release"))
+    action.setToolTip(_("View similar tracks and optionally choose a different release"))
     action.setEnabled(False)
     action.setShortcut(QtGui.QKeySequence(_("Ctrl+T")))
     action.triggered.connect(parent.show_more_tracks)
@@ -409,7 +409,7 @@ def _create_show_toolbar_action(parent):
 def _create_filter_bar_action(parent):
     config = get_config()
     action = create_qaction(_("Filter Items"), parent=parent)
-    action.setStatusTip(_("Toggle filtering of items based on specific tag values."))
+    action.setToolTip(_("Toggle filtering of items based on specific tag values."))
     action.setCheckable(True)
     action.setShortcut(QtGui.QKeySequence(_("Ctrl+Shift+F")))
     if config.persist['view_filterbar']:
@@ -429,7 +429,7 @@ def _create_search_action(parent):
 @add_action(MainAction.CD_LOOKUP)
 def _create_cd_lookup_action(parent):
     action = create_qaction(_("Lookup &CD…"), icontheme.lookup('media-optical'), parent)
-    action.setStatusTip(_("Lookup the details of the CD in your drive"))
+    action.setToolTip(_("Lookup the details of the CD in your drive"))
     # TR: Keyboard shortcut for "Lookup CD"
     action.setShortcut(QtGui.QKeySequence(_("Ctrl+K")))
     action.triggered.connect(parent.lookup_cd)
@@ -439,7 +439,7 @@ def _create_cd_lookup_action(parent):
 @add_action(MainAction.DISCID_FROM_LOGFILE)
 def _lookup_discid_from_logfile_action(parent):
     action = create_qaction(_("Lookup CD &log file…"), icontheme.lookup('file-disc'), parent)
-    action.setStatusTip(_("Lookup release from a CD ripping log file"))
+    action.setToolTip(_("Lookup release from a CD ripping log file"))
     action.setEnabled(True)
     action.triggered.connect(parent.tagger.lookup_discid_from_logfile)
     return action
@@ -448,7 +448,7 @@ def _lookup_discid_from_logfile_action(parent):
 @add_action(MainAction.DISCID_FROM_TAGS)
 def _lookup_discid_from_tags_action(parent):
     action = create_qaction(_("Lookup TOC &tag…"), icontheme.lookup('media-optical-disc-id'), parent)
-    action.setStatusTip(_("Lookup release via disc identifiers from track tags"))
+    action.setToolTip(_("Lookup release via disc identifiers from track tags"))
     action.setEnabled(False)
     action.triggered.connect(parent.lookup_discid_from_tags)
     return action
@@ -457,11 +457,10 @@ def _lookup_discid_from_tags_action(parent):
 @add_action(MainAction.ANALYZE)
 def _create_analyze_action(parent):
     action = create_qaction(_("&Scan"), icontheme.lookup('picard-analyze'), parent)
-    action.setStatusTip(
+    action.setEnabled(False)
+    action.setToolTip(
         _("Use AcoustID audio fingerprint to identify the files by the actual music, even if they have no metadata")
     )
-    action.setEnabled(False)
-    action.setToolTip(_("Identify the file using its AcoustID audio fingerprint"))
     # TR: Keyboard shortcut for "Analyze"
     action.setShortcut(QtGui.QKeySequence(_("Ctrl+Y")))
     action.triggered.connect(parent.analyze)
@@ -472,9 +471,8 @@ def _create_analyze_action(parent):
 def _create_generate_fingerprints_action(parent):
     action = create_qaction(_("&Generate AcoustID Fingerprints"), icontheme.lookup('fingerprint'), parent)
     action.setIconText(_("Generate Fingerprints"))
-    action.setStatusTip(_("Generate the AcoustID audio fingerprints for the selected files without doing a lookup"))
     action.setEnabled(False)
-    action.setToolTip(_("Generate the AcoustID audio fingerprints for the selected files"))
+    action.setToolTip(_("Generate the AcoustID audio fingerprints for the selected files without doing a lookup"))
     action.setShortcut(QtGui.QKeySequence(_("Ctrl+Shift+Y")))
     action.triggered.connect(parent.generate_fingerprints)
     return action
@@ -483,7 +481,7 @@ def _create_generate_fingerprints_action(parent):
 @add_action(MainAction.CLUSTER)
 def _create_cluster_action(parent):
     action = create_qaction(_("Cl&uster"), icontheme.lookup('picard-cluster'), parent)
-    action.setStatusTip(_("Cluster files into album clusters"))
+    action.setToolTip(_("Cluster files into album clusters"))
     action.setEnabled(False)
     # TR: Keyboard shortcut for "Cluster"
     action.setShortcut(QtGui.QKeySequence(_("Ctrl+U")))
@@ -494,9 +492,7 @@ def _create_cluster_action(parent):
 @add_action(MainAction.AUTOTAG)
 def _create_autotag_action(parent):
     action = create_qaction(_("&Lookup"), icontheme.lookup('picard-auto-tag'), parent)
-    tip = _("Lookup selected items in MusicBrainz")
-    action.setToolTip(tip)
-    action.setStatusTip(tip)
+    action.setToolTip(_("Lookup selected items in MusicBrainz"))
     action.setEnabled(False)
     # TR: Keyboard shortcut for "Lookup"
     action.setShortcut(QtGui.QKeySequence(_("Ctrl+L")))
@@ -563,7 +559,7 @@ def _create_view_history_action(parent):
 @add_action(MainAction.PLAY)
 def _create_play_file_action(parent):
     action = create_qaction(_("&Play"), icontheme.lookup('play'), parent)
-    action.setStatusTip(_("Play selected files"))
+    action.setToolTip(_("Play selected files"))
     action.setEnabled(False)
     action.setShortcut(QtGui.QKeySequence(_("Ctrl+Shift+P")))
     action.triggered.connect(parent.play)
@@ -573,7 +569,7 @@ def _create_play_file_action(parent):
 @add_action(MainAction.PLAY_FILE_EXTERNAL)
 def _create_play_file_external_action(parent):
     action = create_qaction(_("Open in System &Media Player"), icontheme.lookup('play-music'), parent)
-    action.setStatusTip(_("Play the file in your default media player"))
+    action.setToolTip(_("Play the file in your default media player"))
     action.setEnabled(False)
     action.triggered.connect(parent.play_file_external)
     return action
@@ -582,7 +578,7 @@ def _create_play_file_external_action(parent):
 @add_action(MainAction.OPEN_FOLDER)
 def _create_open_folder_action(parent):
     action = create_qaction(_("Open Containing &Folder"), icontheme.lookup('folder', icontheme.ICON_SIZE_MENU), parent)
-    action.setStatusTip(_("Open the containing folder in your file explorer"))
+    action.setToolTip(_("Open the containing folder in your file explorer"))
     action.setEnabled(False)
     action.triggered.connect(parent.open_folder)
     return action
@@ -610,7 +606,7 @@ def _create_show_setup_wizard_action(parent):
 @add_action(MainAction.SAVE_SESSION_AS)
 def _create_save_session_action(parent):
     action = create_qaction(_("Save Session &As…"), icontheme.lookup('document-save'), parent)
-    action.setStatusTip(_("Save the current session to a new file"))
+    action.setToolTip(_("Save the current session to a new file"))
     action.triggered.connect(parent.save_session_as)
     return action
 
@@ -618,7 +614,7 @@ def _create_save_session_action(parent):
 @add_action(MainAction.SAVE_SESSION)
 def _create_quick_save_session_action(parent):
     action = create_qaction(_("&Save Session"), icontheme.lookup('document-save'), parent)
-    action.setStatusTip(_("Save the current session to the last used file"))
+    action.setToolTip(_("Save the current session to the last used file"))
     action.triggered.connect(parent.quick_save_session)
     return action
 
@@ -626,7 +622,7 @@ def _create_quick_save_session_action(parent):
 @add_action(MainAction.LOAD_SESSION)
 def _create_load_session_action(parent):
     action = create_qaction(_("&Load Session…"), icontheme.lookup('document-open'), parent)
-    action.setStatusTip(_("Load a session file"))
+    action.setToolTip(_("Load a session file"))
     action.triggered.connect(parent.load_session)
     return action
 
@@ -634,7 +630,7 @@ def _create_load_session_action(parent):
 @add_action(MainAction.NEW_SESSION)
 def _create_close_session_action(parent):
     action = create_qaction(_("&New Session"), parent=parent)
-    action.setStatusTip(_("Close the current session"))
+    action.setToolTip(_("Close the current session"))
     action.triggered.connect(parent.close_session)
     return action
 
@@ -642,6 +638,6 @@ def _create_close_session_action(parent):
 @add_action(MainAction.CLEAR_RECENT_SESSIONS)
 def _create_clear_recent_sessions_action(parent):
     action = create_qaction(_("Clear Recent Sessions"), parent=parent)
-    action.setStatusTip(_("Clear all recent session entries"))
+    action.setToolTip(_("Clear all recent session entries"))
     action.triggered.connect(parent.clear_recent_sessions)
     return action

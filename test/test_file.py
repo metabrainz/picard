@@ -78,6 +78,43 @@ class FileTest(PicardTestCase):
         self.assertEqual('somepath/somefile.mp3', self.file.filename)
         self.assertEqual('somefile.mp3', self.file.base_filename)
 
+    def test_no_matching_tracks_message_has_no_timeout(self):
+        with patch('picard.file.notifier') as notifier:
+            self.file._lookup_finished(File.LookupType.METADATA, {'recordings': []}, None, 0)
+
+        status = notifier.return_value.status_message
+        status.assert_called_once()
+        self.assertEqual(
+            status.call_args.args, ('No matching tracks for file "%(filename)s"', {'filename': self.file.filename})
+        )
+        self.assertEqual(status.call_args.kwargs.get('timeout', 0), 0)
+
+    @subtest_cases('on_album, ambiguous', [(True, False), (True, True), (False, False), (False, True)])
+    def test_lookup_result_survives_moving_selected_file(self, on_album, ambiguous):
+        self.set_config_values({'match_min_similarity': 0, 'match_min_margin': 0.1})
+        self.file.metadata['title'] = 'Some song'
+        recording = {'id': 'recording', 'title': 'Some song'}
+        if on_album:
+            recording['releases'] = [{'id': 'release', 'release-group': {'id': 'group'}}]
+        recordings = [recording]
+        if ambiguous:
+            recordings.append(dict(recording, id='other', score=99))
+
+        move = 'move_file_to_track' if on_album else 'move_file_to_nat'
+        with patch('picard.file.notifier') as notifier, patch.object(workspace(), move) as move_file:
+            status = notifier.return_value.status_message
+            # Removing the selected row during the move clears the status bar.
+            move_file.side_effect = lambda *_args: status('')
+            self.file.set_pending()
+            self.file._lookup_finished(File.LookupType.METADATA, {'recordings': recordings}, None, 0)
+
+        destination = ('release', 'recording') if on_album else ('recording',)
+        move_file.assert_called_once_with(self.file, *destination)
+        expected = 'Best match for file "%(filename)s" is ambiguous' if ambiguous else 'File "%(filename)s" identified!'
+        self.assertEqual(status.call_args.args, (expected, {'filename': self.file.filename}))
+        self.assertEqual(status.call_args.kwargs.get('timeout', 0), 0)
+        self.assertNotEqual(self.file.state, File.State.PENDING)
+
     def test_tracknumber(self):
         self.assertEqual(0, self.file.tracknumber)
         self.file.metadata['tracknumber'] = '42'

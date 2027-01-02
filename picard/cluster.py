@@ -395,11 +395,7 @@ class Cluster(FileList):
             releases = None
 
         def statusbar(message):
-            notifier().status_message(
-                message,
-                {'album': self.metadata['album']},
-                timeout=3000,
-            )
+            notifier().status_message(message, {'album': self.metadata['album']})
 
         best_match_release = None
         match_reason = None
@@ -412,11 +408,12 @@ class Cluster(FileList):
             )
 
         if best_match_release:
+            # Moving the files can deselect the cluster and clear the status bar.
+            workspace().move_files_to_album(self.files, best_match_release['id'])
             if match_reason == 'ambiguous':
                 statusbar(N_("Best match for cluster %(album)s is ambiguous"))
             else:
                 statusbar(N_("Cluster %(album)s identified!"))
-            workspace().move_files_to_album(self.files, best_match_release['id'])
         else:
             statusbar(N_("No matching releases for cluster %(album)s"))
 

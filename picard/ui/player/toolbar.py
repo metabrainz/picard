@@ -66,17 +66,13 @@ class PlayerToolbar(QtWidgets.QToolBar):
         self.player.playback_state_changed.connect(self.playback_state_changed)
 
         self.play_action = QtGui.QAction(icontheme.lookup('play'), _("Play"), self)
-        play_tip = _("Play selected files")
-        self.play_action.setToolTip(play_tip)
-        self.play_action.setStatusTip(play_tip)
+        self.play_action.setToolTip(_("Play selected files"))
         self.play_action.setEnabled(False)
         self.play_action.triggered.connect(self.play)
         self.player.playback_available.connect(self.play_action.setEnabled)
 
         self.pause_action = QtGui.QAction(icontheme.lookup('pause'), _("Pause"), self)
-        pause_tip = _("Pause or resume current playback")
-        self.pause_action.setToolTip(pause_tip)
-        self.pause_action.setStatusTip(pause_tip)
+        self.pause_action.setToolTip(_("Pause or resume current playback"))
         self.pause_action.setCheckable(True)
         self.pause_action.setChecked(False)
         self.pause_action.setEnabled(False)
@@ -245,9 +241,7 @@ class PlaybackRateButton(QtWidgets.QToolButton):
         self.setMinimumWidth(min_width + (2 * button_margin) + 2)
         self.set_playback_rate(playback_rate)
         self.clicked.connect(self.show_popover)
-        tooltip = _("Change playback speed")
-        self.setToolTip(tooltip)
-        self.setStatusTip(tooltip)
+        self.setToolTip(_("Change playback speed"))
 
     def show_popover(self):
         slider_value = self._playback_rate * self.multiplier
@@ -307,15 +301,11 @@ class VolumeControlButton(QtWidgets.QToolButton):
         min_width = get_text_width(self.font(), _(self._volume_fmt) % 888)
         self.setMinimumWidth(min_width + (2 * button_margin) + 2)
         self.clicked.connect(self.show_popover)
-        tooltip = _("Change audio volume")
-        self.setToolTip(tooltip)
-        self.setStatusTip(tooltip)
+        self.setToolTip(_("Change audio volume"))
 
         # Register global volume up / down keyboard shortcuts
         self.volume_up_action = QtGui.QAction(_('Volume up'), self)
-        volume_up_tip = _("Increase audio volume")
-        self.volume_up_action.setToolTip(volume_up_tip)
-        self.volume_up_action.setStatusTip(volume_up_tip)
+        self.volume_up_action.setToolTip(_("Increase audio volume"))
         self.volume_up_action.setEnabled(True)
         self.volume_up_action.setShortcutContext(QtCore.Qt.ShortcutContext.ApplicationShortcut)
         self.volume_up_action.setShortcut(QtGui.QKeySequence(_("Ctrl+Shift++")))
@@ -323,9 +313,7 @@ class VolumeControlButton(QtWidgets.QToolButton):
         self.addAction(self.volume_up_action)
 
         self.volume_down_action = QtGui.QAction(_('Volume down'), self)
-        volume_down_tip = _("Decrease audio volume")
-        self.volume_down_action.setToolTip(volume_down_tip)
-        self.volume_down_action.setStatusTip(volume_down_tip)
+        self.volume_down_action.setToolTip(_("Decrease audio volume"))
         self.volume_up_action.setEnabled(True)
         self.volume_down_action.setShortcutContext(QtCore.Qt.ShortcutContext.ApplicationShortcut)
         self.volume_down_action.setShortcut(QtGui.QKeySequence(_("Ctrl+Shift+-")))
