@@ -2019,6 +2019,13 @@ class ScriptParserTest(PicardTestCase):
         with self.assertRaisesRegex(ScriptError, areg):
             self.parser.eval("$countryname(CA,,Extra)")
 
+    def test_cmd_countryname_skips_empty_translation(self):
+        with mock.patch('builtins.gettext_countries', return_value='PO header') as translate:
+            self.assertScriptResultEquals("$countryname(ZZ,1)", "")
+            self.assertScriptResultEquals("$countryname(,1)", "")
+            self.assertScriptResultEquals("$countryname(%releasecountry%,1)", "")
+            translate.assert_not_called()
+
     def test_cmd_year(self):
         context = Metadata()
         context["foo"] = "07.21.2021"

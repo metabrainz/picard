@@ -19,6 +19,8 @@
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
 
 
+import builtins
+import gettext
 import os
 import shutil
 import tempfile
@@ -37,6 +39,20 @@ localedir = os.path.join(os.path.dirname(__file__), '..', 'locale')
 
 
 class TestI18n(PicardTestCase):
+    gettext_names = ('_', 'gettext_attributes', 'gettext_constants', 'gettext_countries')
+
+    def test_empty_message_skips_catalog_lookup(self):
+        self.addCleanup(i18n.setup_gettext, None, 'C')
+        with patch.object(gettext.NullTranslations, 'gettext', return_value='catalog entry') as lookup:
+            i18n.setup_gettext(None, 'C')
+            for name in self.gettext_names:
+                with self.subTest(name=name):
+                    translate = getattr(builtins, name)
+                    lookup.reset_mock()
+                    self.assertEqual('', translate(''))
+                    lookup.assert_not_called()
+                    self.assertEqual('catalog entry', translate(' '))
+                    lookup.assert_called_once_with(' ')
 
     def test_missing_locales(self):
         tmplocaledir = tempfile.mkdtemp()
@@ -48,8 +64,8 @@ class TestI18n(PicardTestCase):
         locale_de = os.path.join(tmplocaledir, 'de', 'LC_MESSAGES', 'picard.mo')
         self.assertFalse(os.path.exists(locale_de), 'unexpected file %s' % locale_de)
         i18n.setup_gettext(tmplocaledir, 'de')
-        self.assertEqual('foo', _('foo'))
-        self.assertEqual('Country', _('Country'))
+        for message in ('', 'foo', 'Country'):
+            self.assertEqual(message, _(message))
         self.assertEqual('Country', N_('Country'))
         self.assertEqual('%i image', ngettext('%i image', '%i images', 1))
         self.assertEqual('%i images', ngettext('%i image', '%i images', 2))
@@ -69,6 +85,9 @@ class TestI18n(PicardTestCase):
 
         self.assertNotEqual(gettext_before_setup, gettext_after_setup)
 
+        for name in self.gettext_names:
+            with self.subTest(name=name):
+                self.assertEqual('', getattr(builtins, name)(''))
         self.assertEqual('foo', _('foo'))
         self.assertEqual('Land', _('Country'))
         self.assertEqual('Country', N_('Country'))

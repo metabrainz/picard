@@ -1420,7 +1420,7 @@ If translate is not blank, the output will be translated into the current locale
 ))
 def func_countryname(parser, country_code, translate=""):
     name = RELEASE_COUNTRIES.get(country_code.strip().upper(), "")
-    if translate:
+    if name and translate:
         return gettext_countries(name)
     return name
 

@@ -188,6 +188,16 @@ def _log_lang_env_vars():
     _logger("Env vars: %s", ' '.join(env_vars))
 
 
+def _wrap_gettext(lookup):
+    def translate(message):
+        # The empty msgid is reserved for the translation catalog header.
+        if message == '':
+            return message
+        return lookup(message)
+
+    return translate
+
+
 def setup_gettext(localedir, ui_language=None, logger=None):
     """Setup locales, load translations, install gettext functions."""
     global _logger, _qcollator, _qcollator_numeric
@@ -236,10 +246,11 @@ def setup_gettext(localedir, ui_language=None, logger=None):
     trans_constants = _load_translation('picard-constants', localedir, language=current_locale)
     trans_countries = _load_translation('picard-countries', localedir, language=current_locale)
 
-    trans.install(['ngettext'])
-    builtins.__dict__['gettext_attributes'] = trans_attributes.gettext
-    builtins.__dict__['gettext_constants'] = trans_constants.gettext
-    builtins.__dict__['gettext_countries'] = trans_countries.gettext
+    builtins.__dict__['_'] = _wrap_gettext(trans.gettext)
+    builtins.__dict__['ngettext'] = trans.ngettext
+    builtins.__dict__['gettext_attributes'] = _wrap_gettext(trans_attributes.gettext)
+    builtins.__dict__['gettext_constants'] = _wrap_gettext(trans_constants.gettext)
+    builtins.__dict__['gettext_countries'] = _wrap_gettext(trans_countries.gettext)
 
     if hasattr(trans_attributes, 'pgettext'):
         builtins.__dict__['pgettext_attributes'] = trans_attributes.pgettext
