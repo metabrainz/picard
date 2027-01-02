@@ -142,6 +142,7 @@ from picard.util.filenaming import (
     make_save_path,
     make_short_filename,
     move_ensure_casing,
+    rename_directory_ensure_casing,
     replace_extension,
 )
 from picard.util.imagelist import ImageList
@@ -906,14 +907,44 @@ class File(MetadataItem):
 
     def _rename(self, old_filename, metadata, settings):
         new_filename = self.make_filename(old_filename, metadata, settings)
-        if old_filename == new_filename or is_same_file_location(old_filename, new_filename):
+
+        if old_filename == new_filename:
+            return old_filename
+
+        if is_same_file_location(old_filename, new_filename):
+            if settings.get('move_files'):
+                base_dir = settings.get('move_files_to')
+
+                if base_dir:
+                    if not os.path.isabs(base_dir):
+                        base_dir = os.path.join(
+                            os.path.dirname(old_filename),
+                            base_dir,
+                        )
+
+                    directory_changed = rename_directory_ensure_casing(
+                        os.path.dirname(old_filename),
+                        os.path.dirname(new_filename),
+                        base_dir,
+                    )
+
+                    if directory_changed:
+                        return new_filename
+
             return old_filename
 
         new_dirname = os.path.dirname(new_filename)
         os.makedirs(new_dirname, exist_ok=True)
-        new_filename = self._get_rename_destination(old_filename, new_filename, settings)
+
+        new_filename = self._get_rename_destination(
+            old_filename,
+            new_filename,
+            settings,
+        )
+
         log.debug("Moving file %r => %r", old_filename, new_filename)
         self._move_with_retry(old_filename, new_filename)
+
         return new_filename
 
     def _get_rename_destination(self, old_filename, new_filename, settings):
