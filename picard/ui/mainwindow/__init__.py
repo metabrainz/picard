@@ -508,6 +508,8 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
     def handle_profiles_changed(self, name, old_value, new_value):
         if name == SettingConfigSection.PROFILES_KEY:
             self._make_profile_selector_menu()
+        if name in {SettingConfigSection.PROFILES_KEY, SettingConfigSection.SETTINGS_KEY}:
+            self._update_script_editor_examples()
 
     def set_processing(self, processing=True):
         self.panel.set_processing(processing)
@@ -2522,20 +2524,13 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
         """Update the list of example files for the file naming script editor."""
         script_editor_dialog = self.script_editor_dialog
         if script_editor_dialog and script_editor_dialog.isVisible():
-            script_editor_dialog.examples.update_sample_example_files()
-            self._update_script_editor_examples()
+            script_editor_dialog.update_example_files()
 
     def _update_script_editor_examples(self):
         """Update the examples for the file naming script editor, using current settings."""
         script_editor_dialog = self.script_editor_dialog
         if script_editor_dialog and script_editor_dialog.isVisible():
-            config = get_config()
-            override = {
-                "rename_files": config.setting["rename_files"],
-                "move_files": config.setting["move_files"],
-            }
-            script_editor_dialog.examples.update_examples(override=override)
-            script_editor_dialog.display_examples()
+            script_editor_dialog.update_examples_for_settings()
 
     def _make_profile_selector_menu(self):
         """Update the sub-menu of available option profiles."""
