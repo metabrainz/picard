@@ -34,6 +34,8 @@ from unittest.mock import (
     patch,
 )
 
+from PyQt6.QtNetwork import QNetworkReply
+
 from test.picardtestcase import (
     PicardTestCase,
     create_image,
@@ -1969,3 +1971,40 @@ class FileCompanionFilesTest(PicardTestCase):
         config = self._move_config('*.lrc')
         self._move_with_additional_files(self.file, self.old_filename, self.new_filename, config)
         self.assertEqual(['b.lrc'], os.listdir(self.dst_dir))
+
+
+class FileLookupFinishedMessageTest(PicardTestCase):
+    @subtest_cases(
+        'document,error,expected',
+        {
+            'failed request': (
+                None,
+                QNetworkReply.NetworkError.ServiceUnavailableError,
+                'Lookup failed for file "%(filename)s"',
+            ),
+            'no result': ({'recordings': []}, None, 'No matching tracks for file "%(filename)s"'),
+        },
+    )
+    def test_message_without_tracks(self, document, error, expected):
+        for lookuptype in (File.LookupType.METADATA, File.LookupType.ACOUSTID):
+            file = File('/somepath/somefile.mp3')
+            with patch('picard.file.notifier') as mock_notifier, patch.object(file, 'clear_pending') as clear_pending:
+                file._lookup_finished(lookuptype, document, Mock(), error)
+            message = mock_notifier.return_value.status_message.call_args.args[0]
+            self.assertEqual(expected, message)
+            clear_pending.assert_called_once_with()
+
+    def test_partial_result_with_error_applies_match(self):
+        # A failed MusicBrainz recording request passes its error on with the partial results
+        document = {'recordings': [{'id': 'recording-id', 'title': 'Title', 'acoustid': 'acoustid-id'}]}
+        error = QNetworkReply.NetworkError.ServiceUnavailableError
+        file = File('/somepath/somefile.mp3')
+        with (
+            patch('picard.file.notifier') as mock_notifier,
+            patch('picard.file.services'),
+            patch('picard.file.workspace') as mock_workspace,
+        ):
+            file._lookup_finished(File.LookupType.ACOUSTID, document, Mock(), error)
+        mock_workspace.return_value.move_file_to_nat.assert_called_once_with(file, 'recording-id')
+        message = mock_notifier.return_value.status_message.call_args.args[0]
+        self.assertEqual('File "%(filename)s" identified!', message)
