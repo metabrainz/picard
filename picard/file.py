@@ -423,6 +423,16 @@ class File(MetadataItem):
             self.error_type = File.ErrorType.UNKNOWN
             self.error_append(str(error))
 
+    def _notify_file_error(self, message: str, error) -> None:
+        """Report a file load/save error to the status bar and activity log."""
+        error_msg = self.errors[-1] if self.errors else str(error)
+        notifier().status_message(
+            message,
+            {'filename': self.filename, 'error': error_msg},
+            echo=log.error,
+            timeout=3000,
+        )
+
     def load(self, callback):
         thread.run_task(
             partial(self._load_check, self.filename),
@@ -478,8 +488,10 @@ class File(MetadataItem):
             file_name, file_extension = os.path.splitext(self.base_filename)
             if file_extension not in services().format_registry.supported_extensions():
                 log.error("Unsupported media file %r wrongly loaded. Removing …", self)
+                self._notify_file_error(N_('Error loading file "%(filename)s": %(error)s'), error)
                 callback(self, remove_file=True)
                 return
+            self._notify_file_error(N_('Error loading file "%(filename)s": %(error)s'), error)
         else:
             self.clear_errors()
             self.state = self.State.NORMAL
@@ -495,6 +507,12 @@ class File(MetadataItem):
             if fingerprints:
                 self.set_acoustid_fingerprint(fingerprints[0])
         run_file_post_load_processors(self)
+        if error is None:
+            notifier().status_message(
+                N_('File "%(filename)s" loaded'),
+                {'filename': self.filename},
+                timeout=3000,
+            )
         callback(self)
         workspace_events().file_loaded.emit(self)
 
@@ -742,6 +760,7 @@ class File(MetadataItem):
         old_filename = new_filename = self.filename
         if error is not None:
             self._set_error(error)
+            self._notify_file_error(N_('Error saving file "%(filename)s": %(error)s'), error)
         else:
             self.filename = new_filename = resolve_fs_path(result)
             self.base_filename = os.path.basename(new_filename)
@@ -783,6 +802,11 @@ class File(MetadataItem):
                     self._defer_metadata_images_update()
             # run post save hook
             run_file_post_save_processors(self)
+            notifier().status_message(
+                N_('File "%(filename)s" saved'),
+                {'filename': new_filename},
+                timeout=3000,
+            )
 
         self._file_identity = FileIdentity(self.filename)
         # Force update to ensure file status icon changes immediately after
