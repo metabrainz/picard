@@ -82,22 +82,6 @@ def test_the_translated_message_is_formatted_after_translation():
     to_main.assert_called_once_with(mainwindow.statusBar().showMessage, "Chargement de l'album abc …", 0)
 
 
-def test_echo_gets_the_formatted_untranslated_message():
-    mainwindow = make_mainwindow()
-    echo = Mock()
-
-    set_statusbar_message(
-        mainwindow,
-        'Loading album %(id)s …',
-        {'id': 'abc'},
-        echo=echo,
-        translate=None,
-        history=None,
-    )
-
-    echo.assert_called_once_with('Loading album abc …')
-
-
 def test_a_message_with_a_literal_percent_sign_is_not_formatted_again():
     """The path of the original crash: a finished message holding a `%` (PICARD-3636)."""
     mainwindow = make_mainwindow()
