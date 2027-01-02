@@ -43,6 +43,7 @@ from picard.git.factory import git_backend
 from picard.git.utils import (
     check_local_repo_dirty,
     get_local_repository_path,
+    is_local_path,
 )
 from picard.plugin3.constants import (
     CATEGORIES as VALID_CATEGORIES,
@@ -69,6 +70,7 @@ from picard.plugin3.manager import (
     PluginNoUUIDError,
     PluginRefNotFoundError,
     PluginRefSwitchError,
+    PluginSignatureError,
 )
 from picard.plugin3.manifest import generate_manifest_template
 from picard.plugin3.output import PluginCliOutput
@@ -189,8 +191,13 @@ class PluginCLI(BaseCLI):
         super().__init__(args, output or PluginCliOutput())
         self._manager = manager
 
-    def _ensure_registry(self):
+    def _ensure_registry(self, required=True):
         """Ensure registry is loaded, fetching from remote if needed.
+
+        Args:
+            required: If False, a registry that can't be loaded is only
+                reported as a warning, for commands that work without it
+                but use it to check the signatures of registered plugins.
 
         Returns:
             bool: True if registry is available, False on failure
@@ -207,11 +214,18 @@ class PluginCLI(BaseCLI):
 
         self._manager._registry.fetch_registry(callback=callback)
 
-        app = QtCore.QCoreApplication.instance()
-        if app is None:
-            raise RuntimeError('No QCoreApplication instance available')
-        while not result['done']:
-            app.processEvents()
+        if not result['done']:
+            app = QtCore.QCoreApplication.instance()
+            if app is None:
+                raise RuntimeError('No QCoreApplication instance available')
+            while not result['done']:
+                app.processEvents()
+
+        if not result['success'] and not required:
+            self._out.warning(
+                "Could not load the plugin registry: the signatures of registered plugins can't be checked"
+            )
+            return False
 
         if not result['success']:
             if result['error']:
@@ -787,6 +801,7 @@ class PluginCLI(BaseCLI):
         reinstall = getattr(self._args, 'reinstall', False)
         force_blacklisted = getattr(self._args, 'force_blacklisted', False)
         no_git = getattr(self._args, 'no_git', False)
+        allow_unverified = getattr(self._args, 'allow_unverified', False)
         yes = getattr(self._args, 'yes', False)
 
         if force_blacklisted:
@@ -858,6 +873,11 @@ class PluginCLI(BaseCLI):
                             return ExitCode.NOT_FOUND
                 else:
                     url = url_or_id
+                    if not is_local_path(url):
+                        # A registered plugin installed from its URL gets its
+                        # signature checked: load the registry, but an
+                        # unregistered URL can be installed without it.
+                        self._ensure_registry(required=False)
 
                     # Check if this URL is in the registry (possibly via redirect_from)
                     redirect_plugin = self._manager._registry.resolve_redirect(url=url)
@@ -977,7 +997,13 @@ class PluginCLI(BaseCLI):
                     self._out.warning('Local repository has uncommitted changes')
 
                 plugin_id = self._manager.install_plugin(
-                    url, ref, reinstall, force_blacklisted, enable_after_install=True, no_git=no_git
+                    url,
+                    ref,
+                    reinstall,
+                    force_blacklisted,
+                    enable_after_install=True,
+                    no_git=no_git,
+                    allow_unverified=allow_unverified,
                 )
                 self._out.success(f'Plugin {self._out.d_id(plugin_id)} installed successfully')
                 self._out.info('Restart Picard to load the plugin')
@@ -993,7 +1019,14 @@ class PluginCLI(BaseCLI):
                     success, result = self._handle_dirty_error(
                         e,
                         lambda **kw: self._manager.install_plugin(
-                            url, ref, reinstall, force_blacklisted, enable_after_install=True, no_git=no_git, **kw
+                            url,
+                            ref,
+                            reinstall,
+                            force_blacklisted,
+                            enable_after_install=True,
+                            no_git=no_git,
+                            allow_unverified=allow_unverified,
+                            **kw,
                         ),
                     )
                     if not success:
@@ -1006,6 +1039,13 @@ class PluginCLI(BaseCLI):
                     self._out.info(
                         f'Use {self._out.d_option("--force-blacklisted")} to install anyway (not recommended)'
                     )
+                    return ExitCode.ERROR
+                elif isinstance(e, PluginSignatureError):
+                    self._out.error(str(e))
+                    if e.reason == 'unverifiable':
+                        self._out.info(
+                            f'Use {self._out.d_option("--allow-unverified")} to install anyway (not recommended)'
+                        )
                     return ExitCode.ERROR
                 elif isinstance(e, PluginManifestNotFoundError):
                     self._out.error(f'No MANIFEST.toml found in {e.source}')
@@ -1126,6 +1166,8 @@ class PluginCLI(BaseCLI):
     def _cmd_update(self, plugin_names):
         """Update specific plugins."""
         self._out.print('Updating plugin...')
+        # For the signatures of registered plugins
+        self._ensure_registry(required=False)
         for plugin_name in plugin_names:
             plugin, error = self._find_plugin_or_error(plugin_name)
             if error:
@@ -1170,6 +1212,9 @@ class PluginCLI(BaseCLI):
                     self._out.error(f'Plugin {self._out.d_id(e.plugin_id)} has no stored URL, cannot update')
                     self._out.info('This plugin may have been installed from a local directory')
                     return ExitCode.ERROR
+                elif isinstance(e, PluginSignatureError):
+                    self._out.error(f'{e} The installed version was kept.')
+                    return ExitCode.ERROR
                 elif isinstance(e, PluginManifestInvalidError):
                     self._out.error('Invalid MANIFEST.toml after update:')
                     for error in e.errors:
@@ -1188,6 +1233,8 @@ class PluginCLI(BaseCLI):
 
         self._out.print('Updating all plugins...')
         self._out.nl()
+        # For the signatures of registered plugins
+        self._ensure_registry(required=False)
         results = self._manager.update_all_plugins()
 
         updated = 0
@@ -1277,6 +1324,8 @@ class PluginCLI(BaseCLI):
 
         try:
             self._out.print(f'Switching {self._out.d_id(plugin.plugin_id)} to ref: {ref}...')
+            # For the signatures of registered plugins
+            self._ensure_registry(required=False)
             old_git_ref, new_git_ref, old_commit, new_commit = self._manager.switch_ref(plugin, ref)
 
             self._out.success(f'Switched: {old_git_ref.shortname} {self._out.d_arrow()} {new_git_ref.shortname}')
@@ -1307,6 +1356,9 @@ class PluginCLI(BaseCLI):
                 return ExitCode.ERROR
             elif isinstance(e, PluginRefSwitchError):
                 self._out.error(f'Cannot switch to ref {ref}: {e.original_error}')
+                return ExitCode.ERROR
+            elif isinstance(e, PluginSignatureError):
+                self._out.error(f'{e} The previous ref was kept.')
                 return ExitCode.ERROR
             elif isinstance(e, PluginManifestInvalidError):
                 self._out.error('Invalid MANIFEST.toml after switching ref:')

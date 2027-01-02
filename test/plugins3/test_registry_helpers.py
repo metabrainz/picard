@@ -23,6 +23,7 @@ from test.picardtestcase import PicardTestCase
 
 from picard.const.sys import IS_WIN
 from picard.git.utils import (
+    git_url_identity,
     is_local_path,
     normalize_git_url,
 )
@@ -38,6 +39,56 @@ class TestRegistryHelpers(PicardTestCase):
         """Test normalize_git_url with remote URLs."""
         self.assertEqual(normalize_git_url('https://example.com/repo.git'), 'https://example.com/repo.git')
         self.assertEqual(normalize_git_url('git://example.com/repo.git'), 'git://example.com/repo.git')
+
+    def test_normalize_git_url_scp_syntax_is_remote(self):
+        # scp-like URLs are remote: they must not become a local path
+        self.assertEqual(normalize_git_url('git@github.com:user/repo.git'), 'git@github.com:user/repo.git')
+
+    def test_git_url_identity_aliases(self):
+        # Every way of writing the same repository gives the same identity,
+        # so a registry policy can't be sidestepped with an alias.
+        expected = git_url_identity('https://github.com/user/repo')
+        aliases = (
+            'https://github.com/user/repo.git',
+            'https://github.com/user/repo/',
+            'https://github.com/user/repo.git/',
+            'https://GitHub.com/user/repo',
+            'HTTPS://github.com/user/repo',
+            'http://github.com/user/repo',
+            'https://github.com:443/user/repo',
+            'https://someone@github.com/user/repo',
+            'ssh://git@github.com/user/repo.git',
+            'ssh://git@github.com:22/user/repo.git',
+            'git://github.com/user/repo',
+            'git@github.com:user/repo.git',
+            'github.com:user/repo',
+        )
+        for alias in aliases:
+            with self.subTest(alias=alias):
+                self.assertEqual(git_url_identity(alias), expected)
+
+    def test_git_url_identity_distinguishes_repositories(self):
+        identity = git_url_identity('https://github.com/user/repo')
+        for other in (
+            'https://github.com/user/repo2',
+            'https://github.com/other/repo',
+            'https://gitlab.com/user/repo',
+            'https://github.com:8443/user/repo',
+        ):
+            with self.subTest(other=other):
+                self.assertNotEqual(git_url_identity(other), identity)
+
+    def test_git_url_identity_malformed_url_does_not_raise(self):
+        # urlsplit() rejects these: the URL is compared as it is
+        for url in ('https://[bad/x', 'https://github.com:notaport/user/repo'):
+            with self.subTest(url=url):
+                self.assertEqual(git_url_identity(url), git_url_identity(url))
+                self.assertNotEqual(git_url_identity(url), git_url_identity('https://github.com/user/repo'))
+
+    def test_git_url_identity_empty_and_local(self):
+        self.assertEqual(git_url_identity(''), '')
+        self.assertIsNone(git_url_identity(None))
+        self.assertEqual(git_url_identity('/tmp/repo'), os.path.abspath('/tmp/repo'))
 
     def test_normalize_git_url_file_protocol(self):
         """Test normalize_git_url with file:// protocol."""

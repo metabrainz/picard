@@ -114,11 +114,17 @@ class MockGitRepository(GitRepository):
     def get_commit_author(self, commit_id):
         return ('Test Author', 'test@example.com')  # Mock author
 
+    def get_signature(self, rev):
+        return None  # Mock: unsigned
+
     def fetch_remote(self, remote, refspec=None, callbacks=None):
         pass
 
     def fetch_remote_with_tags(self, remote, refspec=None, callbacks=None):
         pass
+
+    def fetch_tag(self, remote, name, callbacks=None):
+        return False
 
     def free(self):
         pass

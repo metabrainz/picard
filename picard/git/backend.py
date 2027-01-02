@@ -48,6 +48,22 @@ class GitCommitError(GitBackendError):
     """Exception for commit-related errors"""
 
 
+class GitCheckoutError(GitBackendError):
+    """A checkout failed partway through.
+
+    Attributes:
+        commit_id: The commit that was being checked out.
+        restored: True if the working tree was put back at the previous commit,
+            False if it may still hold part of the commit being checked out.
+    """
+
+    def __init__(self, commit_id, error, restored):
+        self.commit_id = commit_id
+        self.restored = restored
+        state = 'the previous version was restored' if restored else 'the previous version could not be restored'
+        super().__init__(f'Failed to check out {commit_id}: {error} ({state})')
+
+
 class GitObjectType(Enum):
     COMMIT = "commit"
     TAG = "tag"
@@ -300,12 +316,41 @@ class GitRepository(ABC):
         """
 
     @abstractmethod
+    def get_signature(self, rev: str) -> tuple[bytes, bytes] | None:
+        """Get the cryptographic signature of a commit or annotated tag.
+
+        Resolves ``rev`` to a commit or annotated tag and returns its embedded
+        signature together with the exact bytes that were signed, so a caller
+        can verify the signature out of band (git itself does not verify
+        signatures; it only stores and extracts them).
+
+        Args:
+            rev: A revision (commit id, branch, tag, or any revspec) pointing at
+                a commit or annotated tag.
+
+        Returns:
+            A ``(signature, signed_payload)`` tuple of raw bytes if the object
+            carries a signature, or ``None`` if it is unsigned or ``rev`` cannot
+            be resolved. ``signature`` is the armored signature block;
+            ``signed_payload`` is the object's content over which the signature
+            was computed.
+        """
+
+    @abstractmethod
     def fetch_remote(self, remote, refspec: str | None = None, callbacks=None):
         """Fetch from remote with optional refspec"""
 
     @abstractmethod
     def fetch_remote_with_tags(self, remote, refspec: str | None = None, callbacks=None):
         """Fetch from remote including tags"""
+
+    @abstractmethod
+    def fetch_tag(self, remote, name: str, callbacks=None) -> bool:
+        """Fetch the tag ``name`` from remote, replacing a local tag with that name.
+
+        Returns:
+            True if the remote has the tag, False otherwise.
+        """
 
     @abstractmethod
     def free(self):

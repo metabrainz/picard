@@ -283,6 +283,7 @@ class TestPluginRegistry(PicardTestCase):
                                     mock_backend = Mock()
                                     mock_repo = Mock()
                                     mock_repo.get_commit_date = Mock(return_value=1234567890)
+                                    mock_repo.get_status = Mock(return_value={})
                                     mock_repo.free = Mock()
                                     # Make mock_repo support context manager protocol
                                     mock_repo.__enter__ = Mock(return_value=mock_repo)
@@ -714,6 +715,61 @@ class TestPluginRegistry(PicardTestCase):
         # Not found
         plugin = registry.find_plugin(plugin_id='nonexistent')
         self.assertIsNone(plugin)
+
+    def test_registry_find_plugin_by_url_alias(self):
+        # A registry policy (e.g. require_signature) must not be sidestepped
+        # by writing the repository URL differently.
+        registry = create_test_registry()
+        for alias in (
+            'https://github.com/user/picard-plugin-discogs.git',
+            'https://github.com/user/picard-plugin-discogs/',
+            'https://GitHub.com/user/picard-plugin-discogs',
+            'git@github.com:user/picard-plugin-discogs.git',
+            'ssh://git@github.com/user/picard-plugin-discogs',
+        ):
+            with self.subTest(alias=alias):
+                plugin = registry.find_plugin(url=alias)
+                self.assertIsNotNone(plugin)
+                self.assertEqual(plugin.name, 'Discogs')
+
+    def test_registry_trust_level_needs_the_registry_url(self):
+        # Unlike the policy lookups, the trust level is only given to the URL
+        # listed in the registry: another scheme isn't the vetted source, and
+        # must keep the "unregistered" warning.
+        registry = create_test_registry()
+        self.assertEqual(registry.get_trust_level('https://github.com/user/picard-plugin-discogs'), 'trusted')
+        for alias in (
+            'http://github.com/user/picard-plugin-discogs',
+            'git://github.com/user/picard-plugin-discogs',
+            'git@github.com:user/picard-plugin-discogs.git',
+        ):
+            with self.subTest(alias=alias):
+                self.assertEqual(registry.get_trust_level(alias), 'unregistered')
+
+    def test_registry_redirects_url_aliases_to_the_registry_url(self):
+        # An install from another URL of a registered plugin is moved to the
+        # registry's URL on update
+        registry = create_test_registry()
+        plugin = registry.resolve_redirect(url='http://github.com/user/picard-plugin-discogs')
+        self.assertIsNotNone(plugin)
+        self.assertEqual(plugin.git_url, 'https://github.com/user/picard-plugin-discogs')
+        self.assertIsNone(registry.resolve_redirect(url='https://github.com/user/picard-plugin-discogs'))
+
+    def test_registry_blacklist_url_alias(self):
+        registry = create_test_registry()
+        for alias in (
+            'https://example.com/malicious',
+            'https://example.com/malicious.git/',
+            'git@example.com:malicious',
+        ):
+            with self.subTest(alias=alias):
+                is_blacklisted, _reason = registry.is_blacklisted(alias)
+                self.assertTrue(is_blacklisted)
+
+    def test_registry_lookups_with_malformed_url_do_not_raise(self):
+        registry = create_test_registry()
+        self.assertIsNone(registry.find_plugin(url='https://[bad/x'))
+        self.assertEqual(registry.is_blacklisted('https://[bad/x'), (False, None))
 
     def test_registry_list_plugins(self):
         """Test listing plugins with filters."""

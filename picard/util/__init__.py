@@ -79,6 +79,7 @@ from datetime import (
 )
 from itertools import chain
 import json
+import locale
 import ntpath
 import os
 from pathlib import (
@@ -481,7 +482,9 @@ def find_executable(*executables: str) -> str | None:
                 return os.path.abspath(f)
 
 
-def run_executable(executable: str, *args, timeout: int | float | None = None) -> tuple[int, str, str]:
+def run_executable(
+    executable: str, *args, timeout: int | float | None = None, stdin_data: bytes | None = None
+) -> tuple[int, str, str]:
     # Prevent new shell window from appearing
     startupinfo = None
     if IS_WIN:
@@ -494,17 +497,31 @@ def run_executable(executable: str, *args, timeout: int | float | None = None) -
     else:
         arguments = [executable, *args]
 
+    # Feed data on stdin when provided, otherwise keep stdin closed.
+    run_kwargs: dict = {'input': stdin_data} if stdin_data is not None else {'stdin': subprocess.DEVNULL}
+
     # Call program with arguments
     ret = subprocess.run(  # nosec: B603
         arguments,
-        stdin=subprocess.DEVNULL,
         capture_output=True,
         startupinfo=startupinfo,
         timeout=timeout,
+        **run_kwargs,
     )
 
     # Return (error code, stdout and stderr)
-    return ret.returncode, ret.stdout.decode(sys.stdout.encoding), ret.stderr.decode(sys.stderr.encoding)
+    return ret.returncode, _decode_output(ret.stdout, sys.stdout), _decode_output(ret.stderr, sys.stderr)
+
+
+def _decode_output(data: bytes, stream) -> str:
+    """Decode the output of a program, never raising.
+
+    Windowed builds started without a console have no sys.stdout or
+    sys.stderr, so fall back to the locale encoding. Bytes that can't be
+    decoded are replaced, so a caller always gets the exit code.
+    """
+    encoding = getattr(stream, 'encoding', None) or locale.getpreferredencoding(False) or 'utf-8'
+    return data.decode(encoding, errors='replace')
 
 
 def run_command_output(args: list[str]) -> str | None:

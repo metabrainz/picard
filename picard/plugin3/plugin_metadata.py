@@ -33,7 +33,7 @@ from picard.git.backend import (
     GitRefType,
 )
 from picard.git.factory import git_backend
-from picard.git.utils import normalize_git_url
+from picard.git.utils import git_url_identity
 from picard.i18n import N_
 
 
@@ -179,11 +179,11 @@ class PluginMetadataManager:
             PluginMetadata: Plugin metadata or None if not found
         """
         metadata = get_config().setting['plugins3_metadata']
-        normalized_url = normalize_git_url(url) if url else None
-        if not normalized_url:
+        url_identity = git_url_identity(url) if url else None
+        if not url_identity:
             return None
         for item in metadata.values():
-            if normalize_git_url(item.get('url', '')) == normalized_url:
+            if git_url_identity(item.get('url', '')) == url_identity:
                 return PluginMetadata.from_dict(item)
         return None
 

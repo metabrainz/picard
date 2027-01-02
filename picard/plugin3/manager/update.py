@@ -22,12 +22,14 @@ from typing import NamedTuple
 from picard import log
 from picard.debug_opts import DebugOpt
 from picard.git.backend import (
+    GitCheckoutError,
     GitRef,
     GitRefType,
 )
 from picard.git.factory import git_backend
 from picard.git.ops import GitOperations
 from picard.git.ref_utils import find_git_ref
+from picard.git.utils import is_local_path
 from picard.plugin3 import GitReferenceError
 from picard.plugin3.manager.errors import (
     PluginBlacklistedError,
@@ -118,8 +120,13 @@ class PluginUpdater:
             try_reenable()
             self.manager.plugin_ref_switched.emit(plugin)
             return result
-        except Exception:
-            try_reenable()
+        except Exception as e:
+            # A checkout that failed partway and could not be undone leaves a
+            # mix of versions on disk: keep the plugin disabled.
+            if isinstance(e, GitCheckoutError) and not e.restored:
+                log.error('Plugin %s stays disabled: %s', plugin.plugin_id, e)
+            else:
+                try_reenable()
             raise
 
     def _reload_local_plugin(self, plugin):
@@ -162,6 +169,24 @@ class PluginUpdater:
                 raise PluginCommitPinnedError(plugin.plugin_id, ref_name)
 
         return ref_type if old_ref else 'commit'
+
+    def _signature_check(self, plugin, source_url, plugin_uuid):
+        """Return a before_checkout callback verifying the commit about to be checked out.
+
+        It runs once the commit is fetched, before the working tree is touched,
+        so code refused by the signature policy is never written to the plugin
+        directory. Raises PluginSignatureError to refuse it.
+
+        Returns None for a local source: like its install, an update from a
+        local path is not verified (see SIGNATURES.md).
+        """
+        if is_local_path(source_url):
+            return None
+
+        def check(commit_id, tag):
+            self.manager._verify_signature(plugin.local_path, commit_id, source_url, plugin_uuid, tag=tag)
+
+        return check
 
     def update_plugin(self, plugin, discard_changes=False):
         """Update a single plugin to latest version."""
@@ -206,7 +231,12 @@ class PluginUpdater:
                 source.resolved_ref_type = 'tag'
 
             assert plugin.local_path is not None
-            old_commit, new_commit = source.update(plugin.local_path, single_branch=True)
+            # The new commit is verified before it is checked out
+            old_commit, new_commit = source.update(
+                plugin.local_path,
+                single_branch=True,
+                before_checkout=self._signature_check(plugin, current_url, current_uuid),
+            )
 
             # Get commit date and resolve annotated tags to actual commit
             def get_commit_info(repo):
@@ -296,8 +326,16 @@ class PluginUpdater:
         ref_str = ref.shortname if isinstance(ref, GitRef) else ref
 
         def perform_switch():
+            # The UUID selects the registry policy, it must come from the
+            # installed version: read it before the switch.
+            uuid, metadata = self.manager._get_plugin_uuid_and_metadata(plugin)
+
+            # The new commit is verified before it is checked out
             old_git_ref, new_git_ref, old_commit, new_commit = GitOperations.switch_ref(
-                plugin, ref_str, discard_changes
+                plugin,
+                ref_str,
+                discard_changes,
+                before_checkout=self._signature_check(plugin, metadata.url if metadata else '', uuid),
             )
 
             # Validate manifest after ref switch

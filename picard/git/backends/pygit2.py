@@ -85,6 +85,16 @@ def _to_pygit2_reset_mode(mode: GitResetMode):
     }[mode]
 
 
+# Lines starting a signature in a tag object, as recognized by git
+# (gpg-interface.c): OpenPGP, X.509 (gpgsm) and SSH.
+_SIGNATURE_HEADERS = (
+    b'-----BEGIN PGP SIGNATURE-----',
+    b'-----BEGIN PGP MESSAGE-----',
+    b'-----BEGIN SIGNED MESSAGE-----',
+    b'-----BEGIN SSH SIGNATURE-----',
+)
+
+
 class Pygit2RemoteCallbacks(GitRemoteCallbacks):
     def __init__(self):
         if not HAS_PYGIT2:
@@ -362,6 +372,74 @@ class Pygit2Repository(GitRepository):
         _log_git_call("get_commit_author", commit_id, retval=ret)
         return ret
 
+    def get_signature(self, rev: str) -> tuple[bytes, bytes] | None:
+        result = self._get_signature(rev)
+        _log_git_call("get_signature", rev, retval='<signed>' if result else None)
+        return result
+
+    def _get_signature(self, rev: str) -> tuple[bytes, bytes] | None:
+        try:
+            obj = self._repo.revparse_single(rev)
+        except (pygit2.GitError, KeyError, ValueError):
+            return None
+
+        # Try the resolved object's own signature first: the signature of an
+        # annotated tag, or of a commit. git does not verify it, it only
+        # stores and extracts it.
+        result = self._extract_gpg_signature(obj)
+        if result is not None:
+            return result
+
+        # If the object is an (unsigned) annotated tag, or a lightweight tag
+        # reference resolving to a tag/commit, fall back to the commit it points
+        # at: a signed release is commonly a tag pointing at a signed commit.
+        if getattr(obj, 'type', None) == pygit2.enums.ObjectType.COMMIT:
+            return None
+        try:
+            commit = obj.peel(pygit2.enums.ObjectType.COMMIT)
+        except (pygit2.GitError, ValueError):
+            return None
+        return self._extract_gpg_signature(commit)
+
+    @classmethod
+    def _extract_gpg_signature(cls, obj) -> tuple[bytes, bytes] | None:
+        """Return (signature, signed_payload) for a commit/tag, or None."""
+        if getattr(obj, 'type', None) == pygit2.enums.ObjectType.TAG:
+            # pygit2 has no gpg_signature for tags, parse the raw tag object
+            try:
+                return cls._split_tag_signature(obj.read_raw())
+            except (pygit2.GitError, ValueError):
+                return None
+        try:
+            signature, payload = obj.gpg_signature
+        except (AttributeError, pygit2.GitError, ValueError):
+            return None
+        if not signature or not payload:
+            return None
+        return bytes(signature), bytes(payload)
+
+    @staticmethod
+    def _split_tag_signature(raw: bytes) -> tuple[bytes, bytes] | None:
+        """Split a raw annotated tag object into (signature, signed_payload).
+
+        A signed tag has its signature appended to the message. Like git
+        (parse_signed_buffer()), the signature starts at the last line that
+        begins with a signature header, and everything before it is the
+        signed payload. Returns None for an unsigned tag.
+        """
+        start = None
+        offset = 0
+        for line in raw.splitlines(keepends=True):
+            if line.startswith(_SIGNATURE_HEADERS):
+                start = offset
+            offset += len(line)
+        if start is None:
+            return None
+        payload, signature = raw[:start], raw[start:]
+        if not payload or not signature:
+            return None
+        return signature, payload
+
     def fetch_remote(self, remote, refspec: str | None = None, callbacks=None):
         _log_git_call("fetch_remote", str(remote.name), refspec)
         if refspec:
@@ -379,6 +457,24 @@ class Pygit2Repository(GitRepository):
             # Combine default fetch refspecs with tag refspec
             refspecs = list(remote.fetch_refspecs) + ['+refs/tags/*:refs/tags/*']
         remote.fetch(refspecs, callbacks=callbacks)
+
+    def fetch_tag(self, remote, name: str, callbacks=None) -> bool:
+        _log_git_call("fetch_tag", str(remote.name), name)
+        ref_name = f'refs/tags/{name}'
+        # Download the tag's objects. libgit2 doesn't move an existing local
+        # tag on fetch, even with a forced refspec, so a tag moved or
+        # re-created on the remote (e.g. signed afterwards) would keep its
+        # old target: point the local tag at the remote one afterwards.
+        remote.fetch([f'+{ref_name}:{ref_name}'], callbacks=callbacks)
+        target = None
+        for head in remote.list_heads(callbacks=callbacks):
+            if head.name == ref_name:
+                target = head.oid
+                break
+        if target is None or target not in self._repo:
+            return False
+        self._repo.references.create(ref_name, target, force=True)
+        return True
 
     def free(self):
         _log_git_call("free")

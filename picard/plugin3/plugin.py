@@ -40,6 +40,7 @@ from picard.git.backend import (
     GitRepository,
 )
 from picard.git.factory import git_backend
+from picard.git.ops import checkout_or_restore
 from picard.git.ref_utils import find_git_ref
 from picard.i18n import sort_key
 from picard.plugin3.api import PluginApi
@@ -394,16 +395,31 @@ class PluginSourceGit(PluginSource):
         repo.free()
         return commit_id
 
-    def update(self, target_directory: Path, single_branch: bool = False):
+    def update(self, target_directory: Path, single_branch: bool = False, before_checkout=None):
         """Update plugin to latest version on current ref.
 
         Args:
             target_directory: Path to plugin directory
             single_branch: If True, only fetch the current ref
+            before_checkout: Optional callable(commit_id, tag) called once the
+                new commit is fetched and resolved, before the working tree is
+                touched. ``tag`` is the tag followed, if any. If it raises, the
+                update is abandoned with nothing changed.
+
+        Raises:
+            GitCheckoutError: If the checkout fails partway. The previous
+                version is put back if possible, see its ``restored`` attribute.
         """
 
         backend = git_backend()
         repo = backend.create_repository(target_directory.absolute())
+        try:
+            return self._update(repo, target_directory, single_branch, before_checkout)
+        finally:
+            repo.free()
+
+    def _update(self, repo, target_directory, single_branch, before_checkout):
+        backend = git_backend()
         old_commit = repo.get_head_target()
 
         # Check if currently on a tag
@@ -431,6 +447,10 @@ class PluginSourceGit(PluginSource):
             else:
                 # Fetch all refs including tags
                 repo.fetch_remote_with_tags(origin_remote, None, callbacks._callbacks)
+                if current_is_tag and current_tag:
+                    # Fetching all tags doesn't move existing ones: refresh the
+                    # followed tag, it may have been moved or re-signed.
+                    repo.fetch_tag(origin_remote, current_tag, callbacks._callbacks)
         except (KeyError, GitBackendError):
             # No origin remote, skip fetch
             pass
@@ -463,9 +483,11 @@ class PluginSourceGit(PluginSource):
             # No specific ref, use HEAD
             commit = repo.revparse_to_commit('HEAD')
 
-        repo.reset_hard(commit.id)
         new_commit = commit.id
-        repo.free()
+        if before_checkout:
+            following_tag = current_is_tag or self.resolved_ref_type == 'tag'
+            before_checkout(new_commit, self.ref if following_tag else None)
+        checkout_or_restore(repo, target_directory, old_commit, new_commit, lambda: repo.reset_hard(new_commit))
 
         return old_commit, new_commit
 
