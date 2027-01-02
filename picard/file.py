@@ -1304,10 +1304,6 @@ class File(MetadataItem):
             if trackmatch is None:
                 statusbar(N_('No matching tracks for file "%(filename)s"'))
             else:
-                if reason == 'ambiguous':
-                    statusbar(N_('Best match for file "%(filename)s" is ambiguous'))
-                else:
-                    statusbar(N_('File "%(filename)s" identified!'))
                 (recording_id, release_group_id, release_id, acoustid, node) = trackmatch
                 if lookuptype == File.LookupType.ACOUSTID:
                     self.metadata['acoustid_id'] = acoustid
@@ -1319,6 +1315,11 @@ class File(MetadataItem):
                     wks.move_file_to_track(self, release_id, recording_id)
                 else:
                     workspace().move_file_to_nat(self, recording_id)
+                # Moving a selected file can clear the status bar.
+                if reason == 'ambiguous':
+                    statusbar(N_('Best match for file "%(filename)s" is ambiguous'))
+                else:
+                    statusbar(N_('File "%(filename)s" identified!'))
         else:
             statusbar(N_('No matching tracks for file "%(filename)s"'))
 

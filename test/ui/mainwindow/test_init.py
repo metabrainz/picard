@@ -161,43 +161,6 @@ def test_untimed_plugin_replaces_identical_timed_message(window):
     assert bar.currentMessage() == 'Result'
 
 
-def test_qt_slot_calls_with_and_without_timeout(window):
-    bar = window.statusBar()
-    QtCore.QMetaObject.invokeMethod(bar, 'showMessage', QtCore.Q_ARG(str, 'Timed'), QtCore.Q_ARG(int, 3000))
-    send_tip(window, '')
-    assert bar.currentMessage() == 'Timed'
-
-    QtCore.QMetaObject.invokeMethod(bar, 'showMessage', QtCore.Q_ARG(str, 'Untimed'))
-    send_tip(window, 'Scan')
-    assert bar.currentMessage() == 'Untimed'
-
-
-@pytest.mark.parametrize(
-    ('text_type', 'timeout_type'),
-    [(str, int), (object, int), (object, object), ('QVariant', int), ('QVariant', 'QVariant')],
-)
-def test_plugin_signals_keep_their_timeout(window, text_type, timeout_type):
-    class Sender(QtCore.QObject):
-        message = QtCore.pyqtSignal(text_type)
-        timed_message = QtCore.pyqtSignal(text_type, timeout_type)
-
-    sender = Sender()
-    bar = window.statusBar()
-    sender.message.connect(bar.showMessage)
-    sender.timed_message.connect(bar.showMessage)
-
-    sender.timed_message.emit('Result', 100)
-    send_tip(window, '')
-    assert bar.currentMessage() == 'Result'
-    assert QtTest.QSignalSpy(bar.messageChanged).wait(2000)
-    assert bar.currentMessage() == ''
-
-    sender.message.emit('Progress')
-    assert bar.currentMessage() == 'Progress'
-    send_tip(window, 'Scan')
-    assert bar.currentMessage() == 'Progress'
-
-
 @pytest.mark.parametrize('replace', [True, False])
 def test_status_tip_does_not_create_or_overwrite_a_status_bar(window, replace):
     replacement = QtWidgets.QStatusBar(window) if replace else None

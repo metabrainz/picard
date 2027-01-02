@@ -813,9 +813,9 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
         self.file_browser.restore_state()
 
     def _create_statusbar(self):
-        """Creates a new status bar."""
-        statusbar = QtWidgets.QStatusBar(self)
-        self.setStatusBar(statusbar)
+        """Set up the main window's status bar."""
+        statusbar = self.statusBar()
+        assert statusbar is not None
         statusbar.showMessage(_("Ready"))
         infostatus = InfoStatus(self)
         self._progress = infostatus.get_progress
