@@ -35,6 +35,7 @@ VERSION_FIELDS = {
     'packaging': VersionField(N_("Packaging")),
     'barcode': VersionField(N_("Barcode")),
     'disambiguation': VersionField(N_("Disambiguation")),
+    'score': VersionField(N_("Score")),
 }
 
 DEFAULT_VERSION_COLUMNS = tuple(key for key, field in VERSION_FIELDS.items() if field.default)

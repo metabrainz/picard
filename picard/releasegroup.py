@@ -45,11 +45,13 @@ from picard.i18n import (
     pgettext_attributes,
 )
 from picard.item import MetadataItem
+from picard.matching import compare_to_release
 from picard.mbjson import (
     countries_from_node,
     label_info_from_node,
     media_formats_from_node,
 )
+from picard.metadata import Metadata
 from picard.services import services
 from picard.util import countries_shortlist
 from picard.version_fields import (
@@ -66,6 +68,53 @@ if TYPE_CHECKING:
 
 
 VERSIONS_MAX_TRACKS = 10
+
+# Comparison weights for releases returned by browse_releases (inc=media+labels).
+# Omits albumartist and releasetype because browse_releases does not request them.
+VERSION_COMPARISON_WEIGHTS = {
+    'identifiers': {
+        'barcode': 28,
+        'catno': 22,
+    },
+    'similarity': {
+        'album': 17,
+        'date': 4,
+        'totalalbumtracks': 5,
+    },
+    'preferences': {
+        'format': 2,
+        'releasecountry': 2,
+    },
+}
+
+_VERSION_METADATA_KEYS = (
+    'album',
+    'barcode',
+    'catalognumber',
+    'label',
+    'date',
+)
+
+
+def _album_file_metadata(album: 'Album') -> Metadata | None:
+    """Build combined original metadata from files attached to ``album``."""
+    files = list(album.iterfiles())
+    if not files:
+        return None
+    metadata = Metadata()
+    for file in files:
+        orig = file.orig_metadata
+        for key in _VERSION_METADATA_KEYS:
+            if key not in metadata and orig.get(key):
+                metadata[key] = orig[key]
+    metadata['~totalalbumtracks'] = str(len(files))
+    return metadata
+
+
+def _version_score(file_metadata: Metadata, release_node: dict[str, Any]) -> str:
+    """Return formatted match score percentage for a release version."""
+    similarity = compare_to_release(file_metadata, release_node, VERSION_COMPARISON_WEIGHTS).similarity
+    return f"{round(similarity * 100)}%"
 
 
 def version_columns(config=None):
@@ -187,6 +236,7 @@ class ReleaseGroup(MetadataItem):
         super().__init__(rg_id)
         self.loaded = False
         self.versions: list[ReleaseVersion] = []
+        self._release_nodes: dict[str, dict[str, Any]] = {}
         self.loaded_albums: set[str] = set()
         self.refcount = 0
         self.versions_count: int | None = None
@@ -200,6 +250,7 @@ class ReleaseGroup(MetadataItem):
     def _parse_versions(self, document: dict) -> None:
         """Parse document and return a list of releases"""
         del self.versions[:]
+        self._release_nodes.clear()
 
         try:
             releases = document['releases']
@@ -207,6 +258,10 @@ class ReleaseGroup(MetadataItem):
             return
 
         self.versions_count = document.get('release-count', None)
+
+        for node in releases:
+            if release_id := node.get('id'):
+                self._release_nodes[release_id] = node
 
         for release in prepare_releases_for_versions(releases):
             self.versions.append(
@@ -282,8 +337,17 @@ def alternative_versions(album: 'Album', columns=None) -> list[tuple[VersionGrou
     preferred_formats = set(config.setting['preferred_release_formats'])
     ORDER_BEFORE, ORDER_AFTER = 0, 1
 
-    alternatives: list[tuple[VersionGroup, ReleaseVersion]] = []
+    raw_nodes = getattr(release_group, '_release_nodes', None)
+    file_metadata = _album_file_metadata(album) if isinstance(raw_nodes, dict) and raw_nodes else None
+    versions: list[dict[str, Any]] = []
     for version in release_group.versions:
+        if file_metadata is not None and (release_node := raw_nodes.get(version['id'])):
+            versions.append({**version, 'score': _version_score(file_metadata, release_node)})
+        else:
+            versions.append(dict(version))
+
+    alternatives: list[tuple[VersionGroup, dict[str, Any]]] = []
+    for version in versions:
         trackmatch = countrymatch = formatmatch = ORDER_BEFORE
         if version['totaltracks'] != album_tracks_count:
             trackmatch = ORDER_AFTER
@@ -297,7 +361,7 @@ def alternative_versions(album: 'Album', columns=None) -> list[tuple[VersionGrou
                 formatmatch = ORDER_AFTER
         alternatives.append(((trackmatch, countrymatch, formatmatch), version))
     names, shown = _format_version_names(
-        release_group.versions,
+        versions,
         version_columns(config) if columns is None else columns,
     )
     named_alternatives: list[tuple[VersionGroup, NamedReleaseVersion]] = [
