@@ -313,7 +313,7 @@ class CoverArtImage:
             type = Id3ImageType(type)
         self._id3_type = type
 
-    def _make_image_filename(self, filename, dirname, _metadata, win_compat, win_shorten_path):
+    def _make_image_filename(self, filename, dirname, _metadata, win_compat, win_shorten_path, number=None):
         metadata = Metadata()
         metadata.copy(_metadata)
         metadata['coverart_maintype'] = self.maintype
@@ -322,6 +322,8 @@ class CoverArtImage:
             metadata.add_unique('coverart_types', 'front')
         for cover_type in self.types:
             metadata.add_unique('coverart_types', cover_type)
+        if number is not None:
+            metadata['coverart_number'] = str(number)
         filename = script_to_filename(filename, metadata)
         if not filename:
             filename = DEFAULT_COVER_IMAGE_FILENAME
@@ -338,6 +340,60 @@ class CoverArtImage:
         filename = os.path.join(basedir, relpath)
         filename = make_save_path(filename, win_compat=win_compat, mac_compat=IS_MACOS)
         return filename
+
+    def _resolve_image_filename(
+        self,
+        template: str,
+        dirname: str,
+        metadata: Metadata,
+        counters: dict[str, int],
+        ext: str,
+        overwrite: bool,
+        win_compat: bool,
+        win_shorten_path: bool,
+    ) -> str | None:
+        if 'coverart_number' not in template:
+            filename = self._make_image_filename(template, dirname, metadata, win_compat, win_shorten_path)
+            return self._next_available_filename(filename, counters, ext, overwrite)
+
+        number = 1
+        filename = self._make_image_filename(template, dirname, metadata, win_compat, win_shorten_path, number=number)
+        seen = {filename}
+        while True:
+            if not counters[filename]:
+                if overwrite or not os.path.exists(filename + ext):
+                    counters[filename] += 1
+                    return filename
+                if not self._is_write_needed(filename + ext):
+                    counters[filename] += 1
+                    return None
+            next_filename = self._make_image_filename(
+                template, dirname, metadata, win_compat, win_shorten_path, number=number + 1
+            )
+            if next_filename in seen:
+                # Incrementing %coverart_number% repeated a filename already tried
+                # (e.g. a periodic template like $mod(%coverart_number%,2), or one
+                # that only diverges after a repeated value like $gt(...,2)).
+                # Fall back to Picard's default " (N)" collision suffix.
+                counters[filename] = max(counters[filename], 1)
+                return self._next_available_filename(filename, counters, ext, overwrite)
+            seen.add(next_filename)
+            number += 1
+            filename = next_filename
+
+    def _next_available_filename(
+        self,
+        filename: str,
+        counters: dict[str, int],
+        ext: str,
+        overwrite: bool,
+    ) -> str | None:
+        image_filename = self._next_filename(filename, counters)
+        while os.path.exists(image_filename + ext) and not overwrite:
+            if not self._is_write_needed(image_filename + ext):
+                return None
+            image_filename = self._next_filename(filename, counters)
+        return image_filename
 
     def save(self, dirname: str, metadata: Metadata, counters: dict[str, int]) -> None:
         """Saves this image.
@@ -356,34 +412,32 @@ class CoverArtImage:
         win_compat = IS_WIN or config.setting['windows_compatibility']
         win_shorten_path = win_compat and not config.setting['windows_long_paths']
         if config.setting['image_type_as_filename'] and not self.is_front_image():
-            filename = sanitize_filename(self.maintype, win_compat=win_compat)
-            log.debug("Make cover filename from types: %r -> %r", self.types, filename)
+            template = sanitize_filename(self.maintype, win_compat=win_compat)
+            log.debug("Make cover filename from types: %r -> %r", self.types, template)
         else:
-            filename = config.setting['cover_image_filename']
-            log.debug("Using default cover image filename %r", filename)
-        filename = self._make_image_filename(filename, dirname, metadata, win_compat, win_shorten_path)
+            template = config.setting['cover_image_filename']
+            log.debug("Using default cover image filename %r", template)
 
         overwrite = config.setting['save_images_overwrite']
         ext = self.extension
-        image_filename = self._next_filename(filename, counters)
-        while os.path.exists(image_filename + ext) and not overwrite:
-            if not self._is_write_needed(image_filename + ext):
-                break
-            image_filename = self._next_filename(filename, counters)
-        else:
-            new_filename = image_filename + ext
-            # Even if overwrite is enabled we don't need to write the same
-            # image multiple times
-            if not self._is_write_needed(new_filename):
-                return
-            log.debug("Saving cover image to %r", new_filename)
-            try:
-                new_dirname = os.path.dirname(new_filename)
-                os.makedirs(new_dirname, exist_ok=True)
-                assert self.tempfile_filename is not None
-                shutil.copyfile(self.tempfile_filename, new_filename)
-            except OSError as e:
-                raise CoverArtImageIOError(e) from e
+        image_filename = self._resolve_image_filename(
+            template, dirname, metadata, counters, ext, overwrite, win_compat, win_shorten_path
+        )
+        if image_filename is None:
+            return
+        new_filename = image_filename + ext
+        # Even if overwrite is enabled we don't need to write the same
+        # image multiple times
+        if not self._is_write_needed(new_filename):
+            return
+        log.debug("Saving cover image to %r", new_filename)
+        try:
+            new_dirname = os.path.dirname(new_filename)
+            os.makedirs(new_dirname, exist_ok=True)
+            assert self.tempfile_filename is not None
+            shutil.copyfile(self.tempfile_filename, new_filename)
+        except OSError as e:
+            raise CoverArtImageIOError(e) from e
 
     @staticmethod
     def _next_filename(filename, counters):
