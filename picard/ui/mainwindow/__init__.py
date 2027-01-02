@@ -917,10 +917,11 @@ class MainWindow(QtWidgets.QMainWindow, PreserveGeometry):
             mparms = args
         if message:
             if echo:
-                echo(message % mparms)
+                echo(message % mparms if args else message)
             if translate:
                 message = translate(message)
-            message = message % mparms
+            if args:
+                message = message % mparms
             if history:
                 history(message)
         thread.to_main(self.statusBar().showMessage, message, timeout)
