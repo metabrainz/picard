@@ -184,6 +184,31 @@ class MacOverrideStyle(QtWidgets.QProxyStyle):
         return super().styleHint(hint, option, widget, returnData)
 
 
+class FusionOverrideStyle(QtWidgets.QProxyStyle):
+    """Override Fusion checkbox indicator border contrast in dark theme.
+
+    Qt's Fusion style derives checkbox outlines from ``QPalette.ColorRole.Window``,
+    which yields low-contrast borders on dark backgrounds (PICARD-3316).
+    """
+
+    def drawPrimitive(self, element, option, painter, widget=None):
+        if (
+            option is not None
+            and element == QtWidgets.QStyle.PrimitiveElement.PE_IndicatorCheckBox
+            and palette_is_dark(option.palette)
+        ):
+            orig_palette = QtGui.QPalette(option.palette)
+            new_palette = QtGui.QPalette(orig_palette)
+            new_palette.setColor(QtGui.QPalette.ColorRole.Window, QtGui.QColor(95, 95, 95))
+            option.palette = new_palette
+            try:
+                super().drawPrimitive(element, option, painter, widget)
+            finally:
+                option.palette = orig_palette
+            return
+        super().drawPrimitive(element, option, painter, widget)
+
+
 def _apply_palette_colors(palette: QtGui.QPalette, colors: dict) -> None:
     """Apply a set of color definitions to the given palette."""
     for key, value in colors.items():
@@ -331,7 +356,7 @@ class BaseTheme(QtCore.QObject):
         # macOS, where Fusion is otherwise not used; it has no visible effect on
         # platforms that already default to Fusion.
         if _should_use_fusion_style():
-            app.setStyle('Fusion')
+            app.setStyle(FusionOverrideStyle(QtWidgets.QStyleFactory.create('Fusion')))
         elif IS_MACOS:
             app.setStyle(MacOverrideStyle(app.style()))
 
