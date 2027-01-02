@@ -167,6 +167,20 @@ def create_is_complete_column():
     )
 
 
+def create_track_count_matches_column():
+    """Create the "Track Count Matches" album column."""
+
+    def state(album) -> BoolColumnState:
+        matches = album.track_count_matches()
+        if matches is None:
+            return BoolColumnState.NOT_APPLICABLE
+        return BoolColumnState.YES if matches else BoolColumnState.NO
+
+    column = _create_bool_album_column(N_("Track Count Matches"), '~track_count_matches', state)
+    column.width = 180
+    return column
+
+
 def create_common_columns() -> tuple[Column, ...]:
     """Create the built-in common columns using factories.
 
@@ -315,3 +329,6 @@ ALBUMVIEW_COLUMNS.insert(ALBUMVIEW_COLUMNS.pos('~match_quality') + 1, _is_modifi
 # Insert `_complete` after `_modified`
 _is_complete_column = create_is_complete_column()
 ALBUMVIEW_COLUMNS.insert(ALBUMVIEW_COLUMNS.pos('~modified') + 1, _is_complete_column)
+# Insert the track count comparison after Complete.
+_track_count_matches_column = create_track_count_matches_column()
+ALBUMVIEW_COLUMNS.insert(ALBUMVIEW_COLUMNS.pos('~complete') + 1, _track_count_matches_column)

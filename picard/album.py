@@ -119,6 +119,21 @@ from picard.workspace import workspace
 RECORDING_QUERY_LIMIT = 100
 
 
+def _track_count(metadata: Metadata) -> int | None:
+    """Read one positive totaltracks value, allowing Unicode decimal digits and zero padding."""
+    values = metadata.getall('totaltracks')
+    if len(values) != 1:
+        return None
+    value = values[0].strip()
+    if not value.isdecimal():
+        return None
+    try:
+        return int(value) or None
+    except ValueError:
+        # The value exceeds Python's integer string conversion limit.
+        return None
+
+
 def _create_artist_node_dict(source_node):
     return {x['artist']['id']: x['artist'] for x in source_node['artist-credit']}
 
@@ -1149,6 +1164,37 @@ class Album(MetadataItem):
             if not track.is_complete():
                 return False
         return not self.get_num_unmatched_files()
+
+    def track_count_matches(self) -> bool | None:
+        """Compare original file totals with the matched medium before tagging scripts run.
+
+        Return False on any known mismatch and True if every linked file agrees.
+        Return None for missing or ambiguous counts without a known mismatch,
+        or if there are no linked files.
+        """
+        if self.status != AlbumStatus.LOADED:
+            return None
+
+        matched = False
+        unknown = False
+        for track in self.tracks:
+            if not track.files:
+                continue
+            # Even on a single disc, ~totalalbumtracks can include extra data tracks.
+            expected = _track_count(track.orig_metadata)
+            if expected is None:
+                unknown = True
+                continue
+            for file in track.files:
+                original = _track_count(file.orig_metadata)
+                if original is None:
+                    unknown = True
+                elif original != expected:
+                    return False
+                else:
+                    matched = True
+
+        return True if matched and not unknown else None
 
     def is_modified(self):
         return any(self._iter_unsaved_files())
