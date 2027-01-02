@@ -87,7 +87,7 @@ def _make_releases_node(recording: dict[str, Any]) -> list[dict[str, Any]]:
             # Its a one-to-many sub attribute in release events.
             # They do return the releaseevents, but seem to be copying the first one on to the release.
             # So if we have releaseevents, then use them to create multiple records, and ignore what is coming on the release
-            if 'releaseevents' in release:
+            if release.get('releaseevents'):
                 for releaseevent in release['releaseevents']:
                     # Each release event is its own release: without a copy
                     # every entry ends up pointing at the same dict and shows
