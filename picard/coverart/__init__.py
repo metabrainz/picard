@@ -68,6 +68,7 @@ class CoverArt:
     def __init__(self, album: Album, metadata: Metadata, release: dict):
         self._queue_new()
         self.album: Album = album
+        self._album_id = album.id
         self.metadata: Metadata = metadata
         self.release = release  # not used in this class, but used by providers
         self.front_image_found: bool = False
@@ -100,6 +101,16 @@ class CoverArt:
         'caa_image_types_to_omit',
     )
 
+    def is_stale(self) -> bool:
+        """True if the album switched to another release since this object was created.
+
+        The album object is reused then, so late results must not change it.
+        """
+        if self.album.id == self._album_id:
+            return False
+        log.debug("Ignoring cover art of release %s for %r", self._album_id, self.album)
+        return True
+
     def retrieve(self):
         """Retrieve available cover art images for the release"""
         config = get_config()
@@ -124,6 +135,9 @@ class CoverArt:
         """Run the next item in the queue.
         Async cover art providers should call this once they have finished processing.
         """
+        if self.is_stale():
+            return
+
         if not self._queue_generator:
             log.error(f'CoverArt.next_in_queue called for {self.album} without active queue generator')
             return
@@ -136,6 +150,9 @@ class CoverArt:
     def _finish_queue(self):
         self._queue_generator = None
         self.image_processing.wait_for_processing()
+        if self.album.errors:
+            # The album usually finished loading before its cover art, show the error icon now.
+            self.album.update(update_tracks=False)
 
     def _all_images_satisfied(self, config=None) -> bool:
         """Check if all configured image needs have been met.
@@ -193,6 +210,7 @@ class CoverArt:
                     # It doesn't make sense to store/download more images if we can't
                     # save them in the temporary folder, abort.
                     log.error(f'Cover art image IO error, {self.album}, {image}: {error}')
+                    self.album.error_append("Coverart error: %s" % error)
                     return
 
     def _requeue(self) -> CoverArtProvider.QueueState:
@@ -290,9 +308,11 @@ class CoverArt:
             raise
 
     def _finish_process_image_data(self, image: CoverArtImage, error):
+        if self.is_stale():
+            return
+        self.album.complete_task(f'coverart_processing_{id(image)}')
         if error:
             self.album.error_append("Coverart processing_error: %s" % error)
-        self.album.complete_task(f'coverart_processing_{id(image)}')
         if image.datahash is None:
             log.warning("Not storing cover art image without data: %r", image)
         else:
@@ -317,6 +337,8 @@ class CoverArt:
 
     def _coverart_downloaded(self, image: CoverArtImage, data, http, error):
         """Handle finished download, save it to metadata"""
+        if self.is_stale():
+            return
         task_id = f'coverart_{id(image)}'
         self.album.complete_task(task_id)
 
@@ -342,6 +364,7 @@ class CoverArt:
             except CoverArtImageIOError as e:
                 # Abort like _start_queue() does, further images can't be saved either.
                 log.error("Cover art image IO error, %s, %s: %s", self.album, image, e)
+                self.album.error_append("Coverart error: %s" % e)
                 self._finish_queue()
                 return
             except imageinfo.IdentificationError as e:

@@ -18,6 +18,7 @@
 
 from unittest.mock import (
     Mock,
+    call,
     patch,
 )
 
@@ -27,11 +28,14 @@ from test.picardtestcase import (
     subtest_cases,
 )
 
+from picard.album import Album
 from picard.coverart import CoverArt
 from picard.coverart.image import (
     CaaThumbnailCoverArtImage,
     CoverArtImage,
+    CoverArtImageIOError,
 )
+from picard.coverart.providers import CoverArtProvider
 
 
 class CoverArtFinishProcessingTest(PicardTestCase):
@@ -56,12 +60,32 @@ class CoverArtFinishProcessingTest(PicardTestCase):
         set_metadata.assert_called_once_with(image)
 
 
+class CoverArtFinishQueueTest(PicardTestCase):
+    @subtest_cases(
+        'new_errors,updates',
+        {'errors': (['Coverart error: failed'], [call(update_tracks=False)]), 'no errors': ([], [])},
+    )
+    def test_album_is_updated_to_show_errors(self, new_errors, updates):
+        """Cover art errors come after the album was loaded, the album must be redrawn (PICARD-2523)."""
+        album = Mock(errors=[])
+        coverart = CoverArt(album, Mock(), {})
+        # Processing errors are only there once wait_for_processing() has returned.
+        with patch.object(
+            coverart.image_processing,
+            'wait_for_processing',
+            side_effect=lambda: album.errors.extend(new_errors),
+        ):
+            coverart._finish_queue()
+        self.assertEqual(updates, album.update.call_args_list)
+
+
 class CoverArtDownloadIOErrorTest(PicardTestCase):
     @patch('picard.coverart.image.DataHash', side_effect=OSError(28, 'No space left on device'))
     @patch('picard.coverart.log.error')
     def test_unwritable_temp_file_aborts_queue(self, log_error, _datahash):
         """A thumbnail that can't be written must end the queue, not crash Picard (PICARD-3658)."""
-        album = Mock()
+        album = Mock(errors=[])
+        album.error_append.side_effect = album.errors.append
         coverart = CoverArt(album, Mock(), {})
         coverart._queue_generator = Mock()
         image = CaaThumbnailCoverArtImage(url='https://example.org/front.png', types=['front'])
@@ -75,6 +99,85 @@ class CoverArtDownloadIOErrorTest(PicardTestCase):
         wait_for_processing.assert_called_once_with()
         log_error.assert_called_once()
         album.complete_task.assert_called_with(f'coverart_processing_{id(image)}')
+        self.assertEqual(album.errors, ['Coverart error: [Errno 28] No space left on device'])
+        album.update.assert_called_once_with(update_tracks=False)
+
+    def test_io_error_on_queued_image_is_shown_on_album(self):
+        """An IO error on a queued image must show the error icon too (PICARD-2523)."""
+        album = Mock(errors=[], id='album-id')
+        album.error_append.side_effect = album.errors.append
+        album.tagger.albums = {album.id: album}
+        coverart = CoverArt(album, Mock(), {})
+        coverart.queue_put(CoverArtImage(url='https://example.org/front.png', types=['front']))
+        coverart._queue_generator = coverart._start_queue()
+        error = CoverArtImageIOError(OSError(28, 'No space left on device'))
+        with patch.object(coverart, '_handle_queued_image', side_effect=error):
+            coverart.next_in_queue()
+        self.assertIsNone(coverart._queue_generator)
+        self.assertEqual(album.errors, ['Coverart error: [Errno 28] No space left on device'])
+        album.update.assert_called_once_with(update_tracks=False)
+
+
+class CoverArtStaleReleaseTest(PicardTestCase):
+    """Callbacks of the previous release must not change the switched album (PICARD-2523)."""
+
+    def setUp(self):
+        super().setUp()
+        self.album = Mock(id='old-release')
+        self.coverart = CoverArt(self.album, Mock(), {})
+        self.image = CaaThumbnailCoverArtImage(
+            url='https://example.org/front.png', types=['front'], data=create_fake_png()
+        )
+        self.album.id = 'new-release'
+
+    @subtest_cases(
+        'data,http_error',
+        {'download error': (b'', True), 'temp folder full': (create_fake_png(b'a' * 1000), None)},
+    )
+    @patch('picard.coverart.image.DataHash', side_effect=OSError(28, 'No space left on device'))
+    def test_download_is_ignored(self, data, http_error, _datahash):
+        self.album.reset_mock()
+        with patch.object(self.coverart, 'next_in_queue') as next_in_queue:
+            self.coverart._coverart_downloaded(self.image, data, Mock(), http_error)
+        self.album.complete_task.assert_not_called()
+        self.album.error_append.assert_not_called()
+        next_in_queue.assert_not_called()
+
+    @patch('picard.coverart.thread.to_main')
+    def test_processed_image_is_ignored(self, to_main):
+        with patch.object(self.coverart, '_set_metadata') as set_metadata:
+            self.coverart._finish_process_image_data(self.image, Exception('failed'))
+        self.album.complete_task.assert_not_called()
+        self.album.error_append.assert_not_called()
+        set_metadata.assert_not_called()
+        to_main.assert_not_called()
+
+    @patch('picard.album.log.warning')
+    def test_stale_callbacks_do_not_warn_unknown_task(self, log_warning):
+        album = Album('old-release')
+        coverart = CoverArt(album, Mock(), {})
+        album.id = 'new-release'
+        # load() clears _pending_tasks when switching to the new release.
+        album._pending_tasks.clear()
+        coverart._coverart_downloaded(self.image, b'', Mock(), True)
+        coverart._finish_process_image_data(self.image, Exception('failed'))
+        log_warning.assert_not_called()
+
+    @subtest_cases('release,errors', {'switched': ('new-release', []), 'same': ('old-release', [call('failed')])})
+    def test_provider_error(self, release, errors):
+        self.album.reset_mock()
+        self.album.id = release
+        CoverArtProvider(self.coverart).error('failed')
+        self.assertEqual(errors, self.album.error_append.call_args_list)
+
+    def test_queue_does_not_continue(self):
+        queue = iter([None])
+        self.coverart._queue_generator = queue
+        with patch.object(self.coverart, '_finish_queue') as finish_queue:
+            self.coverart.next_in_queue()
+            self.coverart.next_in_queue()
+        finish_queue.assert_not_called()
+        self.assertEqual([None], list(queue))
 
 
 class CoverArtAllImagesSatisfiedTest(PicardTestCase):
