@@ -40,6 +40,7 @@ from collections.abc import (
     MutableMapping,
 )
 from functools import partial
+from itertools import count
 from typing import TYPE_CHECKING
 
 from picard.matching import length_score
@@ -57,6 +58,14 @@ if TYPE_CHECKING:
     from picard.album import Album
     from picard.coverart.image import CoverArtImage
     from picard.track import Track
+
+
+_METADATA_VERSION_COUNTER = count(1)
+
+
+def _next_metadata_version() -> int:
+    return next(_METADATA_VERSION_COUNTER)
+
 
 MULTI_VALUED_JOINER = '; '
 
@@ -92,6 +101,7 @@ class Metadata(MutableMapping[str, str | list[str] | None]):
         **kwargs,
     ):
         self._lock = ReadWriteLockContext()
+        self._version = _next_metadata_version()
         # Values are stored either as a bare ``str`` (single value) or a
         # ``list[str]`` (multiple values) to save memory on the common
         # single-valued case. Use the accessors (getall/getraw/rawitems), which
@@ -400,6 +410,7 @@ class Metadata(MutableMapping[str, str | list[str] | None]):
             self.images = other.images.copy()
         if other.length:
             self.length = other.length
+        self._version = _next_metadata_version()
 
     def clear(self):
         with self._lock.lock_for_write():
@@ -407,6 +418,7 @@ class Metadata(MutableMapping[str, str | list[str] | None]):
             self.images = ImageList()
             self.length = 0
             self.clear_deleted()
+            self._version = _next_metadata_version()
 
     def clear_deleted(self):
         self.deleted_tags = set()
@@ -471,6 +483,25 @@ class Metadata(MutableMapping[str, str | list[str] | None]):
         """
         return self.get(name) or ''
 
+    def get_many(self, names: Iterable[str]) -> dict[str, str]:
+        """Return non-empty joined values for multiple tag names under one lock."""
+        with self._lock.lock_for_read():
+            store = self._store
+            if not store:
+                return {}
+            joiner = self.multi_valued_joiner
+            out: dict[str, str] = {}
+            for name in names:
+                stored = store.get(self.normalize_tag(name))
+                if stored is None:
+                    continue
+                if type(stored) is str:
+                    if stored:
+                        out[name] = stored
+                elif stored:
+                    out[name] = joiner.join(stored)
+            return out
+
     def _set(self, name, values):
         """Store values for a tag.
 
@@ -491,6 +522,7 @@ class Metadata(MutableMapping[str, str | list[str] | None]):
             # Store a bare str for the single-value case to save memory.
             self._store[name] = values if count > 1 else values[0]
             self.deleted_tags.discard(name)
+            self._version = _next_metadata_version()
         elif name in self._store:
             self._del(name)
 
@@ -532,6 +564,7 @@ class Metadata(MutableMapping[str, str | list[str] | None]):
             pass
         finally:
             self.deleted_tags.add(name)
+            self._version = _next_metadata_version()
 
     def __delitem__(self, name: str):
         with self._lock.lock_for_write():
@@ -554,6 +587,7 @@ class Metadata(MutableMapping[str, str | list[str] | None]):
                 else:
                     stored.append(str(value))
                 self.deleted_tags.discard(name)
+                self._version = _next_metadata_version()
 
     def add_unique(self, name: str, value: str):
         name = self.normalize_tag(name)
@@ -570,6 +604,7 @@ class Metadata(MutableMapping[str, str | list[str] | None]):
             name = self.normalize_tag(name)
             try:
                 del self._store[name]
+                self._version = _next_metadata_version()
             except KeyError:
                 pass
 

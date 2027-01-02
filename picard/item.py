@@ -71,6 +71,10 @@ class Item:
         """Subclasses should return a display value for the specified column."""
         return ''
 
+    def columns_values(self, columns: Iterable[str]) -> dict[str, str]:
+        """Return display values for multiple columns."""
+        return {col: self.column(col) for col in columns}
+
     @property
     def can_save(self) -> bool:
         """Return if this object can be saved."""
@@ -191,6 +195,7 @@ class MetadataItem(QtCore.QObject, Item):
         self.orig_metadata: Metadata = Metadata()
         self.update_children_metadata_attrs = {}
         self._iter_children_items_metadata_ignore_attrs = {}
+        self._children_column_cache = None
         self.suspend_metadata_images_update = IgnoreUpdatesContext(on_exit=self.update_metadata_images)
         self._genres = Counter()
         self._folksonomy_tags = Counter()
@@ -206,6 +211,132 @@ class MetadataItem(QtCore.QObject, Item):
         stack = inspect.stack()
         f = stack[1]
         log.warning("MetadataItem.tagger property set at %s:%d in %s", f.filename, f.lineno, f.function)
+
+    @staticmethod
+    def _format_aggregated_values(values: set[str], has_empty: bool) -> str:
+        """Format aggregated child column values according to agreement."""
+        count = len(values)
+        if count == 0:
+            return ''
+        if count == 1:
+            return '' if has_empty else next(iter(values))
+        return ngettext("%i value", "%i values", count) % count
+
+    def _collect_column_values(
+        self,
+        column: str,
+        values: set[str],
+    ) -> bool:
+        """Collect raw display values for ``column`` into ``values``.
+
+        Returns True if any underlying item had an empty value.
+        """
+        value = self.column(column)
+        if value:
+            values.add(value)
+            return False
+        return True
+
+    def _collect_columns_values(
+        self,
+        columns: list[str],
+        values_by_col: dict[str, set[str]],
+        has_empty_by_col: dict[str, bool],
+    ) -> None:
+        """Collect raw display values for multiple columns into ``values_by_col``."""
+        child_values = self.columns_values(columns)
+        for col in columns:
+            value = child_values[col]
+            if value:
+                values_by_col[col].add(value)
+            else:
+                has_empty_by_col[col] = True
+
+    def _aggregate_children_column(
+        self,
+        column: str,
+        children: Iterable['MetadataItem'],
+    ) -> str:
+        """Aggregate column display values from direct child items."""
+        values: set[str] = set()
+        has_empty = False
+        for child in children:
+            if child._collect_column_values(column, values):
+                has_empty = True
+        return self._format_aggregated_values(values, has_empty)
+
+    def _aggregate_children_columns(
+        self,
+        columns: Iterable[str],
+        children: Iterable['MetadataItem'],
+        child_sig_fn=None,
+        outer_context=None,
+    ) -> dict[str, str]:
+        """Aggregate multiple column display values in a single pass over children."""
+        cols = list(columns)
+        if not cols:
+            return {}
+        child_list = list(children)
+        if child_sig_fn is None:
+            if not child_list:
+                return {col: '' for col in cols}
+            values_by_col: dict[str, set[str]] = {col: set() for col in cols}
+            has_empty_by_col: dict[str, bool] = {col: False for col in cols}
+            for child in child_list:
+                child._collect_columns_values(cols, values_by_col, has_empty_by_col)
+            return {col: self._format_aggregated_values(values_by_col[col], has_empty_by_col[col]) for col in cols}
+
+        outer_key = (tuple(cols), outer_context)
+        child_sigs = [child_sig_fn(child) for child in child_list]
+        prev_entries = None
+        if self._children_column_cache is not None:
+            cached_outer, cached_sigs, cached_entries, cached_values = self._children_column_cache
+            if cached_outer == outer_key:
+                if cached_sigs == child_sigs:
+                    return cached_values
+                prev_entries = cached_entries
+
+        if not child_list:
+            result = {col: '' for col in cols}
+            self._children_column_cache = (outer_key, child_sigs, {}, result)
+            return result
+
+        num_cols = len(cols)
+        values_by_idx: list[set[str]] = [set() for _ in range(num_cols)]
+        has_empty_by_idx: list[bool] = [False] * num_cols
+        new_entries: dict[int, tuple] = {}
+
+        for child, csig in zip(child_list, child_sigs, strict=True):
+            cid = id(child)
+            entry = prev_entries.get(cid) if prev_entries is not None else None
+            if entry is not None and entry[0] == csig:
+                per_col_vals, per_col_empties = entry[1]
+            else:
+                c_vals: dict[str, set[str]] = {col: set() for col in cols}
+                c_empties: dict[str, bool] = {col: False for col in cols}
+                child._collect_columns_values(cols, c_vals, c_empties)
+                per_col_vals = tuple(
+                    next(iter(s)) if len(s) == 1 else (frozenset(s) if s else None)
+                    for s in (c_vals[col] for col in cols)
+                )
+                per_col_empties = tuple(c_empties[col] for col in cols)
+            new_entries[cid] = (csig, (per_col_vals, per_col_empties))
+            for idx in range(num_cols):
+                val = per_col_vals[idx]
+                if val is not None:
+                    if type(val) is str:
+                        values_by_idx[idx].add(val)
+                    else:
+                        values_by_idx[idx].update(val)
+                if per_col_empties[idx]:
+                    has_empty_by_idx[idx] = True
+
+        result = {
+            cols[idx]: self._format_aggregated_values(values_by_idx[idx], has_empty_by_idx[idx])
+            for idx in range(num_cols)
+        }
+        self._children_column_cache = (outer_key, child_sigs, new_entries, result)
+        return result
 
     def column(self, column: str) -> str:
         """By default handle column info from metadata and special cover art columns.

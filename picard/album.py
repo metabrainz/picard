@@ -1201,7 +1201,56 @@ class Album(MetadataItem):
         elif column == 'discnumber':
             return self.metadata['totaldiscs']
         else:
-            return super().column(column)
+            value = super().column(column)
+            if not value:
+                return self._aggregate_children_column(column, self.tracks)
+            return value
+
+    def columns_values(self, columns) -> dict[str, str]:
+        cols = list(columns)
+        direct_cols = {'title', '~length', 'artist', 'tracknumber', 'discnumber'}
+        meta_vals = self.metadata.get_many(cols)
+        result: dict[str, str] = {}
+        empty_cols: list[str] = []
+        for col in cols:
+            if col in direct_cols:
+                result[col] = self.column(col)
+            elif col == 'covercount':
+                result[col] = MetadataItem.column(self, col)
+            elif col == 'coverdimensions':
+                if val := MetadataItem.column(self, col):
+                    result[col] = val
+                else:
+                    empty_cols.append(col)
+            elif val := meta_vals.get(col, ''):
+                result[col] = val
+            else:
+                empty_cols.append(col)
+        if empty_cols:
+            clear_existing_tags = get_config().setting['clear_existing_tags']
+            result.update(
+                self._aggregate_children_columns(
+                    empty_cols,
+                    self.tracks,
+                    child_sig_fn=lambda t: (
+                        id(t),
+                        t.metadata._version,
+                        t.metadata.images._version,
+                        tuple(
+                            (
+                                id(f),
+                                f.metadata._version,
+                                f.metadata.images._version,
+                                f.orig_metadata._version,
+                                f.orig_metadata.images._version,
+                            )
+                            for f in t.files
+                        ),
+                    ),
+                    outer_context=clear_existing_tags,
+                )
+            )
+        return result
 
     def switch_release_version(self, mbid):
         if mbid == self.id:
@@ -1248,6 +1297,14 @@ class NatAlbum(Album):
         super().__init__('NATS')
         self.loaded = True
         self.update()
+
+    def column(self, column: str) -> str:
+        if column in {'title', '~length', 'artist', 'tracknumber', 'discnumber'}:
+            return super().column(column)
+        return super(Album, self).column(column)
+
+    def columns_values(self, columns) -> dict[str, str]:
+        return {col: self.column(col) for col in columns}
 
     def update(self, update_tracks=True, update_selection=True):
         config = get_config()

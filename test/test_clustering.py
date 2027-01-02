@@ -32,6 +32,8 @@ from picard.cluster import (
     tokenize,
 )
 from picard.file import File
+from picard.metadata import Metadata
+from picard.util.imagelist import ImageList
 
 
 class RankReleaseCandidatesTest(PicardTestCase):
@@ -489,3 +491,98 @@ class ComputeAggregateTagsTest(PicardTestCase):
             self.cluster.files.append(f)
         result = self.cluster._most_frequent_values(('label', 'catalognumber'))
         self.assertEqual(result, {'label': 'Rhino', 'catalognumber': 'ABC'})
+
+    def test_cluster_column_aggregation(self):
+        self.set_config_values(setting={'clear_existing_tags': False})
+        f1 = File('a.mp3')
+        f1.metadata['composer'] = 'Bach'
+        f1.orig_metadata['~bitrate'] = '320.0'
+        f1.metadata['~bitrate'] = '320.0'
+        f2 = File('b.mp3')
+        f2.metadata['composer'] = 'Bach'
+        f2.orig_metadata['~bitrate'] = '192.0'
+        f2.metadata['~bitrate'] = '192.0'
+        self.cluster.files.extend([f1, f2])
+
+        self.assertEqual(self.cluster.column('composer'), 'Bach')
+        self.assertEqual(self.cluster.column('~bitrate'), '2 values')
+        self.assertEqual(
+            self.cluster.columns_values(['composer', '~bitrate']),
+            {'composer': 'Bach', '~bitrate': '2 values'},
+        )
+
+        # Partial values stay empty
+        f1.metadata['lyricist'] = 'Picander'
+        self.assertEqual(self.cluster.column('lyricist'), '')
+
+        # Special UnclusteredFiles cluster keeps existing behavior without aggregating
+        special_cluster = Cluster('Unmatched Files', special=True)
+        special_cluster.files.extend([f1, f2])
+        self.assertEqual(special_cluster.column('composer'), '')
+        self.assertEqual(special_cluster.column('~bitrate'), '')
+        self.assertEqual(special_cluster.column('~length'), '')
+
+        # Cache invalidates on Metadata.update(Metadata) and image mutations
+        f2.metadata.update(Metadata({'composer': 'Mozart'}))
+        self.assertEqual(self.cluster.columns_values(['composer']), {'composer': '2 values'})
+
+        img1 = Mock()
+        img1.dimensions_as_string.return_value = '100x100'
+        img2 = Mock()
+        img2.dimensions_as_string.return_value = '200x200'
+        f1.metadata.images.append(img1)
+        f2.metadata.images.append(img1)
+        self.assertEqual(self.cluster.columns_values(['coverdimensions']), {'coverdimensions': '100x100'})
+        f2.metadata.images = ImageList()
+        f2.metadata.add_images({img2})
+        self.assertEqual(self.cluster.columns_values(['coverdimensions']), {'coverdimensions': '2 values'})
+        f2.metadata.images = ImageList([img1])
+        self.assertEqual(self.cluster.columns_values(['coverdimensions']), {'coverdimensions': '100x100'})
+        f2.metadata.remove_images([], {img1})
+        self.assertEqual(self.cluster.columns_values(['coverdimensions']), {'coverdimensions': ''})
+
+    def test_cluster_cache_object_replacements_and_gc(self):
+        import gc
+        import weakref
+
+        self.set_config_values(setting={'clear_existing_tags': False})
+        f1 = File('a.mp3')
+        f1.metadata['composer'] = 'Bach'
+        f1.orig_metadata['genre'] = 'Classical'
+        f2 = File('b.mp3')
+        f2.metadata['composer'] = 'Bach'
+        f2.orig_metadata['genre'] = 'Classical'
+        self.cluster.files.extend([f1, f2])
+
+        self.assertEqual(
+            self.cluster.columns_values(['composer', 'genre', 'coverdimensions']),
+            {'composer': 'Bach', 'genre': 'Classical', 'coverdimensions': ''},
+        )
+
+        # Replacing File.metadata and File.orig_metadata must invalidate
+        f2.metadata = Metadata({'composer': 'Mozart'})
+        self.assertEqual(self.cluster.columns_values(['composer']), {'composer': '2 values'})
+
+        f2.orig_metadata = Metadata({'genre': 'Jazz'})
+        f2.metadata.pop('genre', None)
+        self.assertEqual(self.cluster.columns_values(['genre']), {'genre': '2 values'})
+
+        # Replacing metadata.images with a pre-existing ImageList must invalidate
+        img1 = Mock()
+        img1.dimensions_as_string.return_value = '100x100'
+        img2 = Mock()
+        img2.dimensions_as_string.return_value = '200x200'
+        preexisting_il = ImageList([img2])
+        f1.metadata.images.append(img1)
+        f2.metadata.images.append(img1)
+        self.assertEqual(self.cluster.columns_values(['coverdimensions']), {'coverdimensions': '100x100'})
+        f2.metadata.images = preexisting_il
+        self.assertEqual(self.cluster.columns_values(['coverdimensions']), {'coverdimensions': '2 values'})
+
+        # Removed File must be garbage-collected without another columns_values() call
+        removed_ref = weakref.ref(f2)
+        self.cluster.files.pop()
+        del f2
+        gc.collect()
+        self.assertIsNone(removed_ref())
+        self.assertEqual(self.cluster.columns_values(['composer']), {'composer': 'Bach'})

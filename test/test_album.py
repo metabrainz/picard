@@ -20,9 +20,13 @@
 import os
 from unittest.mock import (
     Mock,
+    patch,
 )
 
-from PyQt6 import QtGui
+from PyQt6 import (
+    QtGui,
+    QtWidgets,
+)
 
 from test.picardtestcase import (
     PicardTestCase,
@@ -32,10 +36,25 @@ from test.picardtestcase import (
 from picard.album import (
     Album,
     AlbumStatus,
+    NatAlbum,
 )
 from picard.file import File
 from picard.metadata import Metadata
 from picard.track import Track
+from picard.util.imagelist import ImageList
+
+from picard.ui.columns import Columns
+from picard.ui.itemviews import (
+    AlbumItem,
+    AlbumTreeView,
+    _field_column_key,
+)
+from picard.ui.itemviews.columns import create_common_columns
+from picard.ui.itemviews.custom_columns import CustomColumn
+from picard.ui.itemviews.custom_columns.utils import (
+    parse_bitrate,
+    parse_filesize,
+)
 
 
 class TrackTest(PicardTestCase):
@@ -48,6 +67,280 @@ class TrackTest(PicardTestCase):
         self.album.metadata['test'] = 'foo'
         self.assertEqual(self.album.column('test'), 'foo')
         self.assertEqual(self.album.column('unknown'), '')
+
+    def test_column_aggregates_child_items(self):
+        track1 = Track('t1')
+        track1.metadata['composer'] = 'Bach'
+        track2 = Track('t2')
+        track2.metadata['composer'] = 'Bach'
+        self.album.tracks.extend([track1, track2])
+
+        # Same value across all child items shows that value
+        self.assertEqual(self.album.column('composer'), 'Bach')
+        # Unset on all child items stays empty
+        self.assertEqual(self.album.column('lyricist'), '')
+
+        # Partial value (only some child items set) stays empty
+        track1.metadata['lyricist'] = 'Picander'
+        self.assertEqual(self.album.column('lyricist'), '')
+
+        # Multiple distinct values show the count
+        track2.metadata['composer'] = 'Mozart'
+        self.assertEqual(self.album.column('composer'), '2 values')
+
+        # Unmatched files do not affect album column aggregation
+        unmatched = File('unmatched.flac')
+        unmatched.metadata['composer'] = 'Beethoven'
+        self.album.unmatched_files.files.append(unmatched)
+        self.assertEqual(self.album.column('composer'), '2 values')
+
+        # Single-file track and album preserve ~bitrate / ~filesize formatting
+        self.set_config_values(setting={'clear_existing_tags': False})
+        file1 = File('a.flac')
+        file1.orig_metadata['~bitrate'] = '320.0'
+        file1.metadata['~bitrate'] = '320.0'
+        file1.orig_metadata['~filesize'] = '5242880'
+        file1.metadata['~filesize'] = '5242880'
+        file2 = File('b.flac')
+        file2.orig_metadata['~bitrate'] = '320.0'
+        file2.metadata['~bitrate'] = '320.0'
+        file2.orig_metadata['~filesize'] = '5242880'
+        file2.metadata['~filesize'] = '5242880'
+        track1.files.append(file1)
+        track2.files.append(file2)
+        self.assertEqual(track1.column('~bitrate'), '320 kbps')
+        self.assertEqual(track1.column('~filesize'), '5 MiB')
+        self.assertEqual(self.album.column('~bitrate'), '320 kbps')
+        self.assertEqual(self.album.column('~filesize'), '5 MiB')
+
+        # Multi-bitrate album shows '2 values' and does not sort as 2 kbps
+        file2.orig_metadata['~bitrate'] = '192.0'
+        file2.metadata['~bitrate'] = '192.0'
+        self.assertEqual(self.album.column('~bitrate'), '2 values')
+
+        with self.assertRaises(ValueError):
+            parse_bitrate('2 values')
+        bitrate_col = next(c for c in create_common_columns() if c.key == '~bitrate')
+        self.assertLess(bitrate_col.sortkey(track1), bitrate_col.sortkey(self.album))
+
+        # Batch columns_values matches individual column() calls
+        batch = self.album.columns_values(['composer', 'lyricist', '~bitrate', '~filesize'])
+        self.assertEqual(
+            batch,
+            {
+                'composer': '2 values',
+                'lyricist': '',
+                '~bitrate': '2 values',
+                '~filesize': '5 MiB',
+            },
+        )
+
+        # Album-level metadata takes precedence over child aggregation
+        self.album.metadata['composer'] = 'Various'
+        self.assertEqual(self.album.column('composer'), 'Various')
+
+    def test_column_nested_multifile_and_filesize_sorting(self):
+        self.set_config_values(setting={'clear_existing_tags': False})
+        tm1 = Track('tm1')
+        f1a = File('1a.flac')
+        f1a.metadata['composer'] = 'Bach'
+        f1a.orig_metadata['~filesize'] = str(5 * 1024 * 1024)
+        f1b = File('1b.flac')
+        f1b.metadata['composer'] = 'Mozart'
+        f1b.orig_metadata['~filesize'] = str(500 * 1024)
+        tm1.files.extend([f1a, f1b])
+
+        tm2 = Track('tm2')
+        f2a = File('2a.flac')
+        f2a.metadata['composer'] = 'Vivaldi'
+        f2a.orig_metadata['~filesize'] = str(5 * 1024 * 1024)
+        f2b = File('2b.flac')
+        f2b.metadata['composer'] = 'Handel'
+        f2b.orig_metadata['~filesize'] = str(5 * 1024 * 1024)
+        tm2.files.extend([f2a, f2b])
+
+        self.album.tracks.extend([tm1, tm2])
+        # Never collide '2 values' + '2 values' into '2 values'
+        self.assertEqual(self.album.column('composer'), '4 values')
+        self.assertEqual(self.album.columns_values(['composer']), {'composer': '4 values'})
+
+        # '3 values' + 'Bach' -> '3 values' (not '2 values')
+        f2b.metadata['composer'] = 'Bach'
+        self.assertEqual(self.album.column('composer'), '3 values')
+
+        # Filesize sorting: 500 KiB < 5 MiB < '2 values'
+        filesize_col = next(c for c in create_common_columns() if c.key == '~filesize')
+        with self.assertRaises(ValueError):
+            parse_filesize('2 values')
+        self.assertLess(filesize_col.sortkey(f1b), filesize_col.sortkey(f1a))
+        self.assertLess(filesize_col.sortkey(f1a), filesize_col.sortkey(self.album))
+
+    def test_nat_album_skips_child_aggregation_and_field_column_filter(self):
+        nat = NatAlbum()
+        t = Track('nat1')
+        t.metadata['composer'] = 'Bach'
+        nat.tracks.append(t)
+        self.assertEqual(nat.column('composer'), '')
+        self.assertEqual(nat.columns_values(['composer']), {'composer': ''})
+
+        cols = {c.key: c for c in create_common_columns()}
+        self.assertEqual(_field_column_key(cols['composer']), 'composer')
+        self.assertEqual(_field_column_key(cols['~bitrate']), '~bitrate')
+        self.assertEqual(_field_column_key(cols['~filesize']), '~filesize')
+        self.assertIsNone(_field_column_key(cols['~fingerprint']))
+
+    def test_columns_values_cache_invalidates_on_mutations(self):
+        self.set_config_values(setting={'clear_existing_tags': False})
+        t1 = Track('t1')
+        f1 = File('1.flac')
+        f1.metadata['composer'] = 'Bach'
+        f1.orig_metadata['~bitrate'] = '320.0'
+        t1.files.append(f1)
+        t2 = Track('t2')
+        f2 = File('2.flac')
+        f2.metadata['composer'] = 'Bach'
+        f2.orig_metadata['~bitrate'] = '320.0'
+        t2.files.append(f2)
+        self.album.tracks.extend([t1, t2])
+
+        keys = ['composer', '~bitrate']
+        self.assertEqual(self.album.columns_values(keys), {'composer': 'Bach', '~bitrate': '320 kbps'})
+
+        # Mutating child file metadata directly invalidates the cache
+        f2.metadata['composer'] = 'Mozart'
+        self.assertEqual(self.album.columns_values(keys), {'composer': '2 values', '~bitrate': '320 kbps'})
+
+        # Mutating child orig_metadata invalidates the cache
+        f2.orig_metadata['~bitrate'] = '192.0'
+        self.assertEqual(self.album.columns_values(keys), {'composer': '2 values', '~bitrate': '2 values'})
+
+        # Replacing track list invalidates the cache
+        self.album.tracks.pop()
+        self.assertEqual(self.album.columns_values(keys), {'composer': 'Bach', '~bitrate': '320 kbps'})
+
+    def test_columns_values_cache_invalidates_on_metadata_update_and_images(self):
+        t1 = Track('t1')
+        f1 = File('1.flac')
+        f1.metadata['composer'] = 'Bach'
+        t1.files.append(f1)
+        t2 = Track('t2')
+        f2 = File('2.flac')
+        f2.metadata['composer'] = 'Bach'
+        t2.files.append(f2)
+        self.album.tracks.extend([t1, t2])
+
+        self.assertEqual(self.album.columns_values(['composer']), {'composer': 'Bach'})
+
+        # Same-type Metadata.update(Metadata(...)) fast path must bump _version
+        f2.metadata.update(Metadata({'composer': 'Mozart'}))
+        self.assertEqual(self.album.columns_values(['composer']), {'composer': '2 values'})
+
+        # Image changes (append, add_images, remove_images, replacing metadata.images)
+        # must invalidate cached coverdimensions on Album
+        img1 = Mock()
+        img1.dimensions_as_string.return_value = '100x100'
+        img2 = Mock()
+        img2.dimensions_as_string.return_value = '200x200'
+
+        f1.metadata.images.append(img1)
+        f2.metadata.images.append(img1)
+        self.assertEqual(self.album.columns_values(['coverdimensions']), {'coverdimensions': '100x100'})
+
+        f2.metadata.images = ImageList()
+        f2.metadata.add_images({img2})
+        self.assertEqual(self.album.columns_values(['coverdimensions']), {'coverdimensions': '2 values'})
+
+        f2.metadata.images = ImageList([img1])
+        self.assertEqual(self.album.columns_values(['coverdimensions']), {'coverdimensions': '100x100'})
+
+        f2.metadata.remove_images([], {img1})
+        self.assertEqual(self.album.columns_values(['coverdimensions']), {'coverdimensions': ''})
+
+    def test_columns_values_cache_invalidates_on_object_replacements_and_gc(self):
+        import copy
+        import gc
+        import weakref
+
+        self.set_config_values(setting={'clear_existing_tags': False})
+        t1 = Track('t1')
+        f1 = File('1.flac')
+        f1.metadata['composer'] = 'Bach'
+        t1.files.append(f1)
+
+        t2 = Track('t2')
+        f2 = File('2.flac')
+        f2.metadata['composer'] = 'Mozart'
+        t2.files.append(f2)
+        self.album.tracks.extend([t1, t2])
+
+        self.assertEqual(self.album.columns_values(['composer']), {'composer': '2 values'})
+
+        # Replacing Track.files via pop() and item assignment must invalidate
+        removed_file_ref = weakref.ref(f2)
+        t2.files.pop()
+        self.assertEqual(self.album.columns_values(['composer']), {'composer': ''})
+        del f2
+        gc.collect()
+        self.assertIsNone(removed_file_ref())
+
+        f2_new = File('2b.flac')
+        f2_new.metadata['composer'] = 'Bach'
+        t2.files.append(f2_new)
+        self.assertEqual(self.album.columns_values(['composer']), {'composer': 'Bach'})
+
+        f2_alt = File('2c.flac')
+        f2_alt.metadata['composer'] = 'Mozart'
+        t2.files[0] = f2_alt
+        self.assertEqual(self.album.columns_values(['composer']), {'composer': '2 values'})
+
+        # Replacing File.metadata and Track.metadata must invalidate
+        alt_meta = Metadata({'composer': 'Bach'})
+        f2_alt.metadata = alt_meta
+        self.assertEqual(self.album.columns_values(['composer']), {'composer': 'Bach'})
+
+        alt_tm = Metadata({'composer': 'Vivaldi'})
+        t2.metadata = alt_tm
+        self.assertEqual(self.album.columns_values(['composer']), {'composer': '2 values'})
+
+        # Replacing metadata.images with a pre-existing ImageList (and copy.copy) must invalidate
+        img1 = Mock()
+        img1.dimensions_as_string.return_value = '100x100'
+        img2 = Mock()
+        img2.dimensions_as_string.return_value = '200x200'
+        preexisting_il = ImageList([img2])
+        copied_il = copy.copy(preexisting_il)
+        self.assertNotEqual(copied_il._version, preexisting_il._version)
+
+        f1.metadata.images.append(img1)
+        f2_alt.metadata.images.append(img1)
+        self.assertEqual(self.album.columns_values(['coverdimensions']), {'coverdimensions': '100x100'})
+        f2_alt.metadata.images = preexisting_il
+        self.assertEqual(self.album.columns_values(['coverdimensions']), {'coverdimensions': '2 values'})
+
+        # Removed Track must be garbage-collected without another columns_values() call
+        removed_track_ref = weakref.ref(t2)
+        self.album.tracks.pop()
+        del t2, f2_alt, f2_new
+        gc.collect()
+        self.assertIsNone(removed_track_ref())
+        self.assertEqual(self.album.columns_values(['composer']), {'composer': 'Bach'})
+
+    def test_add_album_handles_failing_custom_column_provider(self):
+        QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
+        failing_provider = Mock()
+        failing_provider.evaluate.side_effect = ValueError('boom')
+        failing_col = CustomColumn('Failing', 'failing', provider=failing_provider)
+        cols = Columns(list(create_common_columns()[:2]) + [failing_col], default_width=100)
+
+        view = QtWidgets.QTreeWidget()
+        view.columns = cols
+        view.window = Mock()
+        view.add_cluster = Mock()
+        self.album.metadata['album'] = 'Test Album'
+        with patch.object(AlbumItem, 'icon_cd', QtGui.QIcon(), create=True):
+            AlbumTreeView.add_album(view, self.album)
+        view.add_cluster.assert_called_once()
+        self.assertIs(view.add_cluster.call_args.args[0], self.album.unmatched_files)
 
     def test_finalize_loading_album_preserves_script_whitespace(self):
         # PICARD-3570: whitespace in tagging script output (e.g. join phrases

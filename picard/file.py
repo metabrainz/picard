@@ -1477,6 +1477,21 @@ class File(MetadataItem):
             workspace_events().tagger_stats_changed.emit()
         self._state = state
 
+    @staticmethod
+    def _apply_column_formatting(column: str, value: str) -> str:
+        if column == '~filesize':
+            try:
+                return bytes2human.binary(value)
+            except ValueError:
+                pass
+        elif column == '~bitrate':
+            try:
+                if value:
+                    return f"{float(value):.0f} kbps"
+            except (ValueError, TypeError):
+                pass
+        return value
+
     def column(self, column: str) -> str:
         value = super().column(column)
         if column == 'title' and not value:
@@ -1486,18 +1501,31 @@ class File(MetadataItem):
         elif tagvar := ALL_TAGS.tagvar_from_name(column):
             if tagvar and tagvar.is_file_info:
                 value = self.orig_metadata[column]
-        if column == '~filesize':
-            try:
-                value = bytes2human.binary(value)
-            except ValueError:
-                pass
-        elif column == '~bitrate':
-            try:
-                if value:
-                    value = f"{float(value):.0f} kbps"
-            except (ValueError, TypeError):
-                pass
-        return value
+        return self._apply_column_formatting(column, value)
+
+    def columns_values(self, columns) -> dict[str, str]:
+        cols = list(columns)
+        clear_existing_tags = get_config().setting['clear_existing_tags']
+        meta_vals = self.metadata.get_many(cols)
+        orig_vals = self.orig_metadata.get_many(cols)
+        result: dict[str, str] = {}
+        for column in cols:
+            if column == 'covercount':
+                result[column] = self.cover_art_description()
+                continue
+            if column == 'coverdimensions':
+                result[column] = self.cover_art_dimensions()
+                continue
+            value = meta_vals.get(column, '')
+            if column == 'title' and not value:
+                result[column] = self.base_filename
+                continue
+            if not value and not clear_existing_tags:
+                value = orig_vals.get(column, '')
+            elif (tagvar := ALL_TAGS.tagvar_from_name(column)) and tagvar.is_file_info:
+                value = orig_vals.get(column, '')
+            result[column] = self._apply_column_formatting(column, value) if value else ''
+        return result
 
     def _lookup_finished(self, lookuptype, document, http, error):
         self._lookup_task = None

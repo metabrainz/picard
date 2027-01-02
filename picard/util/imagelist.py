@@ -27,6 +27,7 @@ from collections.abc import (
     Iterator,
     MutableSequence,
 )
+from itertools import count
 from typing import TYPE_CHECKING
 
 from picard.config import (
@@ -39,11 +40,19 @@ if TYPE_CHECKING:
     from picard.coverart import CoverArtImage
 
 
+_IMAGELIST_VERSION_COUNTER = count(1)
+
+
+def _next_imagelist_version() -> int:
+    return next(_IMAGELIST_VERSION_COUNTER)
+
+
 class ImageList(MutableSequence['CoverArtImage']):
     def __init__(self, iterable: Iterable['CoverArtImage'] | None = None):
         self._images: list[CoverArtImage] = list(iterable or ())
         self._hash_dict: dict[str, CoverArtImage] = {}
         self._dirty = True
+        self._version = _next_imagelist_version()
 
     def __len__(self):
         return len(self._images)
@@ -55,14 +64,17 @@ class ImageList(MutableSequence['CoverArtImage']):
         if self._images[index] != value:
             self._images[index] = value
             self._dirty = True
+            self._version = _next_imagelist_version()
 
     def __delitem__(self, index):
         del self._images[index]
         self._dirty = True
+        self._version = _next_imagelist_version()
 
     def insert(self, index: int, value: 'CoverArtImage'):
         self._images.insert(index, value)
         self._dirty = True
+        self._version = _next_imagelist_version()
 
     def __repr__(self):
         return '%s(%r)' % (self.__class__.__name__, self._images)
@@ -77,6 +89,9 @@ class ImageList(MutableSequence['CoverArtImage']):
 
     def copy(self) -> 'ImageList':
         return self.__class__(self._images)
+
+    def __copy__(self) -> 'ImageList':
+        return self.copy()
 
     def get_front_image(self) -> 'CoverArtImage | None':
         for img in self:
@@ -186,6 +201,7 @@ class ImageList(MutableSequence['CoverArtImage']):
     def strip_front_images(self) -> None:
         self._images = [image for image in self._images if not image.is_front_image()]
         self._dirty = True
+        self._version = _next_imagelist_version()
 
     def hash_dict(self) -> dict[str, 'CoverArtImage']:
         if self._dirty:
