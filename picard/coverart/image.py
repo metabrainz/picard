@@ -339,6 +339,23 @@ class CoverArtImage:
         filename = make_save_path(filename, win_compat=win_compat, mac_compat=IS_MACOS)
         return filename
 
+    def get_save_filename(self, dirname: str, metadata: Metadata) -> str:
+        """Returns the target filename (without extension) for saving this image.
+
+        :dirname: The name of the directory that contains the audio file
+        :metadata: A metadata object
+        """
+        config = get_config()
+        win_compat = IS_WIN or config.setting['windows_compatibility']
+        win_shorten_path = win_compat and not config.setting['windows_long_paths']
+        if config.setting['image_type_as_filename'] and not self.is_front_image():
+            filename = sanitize_filename(self.maintype, win_compat=win_compat)
+            log.debug("Make cover filename from types: %r -> %r", self.types, filename)
+        else:
+            filename = config.setting['cover_image_filename']
+            log.debug("Using default cover image filename %r", filename)
+        return self._make_image_filename(filename, dirname, metadata, win_compat, win_shorten_path)
+
     def save(self, dirname: str, metadata: Metadata, counters: dict[str, int]) -> None:
         """Saves this image.
 
@@ -353,15 +370,7 @@ class CoverArtImage:
         if not self.can_be_saved_to_disk:
             return
         config = get_config()
-        win_compat = IS_WIN or config.setting['windows_compatibility']
-        win_shorten_path = win_compat and not config.setting['windows_long_paths']
-        if config.setting['image_type_as_filename'] and not self.is_front_image():
-            filename = sanitize_filename(self.maintype, win_compat=win_compat)
-            log.debug("Make cover filename from types: %r -> %r", self.types, filename)
-        else:
-            filename = config.setting['cover_image_filename']
-            log.debug("Using default cover image filename %r", filename)
-        filename = self._make_image_filename(filename, dirname, metadata, win_compat, win_shorten_path)
+        filename = self.get_save_filename(dirname, metadata)
 
         overwrite = config.setting['save_images_overwrite']
         ext = self.extension
@@ -509,8 +518,16 @@ class TagCoverArtImage(CoverArtImage):
 class LocalFileCoverArtImage(CoverArtImage):
     sourceprefix = 'LOCAL'
 
-    def __init__(self, filepath, types=None, comment='', support_types=False, support_multi_types=False):
+    def __init__(
+        self,
+        filepath,
+        types=None,
+        comment='',
+        support_types=False,
+        support_multi_types=False,
+        is_front: bool | None = None,
+    ):
         url = QUrl.fromLocalFile(filepath).toString()
-        super().__init__(url=url, types=types, comment=comment)
+        super().__init__(url=url, types=types, comment=comment, is_front=is_front)
         self.support_types = support_types
         self.support_multi_types = support_multi_types
