@@ -748,23 +748,31 @@ class File(MetadataItem):
             length = self.orig_metadata.length
             temp_info = {}
             self._copy_file_info_tags(temp_info, self.orig_metadata)
-            embedded_images = self._expected_embedded_images()
-            images_changed = self.orig_metadata.images != embedded_images
-            # Copy new metadata to original metadata, applying format specific
-            # conversions (e.g. for ID3v2.3)
             config = get_config()
-            new_metadata = self._format_specific_copy(self.metadata, config.setting)
-            if config.setting['clear_existing_tags']:
-                self.orig_metadata = new_metadata
-            else:
-                self.orig_metadata.update(new_metadata)
-            # Metadata.update() (and the plain replace above) leave images
-            # untouched when the new list is empty, but an empty result here is
-            # exactly what "removed from tags" means, so set it explicitly.
-            self.orig_metadata.images = embedded_images
-            # After saving deleted tags should no longer be marked deleted
-            self.metadata.clear_deleted()
-            self.orig_metadata.clear_deleted()
+            # Copy new metadata to original metadata, applying format specific
+            # conversions (e.g. for ID3v2.3). With tag writing turned off no tag data
+            # is written, so the embedded tags and images on disk are unchanged and
+            # the edit stays pending under New Value (PICARD-3610).
+            images_changed = False
+            # Read again here, on this thread: enable_tag_saving is a live setting,
+            # so toggling it during a save can make this read differ from the one in
+            # _save_and_rename(). clear_existing_tags is read the same way below;
+            # having the save report whether tags were written is a separate change.
+            if config.setting['enable_tag_saving']:
+                embedded_images = self._expected_embedded_images()
+                images_changed = self.orig_metadata.images != embedded_images
+                new_metadata = self._format_specific_copy(self.metadata, config.setting)
+                if config.setting['clear_existing_tags']:
+                    self.orig_metadata = new_metadata
+                else:
+                    self.orig_metadata.update(new_metadata)
+                # Metadata.update() (and the plain replace above) leave images
+                # untouched when the new list is empty, but an empty result here is
+                # exactly what "removed from tags" means, so set it explicitly.
+                self.orig_metadata.images = embedded_images
+                # After saving deleted tags should no longer be marked deleted
+                self.metadata.clear_deleted()
+                self.orig_metadata.clear_deleted()
             self.orig_metadata.length = length
             self.orig_metadata['~length'] = format_time(length)
             self.orig_metadata.update(temp_info)
