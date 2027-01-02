@@ -1546,8 +1546,18 @@ class File(MetadataItem):
                 if release_group_id is not None:
                     wks = workspace()
                     releasegroup = wks.get_release_group_by_id(release_group_id)
-                    releasegroup.loaded_albums.add(release_id)
-                    wks.move_file_to_track(self, release_id, recording_id)
+                    chosen_release_id = release_id
+                    for loaded_id in releasegroup.loaded_albums:
+                        album = wks.albums.get(loaded_id)
+                        if (
+                            album is not None
+                            and album.loaded
+                            and any(getattr(track, 'id', None) == recording_id for track in album.tracks)
+                        ):
+                            chosen_release_id = loaded_id
+                            break
+                    releasegroup.loaded_albums.add(chosen_release_id)
+                    wks.move_file_to_track(self, chosen_release_id, recording_id)
                 else:
                     workspace().move_file_to_nat(self, recording_id)
         else:
