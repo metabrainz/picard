@@ -788,11 +788,11 @@ class ScriptEditorDialog(PicardDialog, SingletonDialog, HasDisplayTitle):
         self.ui.preset_naming_scripts.setEnabled(save_enabled)
 
     def set_button_states(self, save_enabled=True):
-        """Set the button states based on the readonly and deletable attributes of the currently selected
-        item in the script selection combo box.
+        """Update the script selector, menu actions and Save button.
 
         Args:
-            save_enabled (bool, optional): Allow updates to be saved to this item. Defaults to True.
+            save_enabled (bool, optional): Allow switching and managing scripts. Defaults to True.
+                Saving also requires a valid script.
         """
         selected = self.ui.preset_naming_scripts.currentIndex()
         if selected < 0:
@@ -943,7 +943,7 @@ class ScriptEditorDialog(PicardDialog, SingletonDialog, HasDisplayTitle):
         script = self.get_script()
         valid = (
             not self.ui.renaming_error.text()
-            and script == self.examples.script_text
+            and script == self.examples.script_text.strip()
             and (bool(script) or not self.examples.settings['rename_files'])
         )
         highlight_preview(self.ui.example_filename_before, self.ui.example_filename_after, valid=valid)

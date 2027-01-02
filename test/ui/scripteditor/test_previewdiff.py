@@ -23,6 +23,7 @@ from PyQt6 import (
     QtCore,
     QtGui,
     QtWidgets,
+    sip,
 )
 from PyQt6.QtTest import QSignalSpy
 
@@ -39,11 +40,12 @@ from picard.ui.scripteditor import previewdiff
 
 @pytest.fixture()
 def preview_lists(qapp):
-    before = QtWidgets.QListWidget()
-    after = QtWidgets.QListWidget()
-    for view in (before, after):
+    views = (QtWidgets.QListWidget(), QtWidgets.QListWidget())
+    for view in views:
         view.setItemDelegate(previewdiff.PreviewDiffDelegate(view))
-    return before, after
+    yield views
+    for view in views:
+        sip.delete(view)
 
 
 @pytest.fixture()

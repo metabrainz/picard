@@ -392,11 +392,12 @@ def test_resampling_refreshes_filenames_with_unchanged_options(editor, editor_co
     assert editor.ui.example_filename_after.item(0).data(DIFF_HTML_ROLE)
 
 
-def test_saved_empty_script_can_preview_moves_but_not_renames(editor, editor_config, tmp_path):
+@pytest.mark.parametrize('blank', ['', '  \n  '], ids=['empty', 'whitespace'])
+def test_saved_blank_script_can_preview_moves_but_not_renames(editor, editor_config, tmp_path, blank):
     setting = editor_config.setting
     setting['rename_files'] = False
     scripts = setting['file_renaming_scripts']
-    scripts[setting['active_file_naming_script_id']]['script'] = ''
+    scripts[setting['active_file_naming_script_id']]['script'] = blank
     setting['file_renaming_scripts'] = scripts
     editor.examples = ScriptEditorExamples(editor.examples.tagger)
     editor.load(reload=True)
@@ -512,7 +513,7 @@ def test_preview_preserves_literal_paths_and_leaves_other_consumers_plain(editor
     assert marked_text(after.item(1)) == '[new]/' + name
 
     # The same examples also supply the Options page and script menu.
-    plain_before, plain_after = QtWidgets.QListWidget(), QtWidgets.QListWidget()
+    plain_before, plain_after = QtWidgets.QListWidget(editor), QtWidgets.QListWidget(editor)
     examples.update_example_listboxes(plain_before, plain_after)
     for row, (old, new) in enumerate(examples.get_examples()):
         for view, expected in ((plain_before, old), (plain_after, new)):
