@@ -457,6 +457,133 @@ def _make_unique_temp_name(target_path: str) -> str:
         i += 1
 
 
+def rename_directory_ensure_casing(
+    source_dir: str,
+    target_dir: str,
+    base_dir: str,
+) -> bool:
+    """Rename directory components that differ only in casing.
+
+    Only directories below base_dir are considered. Returns True if
+    at least one directory component was renamed.
+    """
+
+    source_dir = os.path.abspath(os.path.normpath(source_dir))
+    target_dir = os.path.abspath(os.path.normpath(target_dir))
+    base_dir = os.path.abspath(os.path.normpath(base_dir))
+
+    if source_dir == target_dir:
+        return False
+
+    try:
+        source_common = os.path.commonpath([base_dir, source_dir])
+        target_common = os.path.commonpath([base_dir, target_dir])
+
+        if os.path.normcase(source_common) != os.path.normcase(base_dir) or os.path.normcase(
+            target_common
+        ) != os.path.normcase(base_dir):
+            return False
+
+        if os.path.normcase(source_dir) == os.path.normcase(base_dir):
+            return False
+
+        # Both paths must refer to the same existing directory.
+        if not os.path.samefile(source_dir, target_dir):
+            return False
+
+        source_parts = os.path.relpath(source_dir, base_dir).split(os.sep)
+        target_parts = os.path.relpath(target_dir, base_dir).split(os.sep)
+
+    except (OSError, ValueError):
+        return False
+
+    if len(source_parts) != len(target_parts):
+        return False
+
+    # Every component must identify the same directory, differing
+    # only in its requested spelling.
+    if any(source.casefold() != target.casefold() for source, target in zip(source_parts, target_parts, strict=True)):
+        return False
+
+    current_dir = base_dir
+    changes = []
+
+    # Validate all changed components before performing any rename.
+    for source_part, target_part in zip(source_parts, target_parts, strict=True):
+        source_path = os.path.join(current_dir, source_part)
+        target_path = os.path.join(current_dir, target_part)
+
+        if source_part != target_part:
+            try:
+                if not os.path.samefile(source_path, target_path):
+                    return False
+            except OSError:
+                return False
+
+            changes.append((source_path, target_path))
+
+        current_dir = target_path
+
+    if not changes:
+        return False
+
+    renamed = []
+
+    try:
+        for source_path, target_path in changes:
+            parent_dir = os.path.dirname(source_path)
+
+            index = 0
+            while True:
+                temp_path = os.path.join(
+                    parent_dir,
+                    f'.picard-rename-{index}',
+                )
+
+                if not os.path.lexists(temp_path):
+                    break
+
+                index += 1
+
+            os.rename(source_path, temp_path)
+
+            try:
+                os.rename(temp_path, target_path)
+            except OSError:
+                os.rename(temp_path, source_path)
+                raise
+
+            renamed.append((source_path, target_path))
+
+    except OSError:
+        # Attempt to restore previously renamed components.
+        for source_path, target_path in reversed(renamed):
+            parent_dir = os.path.dirname(target_path)
+
+            index = 0
+            while True:
+                temp_path = os.path.join(
+                    parent_dir,
+                    f'.picard-rollback-{index}',
+                )
+
+                if not os.path.lexists(temp_path):
+                    break
+
+                index += 1
+
+            try:
+                os.rename(target_path, temp_path)
+                os.rename(temp_path, source_path)
+            except OSError:
+                # Preserve the original filesystem error.
+                pass
+
+        raise
+
+    return True
+
+
 def _move_force_rename(source_path: str, target_path: str) -> None:
     """Moves a file by renaming it first to a temporary name.
     Ensure file casing changes on system's not natively supporting this.
