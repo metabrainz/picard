@@ -123,19 +123,23 @@ class NullRecordingTest(AcoustIDTest):
 class MakeReleasesNodeTest(PicardTestCase):
     def test_release_events_keep_their_own_country_and_date(self):
         recording = {
-            'releasegroups': [{
-                'id': 'rg-1',
-                'title': 'Album',
-                'releases': [{
-                    'id': 'rel-1',
+            'releasegroups': [
+                {
+                    'id': 'rg-1',
                     'title': 'Album',
-                    'mediums': [],
-                    'releaseevents': [
-                        {'country': 'US', 'date': '2020-01-10'},
-                        {'country': 'GB', 'date': '2021-05-20'},
+                    'releases': [
+                        {
+                            'id': 'rel-1',
+                            'title': 'Album',
+                            'mediums': [],
+                            'releaseevents': [
+                                {'country': 'US', 'date': '2020-01-10'},
+                                {'country': 'GB', 'date': '2021-05-20'},
+                            ],
+                        }
                     ],
-                }],
-            }],
+                }
+            ],
         }
 
         releases = _make_releases_node(recording)
