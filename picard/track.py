@@ -176,6 +176,11 @@ class Track(FileListItem):
     def __repr__(self):
         return '<Track %s %r>' % (self.id, self.metadata["title"])
 
+    def update(self, signal: bool = True) -> None:
+        super().update(signal)
+        if signal and (album := self.album) is not None and album.has_disc_isrcs:
+            services().isrc_submit_manager.track_updated(self)
+
     def add_file(self, file, new_album=True):
         track_will_expand = False
         if file not in self.files:

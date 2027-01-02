@@ -16,12 +16,19 @@
 # along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 
+from collections import Counter
+
 from PyQt6 import (
     QtCore,
     QtWidgets,
 )
 
 from picard.i18n import gettext as _
+from picard.isrcsubmit import (
+    ISRCReleaseDetail,
+    ISRCTrackDetail,
+)
+from picard.util import mbid_validate
 from picard.util.isrc import format_isrc
 
 from picard.ui import PicardDialog
@@ -32,18 +39,19 @@ class ISRCSubmitDialog(PicardDialog):
 
     defaultsize = QtCore.QSize(700, 450)
 
-    def __init__(self, details, parent=None):
-        """
-        Args:
-            details: dict keyed by (album, albumartist) with values being
-                lists of (track_number, title, existing_isrcs, new_isrcs).
-        """
+    def __init__(self, details: dict[str, ISRCReleaseDetail], parent=None):
         super().__init__(parent=parent)
         self.setWindowTitle(_("Submit ISRCs"))
-        self._details = details
         layout = QtWidgets.QVBoxLayout(self)
 
-        label = QtWidgets.QLabel(_("The following ISRCs will be submitted to MusicBrainz:"), self)
+        label = QtWidgets.QLabel(
+            _(
+                "Picard will submit the checked ISRCs to MusicBrainz separately for each release or standalone recording. "
+                "Edit notes will include the matched release link and ISRC source when available."
+            ),
+            self,
+        )
+        label.setWordWrap(True)
         layout.addWidget(label)
 
         self._tree = QtWidgets.QTreeWidget(self)
@@ -52,9 +60,21 @@ class ISRCSubmitDialog(PicardDialog):
         self._tree.setAlternatingRowColors(True)
 
         self._track_items = []
-        for (album, albumartist), tracks in details.items():
+        names = Counter((detail.album, detail.albumartist) for detail in details.values())
+        prefixes = Counter(
+            (detail.album, detail.albumartist, release_id[:8])
+            for release_id, detail in details.items()
+            if isinstance(release_id, str) and mbid_validate(release_id)
+        )
+        for release_id, (album, albumartist, tracks) in details.items():
             release_label = f"{albumartist} - {album}" if albumartist else album
             release_item = QtWidgets.QTreeWidgetItem(self._tree)
+            if isinstance(release_id, str) and mbid_validate(release_id):
+                release_item.setToolTip(0, release_id)
+                if names[album, albumartist] > 1:
+                    prefix = release_id[:8]
+                    identifier = prefix if prefixes[album, albumartist, prefix] == 1 else release_id
+                    release_label = f"[{identifier}] {release_label}"
             release_item.setText(0, release_label)
             release_item.setFirstColumnSpanned(True)
             release_item.setExpanded(True)
@@ -81,7 +101,7 @@ class ISRCSubmitDialog(PicardDialog):
                     ', '.join(format_isrc(isrc) for isrc in detail.new_isrcs) if detail.new_isrcs else '',
                 )
                 if detail.submittable:
-                    self._track_items.append((track_item, detail.new_isrcs))
+                    self._track_items.append((track_item, detail))
 
         for i in range(self._tree.columnCount()):
             self._tree.resizeColumnToContents(i)
@@ -105,10 +125,6 @@ class ISRCSubmitDialog(PicardDialog):
         has_checked = any(item.checkState(0) == QtCore.Qt.CheckState.Checked for item, _unused in self._track_items)
         self._submit_button.setEnabled(has_checked)
 
-    def get_submitted_isrcs(self) -> set[str]:
-        """Return the set of ISRCs checked for submission."""
-        included = set()
-        for track_item, new_isrcs in self._track_items:
-            if track_item.checkState(0) == QtCore.Qt.CheckState.Checked:
-                included.update(new_isrcs)
-        return included
+    def get_selected_rows(self) -> list[ISRCTrackDetail]:
+        """Retain the selected entries even when two tracks share the same ISRC."""
+        return [detail for item, detail in self._track_items if item.checkState(0) == QtCore.Qt.CheckState.Checked]

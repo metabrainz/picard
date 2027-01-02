@@ -20,6 +20,7 @@
 
 
 from unittest.mock import MagicMock
+from xml.etree import ElementTree
 
 from test.picardtestcase import PicardTestCase
 
@@ -199,6 +200,27 @@ class MBAPITest(PicardTestCase):
     def test_xml_isrcs_empty(self):
         xmldata = self.api._xml_isrcs({})
         self.assertEqual(xmldata, mb_xml())
+
+    def test_xml_isrcs_omits_empty_edit_note(self):
+        recordings = {'aaaa': ['USRC17607839']}
+        self.assertEqual(self.api._xml_isrcs(recordings), self.api._xml_isrcs(recordings, edit_note=''))
+
+    def test_submit_isrcs_with_edit_note(self):
+        note = 'File tags & disc data\n<édition>'
+        handler = MagicMock()
+        self.api.submit_isrcs({'aaaa': ['USRC17607839']}, handler, edit_note=note)
+        request = self.ws.post_url.call_args.kwargs
+        self.assertEqual('/ws/2/recording', request['url'].path())
+        self.assertIs(handler, request['handler'])
+        self.assertTrue(request['mblogin'])
+        self.assertIn('client', request['unencoded_queryargs'])
+        xml = ElementTree.fromstring(request['data'])
+        ns = '{http://musicbrainz.org/ns/mmd-2.0#}'
+        self.assertEqual([ns + 'recording-list', ns + 'edit-note'], [node.tag for node in xml])
+        self.assertEqual(note, xml[1].text)
+        self.assertEqual('aaaa', xml[0][0].get('id'))
+        self.assertEqual('1', xml[0][0][0].get('count'))
+        self.assertEqual('USRC17607839', xml[0][0][0][0].get('id'))
 
     def test_xml_isrcs_skips_empty_list(self):
         recordings_isrcs = {'aaaa': [], 'bbbb': ['USRC17607839']}
