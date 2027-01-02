@@ -1969,3 +1969,134 @@ class FileCompanionFilesTest(PicardTestCase):
         config = self._move_config('*.lrc')
         self._move_with_additional_files(self.file, self.old_filename, self.new_filename, config)
         self.assertEqual(['b.lrc'], os.listdir(self.dst_dir))
+
+
+class FileActivityLoggingTest(PicardTestCase):
+    """Tests for PICARD-2478: file load, save, and error activity logging."""
+
+    def setUp(self):
+        super().setUp()
+        from picard.workspace import workspace
+
+        self.patch_tagger_instance('picard.item')
+        self.file = FakeMp3File('somepath/somefile.mp3')
+        workspace().files[self.file.filename] = self.file
+        self.set_config_values(
+            {
+                'enabled_plugins': [],
+                'guess_tracknumber_and_title': False,
+                'ignore_existing_acoustid_fingerprints': True,
+                'clear_existing_tags': False,
+                'save_images_to_tags': False,
+                'rename_files': False,
+                'move_files': False,
+            }
+        )
+
+    @patch('picard.file.run_file_post_load_processors')
+    @patch('picard.file.notifier')
+    def test_loading_finished_logs_success(self, mock_notifier, _mock_post_load):
+        callback = Mock()
+        loaded_metadata = Metadata({'title': 'Test Song'})
+        self.file._loading_finished(callback, result=loaded_metadata)
+
+        mock_notifier.return_value.status_message.assert_called_once_with(
+            'File "%(filename)s" loaded',
+            {'filename': self.file.filename},
+            timeout=3000,
+        )
+
+    @patch('picard.file.run_file_post_load_processors')
+    @patch('picard.file.notifier')
+    def test_loading_finished_logs_error(self, mock_notifier, _mock_post_load):
+        self.tagger.format_registry = MagicMock()
+        self.tagger.format_registry.guess_format.return_value = None
+        self.tagger.format_registry.supported_extensions.return_value = ('.mp3',)
+        callback = Mock()
+
+        self.file._loading_finished(callback, error=PermissionError('denied'))
+
+        mock_notifier.return_value.status_message.assert_called_once()
+        args, kwargs = mock_notifier.return_value.status_message.call_args
+        self.assertEqual(args[0], 'Error loading file "%(filename)s": %(error)s')
+        self.assertEqual(args[1]['filename'], self.file.filename)
+        self.assertIn('permission denied', args[1]['error'])
+        self.assertEqual(kwargs['timeout'], 3000)
+
+    @patch('picard.file.notifier')
+    def test_loading_retry_does_not_log_error(self, mock_notifier):
+        self.file.remove = Mock()
+        alt_file = File('somepath/somefile.mp3')
+        alt_file.load = Mock()
+        self.tagger.format_registry = MagicMock()
+        self.tagger.format_registry.guess_format.return_value = alt_file
+        callback = Mock()
+
+        self.file._loading_finished(callback, error=OSError('wrong format'))
+
+        alt_file.load.assert_called_once_with(callback)
+        mock_notifier.return_value.status_message.assert_not_called()
+
+    @patch('picard.file.run_file_post_save_processors')
+    @patch('picard.file.notifier')
+    def test_saving_finished_logs_success_with_new_filename(self, mock_notifier, _mock_post_save):
+        self.file.update = Mock()
+        self.file._update_filesystem_metadata = Mock()
+        new_path = os.path.join('somepath', 'renamed.mp3')
+
+        self.file._saving_finished(result=new_path)
+
+        mock_notifier.return_value.status_message.assert_called_once_with(
+            'File "%(filename)s" saved',
+            {'filename': new_path},
+            timeout=3000,
+        )
+
+    @patch('picard.file.notifier')
+    def test_saving_finished_logs_error(self, mock_notifier):
+        self.file.update = Mock()
+
+        self.file._saving_finished(error=FileNotFoundError('missing'))
+
+        mock_notifier.return_value.status_message.assert_called_once()
+        args, kwargs = mock_notifier.return_value.status_message.call_args
+        self.assertEqual(args[0], 'Error saving file "%(filename)s": %(error)s')
+        self.assertEqual(args[1]['filename'], self.file.filename)
+        self.assertIn('no longer exists', args[1]['error'])
+        self.assertEqual(kwargs['timeout'], 3000)
+
+    @patch('picard.file.run_file_post_load_processors')
+    @patch('picard.file.notifier')
+    def test_loading_unsupported_extension_logs_error_and_removes(self, mock_notifier, _mock_post_load):
+        self.tagger.format_registry = MagicMock()
+        self.tagger.format_registry.guess_format.return_value = None
+        self.tagger.format_registry.supported_extensions.return_value = ('.flac',)
+        callback = Mock()
+
+        self.file._loading_finished(callback, error=OSError('bad header'))
+
+        callback.assert_called_once_with(self.file, remove_file=True)
+        mock_notifier.return_value.status_message.assert_called_once()
+        args, kwargs = mock_notifier.return_value.status_message.call_args
+        self.assertEqual(args[0], 'Error loading file "%(filename)s": %(error)s')
+        self.assertEqual(args[1], {'filename': self.file.filename, 'error': 'bad header'})
+        self.assertEqual(kwargs['timeout'], 3000)
+
+    def test_activity_history_receives_file_load_message_via_sink(self):
+        from picard import log
+        from picard.notification import notifier
+
+        from picard.ui.mainwindow import MainWindow
+
+        sink = MagicMock()
+        sink.set_statusbar_message = lambda msg, *a, **kw: MainWindow.set_statusbar_message(sink, msg, *a, **kw)
+        notifier().set_sink(sink)
+        try:
+            with (
+                patch('picard.file.run_file_post_load_processors'),
+                patch.object(log, 'history_info') as mock_history,
+            ):
+                self.file._loading_finished(Mock(), result=Metadata({'title': 'Test'}))
+                mock_history.assert_called_once_with(f'File "{self.file.filename}" loaded')
+        finally:
+            notifier().set_sink(None)
