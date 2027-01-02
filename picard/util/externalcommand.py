@@ -331,6 +331,12 @@ class ExternalCommandRunner(QtCore.QObject):
         """True while any command is queued or running."""
         return bool(self._queue or self._running)
 
+    def has_pending(self, predicate: Callable[[object], bool]) -> bool:
+        """True if any queued or running command's ``key`` matches ``predicate``."""
+        return any(predicate(key) for _command, _on_success, _on_error, key in self._queue) or any(
+            predicate(key) for key in self._running.values()
+        )
+
     def set_max_concurrent(self, value: int) -> None:
         self._max_concurrent = max(1, int(value))
         self._pump()

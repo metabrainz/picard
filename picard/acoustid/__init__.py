@@ -87,6 +87,9 @@ class AcoustIDClient(QtCore.QObject):
         super().__init__()
         self._acoustid_api = acoustid_api
         self._fpcalc_runner = ExternalCommandRunner(max_concurrent=self.get_max_processes(), parent=self)
+        # Files waiting for the AcoustID lookup (and the recording resolution
+        # that follows it) to complete, see stop_lookups()
+        self._lookups = set()
 
     @property
     def is_fingerprinting(self) -> bool:
@@ -99,6 +102,10 @@ class AcoustIDClient(QtCore.QObject):
         """
         return self._fpcalc_runner.busy
 
+    def is_fingerprinting_file(self, file) -> bool:
+        """True while fpcalc fingerprint computation is queued or running for ``file``."""
+        return self._fpcalc_runner.has_pending(lambda key: key == file)
+
     def init(self):
         pass
 
@@ -108,6 +115,10 @@ class AcoustIDClient(QtCore.QObject):
     def get_max_processes(self):
         config = get_config()
         return config.setting['fpcalc_threads'] or DEFAULT_FPCALC_THREADS
+
+    def _finish_lookup(self, task, *args):
+        self._lookups.discard(task.file)
+        task.next_func(*args)
 
     def _on_lookup_finished(self, task, document, http, error):
         if error:
@@ -122,7 +133,7 @@ class AcoustIDClient(QtCore.QObject):
                 mparms,
                 echo=None,
             )
-            task.next_func({}, http, error)
+            self._finish_lookup(task, {}, http, error)
         else:
             try:
                 status = document['status']
@@ -144,10 +155,10 @@ class AcoustIDClient(QtCore.QObject):
                         mparms,
                         echo=None,
                     )
-                    task.next_func({}, http, error)
+                    self._finish_lookup(task, {}, http, error)
             except (AttributeError, KeyError, TypeError) as e:
                 log.error("AcoustID: Error reading response", exc_info=True)
-                task.next_func({}, http, e)
+                self._finish_lookup(task, {}, http, e)
 
     def _on_recording_resolve_finish(self, task, document, http, result=None, error=None):
         recording_list = result
@@ -169,7 +180,7 @@ class AcoustIDClient(QtCore.QObject):
                 task.file.filename,
                 len(recording_list),
             )
-        task.next_func({'recordings': recording_list}, http, error)
+        self._finish_lookup(task, {'recordings': recording_list}, http, error)
 
     def _lookup_fingerprint(self, task, result=None, error=None):
         if task.file.state == File.State.REMOVED:
@@ -202,6 +213,7 @@ class AcoustIDClient(QtCore.QObject):
             fp_type, recordingid = result
             params['recordingid'] = recordingid
         self._acoustid_api.query_acoustid(partial(self._on_lookup_finished, task), **params)
+        self._lookups.add(task.file)
 
     def _on_fpcalc_success(self, task, result):
         # fpcalc returns the exit code 3 in case of decoding errors that
@@ -311,5 +323,17 @@ class AcoustIDClient(QtCore.QObject):
     def fingerprint(self, file, next_func):
         self._fingerprint(AcoustIDTask(file, next_func))
 
+    def stop_lookups(self):
+        """Reset the files whose AcoustID lookup was dropped by stopping the web service.
+
+        Queued requests are dropped without calling their handlers, so the
+        files waiting for them would stay pending forever.
+        """
+        files = list(self._lookups)
+        self._lookups.clear()
+        for file in files:
+            file.clear_pending_lookup()
+
     def stop_analyze(self, file):
+        self._lookups.discard(file)
         self._fpcalc_runner.cancel(lambda key: key == file or getattr(key, 'state', None) == File.State.REMOVED)

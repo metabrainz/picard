@@ -348,6 +348,10 @@ class File(MetadataItem):
         self.parent_item = None
 
         self._lookup_task = None
+        # True from save() until _saving_finished(). The PENDING state also
+        # means "being saved", so a stopped lookup must not reset it while
+        # this is set (see clear_pending_lookup()).
+        self._saving = False
 
         self.acoustid_fingerprint = None
         self.acoustid_length = 0
@@ -569,6 +573,7 @@ class File(MetadataItem):
         # selection/metadata-box refresh to once per batch (see PICARD
         # batch-save memory profiling).
         workspace().begin_save()
+        self._saving = True
         try:
             thread.run_task(
                 partial(self._save_and_rename, self.filename, metadata),
@@ -578,6 +583,7 @@ class File(MetadataItem):
         except Exception:
             # No task was queued, so _saving_finished will never balance the
             # begin_save() above.
+            self._saving = False
             workspace().end_save()
             raise
 
@@ -729,6 +735,7 @@ class File(MetadataItem):
         # This save task has finished; mark it done so the selection/metadata-box
         # refresh can be coalesced to run only once, when the last file of a
         # batch save completes.
+        self._saving = False
         wks = workspace()
         batch_done = wks.end_save()
         # Handle file removed before save
@@ -1210,8 +1217,8 @@ class File(MetadataItem):
         # To be able to move a file the target must implement add_file(file)
         if hasattr(to_parent_item, 'add_file') and to_parent_item != self.parent_item:
             log.debug("Moving %r from %r to %r", self, self.parent_item, to_parent_item)
-            self.clear_lookup_task()
             services().acoustid_client.stop_analyze(self)
+            self.clear_lookup_task()
             new_album = True
             if self.parent_item:
                 new_album = self.parent_item.album != to_parent_item.album
@@ -1656,6 +1663,15 @@ class File(MetadataItem):
         if self._lookup_task:
             services().webservice.abort_task(self._lookup_task)
             self._lookup_task = None
+            self.clear_pending_lookup()
+
+    def clear_pending_lookup(self):
+        """Reset the pending state of a file whose lookup will never reply.
+
+        A file being saved or fingerprinted stays pending until that finishes.
+        """
+        if not self._saving and not services().acoustid_client.is_fingerprinting_file(self):
+            self.clear_pending()
 
     def set_pending(self):
         if self.state != File.State.REMOVED:
