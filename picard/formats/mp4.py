@@ -207,8 +207,14 @@ class MP4File(File):
         tags = file.tags or {}
         metadata = Metadata()
         skipped = {}
+        # Work is read from ©wrk, else from WORK, where older versions stored
+        # it. Other atoms with that name count only if neither has a value.
+        work_atoms = ('\xa9wrk', '----:com.apple.iTunes:WORK')
+        work_atom = next((atom for atom in work_atoms if any(tags.get(atom, []))), None)
         for name, values in tags.items():
             name_lower = name.lower()
+            if work_atom and name != work_atom and name_lower == work_atoms[1].lower():
+                continue
             if name in self.__text_tags:
                 for value in values:
                     metadata.add(self.__text_tags[name], value)
@@ -279,6 +285,9 @@ class MP4File(File):
                 self.__casemap[tag_name] = name[22:]
                 _add_text_values_to_metadata(metadata, tag_name, values)
 
+        # Work is always written to ©wrk, never back to the atom it came from.
+        self.__casemap.pop('work', None)
+
         self._info(metadata, file)
         return metadata
 
@@ -296,6 +305,11 @@ class MP4File(File):
             tags.clear()
             if cover:
                 tags['covr'] = cover
+
+        # Saving or deleting work removes the WORK atoms of older versions, else
+        # they would be read again once ©wrk is deleted.
+        if 'work' in metadata or 'work' in metadata.deleted_tags:
+            delall_ci(tags, '----:com.apple.iTunes:WORK')
 
         lyrics_values = []
         for name, values in metadata.rawitems():
