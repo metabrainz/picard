@@ -414,3 +414,86 @@ class AlternativeVersionsTest(PicardTestCase):
         album = _album([_version('a', 'A', totaltracks=2), _version('b', 'B', totaltracks=3)], 0)
         album.tracks = [object(), object(), object()]
         self.assertEqual(['b', 'a'], self._ids(album))
+
+    def test_score_is_computed_from_attached_files_and_shown_in_tooltip(self):
+        self.set_config_values(
+            {
+                **settings,
+                'other_versions_columns': ['tracks', 'year'],
+                'preferred_release_countries': [],
+                'preferred_release_formats': [],
+            }
+        )
+        rg = ReleaseGroup('rg')
+        rg._parse_versions(load_test_json('release_group_2.json'))
+        file_obj = MagicMock()
+        file_obj.orig_metadata = {
+            'barcode': '0123456789',
+            'catalognumber': 'cat 123',
+            'label': 'label A',
+            'date': '2009',
+        }
+        album = MagicMock()
+        album.release_group = rg
+        album.get_num_total_files.return_value = 5
+        album.iterfiles.return_value = [file_obj] * 5
+
+        result = alternative_versions(album)
+        self.assertEqual(3, len(result))
+        for _group, version in result:
+            self.assertTrue(version['score'].endswith('%'))
+            score_val = int(version['score'][:-1])
+            self.assertGreaterEqual(score_val, 0)
+            self.assertLessEqual(score_val, 100)
+            self.assertIn(f"Score: {version['score']}", version['extra'])
+
+    def test_score_column_displays_percentage_when_selected(self):
+        self.set_config_values(
+            {
+                **settings,
+                'other_versions_columns': ['tracks', 'score'],
+                'preferred_release_countries': [],
+                'preferred_release_formats': [],
+            }
+        )
+        rg = ReleaseGroup('rg')
+        rg._parse_versions(load_test_json('release_group_2.json'))
+        file_obj = MagicMock()
+        file_obj.orig_metadata = {
+            'barcode': '0123456789',
+            'catalognumber': 'cat 123',
+            'label': 'label A',
+            'date': '2009',
+        }
+        album = MagicMock()
+        album.release_group = rg
+        album.get_num_total_files.return_value = 5
+        album.iterfiles.return_value = [file_obj] * 5
+
+        result = alternative_versions(album)
+        self.assertEqual('Tracks / Score', version_heading(['tracks', 'score']))
+        for _group, version in result:
+            self.assertIn(version['score'], version['name'])
+            self.assertNotIn('Score:', version['extra'])
+
+    def test_score_omitted_without_attached_files(self):
+        self.set_config_values(
+            {
+                **settings,
+                'other_versions_columns': ['tracks', 'year'],
+                'preferred_release_countries': [],
+                'preferred_release_formats': [],
+            }
+        )
+        rg = ReleaseGroup('rg')
+        rg._parse_versions(load_test_json('release_group_2.json'))
+        album = MagicMock()
+        album.release_group = rg
+        album.get_num_total_files.return_value = 0
+        album.tracks = []
+        album.iterfiles.return_value = []
+
+        result = alternative_versions(album)
+        for _group, version in result:
+            self.assertNotIn('score', version)
+            self.assertNotIn('Score:', version['extra'])
