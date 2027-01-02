@@ -35,7 +35,10 @@ from picard.album import (
 )
 from picard.file import File
 from picard.metadata import Metadata
+from picard.releasegroup import ReleaseGroup
+from picard.session.session_exporter import SessionExporter
 from picard.track import Track
+from picard.workspace import workspace
 
 
 class TrackTest(PicardTestCase):
@@ -189,3 +192,68 @@ class TrackTest(PicardTestCase):
         self.album._release_node_cache = node
         os.unlink(self.album._release_node_cache_datahash.filename)
         self.assertIsNone(self.album._release_node_cache)
+
+    def _album_with_edited_track(self):
+        self.set_config_values(
+            setting={
+                'enable_tag_saving': False,
+                'move_files': False,
+                'rename_files': False,
+                'session_include_mb_data': True,
+            }
+        )
+        track = Track('456', self.album)
+        track.metadata['title'] = 'Edited'
+        self.album.tracks = [track]
+        self.album.release_group = ReleaseGroup('789')
+        self.album.loaded = True
+        workspace().albums[self.album.id] = self.album
+
+    def _exported_track_overrides(self):
+        return SessionExporter().export_session(workspace())['album_track_overrides']
+
+    def test_switch_release_version_does_not_export_old_track_overrides(self):
+        """Tags of the old release's tracks must not be saved under the new MBID (PICARD-3675)."""
+        self._album_with_edited_track()
+        self.assertEqual({'123': {'456': {'title': ['Edited']}}}, self._exported_track_overrides())
+
+        self.album.switch_release_version('abc')
+        self.assertEqual(AlbumStatus.LOADING, self.album.status)
+        self.assertEqual({}, self._exported_track_overrides())
+
+        self.album._release_request_finished(None, Mock(), error=True)
+        self.assertEqual(AlbumStatus.ERROR, self.album.status)
+        self.assertEqual('abc', self.album.id)
+        self.assertEqual({}, self._exported_track_overrides())
+
+    def test_switch_release_version_while_loading_loads_new_release(self):
+        """A pending load is aborted and the new release is requested instead."""
+        self._album_with_edited_track()
+        old_request, new_request = Mock(), Mock()
+        self.tagger.mb_api.get_release_by_id.side_effect = [old_request, new_request]
+        self.album.load(refresh=True)
+
+        self.album.switch_release_version('abc')
+
+        self.assertEqual([], self.album.tracks)
+        self.tagger.webservice.abort_task.assert_any_call(old_request)
+        self.assertEqual('abc', self.tagger.mb_api.get_release_by_id.call_args.args[0])
+        self.assertIs(new_request, self.album._load_request)
+
+    def test_failed_switch_during_refresh_does_not_export_old_track_overrides(self):
+        """If the new release fails to load, the old tracks must not be saved under its MBID."""
+        self._album_with_edited_track()
+        self.album.load(refresh=True)
+        self.album.switch_release_version('abc')
+
+        self.album._release_request_finished(None, Mock(), error=True)
+
+        self.assertEqual(AlbumStatus.ERROR, self.album.status)
+        self.assertEqual({}, self._exported_track_overrides())
+
+    def test_failed_refresh_keeps_track_overrides(self):
+        """Edits still belong to the release if only refreshing it failed."""
+        self._album_with_edited_track()
+        self.album.load(refresh=True)
+        self.album._release_request_finished(None, Mock(), error=True)
+        self.assertEqual({'123': {'456': {'title': ['Edited']}}}, self._exported_track_overrides())

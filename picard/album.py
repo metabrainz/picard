@@ -1219,6 +1219,11 @@ class Album(MetadataItem):
             self.release_group.loaded_albums.discard(self.id)
             self.id = mbid
             wks.albums[mbid] = self
+            # load() does nothing while critical tasks are pending, so stop them first.
+            self.stop_loading()
+            self.cancel_tasks()
+            # Do not save tags of the old release's tracks in a session under the new MBID.
+            self.tracks = []
             self.load(priority=True, refresh=True)
 
     def update_metadata_images(self):
