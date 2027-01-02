@@ -150,6 +150,31 @@ class MakeReleasesNodeTest(PicardTestCase):
             [('US', '2020-01-10'), ('GB', '2021-05-20')],
         )
 
+    def test_release_without_release_events_is_kept(self):
+        recording = {
+            'releasegroups': [
+                {
+                    'id': 'rg-1',
+                    'title': 'Album',
+                    'releases': [
+                        {
+                            'id': 'rel-1',
+                            'title': 'Album',
+                            'mediums': [],
+                            'country': 'DE',
+                            'date': '2019-03-01',
+                            'releaseevents': [],
+                        }
+                    ],
+                }
+            ],
+        }
+
+        releases = _make_releases_node(recording)
+
+        self.assertEqual(len(releases), 1)
+        self.assertEqual((releases[0]['country'], releases[0]['date']), ('DE', '2019-03-01'))
+
 
 class RecordingHasMetadataTest(PicardTestCase):
     filename = 'acoustid_no_metadata.json'
