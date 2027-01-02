@@ -347,6 +347,7 @@ class ID3File(File):
     def __init__(self, filename: str):
         super().__init__(filename)
         self.__casemap = {}
+        self.__generated_lrc: set[str] | None = None
 
         def create_frame_processors(frameids, handler):
             return {frameid: handler for frameid in frameids}
@@ -405,6 +406,7 @@ class ID3File(File):
     def _init_load(self, filename):
         """Initialize loading process and return necessary parameters."""
         self.__casemap = {}
+        self.__generated_lrc = None
         file = self._get_file(filename)
         tags = file.tags or {}
         config = get_config()
@@ -620,6 +622,11 @@ class ID3File(File):
             if not self.supports_tag(name):
                 continue
 
+            # Match generated LRC before a lossy encoding can change the lyrics.
+            if name == 'syncedlyrics' or name.startswith('syncedlyrics:'):
+                self._save_synced_lyrics_tag(tags, name, values, config_params)
+                continue
+
             values = [id3text(v, encoding) for v in values]
 
             if name == 'performer' or name.startswith('performer:'):
@@ -628,8 +635,6 @@ class ID3File(File):
                 self._save_comment_tag(tags, name, values, config_params)
             elif name.startswith('lyrics:') or name == 'lyrics':
                 self._save_lyrics_tag(tags, name, values, config_params)
-            elif name == 'syncedlyrics' or name.startswith('syncedlyrics:'):
-                self._save_synced_lyrics_tag(tags, name, values, config_params)
             elif name in self._rtipl_roles:
                 self._save_rtipl_role(tags, name, values, config_params)
             elif name == 'musicbrainz_recordingid':
@@ -787,19 +792,30 @@ class ID3File(File):
                     lrc_lyrics.append(f"\n[{timestamp}]{line}")
             else:
                 lrc_lyrics.append(f"<{timestamp}>{lyrics}")
-        return "".join(lrc_lyrics)
+        lrc = "".join(lrc_lyrics)
+        if '\n' in lrc:
+            if self.__generated_lrc is None:
+                self.__generated_lrc = set()
+            self.__generated_lrc.add(lrc)
+        return lrc
 
     def _parse_lrc_text(self, text):
         sylt_lyrics = []
-        # Keep line-timed lyrics preceding the first enhanced LRC line.
-        # Within enhanced LRC, line timestamps may be estimated from SYLT.
-        first_syllable = self.__lrc_syllable_re_parse.search(text)
-        if first_syllable:
-            line_start = text.rfind('\n', 0, first_syllable.start()) + 1
-            if self.__lrc_line_re_parse.sub('', text[line_start : first_syllable.start()]).strip():
-                # Text before the first syllable timestamp uses the line timestamp.
-                line_start = first_syllable.start()
-            text = text[:line_start] + self.__lrc_line_re_parse.sub("", text[line_start:])
+        # Ignore estimated line times only while the entire generated value is unchanged.
+        if self.__generated_lrc and text in self.__generated_lrc:
+            text = self.__lrc_line_re_parse.sub('', text)
+        elif self.__lrc_syllable_re_parse.search(text):
+            lines = text.splitlines(keepends=True)
+            for i, line in enumerate(lines):
+                first_syllable = self.__lrc_syllable_re_parse.search(line)
+                if not first_syllable:
+                    continue
+                # Text before the first syllable still needs its line time.
+                start = first_syllable.start()
+                if not self.__lrc_line_re_parse.sub('', line[:start]).strip():
+                    start = 0
+                lines[i] = line[:start] + self.__lrc_line_re_parse.sub('', line[start:])
+            text = ''.join(lines)
 
         timestamp_and_lyrics = batched(self.__lrc_both_re_parse.split(text)[1:], 2)
         for timestamp, lyrics in timestamp_and_lyrics:
@@ -907,6 +923,8 @@ class ID3File(File):
         for key in keys:
             del tags[key]
         for sylt_lang, sylt_lyrics in zip(langs, all_sylt_lyrics, strict=True):
+            if encoding == Id3Encoding.LATIN1:
+                sylt_lyrics = [(id3text(lyrics, encoding), timestamp) for lyrics, timestamp in sylt_lyrics]
             tags.add(id3.SYLT(encoding=encoding, lang=sylt_lang, format=2, type=1, desc=desc, text=sylt_lyrics))
 
     def _save_musicbrainz_recording_id_tag(self, tags, name, values, config_params):
