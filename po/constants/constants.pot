@@ -109,6 +109,29 @@ msgstr ""
 msgid "{title} ({count})"
 msgstr ""
 
+#. TRANSLATORS: Comma-separated leading prefixes (such as articles: "A, An,
+#. The")
+#. stripped or swapped by $swapprefix_lang and $delprefix_lang for your
+#. language.
+#. Separate items with ASCII commas (","). Include both straight (') and
+#. typographic (’) apostrophe variants where relevant (for example:
+#. "L', L’, La, Le, Les, Un, Une"). Leave empty/untranslated to use built-in
+#. defaults if available.
+#: picard/const/language_rules.py:38
+msgid "script_language_rules.prefixes"
+msgstr ""
+
+#. TRANSLATORS: Comma-separated minor words (articles, short prepositions,
+#. conjunctions) kept lowercase when not first or last in a title by
+#. $title_lang
+#. for your language. Separate items with ASCII commas (",", for example:
+#. "a, an, and, as, at, by, for, in, of, on, or, the"). Leave
+#. empty/untranslated
+#. to use built-in defaults if available.
+#: picard/const/language_rules.py:45
+msgid "script_language_rules.titlecase_lowercase_words"
+msgstr ""
+
 #: picard/const/languages.py:29 picard/const/locales.py:48
 #: picard/const/scripts.py:33
 msgid "Arabic"

@@ -21,6 +21,7 @@
 import importlib
 import os
 import shutil
+import struct
 import tempfile
 import unittest
 from unittest.mock import (
@@ -36,6 +37,7 @@ from picard.i18n import (
     get_locale_bcp47,
     gettext as _,
     gettext_constants,
+    gettext_constants_for_languages,
     gettext_countries,
     gettext_languages,
     has_translation,
@@ -77,6 +79,10 @@ class TestI18n(PicardTestCase):
         self.assertEqual('%i images', ngettext('%i image', '%i images', 2))
         self.assertEqual('Cassette', pgettext_attributes('medium_format', 'Cassette'))
         self.assertEqual('French', gettext_constants('French'))
+        self.assertEqual(
+            'script_language_rules.prefixes',
+            gettext_constants_for_languages('script_language_rules.prefixes', ('fr',)),
+        )
         self.assertEqual('France', gettext_countries('France'))
         self.assertEqual('English', gettext_languages('English'))
 
@@ -107,6 +113,7 @@ class TestI18n(PicardTestCase):
         self.assertEqual('%i Bilder', ngettext('%i image', '%i images', 2))
         self.assertEqual('Kassette', pgettext_attributes('medium_format', 'Cassette'))
         # self.assertEqual('Französisch', gettext_constants('French'))
+        self.assertIn("L'", gettext_constants_for_languages('script_language_rules.prefixes', ('fr',)))
         self.assertEqual('Frankreich', gettext_countries('France'))
         self.assertEqual('Englisch', gettext_languages('English'))
 
@@ -266,3 +273,69 @@ class TranslationFilesTest(PicardTestCase):
         self.assertTrue(has_translation(tmpdir, 'fr_CA'))
         self.assertFalse(has_translation(tmpdir, 'de'))
         self.assertFalse(has_translation(tmpdir, 'xx'))
+
+    def test_gettext_constants_for_languages_independent_of_ui_and_cached(self):
+        def write_mo(path, messages):
+            entries = {'': 'Content-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\n'}
+            entries.update(messages)
+            keys = sorted(entries)
+            ids = b''.join(k.encode('utf-8') + b'\x00' for k in keys)
+            strs = b''.join(entries[k].encode('utf-8') + b'\x00' for k in keys)
+            n = len(keys)
+            keystart = 28 + 16 * n
+            valstart = keystart + len(ids)
+            offsets = []
+            koff, voff = keystart, valstart
+            for k in keys:
+                kb = k.encode('utf-8')
+                vb = entries[k].encode('utf-8')
+                offsets.append((len(kb), koff))
+                koff += len(kb) + 1
+                voffsets_item = (len(vb), voff)
+                voff += len(vb) + 1
+                offsets.append(voffsets_item)
+            koffsets = offsets[0::2]
+            voffsets = offsets[1::2]
+            out = bytearray(struct.pack('<7I', 0x950412DE, 0, n, 28, 28 + 8 * n, 0, 0))
+            for length, offset in koffsets + voffsets:
+                out.extend(struct.pack('<2I', length, offset))
+            out.extend(ids)
+            out.extend(strs)
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, 'wb') as f:
+                f.write(out)
+
+        tmpdir = self.mktmpdir()
+        write_mo(
+            os.path.join(tmpdir, 'fr', 'LC_MESSAGES', 'picard-constants.mo'),
+            {'script_language_rules.prefixes': 'L’, La, Le'},
+        )
+        write_mo(
+            os.path.join(tmpdir, 'pt', 'LC_MESSAGES', 'picard-constants.mo'),
+            {'script_language_rules.prefixes': 'A, O'},
+        )
+        setup_i18n(tmpdir, 'en')
+        self.assertEqual('L’, La, Le', gettext_constants_for_languages('script_language_rules.prefixes', ('fr',)))
+        self.assertEqual('A, O', gettext_constants_for_languages('script_language_rules.prefixes', ('pt_BR', 'pt')))
+        setup_i18n(self.mktmpdir(), 'en')
+        self.assertEqual(
+            'script_language_rules.prefixes',
+            gettext_constants_for_languages('script_language_rules.prefixes', ('fr',)),
+        )
+
+    def test_gettext_constants_for_languages_skips_missing_catalog_without_logging(self):
+        gettext_module = importlib.import_module('picard.i18n.gettext')
+        logged = []
+        gettext_module.setup_gettext(self.mktmpdir(), 'en', logger=lambda *args: logged.append(args))
+        logged.clear()
+        with patch.object(gettext_module.module_gettext, 'translation') as mock_translation:
+            self.assertEqual(
+                'script_language_rules.prefixes',
+                gettext_constants_for_languages('script_language_rules.prefixes', ('zz_ZZ', 'zz')),
+            )
+            self.assertEqual(
+                'script_language_rules.prefixes',
+                gettext_constants_for_languages('script_language_rules.prefixes', ('zz_ZZ', 'zz')),
+            )
+            mock_translation.assert_not_called()
+        self.assertEqual([], logged)
